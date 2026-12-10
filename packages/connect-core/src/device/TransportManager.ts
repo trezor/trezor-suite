@@ -1,6 +1,9 @@
 import { type Descriptor, TRANSPORT, type Transport } from '@trezor/transport-common';
 import { TypedEmitter, resolveAfter } from '@trezor/utils';
 
+const isSameTransports = (a: Transport[], b: Transport[]) =>
+    a.length === b.length && a.every((transport, i) => transport === b[i]);
+
 const createOverrideLock = () => {
     let promise: Promise<void> | undefined;
     let sequence = 0;
@@ -30,7 +33,7 @@ const createOverrideLock = () => {
         return promise as Promise<T>;
     };
 
-    return { override };
+    return { override, current: () => promise };
 };
 
 type TransportManagerEvents = {
@@ -53,6 +56,11 @@ export class TransportManager extends TypedEmitter<TransportManagerEvents> {
     }
 
     init({ transports }: InitParams) {
+        const pending = this.lock.current();
+        if (pending && isSameTransports(transports, this.transports)) {
+            return pending;
+        }
+
         this.transports = transports;
 
         return this.lock.override('New init', signal => this.createInitPromise(signal));
