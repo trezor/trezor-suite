@@ -1,9 +1,10 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceLocked } from '@suite/locks';
 import { selectSelectedDevice } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
+
+import { selectIsDeviceLocked } from './deviceSelectors';
 
 type Result = {
     device?: TrezorDevice;

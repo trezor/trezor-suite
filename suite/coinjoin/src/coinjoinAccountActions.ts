@@ -1,7 +1,7 @@
 import { createAction, isAnyOf } from '@reduxjs/toolkit';
 
 import { type SelectedAccountRootState } from '@suite/account';
-import { type LocksRootState, selectIsDeviceLocked } from '@suite/locks';
+import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type ModalRootState, openModal, selectModal } from '@suite/modal';
 import { type RouterRootState, gotoThunk, selectRouteName } from '@suite/router';
 import { type SuiteLifecycleRootState } from '@suite/suite-lifecycle';
@@ -751,7 +751,7 @@ export const startCoinjoinSessionThunk =
 type RestoreCoinjoinSessionThunkState = AccountsRootState &
     CoinjoinRootState &
     DeviceRootState &
-    LocksRootState;
+    DeviceLockRootState;
 
 // called from coinjoin account UI
 // try to restore current paused CoinjoinSession
@@ -854,7 +854,7 @@ export const pauseAllCoinjoinSessionsThunk =
 
 type RestorePausedCoinjoinSessionsThunkState = CoinjoinRootState &
     DeviceRootState &
-    LocksRootState &
+    DeviceLockRootState &
     MessageSystemRootState &
     RouterRootState &
     SelectedAccountRootState &

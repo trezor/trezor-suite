@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import { selectConnectingDevices } from '@suite/bluetooth';
+import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceLocked } from '@suite/locks';
 import { selectKnownDeviceByDeviceId } from '@suite-common/bluetooth/src/bluetoothSelectors';
 import { selectDevices } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';

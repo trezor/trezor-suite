@@ -1,8 +1,8 @@
 import { createMemoryHistory } from 'history';
 
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { lockDevice } from '@suite/device';
 import { prepareFlagsReducer } from '@suite/flags';
-import { lockDevice } from '@suite/locks';
 import { metadataReducer } from '@suite/metadata';
 import { modalReducer, openModal } from '@suite/modal';
 import type { GotoThunkDeps, PathString } from '@suite/router';

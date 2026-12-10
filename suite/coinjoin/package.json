@@ -24,6 +24,7 @@
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@suite/account": "workspace:*",
+        "@suite/device": "workspace:*",
         "@suite/locks": "workspace:*",
         "@suite/modal": "workspace:*",
         "@suite/router": "workspace:*",

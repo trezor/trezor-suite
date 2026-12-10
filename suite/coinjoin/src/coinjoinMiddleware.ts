@@ -2,7 +2,7 @@ import { isAnyOf } from '@reduxjs/toolkit';
 import type { MiddlewareAPI, Dispatch as ReduxDispatch, UnknownAction } from 'redux';
 
 import { type SelectedAccountRootState } from '@suite/account';
-import { type LocksRootState, lockDevice, selectIsDeviceLocked } from '@suite/locks';
+import { type DeviceLockRootState, lockDevice, selectIsDeviceLocked } from '@suite/device';
 import { type ModalRootState, selectModal } from '@suite/modal';
 import {
     type RouterRootState,
@@ -58,7 +58,7 @@ import { isCoinjoinSupportedSymbol } from './coinjoinUtils';
 type CoinjoinMiddlewareState = AccountsRootState &
     CoinjoinRootState &
     DeviceRootState &
-    LocksRootState &
+    DeviceLockRootState &
     MessageSystemRootState &
     ModalRootState &
     RouterRootState &
