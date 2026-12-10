@@ -6,6 +6,7 @@ import cardanoProto from '@trezor/protobuf/src/definitions/messages-cardano_dict
 import commonProto from '@trezor/protobuf/src/definitions/messages-common_dict';
 import cryptoProto from '@trezor/protobuf/src/definitions/messages-crypto_dict';
 import definitionsProto from '@trezor/protobuf/src/definitions/messages-definitions_dict';
+import displayAddressProto from '@trezor/protobuf/src/definitions/messages-display_address_dict';
 import ethereumEip712Proto from '@trezor/protobuf/src/definitions/messages-ethereum-eip712_dict';
 import ethereumProto from '@trezor/protobuf/src/definitions/messages-ethereum_dict';
 import evoluProto from '@trezor/protobuf/src/definitions/messages-evolu_dict';
@@ -30,6 +31,7 @@ const definitionModules = [
     commonProto,
     cryptoProto,
     definitionsProto,
+    displayAddressProto,
     ethereumEip712Proto,
     ethereumProto,
     evoluProto,
