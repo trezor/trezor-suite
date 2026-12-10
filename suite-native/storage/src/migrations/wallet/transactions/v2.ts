@@ -3,7 +3,7 @@ type TransactionStub = {
 };
 
 type AccountTransactionsType = {
-    [x: string]: TransactionStub[];
+    [x: string]: (TransactionStub | null | undefined)[];
 };
 
 export const migrateTransactionsBnbToBsc = (
@@ -14,12 +14,16 @@ export const migrateTransactionsBnbToBsc = (
     for (const oldKey in oldTransactions) {
         const oldTxns = oldTransactions[oldKey];
 
-        if (oldTxns) {
+        if (Array.isArray(oldTxns)) {
             const newKey = oldKey.replace('-bnb-', '-bsc-');
-            newTransactions[newKey] = oldTxns.map(oldTxn => ({
-                ...oldTxn,
-                symbol: oldTxn.symbol.replace('bnb', 'bsc'),
-            }));
+            newTransactions[newKey] = oldTxns.map(oldTxn =>
+                oldTxn && typeof oldTxn.symbol === 'string'
+                    ? {
+                          ...oldTxn,
+                          symbol: oldTxn.symbol.replace('bnb', 'bsc'),
+                      }
+                    : oldTxn,
+            );
         }
     }
 
