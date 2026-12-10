@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-12-08T16:24:55+00:00",
-    "sequence": 179,
+    "timestamp": "2026-12-10T12:07:13+00:00",
+    "sequence": 180,
     "actions": [
         {
             "conditions": [
@@ -28,6 +28,29 @@
                             "firmwareRevision": "*",
                             "vendor": "*"
                         }
+                    ],
+                    "settings": [
+                        { "btc": true },
+                        { "eth": true },
+                        { "pol": true },
+                        { "bsc": true },
+                        { "arb": true },
+                        { "base": true },
+                        { "op": true },
+                        { "rhc": true },
+                        { "hype": true },
+                        { "avax": true },
+                        { "arc": true },
+                        { "sol": true },
+                        { "trx": true },
+                        { "ada": true },
+                        { "etc": true },
+                        { "xrp": true },
+                        { "xlm": true },
+                        { "ltc": true },
+                        { "bch": true },
+                        { "doge": true },
+                        { "zec": true }
                     ]
                 }
             ],
@@ -96,6 +119,29 @@
                             "firmwareRevision": "*",
                             "vendor": "*"
                         }
+                    ],
+                    "settings": [
+                        { "btc": true },
+                        { "eth": true },
+                        { "pol": true },
+                        { "bsc": true },
+                        { "arb": true },
+                        { "base": true },
+                        { "op": true },
+                        { "rhc": true },
+                        { "hype": true },
+                        { "avax": true },
+                        { "arc": true },
+                        { "sol": true },
+                        { "trx": true },
+                        { "ada": true },
+                        { "etc": true },
+                        { "xrp": true },
+                        { "xlm": true },
+                        { "ltc": true },
+                        { "bch": true },
+                        { "doge": true },
+                        { "zec": true }
                     ]
                 }
             ],
@@ -180,6 +226,29 @@
                             "firmwareRevision": "*",
                             "vendor": "*"
                         }
+                    ],
+                    "settings": [
+                        { "btc": true },
+                        { "eth": true },
+                        { "pol": true },
+                        { "bsc": true },
+                        { "arb": true },
+                        { "base": true },
+                        { "op": true },
+                        { "rhc": true },
+                        { "hype": true },
+                        { "avax": true },
+                        { "arc": true },
+                        { "sol": true },
+                        { "trx": true },
+                        { "ada": true },
+                        { "etc": true },
+                        { "xrp": true },
+                        { "xlm": true },
+                        { "ltc": true },
+                        { "bch": true },
+                        { "doge": true },
+                        { "zec": true }
                     ]
                 }
             ],
