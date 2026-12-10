@@ -5,6 +5,19 @@ import { type Static, Type } from '@trezor/schema-utils';
 
 import { WardChainLink, WardWriteRetry } from './messages-ward';
 
+export type WardAdoptAck = Static<typeof WardAdoptAck>;
+export const WardAdoptAck = Type.Object(
+    {
+        counter: Type.Optional(Type.Number()),
+        new_root: Type.Optional(Type.String()),
+        reverts_crossed: Type.Optional(Type.Number()),
+        discarded: Type.Optional(Type.Number()),
+        persisted: Type.Optional(Type.Boolean()),
+        wm_behind: Type.Optional(Type.Boolean()),
+    },
+    { $id: 'WardAdoptAck' },
+);
+
 export type WardBatchedLeaf = Static<typeof WardBatchedLeaf>;
 export const WardBatchedLeaf = Type.Object(
     {
@@ -27,16 +40,6 @@ export const WardCatchUp = Type.Object(
         wm_signature: Type.Optional(Type.String()),
     },
     { $id: 'WardCatchUp' },
-);
-
-export type WardCatchUpAck = Static<typeof WardCatchUpAck>;
-export const WardCatchUpAck = Type.Object(
-    {
-        counter: Type.Optional(Type.Number()),
-        reverts_crossed: Type.Optional(Type.Number()),
-        persisted: Type.Optional(Type.Boolean()),
-    },
-    { $id: 'WardCatchUpAck' },
 );
 
 export type WardChainLinkAck = Static<typeof WardChainLinkAck>;
@@ -75,29 +78,6 @@ export const WardEntryRequest = Type.Object(
     { $id: 'WardEntryRequest' },
 );
 
-export type WardIngestAttestation = Static<typeof WardIngestAttestation>;
-export const WardIngestAttestation = Type.Object(
-    {
-        wm_signature: Type.Optional(Type.String()),
-        timestamp: Type.Optional(Type.Number()),
-        to_counter: Type.Optional(Type.Number()),
-        to_root: Type.Optional(Type.String()),
-        from_counter: Type.Optional(Type.Number()),
-        from_root: Type.Optional(Type.String()),
-    },
-    { $id: 'WardIngestAttestation' },
-);
-
-export type WardIngestAttestationAck = Static<typeof WardIngestAttestationAck>;
-export const WardIngestAttestationAck = Type.Object(
-    {
-        counter: Type.Optional(Type.Number()),
-        wm_behind: Type.Optional(Type.Boolean()),
-        stored_counter: Type.Optional(Type.Number()),
-    },
-    { $id: 'WardIngestAttestationAck' },
-);
-
 export type WardLeafAck = Static<typeof WardLeafAck>;
 export const WardLeafAck = Type.Object(
     {
@@ -115,40 +95,18 @@ export const WardLeafAck = Type.Object(
     { $id: 'WardLeafAck' },
 );
 
-export type WardReconcile = Static<typeof WardReconcile>;
-export const WardReconcile = Type.Object(
-    {
-        auth_commit: Type.Optional(Type.String()),
-    },
-    { $id: 'WardReconcile' },
-);
-
-export type WardReconcileAck = Static<typeof WardReconcileAck>;
-export const WardReconcileAck = Type.Object(
-    {
-        counter: Type.Optional(Type.Number()),
-        new_root: Type.Optional(Type.String()),
-    },
-    { $id: 'WardReconcileAck' },
-);
-
 export type WardRejoin = Static<typeof WardRejoin>;
 export const WardRejoin = Type.Object(
     {
         fork_counter: Type.Optional(Type.Number()),
+        wm_signature: Type.Optional(Type.String()),
+        timestamp: Type.Optional(Type.Number()),
+        to_counter: Type.Optional(Type.Number()),
+        to_root: Type.Optional(Type.String()),
+        from_counter: Type.Optional(Type.Number()),
+        from_root: Type.Optional(Type.String()),
     },
     { $id: 'WardRejoin' },
-);
-
-export type WardRejoinAck = Static<typeof WardRejoinAck>;
-export const WardRejoinAck = Type.Object(
-    {
-        counter: Type.Optional(Type.Number()),
-        new_root: Type.Optional(Type.String()),
-        discarded: Type.Optional(Type.Number()),
-        reverts_crossed: Type.Optional(Type.Number()),
-    },
-    { $id: 'WardRejoinAck' },
 );
 
 export type WardRollback = Static<typeof WardRollback>;
@@ -232,14 +190,14 @@ export const WardSyncAck = Type.Object(
 );
 
 export type WardVerifyChain = Static<typeof WardVerifyChain>;
-export const WardVerifyChain = Type.Record(Type.Never(), Type.Never(), { $id: 'WardVerifyChain' });
-
-export type WardVerifyChainAck = Static<typeof WardVerifyChainAck>;
-export const WardVerifyChainAck = Type.Object(
+export const WardVerifyChain = Type.Object(
     {
-        counter: Type.Optional(Type.Number()),
-        new_root: Type.Optional(Type.String()),
-        reverts_crossed: Type.Optional(Type.Number()),
+        wm_signature: Type.Optional(Type.String()),
+        timestamp: Type.Optional(Type.Number()),
+        to_counter: Type.Optional(Type.Number()),
+        to_root: Type.Optional(Type.String()),
+        from_counter: Type.Optional(Type.Number()),
+        from_root: Type.Optional(Type.String()),
     },
-    { $id: 'WardVerifyChainAck' },
+    { $id: 'WardVerifyChain' },
 );

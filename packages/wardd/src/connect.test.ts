@@ -92,13 +92,12 @@ describe('Connect wardRelay against wardd', () => {
     it('syncs a fresh wallet, asking the device for its ward_id', async () => {
         const device = new FakeDevice();
         const { run, relayCall } = relay(device, url, { op: 'sync' });
-        await expect(run()).resolves.toMatchObject({ counter: 0, how: 'reconcile' });
+        await expect(run()).resolves.toMatchObject({ counter: 0, how: 'verifyChain' });
         // WardSync once to name the wallet, then the conversation's own round
         expect(relayCall.mock.calls.map(([name]) => name)).toEqual([
             'WardSync',
             'WardSync',
-            'WardIngestAttestation',
-            'WardReconcile',
+            'WardVerifyChain',
         ]);
         expect(device.online).toBe(true);
     });
@@ -165,7 +164,7 @@ describe('Connect wardRelay against wardd', () => {
         await relay(device, url, { op: 'sync' }).run();
         const refusing = relay(device, url, { op: 'sync' });
         refusing.relayCall.mockImplementation(async (name: string, message: any) => {
-            if (name === 'WardReconcile') {
+            if (name === 'WardVerifyChain') {
                 const { ERRORS } = await import('@trezor/connect-common/src/constants');
                 throw new ERRORS.TrezorError('Failure_DataError', 'refused');
             }

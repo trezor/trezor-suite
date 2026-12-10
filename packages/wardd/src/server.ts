@@ -140,22 +140,26 @@ export interface ServerOptions {
 const short = (hex: unknown) => (typeof hex === 'string' && hex ? `${hex.slice(0, 12)}…` : '-');
 
 /** The replies that report the device's stored head, and the field that holds its root: as a
- * sync starts (`WardSyncAck`), and after an adoption. Other counters (the WM's in
- * `WardIngestAttestationAck`, a step not yet adopted in `WardLeafAck`, a session-only catch-up)
- * are not the stored head. */
+ * sync starts (`WardSyncAck`), and after an adoption (`WardAdoptAck` answering `WardVerifyChain` or
+ * `WardRejoin`, directly or after the links the device pulled for it). Other counters (a step not
+ * yet adopted in `WardLeafAck`, a session-only catch-up's `WardAdoptAck`) are not the stored head. */
 const HEAD_REPLIES: Record<string, string> = {
     WardSyncAck: 'root',
-    WardReconcileAck: 'new_root',
-    WardVerifyChainAck: 'new_root',
-    WardRejoinAck: 'new_root',
+    WardAdoptAck: 'new_root',
 };
+const ADOPTING_REQUESTS = ['WardVerifyChain', 'WardRejoin'];
+/** The host's answers to the device's pulls. A conversation goes on through them, so the reply
+ * that follows one answers the request that opened the conversation, not the pull's answer. */
+const PULL_ANSWERS = ['WardChainLinkAck', 'WardEntryAck'];
 
-/** The device's stored head a reply reports, for the log; empty for every other reply. A
- * `WardSyncAck` names its root only at genesis -- above it an absent root is "not said", not the
- * empty tree (see `WardHost.sync`) -- so only its counter is logged there. */
-const headOf = (reply: RelayMessage): string => {
+/** The device's stored head a reply to `request` reports, for the log; empty for every other
+ * reply. A `WardSyncAck` names its root only at genesis -- above it an absent root is "not said",
+ * not the empty tree (see `WardHost.sync`) -- so only its counter is logged there. A `wm_behind`
+ * adoption adopted nothing: its `counter` is the device's unchanged head, and the line says so. */
+const headOf = (reply: RelayMessage, request: string): string => {
     const rootField = HEAD_REPLIES[reply.name];
     if (!rootField) return '';
+    if (reply.name === 'WardAdoptAck' && !ADOPTING_REQUESTS.includes(request)) return '';
     const m = reply.message ?? {};
     const counter = Number(m.counter ?? 0);
     const unsaid = reply.name === 'WardSyncAck' && counter > 0 && m[rootField] === undefined;
@@ -166,18 +170,20 @@ const headOf = (reply: RelayMessage): string => {
             ? `${m.nonce ? ` nonce=${short(m.nonce)}` : ''}${m.session_proof ? ' +session_proof' : ''}`
             : '';
 
-    return ` counter=${counter}${unsaid ? '' : ` root=${short(m[rootField])}`}${round}`;
+    const behind = reply.name === 'WardAdoptAck' && m.wm_behind ? ' wm_behind' : '';
+
+    return ` counter=${counter}${unsaid || behind ? '' : ` root=${short(m[rootField])}`}${round}${behind}`;
 };
 
 /** What a request to the device carries, for the log, where it says more than its name: the
- * WM's challenge a `WardSync` passes on, and the WM attestation a `WardIngestAttestation`
- * delivers. */
+ * WM's challenge a `WardSync` passes on, and the WM attestation a `WardVerifyChain` or a
+ * `WardRejoin` carries inline. */
 const carriedBy = (message: RelayMessage): string => {
     const m = message.message ?? {};
     if (message.name === 'WardSync') {
         return m.wm_challenge ? ` challenge=${short(m.wm_challenge)}` : '';
     }
-    if (message.name !== 'WardIngestAttestation') return '';
+    if (!ADOPTING_REQUESTS.includes(message.name) || m.to_counter === undefined) return '';
     // a uint64: a number or a decimal string, depending on the client's encoder
     const seconds = Number(m.timestamp);
     const at =
@@ -377,6 +383,8 @@ export const startServer = async (opts: ServerOptions) => {
             }
             if (!authed) throw new RelayFailure('unauthorised', 'hello and auth first');
             let deadline: number | undefined;
+            // the request the device's next reply answers: a pull's answer does not open one
+            let opened = '';
             const device: Device = message =>
                 new Promise((resolve, reject) => {
                     if (!isOpen()) {
@@ -384,6 +392,8 @@ export const startServer = async (opts: ServerOptions) => {
 
                         return;
                     }
+                    if (!PULL_ANSWERS.includes(message.name)) opened = message.name;
+                    const answering = opened;
                     const now = performance.now();
                     deadline ??= now + CONVERSATION_TIMEOUT_MS;
                     const timeout = Math.min(
@@ -405,7 +415,9 @@ export const startServer = async (opts: ServerOptions) => {
                     }
                     pending.set(call.id, {
                         resolve: reply => {
-                            log(`[${conn}] #${call.id}   <- ${reply.name}${headOf(reply)}`);
+                            log(
+                                `[${conn}] #${call.id}   <- ${reply.name}${headOf(reply, answering)}`,
+                            );
                             resolve(reply);
                         },
                         reject,
