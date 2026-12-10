@@ -2,7 +2,6 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import { events } from '@suite-common/analytics';
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
-import { type LockDevice, type LockDeviceDep } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { accountsInitialState } from '@suite-common/wallet-core';
@@ -10,7 +9,6 @@ import * as walletUtils from '@suite-common/wallet-utils';
 import TrezorConnect, { type HostMethodKeys } from '@trezor/connect';
 import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { mock, mockNotExpected } from '@trezor/dependency-injection';
-import { type WithServices } from '@trezor/redux-utils';
 import { createMockDispatch, mockActionType } from '@trezor/redux-utils/mocks';
 
 import { connectPopupActions } from './connectPopupActions';
@@ -95,11 +93,7 @@ const connectPopupReducer = prepareConnectPopupReducer({
 });
 
 const initStore = (activeCall: object = selectAccountState) =>
-    createTestCompositionRoot<
-        WithServices<LockDeviceDep>,
-        ConnectPopupLoadSelectAccountPageThunkState
-    >({
-        services: () => ({ lockDevice: mock<LockDevice>() }),
+    createTestCompositionRoot<void, ConnectPopupLoadSelectAccountPageThunkState>({
         reducer: combineReducers({
             connectPopup: connectPopupReducer,
             device: (state = fakeDeviceState) => state,
@@ -327,7 +321,6 @@ describe('connectPopupCallInnerThunk', () => {
                     setLoggerEnabled: mockNotExpected('setLoggerEnabled'),
                     report: mock(),
                 },
-                lockDevice: mock(),
             },
         };
         const state: ConnectPopupCallInnerThunkState = {
@@ -395,7 +388,7 @@ describe('connectPopupCallInnerThunk', () => {
         const cleanup = jest.spyOn(SendTransaction.prototype, 'cleanup');
 
         let wasCleanedUpBeforeError: boolean | undefined;
-        const { response, report, lockDevice } = await runCallThunk(interactiveComposeParams, {
+        const { response, report } = await runCallThunk(interactiveComposeParams, {
             onAction: action => {
                 if (connectPopupActions.setError.match(action)) {
                     wasCleanedUpBeforeError = cleanup.mock.calls.length > 0;
@@ -416,7 +409,6 @@ describe('connectPopupCallInnerThunk', () => {
         });
         expect(cleanup).toHaveBeenCalledTimes(1);
         expect(wasCleanedUpBeforeError).toBe(false);
-        expect(lockDevice).toHaveBeenCalledWith(false);
     });
 
     it('neither answers nor reports a call waiting for the device to be reconnected', async () => {
@@ -461,7 +453,7 @@ describe('connectPopupCallInnerThunk', () => {
         // Cannot even be converted to a property key, yet postMessage and JSON both carry it.
         { toString: 'x' },
     ])('answers a call of the unknown method %s as unsupported', async method => {
-        const { actions, response, lockDevice } = await runCallThunk({
+        const { actions, response } = await runCallThunk({
             ...interactiveComposeParams,
             // Host apps can send any method name.
             method: method as HostMethodKeys,
@@ -472,7 +464,6 @@ describe('connectPopupCallInnerThunk', () => {
             success: false,
             error: expect.objectContaining({ code: 'Method_Unsupported' }),
         });
-        expect(lockDevice).toHaveBeenCalledWith(false);
     });
 
     it('sanitizes the names a caller picked before the flow sees them', async () => {

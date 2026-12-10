@@ -1,7 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
-import { type LockDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import TrezorConnect from '@trezor/connect';
@@ -74,7 +73,6 @@ const initPopupCalls = ({ shouldReplacePendingCalls }: InitPopupCallsParams) => 
         ConnectPopupCallInnerThunkState
     >({
         services: () => ({
-            lockDevice: mock<LockDevice>(),
             analytics: {
                 init: mockNotExpected('init'),
                 enable: mockNotExpected('enable'),
