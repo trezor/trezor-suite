@@ -137,6 +137,11 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             /* webpackChunkName: "apps-embedding" */ '@suite-app/module-apps-embedding/pages/AppsEmbeddingPage'
         ).then(({ AppsEmbeddingPage }) => ({ default: AppsEmbeddingPage })),
     ),
+    'contacts-index': lazy(() =>
+        import(
+            /* webpackChunkName: "contacts" */ '@suite-app/module-contacts/pages/ContactsPage'
+        ).then(({ ContactsPage }) => ({ default: ContactsPage })),
+    ),
     'suite-connect-popup': lazy(() =>
         import(
             /* webpackChunkName: "connect-popup" */ '@suite-app/module-connect-popup/pages/ConnectPopupPage'
