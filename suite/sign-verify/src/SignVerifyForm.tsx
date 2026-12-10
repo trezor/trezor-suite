@@ -1,8 +1,8 @@
 import { type FormEventHandler, type MouseEvent, type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceLocked } from '@suite/locks';
 import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { Button, Column, Row } from '@trezor/components';
 

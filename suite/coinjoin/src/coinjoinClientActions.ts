@@ -1,6 +1,6 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type LocksRootState, selectIsDeviceLocked } from '@suite/locks';
+import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type ModalRootState, closeModal, openModal, selectModal } from '@suite/modal';
 import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import {
@@ -444,7 +444,7 @@ const coinjoinResponseError = (utxos: CoinjoinRequestEvent['inputs'], error: str
 type GetOwnershipProofThunkState = AccountsRootState &
     CoinjoinRootState &
     DeviceRootState &
-    LocksRootState;
+    DeviceLockRootState;
 
 const getOwnershipProofThunk =
     (request: Extract<CoinjoinRequestEvent, { type: 'ownership' }>) =>

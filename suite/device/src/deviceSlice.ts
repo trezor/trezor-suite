@@ -14,12 +14,15 @@ export type ConnectionMode = 'cable' | 'bluetooth';
 export type DesktopDeviceState = DeviceReducerState & {
     isConnectionModalOpen: boolean;
     defaultConnectionMode: ConnectionMode;
+    // Connect calls in progress on any device; device-related UI waits until there are none.
+    lockCount: number;
 };
 
 export const initialState: DesktopDeviceState = {
     ...commonInitialState,
     isConnectionModalOpen: false,
     defaultConnectionMode: 'cable',
+    lockCount: 0,
 };
 
 export type DesktopDeviceRootState = {
@@ -56,6 +59,9 @@ const deviceSlice = createSliceWithExtraDeps({
         ) => {
             state.defaultConnectionMode = payload;
         },
+        lockDevice: (state: DesktopDeviceState, { payload }: PayloadAction<boolean>) => {
+            state.lockCount = Math.max(state.lockCount + (payload ? 1 : -1), 0);
+        },
     },
     extraReducers: (builder, extra: DeviceReducerDeps) => {
         const commonReducer = prepareCommonDeviceReducer(extra);
@@ -74,6 +80,7 @@ const deviceSlice = createSliceWithExtraDeps({
     },
 });
 
-export const { toggleConnectionModal, setConnectionModal, setConnectionMode } = deviceSlice.actions;
+export const { toggleConnectionModal, setConnectionModal, setConnectionMode, lockDevice } =
+    deviceSlice.actions;
 export const desktopDeviceActions = deviceSlice.actions;
 export const prepareDesktopDeviceReducer = deviceSlice.prepareReducer;

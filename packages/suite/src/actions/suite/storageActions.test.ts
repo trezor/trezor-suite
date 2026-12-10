@@ -444,6 +444,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1, acc2],
@@ -536,6 +537,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1, acc2],
@@ -593,6 +595,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1],
@@ -632,6 +635,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1, accLtc],

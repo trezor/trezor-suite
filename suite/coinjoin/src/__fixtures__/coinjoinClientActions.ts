@@ -552,7 +552,7 @@ export const getOwnershipProof: GetOwnershipProofFixture[] = [
         description: 'getOwnershipProof unsuccessful with multiple unresolved inputs',
         connect: [],
         state: {
-            locks: { device: 1 },
+            device: { lockCount: 1 },
             devices: [
                 DEVICE,
                 { ...DEVICE, state: { staticSessionId: '2ndTestnetAddress@device_id:0' } },

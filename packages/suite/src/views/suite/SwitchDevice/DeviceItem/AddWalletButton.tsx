@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
+import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceLocked } from '@suite/locks';
 import { closeModalAppThunk, gotoThunk } from '@suite/router';
 import { selectDeviceThunk } from '@suite-common/device';
 import { type AcquiredDevice, type TrezorDevice } from '@suite-common/suite-types';

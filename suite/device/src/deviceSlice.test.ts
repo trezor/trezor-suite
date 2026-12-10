@@ -2,9 +2,11 @@ import { deviceActions } from '@suite-common/device';
 import { mockConnectDevice } from '@suite-common/suite-types/mocks';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
+import { selectIsDeviceLocked } from './deviceSelectors';
 import {
     type DesktopDeviceState,
     initialState,
+    lockDevice,
     prepareDesktopDeviceReducer,
     setConnectionModal,
     setConnectionMode,
@@ -66,5 +68,24 @@ describe('deviceSlice connection modal', () => {
 
         expect(state.isConnectionModalOpen).toBe(false);
         expect(state.defaultConnectionMode).toBe('cable');
+    });
+});
+
+describe('deviceSlice device lock', () => {
+    it('counts the locks of the device', () => {
+        const locked = deviceReducer(
+            deviceReducer(initialState, lockDevice(true)),
+            lockDevice(true),
+        );
+        expect(locked.lockCount).toBe(2);
+        expect(selectIsDeviceLocked({ device: locked })).toBe(true);
+
+        const unlocked = deviceReducer(deviceReducer(locked, lockDevice(false)), lockDevice(false));
+        expect(unlocked.lockCount).toBe(0);
+        expect(selectIsDeviceLocked({ device: unlocked })).toBe(false);
+    });
+
+    it('does not count below 0', () => {
+        expect(deviceReducer(initialState, lockDevice(false)).lockCount).toBe(0);
     });
 });

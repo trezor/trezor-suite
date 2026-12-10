@@ -46,7 +46,7 @@ const rootReducer = combineReducers({
         actionTypes: { storageLoad: mockActionType('storageLoad') },
     }),
     device: createReducer(
-        { devices: [DEVICE], selectedDevice: DEVICE, buttonRequestsByPath: {} },
+        { devices: [DEVICE], selectedDevice: DEVICE, buttonRequestsByPath: {}, lockCount: 0 },
         () => ({}),
     ),
     modal: () => ({}),
@@ -73,6 +73,7 @@ type State = {
         devices: TrezorDevice[];
         selectedDevice: TrezorDevice;
         buttonRequestsByPath: DeviceReducerState['buttonRequestsByPath'];
+        lockCount: number;
     };
     modal: Record<never, never>;
     router: RouterState;

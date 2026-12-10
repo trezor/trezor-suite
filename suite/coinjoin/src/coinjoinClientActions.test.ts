@@ -67,7 +67,12 @@ const rootReducer = combineReducers({
     discreetMode: createReducer({ isActive: false }, () => {}),
     locks: locksReducer,
     device: createReducer(
-        { devices: [fixtures.DEVICE], selectedDevice: fixtures.DEVICE, buttonRequestsByPath: {} },
+        {
+            devices: [fixtures.DEVICE],
+            selectedDevice: fixtures.DEVICE,
+            buttonRequestsByPath: {},
+            lockCount: 0,
+        },
         () => ({}),
     ),
     modal: modalReducer,
@@ -97,11 +102,12 @@ type State = AccountsRootState &
             devices: TrezorDevice[];
             selectedDevice: TrezorDevice;
             buttonRequestsByPath: DeviceReducerState['buttonRequestsByPath'];
+            lockCount: number;
         };
         modal: ModalReducerState;
     };
 type Wallet = Partial<State['wallet']> & {
-    device?: State['device'];
+    device?: Partial<State['device']>;
     locks?: Partial<State['locks']>;
 };
 

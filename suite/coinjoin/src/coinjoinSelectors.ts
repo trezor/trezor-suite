@@ -1,5 +1,5 @@
 import { type SelectedAccountRootState, selectSelectedAccount } from '@suite/account';
-import { type LocksRootState, selectIsDeviceLocked } from '@suite/locks';
+import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type SuiteLifecycleRootState, selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { type TorRootState, selectIsTorEnabled } from '@suite/tor';
 import { type DeviceRootState, selectDeviceStatus } from '@suite-common/device';
@@ -420,7 +420,7 @@ export const selectHasAnonymitySetError = (state: SelectedAccountRootState) => {
 export const selectCoinjoinSessionBlockerByAccountKey = (
     state: CoinjoinRootState &
         DeviceRootState &
-        LocksRootState &
+        DeviceLockRootState &
         MessageSystemRootState &
         SelectedAccountRootState &
         SuiteLifecycleRootState &
@@ -467,7 +467,7 @@ export const selectCoinjoinSessionBlockerByAccountKey = (
 export const selectCurrentCoinjoinWheelStates = (
     state: CoinjoinRootState &
         DeviceRootState &
-        LocksRootState &
+        DeviceLockRootState &
         MessageSystemRootState &
         SelectedAccountRootState &
         SuiteLifecycleRootState &
