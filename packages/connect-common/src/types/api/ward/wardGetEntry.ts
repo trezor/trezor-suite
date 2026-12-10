@@ -16,9 +16,7 @@ import type { Params, Response } from '../../params';
  * copy: a host that could turn a failed pull into a local read could choose which of the two the
  * user sees. Reading what the device holds is a separate call -- `wardQueueGetEntry`.
  *
- * WHERE THE DEVICE PULLS FROM IS NOT THIS CALLER'S BUSINESS. On an ordinary build the pull comes
- * back to this host as a `WardEntryRequest`, answered from the registered `wardProvider`; on a
- * build that serves WARD over a dedicated interface the device asks its daemon and this host sees
- * nothing but the answer. The request is identical either way.
+ * THE PULL IS NOT THIS CALLER'S BUSINESS. It comes back to this host as a `WardEntryRequest`,
+ * answered from the registered `wardProvider`; the caller passes nothing for it.
  */
 export declare function wardGetEntry(params: Params<PROTO.WardGetEntry>): Response<PROTO.Success>;
