@@ -1,14 +1,20 @@
 import { useSelector } from 'react-redux';
 
+import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
+import {
+    type StakingAccountProductRootState,
+    selectStakingAccountShownProductDescriptor,
+} from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
 import { hasNetworkFeatures, isTestnet } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
 import {
     type NavigationItem,
@@ -21,10 +27,17 @@ type AccountNavigationProps = {
 };
 
 export const AccountNavigation = ({ account }: AccountNavigationProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const isAssetFirstHome = useIsAssetFirstHome();
+
+    // The tab opens the account's staking position page, so it shows only when there is one to open.
+    const canOpenStakingPosition = useSelector(
+        (state: StakingAccountProductRootState) =>
+            account !== undefined &&
+            selectStakingAccountShownProductDescriptor(state, account.key) !== null,
+    );
 
     const goToWithAnalytics = useGoToWithAnalytics(account);
 
@@ -63,6 +76,30 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 isAssetFirstHome || !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
             activeRoutes: ['wallet-nfts', 'wallet-nfts-hidden'],
             'data-testid': '@wallet/menu/wallet-nfts',
+        },
+        {
+            id: 'earn-staking-position',
+            callback: () => {
+                if (!account) return;
+
+                analytics.report({
+                    type: events.accountsActionsEvent.name,
+                    payload: { symbol: account.symbol, action: 'wallet-staking' },
+                });
+                analytics.report({
+                    type: events.stakingNavigateEvent.name,
+                    payload: {
+                        action: 'navigate',
+                        from: 'account/navigation',
+                        networkSymbol: account.symbol,
+                    },
+                });
+                dispatch(goToStakingPositionThunk({ accountKey: account.key }));
+            },
+            title: <Translation id="TR_EARN_STAKING" />,
+            // The asset-first account overview has a Staking row in its Assets table instead.
+            isHidden: isAssetFirstHome || !canOpenStakingPosition,
+            'data-testid': '@wallet/menu/staking',
         },
         {
             id: 'wallet-coinjoin',

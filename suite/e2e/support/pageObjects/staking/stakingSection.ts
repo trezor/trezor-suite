@@ -241,8 +241,8 @@ export class StakingSection {
         this.claimWarningBanner = this.page.getByTestId('@modal/claim/fee-warning-banner');
     }
 
-    // The account has no staking tab: its staking position opens from its row on the Earn
-    // dashboard. The click lands on the row's account label, clear of its buttons.
+    // Opens the staking position from the account's row on the Earn dashboard. The click lands on
+    // the row's account label, clear of its buttons.
     @step()
     async openStakingPosition({ symbol, index = 0 }: OpenStakingPositionParams) {
         await this.earnMenuButton.click();
