@@ -50,6 +50,9 @@ export const REDACTED_MESSAGE_PATTERNS: readonly RegExp[] = [
     // Transactions with the data of a contract call, which embeds the addresses and amounts of the call.
     // The data is nested in them, so it cannot be hidden by a field of its own.
     /^Tron(SignTx|TriggerSmartContract)/,
+    // A nostr event to sign, which the firmware handles on debug builds only. Its content is free-form
+    // text that can be a key, as when a wallet attests its contacts messaging key.
+    /^NostrSignEvent$/,
     // WARD entries are user secrets: messages that carry an entry's value or its sealed leaf.
     /^Ward(SetEntry|SetPointer|QueueSetEntry|QueueGetAck|EntryAck|LeafAck)$/,
 ];
