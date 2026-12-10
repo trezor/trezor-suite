@@ -1,4 +1,4 @@
-export type DeviceId = string;
+import { type DeviceId } from 'react-native-ble-plx';
 
 export type DeviceConnectionStatus =
     | { type: 'disconnected' }
@@ -32,3 +32,5 @@ export interface BluetoothDevice {
     lastUpdatedTimestamp: number;
     connectionStatus: DeviceConnectionStatus;
 }
+
+export type IsKnownDevice = (id: DeviceId) => boolean;

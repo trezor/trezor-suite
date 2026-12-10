@@ -1,11 +1,11 @@
 import { type Device } from 'react-native-ble-plx';
 
 import { TrezorService } from './constants';
-import { type BluetoothDevice, type DeviceId } from './types';
+import { type BluetoothDevice, type IsKnownDevice } from './types';
 
 export const isRelevantScannedDevice = (
     { id, serviceUUIDs, localName }: Device,
-    knownDeviceIds: DeviceId[],
+    isKnownDevice: IsKnownDevice,
 ): boolean => {
     // Trezor devices with old firmware or new firmware in pairing mode, i.e. equivalent to passing
     // [TrezorService.uuid] as service UUIDs to startDeviceScan. First scan updates with the new
@@ -13,7 +13,7 @@ export const isRelevantScannedDevice = (
     const isTrezorDeviceWithName =
         !!serviceUUIDs && serviceUUIDs.includes(TrezorService.uuid) && localName !== null;
     // Trezor devices with new firmware in non-pairing mode don't have names.
-    const isKnownDeviceWithoutName = knownDeviceIds.includes(id) && localName === null;
+    const isKnownDeviceWithoutName = isKnownDevice(id) && localName === null;
 
     return isTrezorDeviceWithName || isKnownDeviceWithoutName;
 };
