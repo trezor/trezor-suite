@@ -1,16 +1,22 @@
+import { FormattedList } from 'react-intl';
+
 import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
+import { Translation } from '@suite/intl';
 import {
-    selectListedWalletAssetContractAddress,
-    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetHistoryAccounts,
+    selectWalletAssetHoldingAccounts,
 } from '@suite-common/assets';
+import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
-import { type WalletAssetKey } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
-import { AccountsBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/BackendDisconnected';
-import { CardanoLegacyBanner } from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
+import { AccountsBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/AccountsBackendDisconnected';
+import {
+    CardanoLegacyBanner,
+    isCardanoLegacyAccountWithFunds,
+} from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { ReserveBanner } from '#src/components/wallet/WalletLayout/AccountBanners/ReserveBanner';
@@ -18,42 +24,37 @@ import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { isAccountHoldingAsset } from './assetDetailBannerAccounts';
-
 type AssetDetailAccountBannersProps = {
-    assetKey: WalletAssetKey;
+    networkSymbol: NetworkSymbol;
+    contractAddress?: TokenAddress;
 };
 
 /**
  * The banners of the account page, for the accounts that make up the asset. A banner about one
- * account is titled with that account's name, as the asset may span several.
+ * account is titled with that account's name, as the asset may span several, and a banner about
+ * the asset as a whole brings its own copy.
  */
-export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBannersProps) => {
-    const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
-    );
-    const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
-    );
+export const AssetDetailAccountBanners = ({
+    networkSymbol,
+    contractAddress,
+}: AssetDetailAccountBannersProps) => {
     // The accounts whose history the page lists, so the banners explain what is on screen.
     const accounts = useSelector(state =>
-        networkSymbol === undefined
-            ? undefined
-            : selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
+        selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
     );
-
-    if (networkSymbol === undefined || accounts === undefined) {
-        return null;
-    }
+    const holdingAccounts = useSelector(state =>
+        selectWalletAssetHoldingAccounts(state, networkSymbol, contractAddress),
+    );
 
     const isCoin = contractAddress === undefined;
-    const holdingAccounts = accounts.filter(account =>
-        isAccountHoldingAsset(account, contractAddress),
-    );
     // An empty Stellar or XRP account is below the reserve too, but holds nothing of the asset.
     const reserveAccounts = isCoin ? holdingAccounts : [];
     // One notice for the asset, however many watch-only accounts hold it.
     const importedAccount = holdingAccounts.find(account => account.imported);
+    // The copy asks to move ADA, so not on the page of a Cardano token.
+    const cardanoLegacyAccounts = isCoin
+        ? holdingAccounts.filter(isCardanoLegacyAccountWithFunds)
+        : [];
     const isStellar = getNetwork(networkSymbol).networkType === 'stellar';
 
     return (
@@ -69,17 +70,41 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
             ))}
             <AccountImported
                 account={importedAccount}
-                asset={
-                    <AssetSymbol
-                        networkSymbol={networkSymbol}
-                        contractAddress={contractAddress}
-                        isTruncated
+                description={
+                    <Translation
+                        id="TR_ASSET_DETAIL_IMPORTED_ACCOUNT"
+                        values={{
+                            asset: (
+                                <AssetSymbol
+                                    networkSymbol={networkSymbol}
+                                    contractAddress={contractAddress}
+                                    isTruncated
+                                />
+                            ),
+                        }}
                     />
                 }
             />
             <EvmExplanationBanner networkSymbol={networkSymbol} />
-            {/* The copy asks to move ADA, so not on the page of a Cardano token. */}
-            {isCoin && <CardanoLegacyBanner assetAccounts={holdingAccounts} />}
+            <CardanoLegacyBanner
+                accounts={cardanoLegacyAccounts}
+                description={
+                    <Translation
+                        id="TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER"
+                        values={{
+                            count: cardanoLegacyAccounts.length,
+                            accounts: (
+                                <FormattedList
+                                    type="unit"
+                                    value={cardanoLegacyAccounts.map(account => (
+                                        <AccountLabelText key={account.key} account={account} />
+                                    ))}
+                                />
+                            ),
+                        }}
+                    />
+                }
+            />
             {isStellar && accounts.length > 0 && <StellarLimitedHistoryBanner />}
             <SolanaLimitedHistoryBanner accounts={accounts} />
         </>

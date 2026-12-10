@@ -48,7 +48,10 @@ export const AssetDetailPage = () => {
 
     return (
         <Column gap={16} alignItems="stretch" data-testid="@asset-detail">
-            <AssetDetailAccountBanners assetKey={assetKey} />
+            <AssetDetailAccountBanners
+                networkSymbol={networkSymbol}
+                contractAddress={contractAddress}
+            />
             <AssetDetailHiddenBanner assetKey={assetKey} />
             <AssetDetailMarketPrice symbol={networkSymbol} contractAddress={contractAddress} />
             <Row gap={16} alignItems="stretch" flexWrap="wrap">

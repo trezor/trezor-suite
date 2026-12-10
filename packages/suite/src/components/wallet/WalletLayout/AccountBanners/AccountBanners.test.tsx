@@ -21,12 +21,15 @@ import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/m
 
 const XLM = asNetworkSymbol('xlm');
 const POL = asNetworkSymbol('pol');
+const ADA = asNetworkSymbol('ada');
 
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
+const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 
 const intl = createIntl({ locale: 'en' });
 const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
+const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
 
 type RenderParams = {
     account: Account;
@@ -49,7 +52,12 @@ const renderAccountBanners = ({ account, isBackendConnected = true }: RenderPara
                 status: 'loaded',
                 account,
                 network: getNetwork(account.symbol),
-            } as MockSuiteState['wallet']['selectedAccount'],
+                params: {
+                    symbol: account.symbol,
+                    accountIndex: account.index,
+                    accountType: account.accountType,
+                },
+            },
             blockchain: {
                 [account.symbol]: { ...DEFAULT_BLOCKCHAIN, connected: isBackendConnected },
             },
@@ -68,11 +76,15 @@ const renderAccountBanners = ({ account, isBackendConnected = true }: RenderPara
 describe('AccountBanners on the account page', () => {
     it('warns about a balance below the reserve, with no account name over it', () => {
         // The Stellar mock's reserve is 100 base units.
-        renderAccountBanners({ account: mockWalletAccount({ symbol: XLM, balance: '50' }) });
+        const account = mockWalletAccount({ symbol: XLM, balance: '50' });
+        renderAccountBanners({ account });
 
-        const banner = screen.getByTestId(RESERVE_BANNER);
-
-        expect(banner).not.toHaveTextContent(/#1/);
+        expect(screen.getByTestId(RESERVE_BANNER)).not.toHaveTextContent(
+            intl.formatMessage(accountLabelMessage, {
+                networkName: getNetwork(XLM).name,
+                index: account.index + 1,
+            }),
+        );
     });
 
     it('says nothing about the reserve once the balance covers it', () => {
@@ -88,6 +100,22 @@ describe('AccountBanners on the account page', () => {
         });
 
         expect(screen.getByTestId(BACKEND_BANNER)).toBeInTheDocument();
+    });
+
+    it('asks to move ADA out of a legacy Cardano account that still has some', () => {
+        renderAccountBanners({
+            account: mockWalletAccount({ symbol: ADA, accountType: 'legacy', balance: '1000' }),
+        });
+
+        expect(screen.getByTestId(CARDANO_LEGACY_BANNER)).toBeInTheDocument();
+    });
+
+    it('stops asking once the legacy Cardano account is emptied', () => {
+        renderAccountBanners({
+            account: mockWalletAccount({ symbol: ADA, accountType: 'legacy', balance: '0' }),
+        });
+
+        expect(screen.queryByTestId(CARDANO_LEGACY_BANNER)).not.toBeInTheDocument();
     });
 
     it('explains an EVM network other than Ethereum', () => {

@@ -1,12 +1,15 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type MessageDescriptor, createIntl } from 'react-intl';
+
 import { screen, within } from '@testing-library/react';
 
 import { initialState as selectedAccountInitialState } from '@suite/account';
-import { selectWalletAssetKey } from '@suite-common/assets';
+import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_BLOCKCHAIN } from '@suite-common/wallet-core';
 import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -27,6 +30,15 @@ const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
+
+const intl = createIntl({ locale: 'en' });
+const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
+
+const getAccountLabel = ({ symbol, index }: Pick<Account, 'symbol' | 'index'>) =>
+    intl.formatMessage(accountLabelMessage, {
+        networkName: getNetwork(symbol).name,
+        index: index + 1,
+    });
 
 type MockAccountParams = Pick<Account, 'index' | 'balance'> & Partial<Account>;
 
@@ -83,31 +95,29 @@ const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderPa
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: initialState,
     });
-    const assetKey = selectWalletAssetKey(services.store.getState(), symbol, undefined);
-
-    if (assetKey === undefined) {
-        throw new Error('The asset is not in the wallet.');
-    }
 
     renderWithProviders(
         { ...services, networks: { networkIcon: mockNetworkIcon() } },
-        <AssetDetailAccountBanners assetKey={assetKey} />,
+        <AssetDetailAccountBanners networkSymbol={symbol} />,
     );
 };
 
 describe('AssetDetailAccountBanners', () => {
     it('warns about each account below the reserve, named, but not an empty one', () => {
+        const belowReserve = mockStellarAccount({ index: 1, balance: '50' });
         renderBanners({
             symbol: XLM,
             accounts: [
                 mockStellarAccount({ index: 0, balance: '0' }),
-                mockStellarAccount({ index: 1, balance: '50' }),
+                belowReserve,
                 mockStellarAccount({ index: 2, balance: '500' }),
             ],
         });
 
         // A second banner would make `getByTestId` throw.
-        expect(within(screen.getByTestId(RESERVE_BANNER)).getByText(/#2/)).toBeInTheDocument();
+        expect(
+            within(screen.getByTestId(RESERVE_BANNER)).getByText(getAccountLabel(belowReserve)),
+        ).toBeInTheDocument();
     });
 
     it('mentions a watch-only account only when it holds some of the asset', () => {
@@ -144,20 +154,30 @@ describe('AssetDetailAccountBanners', () => {
     });
 
     it('lists the legacy Cardano accounts that still hold ADA', () => {
+        const holdingLegacyAccounts = [
+            mockCardanoAccount({ index: 1, balance: '1000', accountType: 'legacy' }),
+            mockCardanoAccount({ index: 2, balance: '1000', accountType: 'legacy' }),
+        ];
+        const emptyLegacyAccount = mockCardanoAccount({
+            index: 3,
+            balance: '0',
+            accountType: 'legacy',
+        });
         renderBanners({
             symbol: ADA,
             accounts: [
                 mockCardanoAccount({ index: 0, balance: '1000' }),
-                mockCardanoAccount({ index: 1, balance: '1000', accountType: 'legacy' }),
-                mockCardanoAccount({ index: 2, balance: '1000', accountType: 'legacy' }),
-                mockCardanoAccount({ index: 3, balance: '0', accountType: 'legacy' }),
+                ...holdingLegacyAccounts,
+                emptyLegacyAccount,
             ],
         });
 
         const banner = screen.getByTestId(CARDANO_LEGACY_BANNER);
 
-        expect(banner).toHaveTextContent(/#2.*#3/);
-        expect(banner).not.toHaveTextContent(/#4/);
+        holdingLegacyAccounts.forEach(account =>
+            expect(banner).toHaveTextContent(getAccountLabel(account)),
+        );
+        expect(banner).not.toHaveTextContent(getAccountLabel(emptyLegacyAccount));
     });
 
     it('reports a dead backend once for accounts that share it', () => {

@@ -22,6 +22,7 @@ import {
     selectWalletAccountKeysByAssetKey,
     selectWalletAssetAccountKeys,
     selectWalletAssetCandidateAccountKeys,
+    selectWalletAssetHoldingAccounts,
 } from './assetDetailAccountKeysSelectors';
 import { type AssetTableState } from './homeAssetTableSelectors';
 
@@ -40,6 +41,7 @@ type MockAccountParams = {
     index?: number;
     isVisible?: boolean;
     isFailed?: boolean;
+    balance?: string;
     tokens?: { contract: TokenAddress; balance: string }[];
 };
 
@@ -49,6 +51,7 @@ const mockAccount = ({
     index = 0,
     isVisible = true,
     isFailed = false,
+    balance = '0',
     tokens = [],
 }: MockAccountParams = {}): Account =>
     mockWalletAccount(
@@ -58,6 +61,8 @@ const mockAccount = ({
             index,
             descriptor: asAccountDescriptor(`descriptor${index}`),
             visible: isVisible,
+            balance,
+            formattedBalance: balance,
             tokens: tokens.map(token => mockAccountToken(token)),
         },
         undefined,
@@ -226,6 +231,30 @@ describe('selectWalletAssetAccountKeys', () => {
         expect(selectWalletAssetAccountKeys(createState({ accounts }), ETH)).toBe(
             selectWalletAssetAccountKeys(createState({ accounts: [...accounts] }), ETH),
         );
+    });
+});
+
+describe('selectWalletAssetHoldingAccounts', () => {
+    it('leaves out an account of the coin with nothing on it', () => {
+        const funded = mockAccount({ balance: '1000' });
+        const state = createState({ accounts: [funded, mockAccount({ index: 1 })] });
+
+        expect(selectWalletAssetHoldingAccounts(state, ETH)).toEqual([funded]);
+    });
+
+    it('leaves out an account that emptied the token, though its history is listed', () => {
+        const holder = mockAccount({ tokens: [{ contract: USDC, balance: '1' }] });
+        const emptied = mockAccount({ index: 1, tokens: [{ contract: USDC, balance: '0' }] });
+        const state = createState({ accounts: [holder, emptied] });
+
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([holder.key, emptied.key]);
+        expect(selectWalletAssetHoldingAccounts(state, ETH, USDC)).toEqual([holder]);
+    });
+
+    it('does not count the coin an account holds as holding its token', () => {
+        const state = createState({ accounts: [mockAccount({ balance: '1000' })] });
+
+        expect(selectWalletAssetHoldingAccounts(state, ETH, USDC)).toEqual([]);
     });
 });
 
