@@ -115,6 +115,8 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'sealed_content',
     'head_init_sig',
     'session_proof',
+    // The wallet's WARD id: stable across sessions, it names the wallet's store on wardd.
+    'ward_id',
     // Amounts whose name says what is sent. The rest are matched by a pattern.
     'send_max',
     'deposit',
