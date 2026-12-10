@@ -101,26 +101,26 @@ describe('DeviceCurrentSession: relayCall', () => {
     it('returns a chain pull and any final response type, with no expected type to name', async () => {
         const { session } = setup([
             { type: 'WardChainRequest', message: { to_counter: 3 } },
-            { type: 'WardVerifyChainAck', message: { counter: 3 } },
+            { type: 'WardAdoptAck', message: { counter: 3 } },
         ]);
 
         await expect(session.relayCall('WardVerifyChain', {})).resolves.toMatchObject({
             type: 'WardChainRequest',
         });
         await expect(session.relayCall('WardChainLinkAck', { links: [] })).resolves.toMatchObject({
-            type: 'WardVerifyChainAck',
+            type: 'WardAdoptAck',
         });
     });
 
     it('still handles what the user is part of: a button request is acked, not relayed', async () => {
         const { session, calls } = setup([
             { type: 'ButtonRequest', message: { code: 'ButtonRequest_Other' } },
-            { type: 'WardRejoinAck', message: { counter: 4, discarded: 1 } },
+            { type: 'WardAdoptAck', message: { counter: 4, discarded: 1 } },
         ]);
         (session as any).device.emit = () => {};
 
         await expect(session.relayCall('WardRejoin', { fork_counter: 2 })).resolves.toMatchObject({
-            type: 'WardRejoinAck',
+            type: 'WardAdoptAck',
         });
         expect(calls.map(c => c.name)).toEqual(['WardRejoin', 'ButtonAck']);
     });

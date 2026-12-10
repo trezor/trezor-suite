@@ -141,7 +141,7 @@ b_reaches() {
 echo
 echo "1. host A syncs; its unregistered WARD owner is funded from the device's quota"
 SYNC="$(timeout 150 $CLI --method=ward_sync $A $FUND 2>&1)"
-check "a fresh wallet reconciles at counter 0" "counter: 0" "$SYNC"
+check "a fresh wallet adopts counter 0" "counter: 0" "$SYNC"
 check "the owner was funded" "kind: 'allocated'" "$SYNC"
 check "with one increment" "ownerTotalSpace: 65536" "$SYNC"
 check "and the records replicate" "state: 'replicating'" "$SYNC"
