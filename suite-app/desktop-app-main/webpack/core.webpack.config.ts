@@ -6,6 +6,7 @@ import fs from 'fs';
 import { sync } from 'glob';
 import TerserPlugin from 'minimizer-webpack-plugin';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import webpack from 'webpack';
 
 import { suiteVersion } from '../../../packages/suite/package.json';
@@ -69,10 +70,51 @@ const winHelloChildProcessPath = path.join(
 
  But how do I tell?
  1. Run `yarn workspace @suite-app/desktop-app build:app`
- 2. find any occurrences of your local trezor-suite repo path in dist/**.js
-    (if any, Suite will likely crash when executed on another computer).
+ 2. the build fails if your local trezor-suite repo path ends up in dist/**.js
+    (buildPathGuardPlugin below), since Suite would likely crash on another computer.
 */
 const dependencies = Object.keys(pkg.dependencies);
+
+const repoRoot = path.join(__dirname, '../../..');
+
+/**
+ * Fails a production build whose scripts contain this checkout's path, e.g. an inlined
+ * `import.meta.url`. That path exists only on the build machine.
+ */
+const buildPathGuardPlugin: webpack.WebpackPluginInstance = {
+    apply(compiler) {
+        // As a plain path, escaped in a JS string (Windows) and as a file URL.
+        const buildPaths = [
+            repoRoot,
+            JSON.stringify(repoRoot).slice(1, -1),
+            pathToFileURL(repoRoot).href,
+        ];
+
+        compiler.hooks.thisCompilation.tap('BuildPathGuard', compilation => {
+            compilation.hooks.processAssets.tap(
+                { name: 'BuildPathGuard', stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ANALYSE },
+                assets => {
+                    const leakingAssets = Object.entries(assets)
+                        .filter(([name, asset]) => {
+                            if (!name.endsWith('.js')) return false;
+                            const code = asset.source().toString();
+
+                            return buildPaths.some(buildPath => code.includes(buildPath));
+                        })
+                        .map(([name]) => name);
+                    if (leakingAssets.length === 0) return;
+
+                    compilation.errors.push(
+                        new webpack.WebpackError(
+                            `This machine's path (${repoRoot}) is in ${leakingAssets.join(', ')}, so the app would break on any other machine. ` +
+                                `Usually an inlined import.meta.url: check that the NormalModuleReplacementPlugin for Sentry's preload-injection.js still matches.`,
+                        ),
+                    );
+                },
+            );
+        });
+    },
+};
 
 /* **** CONFIG **** */
 
@@ -153,8 +195,6 @@ const config: webpack.Configuration = {
         mainFields: ['module', 'main'],
         extensions: ['.ts', '.js'],
         alias: {
-            // The ESM build of Sentry 10.67 leaves import.meta.url in the CommonJS output bundle.
-            '@sentry/electron/main$': require.resolve('@sentry/electron/main'),
             '@emurgo/cardano-serialization-lib-nodejs': '@emurgo/cardano-serialization-lib-browser',
             '@trezor/connect$': '@trezor/connect/src/index', // alternative for "module": "src/index" in connect's package.json
         },
@@ -200,6 +240,12 @@ const config: webpack.Configuration = {
             'process.env.NODE_BACKEND': JSON.stringify('js'),
             'process.env.WS_NO_BUFFER_UTIL': true, // ignore bufferutils import in ws lib (https://github.com/trezor/trezor-suite/pull/11225)
         }),
+        // Keeps the build machine's path out of app.js; see sentry-preload-injection.ts.
+        new webpack.NormalModuleReplacementPlugin(
+            /@sentry[\\/]electron[\\/]esm[\\/]main[\\/]integrations[\\/]preload-injection\.js$/,
+            path.join(__dirname, 'sentry-preload-injection.ts'),
+        ),
+        ...(isDev ? [] : [buildPathGuardPlugin]),
         ...(!isDev && SENTRY_AUTH_TOKEN
             ? [
                   sentryWebpackPlugin({
