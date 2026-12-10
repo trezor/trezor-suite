@@ -75,7 +75,7 @@ const AmountComponent = ({ failed, cryptoValue, symbol, localCurrency }: AmountC
             </Text>
         </Column>
     ) : (
-        <AssetFailedToLoad />
+        <AssetFailedToLoad canWrap />
     );
 
 type AssetCardProps = {
