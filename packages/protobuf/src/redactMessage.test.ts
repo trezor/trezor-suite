@@ -446,10 +446,20 @@ describe('redactMessage', () => {
                     address_n: [44],
                 }),
             ).toEqual({ message: 'hello', coin_name: 'Bitcoin', address_n: REDACTED_PLACEHOLDER });
-            expect(redactMessage('NostrSignEvent', { content: 'gm', kind: 1 })).toEqual({
-                content: 'gm',
-                kind: 1,
-            });
+        });
+
+        it('hides a nostr event that is signed, but not the request for the nostr key', () => {
+            expect(
+                redactMessage('NostrSignEvent', {
+                    address_n: [44],
+                    kind: 1,
+                    content: 'gm',
+                    tags: [],
+                }),
+            ).toBe(REDACTED_PLACEHOLDER);
+            expect(
+                redactMessage('NostrGetPubkey', { address_n: [44], show_display: true }),
+            ).toEqual({ address_n: REDACTED_PLACEHOLDER, show_display: true });
         });
 
         it('redacts blocks of data but keeps their sizes readable', () => {
@@ -769,7 +779,6 @@ const REVIEWED_NON_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
     'StellarSignTx.memo_hash',
     // Names that are free-form text and not key material.
     'CipherKeyValue.key',
-    'NostrTag.key',
     'StellarManageDataOp.key',
     // A chunk of the certificates of the device, public by design.
     'AuthenticityProofChunk.chunk',
