@@ -319,7 +319,7 @@ export class FakeDevice {
     }
 
     /**
-     * This round's attestation, carried by `WardVerifyChain` and `WardRejoin`: verified over the
+     * This round's attestation, carried by `WardVerifyChain`: verified over the
      * round nonce, and the WM's head latched. Returns the step, or null when the WM's head is below
      * this device's -- its register went back; nothing is adopted and the round stays open for
      * `WardRollForward`, as `apps/ward/adopt.py` `attest_round`.
@@ -358,6 +358,8 @@ export class FakeDevice {
     }
 
     *onWardVerifyChain(m: Json): Workflow {
+        // with `fork_counter` it is a rejoin, as `apps/ward/verify_chain.py`
+        if (m.fork_counter !== undefined && m.fork_counter !== null) return yield* this.rejoin(m);
         const att = this.attestRound(m);
         if (!att) return msg('WardAdoptAck', { counter: this.head.counter, wm_behind: true });
         const landed = yield* this.walk(att.to, this.head.counter);
@@ -422,7 +424,7 @@ export class FakeDevice {
         return msg('WardAdoptAck', { counter: to.counter, reverts_crossed: 0 });
     }
 
-    *onWardRejoin(m: Json): Workflow {
+    private *rejoin(m: Json): Workflow {
         const att = this.attestRound(m);
         if (!att) throw new Error('WARD: the WM head is behind this device; use WardRollback');
         const fork = m.fork_counter as number;
