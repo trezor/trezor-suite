@@ -21,7 +21,6 @@ import {
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
-import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useExchangeData } from './useExchangeData';
