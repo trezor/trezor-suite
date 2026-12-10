@@ -22,9 +22,10 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * sender as "some paired host", which is exactly the granularity the pin exists to improve on, so
  * the device treats it as saying nothing and asks the user instead.
  *
- * NOTHING IS DISCARDED: every entry, queued change, claim and root survives. `was_bound` says whether
- * a pin was actually retired, which success alone does not tell a caller -- resetting a device nobody
- * had claimed would otherwise look like taking something away from an app that was never there.
+ * NOTHING IS DISCARDED: every entry, queued change, claim and root survives. The device answers
+ * `Success`, and its message says whether a pin was actually retired -- "WARD app forgotten", or "No
+ * WARD app was bound" -- since resetting a device nobody had claimed would otherwise look like taking
+ * something away from an app that was never there.
  */
 export default class WardResetApp extends AbstractMethod<'wardResetApp', PROTO.WardResetApp> {
     constructor(message: MethodMessage<'wardResetApp'>) {
@@ -48,7 +49,7 @@ export default class WardResetApp extends AbstractMethod<'wardResetApp', PROTO.W
 
     async run() {
         const cmd = this.getDevice().getCommands();
-        const response = await cmd.typedCall('WardResetApp', 'WardResetAppAck', this.params);
+        const response = await cmd.typedCall('WardResetApp', 'Success', this.params);
 
         return response.message;
     }

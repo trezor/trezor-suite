@@ -118,6 +118,6 @@ const controller = getController();
         // the role to the first app that asks, on a held confirmation). Retiring it reports that a pin
         // was actually there to retire -- which success alone does not say.
         const reset = await TrezorConnect.wardResetApp({});
-        expect(reset).toMatchObject({ success: true, payload: { was_bound: true } });
+        expect(reset).toMatchObject({ success: true, payload: { message: 'WARD app forgotten' } });
     });
 });

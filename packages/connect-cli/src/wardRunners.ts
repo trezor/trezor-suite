@@ -488,8 +488,8 @@ const wardFlush = async (context: WardCommandContext, device: Device) => {
  * when nothing else does: the reason to run it is that the pinned app cannot ask any more. It does
  * not read the tree, so it needs no backend; it does not touch the queue, so --queue means nothing.
  *
- * NOTHING IS DISCARDED -- every entry, queued change and root survives -- and `was_bound` says
- * whether a pin was actually retired, which the absence of an error does not.
+ * NOTHING IS DISCARDED -- every entry, queued change and root survives -- and the device's `Success`
+ * message says whether a pin was actually retired, which the absence of an error does not.
  */
 const wardResetApp = async (context: WardCommandContext, device: Device) => {
     const { queue } = context;
@@ -509,7 +509,7 @@ const wardResetApp = async (context: WardCommandContext, device: Device) => {
     // Reported rather than flattened into "reset: true": a device nobody had claimed answers just as
     // happily, and a caller that could not tell the two apart would report having taken the role away
     // from an app that was never there.
-    if (!result.payload.was_bound) {
+    if (result.payload.message !== 'WARD app forgotten') {
         return { reset: true, wasBound: false, note: 'no app held the WARD role' };
     }
 

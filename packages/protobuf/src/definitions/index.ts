@@ -310,7 +310,6 @@ import {
     WardQueueGetEntry,
     WardQueueSetEntry,
     WardResetApp,
-    WardResetAppAck,
     WardSetEntry,
     WardSetPointer,
 } from './messages-ward';
@@ -647,7 +646,6 @@ export const MessageType = Type.Object(
         WardQueueGetAck,
         WardFlushQueue,
         WardResetApp,
-        WardResetAppAck,
         WardExportKeys,
         WardExportKeysAck,
         WardEntryRequest,
@@ -968,7 +966,6 @@ export type WireOutMessage =
     | 'TronSignature'
     | 'WardQueueDeleteAck'
     | 'WardQueueGetAck'
-    | 'WardResetAppAck'
     | 'WardExportKeysAck'
     | 'WardEntryRequest'
     | 'WardLeafAck'
