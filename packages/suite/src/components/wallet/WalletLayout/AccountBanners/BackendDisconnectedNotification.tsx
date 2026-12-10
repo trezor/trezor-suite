@@ -8,7 +8,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import {
     type BackendConnection,
     useBackendsReconnection,
-} from '#src/hooks/settings/backends/useBackendsReconnection';
+} from '#src/hooks/settings/backends/useBackendReconnection';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type BackendDisconnectedNotificationProps = {

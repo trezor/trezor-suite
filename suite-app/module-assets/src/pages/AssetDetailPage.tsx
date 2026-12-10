@@ -49,6 +49,7 @@ export const AssetDetailPage = () => {
     return (
         <Column gap={16} alignItems="stretch" data-testid="@asset-detail">
             <AssetDetailAccountBanners
+                assetKey={assetKey}
                 networkSymbol={networkSymbol}
                 contractAddress={contractAddress}
             />

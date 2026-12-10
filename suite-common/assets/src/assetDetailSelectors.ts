@@ -3,7 +3,7 @@ import { shallowEqual } from 'react-redux';
 import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
 import { type WalletAssetKey, selectAccounts } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { hasAccountOrTokenSpendableBalance } from '@suite-common/wallet-utils';
+import { hasAccountOrTokenSpendableBalance, isPositiveBalance } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -28,6 +28,35 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
         );
 
         return returnStableArrayIfEmpty(accounts.filter(account => accountKeys.has(account.key)));
+    },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
+/**
+ * The accounts with some of the asset on them. Unlike `selectWalletAssetAccounts`, an empty
+ * account of the coin is left out. A coin staked outside the account's balance counts, as it
+ * does in the asset's balance.
+ */
+export const selectWalletAssetFundedAccounts = createMemoizedSelector(
+    [
+        selectWalletAssetAccounts,
+        selectDeviceAssetAccounts,
+        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
+    ],
+    (accounts, assetAccounts, assetKey): readonly Account[] => {
+        const fundedAccountKeys = new Set(
+            assetAccounts
+                .filter(
+                    assetAccount =>
+                        assetAccount.assetKey === assetKey &&
+                        isPositiveBalance(assetAccount.cryptoBalance),
+                )
+                .map(assetAccount => assetAccount.accountKey),
+        );
+
+        return returnStableArrayIfEmpty(
+            accounts.filter(account => fundedAccountKeys.has(account.key)),
+        );
     },
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );

@@ -61,3 +61,10 @@ export const useBackendsReconnection = (
 
     return { reconnect, isReconnecting, countdownSeconds };
 };
+
+/** The reconnection of a single connection, where a page lists the connections one by one. */
+export const useBackendReconnection = (
+    symbol: NetworkSymbol,
+    identity?: string,
+    resolveTime?: number,
+) => useBackendsReconnection(symbol, [{ identity, resolveTime }]);

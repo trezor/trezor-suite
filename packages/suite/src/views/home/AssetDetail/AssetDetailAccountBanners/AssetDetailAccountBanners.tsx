@@ -4,11 +4,12 @@ import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
+    selectWalletAssetFundedAccounts,
     selectWalletAssetHistoryAccounts,
-    selectWalletAssetHoldingAccounts,
 } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
+import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
@@ -25,6 +26,7 @@ import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AssetDetailAccountBannersProps = {
+    assetKey: WalletAssetKey;
     networkSymbol: NetworkSymbol;
     contractAddress?: TokenAddress;
 };
@@ -35,6 +37,7 @@ type AssetDetailAccountBannersProps = {
  * the asset as a whole brings its own copy.
  */
 export const AssetDetailAccountBanners = ({
+    assetKey,
     networkSymbol,
     contractAddress,
 }: AssetDetailAccountBannersProps) => {
@@ -42,18 +45,16 @@ export const AssetDetailAccountBanners = ({
     const accounts = useSelector(state =>
         selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
     );
-    const holdingAccounts = useSelector(state =>
-        selectWalletAssetHoldingAccounts(state, networkSymbol, contractAddress),
-    );
+    const fundedAccounts = useSelector(state => selectWalletAssetFundedAccounts(state, assetKey));
 
     const isCoin = contractAddress === undefined;
     // An empty Stellar or XRP account is below the reserve too, but holds nothing of the asset.
-    const reserveAccounts = isCoin ? holdingAccounts : [];
+    const reserveAccounts = isCoin ? fundedAccounts : [];
     // One notice for the asset, however many watch-only accounts hold it.
-    const importedAccount = holdingAccounts.find(account => account.imported);
+    const importedAccount = fundedAccounts.find(account => account.imported);
     // The copy asks to move ADA, so not on the page of a Cardano token.
     const cardanoLegacyAccounts = isCoin
-        ? holdingAccounts.filter(isCardanoLegacyAccountWithFunds)
+        ? fundedAccounts.filter(isCardanoLegacyAccountWithFunds)
         : [];
     const isStellar = getNetwork(networkSymbol).networkType === 'stellar';
 

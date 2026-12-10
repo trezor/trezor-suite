@@ -10,7 +10,7 @@ import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork } from '@suite-common/wallet-config';
-import { DEFAULT_BLOCKCHAIN } from '@suite-common/wallet-core';
+import { DEFAULT_BLOCKCHAIN, getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
@@ -115,7 +115,14 @@ const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderPa
 
     renderWithProviders(
         { ...services, networks: { networkIcon: mockNetworkIcon() } },
-        <AssetDetailAccountBanners networkSymbol={symbol} />,
+        <AssetDetailAccountBanners
+            assetKey={getWalletAssetKey({
+                deviceState: DEVICE_STATE,
+                networkSymbol: symbol,
+                contractAddress: undefined,
+            })}
+            networkSymbol={symbol}
+        />,
     );
 };
 

@@ -12,16 +12,12 @@ import {
     selectVisibleDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { isNftToken, isPositiveBalance } from '@suite-common/wallet-utils';
+import { isNftToken } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
 
-import {
-    type AssetAccount,
-    type AssetAccountsRootState,
-    selectDeviceAssetAccounts,
-} from './assetAccountsSelectors';
+import { type AssetAccountsRootState, selectDeviceAssetAccounts } from './assetAccountsSelectors';
 import {
     type AssetTableState,
     selectListedWalletAssetContractAddress,
@@ -46,17 +42,6 @@ const selectTokenContractParam = (
     _networkSymbol: NetworkSymbol,
     tokenContract?: TokenAddress,
 ) => tokenContract;
-
-const getAccountsOfAsset = (
-    assetAccounts: readonly AssetAccount[],
-    networkSymbol: NetworkSymbol,
-    tokenContract: TokenAddress | undefined,
-) =>
-    assetAccounts.filter(
-        assetAccount =>
-            assetAccount.networkSymbol === networkSymbol &&
-            assetAccount.contractAddress === tokenContract,
-    );
 
 export const selectWalletAssetCandidateAccounts = createMemoizedSelector(
     [selectVisibleDeviceAccountsByNetworkSymbol, selectTokenContractParam],
@@ -100,9 +85,13 @@ export const selectWalletAssetAccountKeys = createMemoizedSelector(
         tokenContract,
     ): readonly AccountKey[] => {
         const holdingAccountKeys = new Set(
-            getAccountsOfAsset(assetAccounts, networkSymbol, tokenContract).map(
-                assetAccount => assetAccount.accountKey,
-            ),
+            assetAccounts
+                .filter(
+                    assetAccount =>
+                        assetAccount.networkSymbol === networkSymbol &&
+                        assetAccount.contractAddress === tokenContract,
+                )
+                .map(assetAccount => assetAccount.accountKey),
         );
 
         const getTokenTransfers = (account: Account, contract: TokenAddress) =>
@@ -139,29 +128,6 @@ export const selectWalletAssetHistoryAccounts = createMemoizedSelector(
 
         return returnStableArrayIfEmpty(
             accounts.filter(account => historyAccountKeys.has(account.key)),
-        );
-    },
-    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
-);
-
-// Holding is read from the asset accounts, as the asset's balance is: a coin staked outside the
-// account's balance still counts as held.
-export const selectWalletAssetHoldingAccounts = createMemoizedSelector(
-    [
-        selectWalletAssetCandidateAccounts,
-        selectDeviceAssetAccounts,
-        selectNetworkSymbolParam,
-        selectTokenContractParam,
-    ],
-    (accounts, assetAccounts, networkSymbol, tokenContract): readonly Account[] => {
-        const holdingAccountKeys = new Set(
-            getAccountsOfAsset(assetAccounts, networkSymbol, tokenContract)
-                .filter(assetAccount => isPositiveBalance(assetAccount.cryptoBalance))
-                .map(assetAccount => assetAccount.accountKey),
-        );
-
-        return returnStableArrayIfEmpty(
-            accounts.filter(account => holdingAccountKeys.has(account.key)),
         );
     },
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
