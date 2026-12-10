@@ -116,8 +116,9 @@ export const HELP = `@trezor/connect CLI arguments:
     --wardd-token=<token>                     wardd's pairing token, or
     --wardd-token-file=<path>                   the file holding it (default ~/.trezor-ward/token,
                                                 where wardd writes it)
-    --method=ward_sync --wardd=...            Bring the device to the WM's head: reconcile, or walk
-                                                the chain when it is several steps behind.
+    --method=ward_sync --wardd=...            Bring the device to the WM's head: one round that
+                                                carries the WM's attestation, the device walking
+                                                the chain back to its own head.
     --method=ward_sync --wardd=... --rejoin   A device off the WM's history (a fork) is refused
                                                 with needs_rejoin; --rejoin asks to discard its
                                                 changes above the fork, confirmed on the device.
