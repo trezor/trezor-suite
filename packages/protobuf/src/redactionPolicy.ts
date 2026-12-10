@@ -94,6 +94,11 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'witness',
     'serialized_tx',
     'cvote_registration_signature',
+    // A contact's identity key and its attestation of an address, sent with the address and with an
+    // output that pays it. Exact names: a `_signature` pattern would also hide the public signatures
+    // of `AuthenticityProof`.
+    'contact_pubkey',
+    'contact_signature',
     // Arguments of a Soroban contract call, which embed the addresses and amounts of the call.
     'args',
     'constructor_args',
