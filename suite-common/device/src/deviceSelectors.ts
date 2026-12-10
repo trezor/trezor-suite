@@ -288,6 +288,11 @@ export const selectDeviceUnavailableCapabilities = createMemoizedSelector(
     device => device?.unavailableCapabilities,
 );
 
+export const selectIsDeviceEntropyCheckSupported = createMemoizedSelector(
+    [selectDeviceUnavailableCapabilities],
+    unavailableCapabilities => !!unavailableCapabilities && !unavailableCapabilities.entropyCheck,
+);
+
 export const selectHasDevicePassphraseEntryCapability = createMemoizedSelector(
     [selectSelectedDevice],
     getHasPassphraseEntryCapability,
