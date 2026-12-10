@@ -4,7 +4,7 @@ import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { selectTradeServerEnvironment } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
-import { Banner, Button, Column } from '@trezor/components';
+import { Button, Column } from '@trezor/components';
 
 import { BuyDetails } from './components/BuyDetails';
 import { BuyYouGet } from './components/BuyYouGet';
@@ -44,12 +44,6 @@ export const TradingBuyForm = () => {
             data-testid="@trading/buy/form"
         >
             <TradingEnvironmentWarning tradingEnvironment={tradeServerEnvironment} />
-            {/* TEMPORARY(POC): remove once the rebuilt form replaces the current one. */}
-            <Banner
-                intent="warning"
-                icon
-                description="Showing the buy form POC. Turn debug mode off for the current form."
-            />
             <FormCard>
                 <BuyYouPay />
                 <BuyYouGet />

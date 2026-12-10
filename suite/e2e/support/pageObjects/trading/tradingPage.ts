@@ -2,6 +2,7 @@ import { Locator, Page } from '@playwright/test';
 import type { ExchangeTrade } from 'invity-api';
 
 import { messages } from '@suite/intl';
+import { ExperimentId, messageSystemActions } from '@suite-common/message-system';
 import type { TradingCountryCode } from '@suite-common/trading';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 
@@ -471,5 +472,28 @@ export class TradingPage {
     async verifySwapFormOpened(displaySymbol: RegExp) {
         await expect.soft(this.page.getByTestId('@trading/form')).toBeVisible();
         await expect.soft(this.inputs.youPayAssetSymbol).toHaveText(displaySymbol);
+    }
+
+    @step()
+    async enableRebuiltBuyForm() {
+        await this.page.ensureStoreOnDesktop();
+        await this.page.expectReduxObjectNotToBeEmpty('messageSystem.config');
+        await this.page.evaluate(
+            actions => actions.forEach(action => window.store.dispatch(action)),
+            [
+                messageSystemActions.removeExperiment(ExperimentId.tradingBuyForm),
+                messageSystemActions.addExperiment({
+                    conditions: [],
+                    experiment: {
+                        id: ExperimentId.tradingBuyForm,
+                        groups: [{ variant: 'B', percentage: 100 }],
+                    },
+                }),
+                messageSystemActions.setExperimentInclusionOverride({
+                    id: ExperimentId.tradingBuyForm,
+                    inclusion: 0,
+                }),
+            ],
+        );
     }
 }
