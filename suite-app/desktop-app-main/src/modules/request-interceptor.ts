@@ -13,6 +13,7 @@ import { exhaustive } from '@trezor/type-utils';
 
 import { allowedDomains, localhostDomains } from '../config';
 import type { ModuleInit } from './module';
+import { getLocalWarddSocket, getProcessLocalWarddParams } from '../libs/local-wardd';
 import { hasSwitch } from '../libs/process-switches';
 import {
     validateWhitelistedHostname,
@@ -36,6 +37,10 @@ const mainThreadAllowedDomain = {
  * Please note that the `interceptor` from ModuleInit api is for the Renderer process, so we don't use it here.
  */
 export const init: ModuleInit = ({ mainWindowProxy, store, mainThreadEmitter, logger }) => {
+    // The interceptor checks an IPC connect's path like a host name, and wardd is local, so the
+    // exact socket main's Connect uses is allowed in offline mode too.
+    const localWarddSocket = getLocalWarddSocket(getProcessLocalWarddParams());
+
     const requestInterceptorEventHandler = (event: InterceptedEvent): void => {
         switch (event.type) {
             case 'INTERCEPTED_REQUEST':
@@ -99,13 +104,14 @@ export const init: ModuleInit = ({ mainWindowProxy, store, mainThreadEmitter, lo
     mainThreadEmitter.on('module/request-interceptor', requestInterceptorEventHandler);
 
     // Allow only the configured list of domains (static config), plus custom backends (variable config by user).
-    // In offline mode, block all requests from Electron Main process (except localhost).
+    // In offline mode, block all requests from Electron Main process (except localhost and wardd).
     const getWhitelistedDomains = () => {
-        if (hasSwitch('offline-mode')) return localhostDomains;
+        if (hasSwitch('offline-mode')) return [...localhostDomains, localWarddSocket];
 
         return [
             ...mainThreadAllowedDomain.general,
             ...Object.values(mainThreadAllowedDomain.customBackends).flat(),
+            localWarddSocket,
         ];
     };
 
