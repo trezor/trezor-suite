@@ -1225,7 +1225,7 @@ export class WardHost {
                     message: serveEntry(trie, req, staged) as unknown as Json,
                 });
             }
-            const res = expectReply(reply, 'WardFlushQueueAck') as WardResultJson & {
+            const res = expectReply(reply, 'WardLeafAck') as WardResultJson & {
                 remaining?: number;
             };
             remaining = res.remaining ?? 0;

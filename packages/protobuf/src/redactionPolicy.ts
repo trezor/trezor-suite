@@ -51,7 +51,7 @@ export const REDACTED_MESSAGE_PATTERNS: readonly RegExp[] = [
     // The data is nested in them, so it cannot be hidden by a field of its own.
     /^Tron(SignTx|TriggerSmartContract)/,
     // WARD entries are user secrets: messages that carry an entry's value or its sealed leaf.
-    /^Ward(SetEntry|SetPointer|QueueSetEntry|QueueGetAck|EntryAck|LeafAck|FlushQueueAck)$/,
+    /^Ward(SetEntry|SetPointer|QueueSetEntry|QueueGetAck|EntryAck|LeafAck)$/,
 ];
 
 // Names hidden wherever they appear, at any depth: an exact name for a field that occurs once, a

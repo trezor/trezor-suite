@@ -72,7 +72,7 @@ export type RelayMethod =
     | 'openStore'
     /** Answer one pull outside a conversation: `{ request, staged? }` -> WardEntryAck body. */
     | 'serveEntry'
-    /** Apply a device result (WardLeafAck / WardFlushQueueAck body) and publish it to the WM. */
+    /** Apply a device result (a WardLeafAck body, a write or a flush) and publish it to the WM. */
     | 'applyResult'
     /** Conversation: sync the device's head with the WM (reconcile, or catch up via the chain). */
     | 'sync'

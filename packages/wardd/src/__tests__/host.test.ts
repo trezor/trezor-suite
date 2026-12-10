@@ -342,7 +342,7 @@ describe('ADVERSARIAL: a transition is invalidated by a new sync', () => {
                 message: (await host.serveEntry(reply.message as never)) as never,
             });
         }
-        expect(reply.name).toBe('WardFlushQueueAck');
+        expect(reply.name).toBe('WardLeafAck');
         const { inflight } = device as unknown as { inflight: { to: { root: Uint8Array } } };
 
         return { result: reply.message as Record<string, any>, toRoot: inflight.to.root };
@@ -813,7 +813,7 @@ describe('wardd without a WM (--without-wm, the MVP)', () => {
         // a caller holding the token, handing wardd a step under a signature of its own
         const forging: Device = async m => {
             const reply = await a.call(m);
-            if (reply.name !== 'WardFlushQueueAck') return reply;
+            if (reply.name !== 'WardLeafAck') return reply;
 
             return { ...reply, message: { ...reply.message, wm_sig: '00'.repeat(64) } };
         };

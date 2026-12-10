@@ -26,8 +26,9 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * refuses to publish one unnamed and says so. The caller holds the identity (in its backup) and can
  * supply it.
  *
- * THE ACK IS RETURNED WITH ITS TYPE, exactly as `wardSetEntry`: `WardFlushQueueAck` carries the
- * leaf the replica owner -- the WARD app -- must store, and `remaining`.
+ * THE ACK IS RETURNED WITH ITS TYPE, exactly as `wardSetEntry`, and it is the same `WardLeafAck`:
+ * the leaf the replica owner -- the WARD app -- must store, and `remaining`. A batch carries its
+ * `leaves` and `from_counter`; an empty queue answers `remaining` alone.
  *
  * NO CONFIRMATION SCREEN, on the device's side. The user held to confirm when the change was queued,
  * and asking again would be asking about a decision already made.
@@ -63,7 +64,7 @@ export default class WardFlushQueue extends AbstractMethod<'wardFlushQueue', PRO
         const cmd = this.getDevice().getCommands();
         const response = await cmd.typedCall(
             'WardFlushQueue',
-            ['WardFlushQueueAck'],
+            ['WardLeafAck'],
             this.params,
         );
 
