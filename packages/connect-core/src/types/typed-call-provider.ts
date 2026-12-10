@@ -1,3 +1,4 @@
+import type { WardProvider } from '@trezor/connect-common';
 import type { MessagesSchema as Messages } from '@trezor/protobuf';
 import type { MessageResponse } from '@trezor/transport-common';
 
@@ -29,6 +30,8 @@ export interface TypedCallProvider {
         msg: Record<string, unknown>,
         relay: { method: string; params: Record<string, unknown> },
     ) => Promise<MessageResponse>;
+    /** WARD pulls of the calls inside `fn` answered by `provider`, not the Core-wide one. */
+    withWardProvider?: <T>(provider: WardProvider, fn: () => Promise<T>) => Promise<T>;
     isDisposed: () => boolean;
     cancelCall: () => Promise<CallResult>;
     call: (
