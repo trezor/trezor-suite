@@ -16,12 +16,11 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * THE ACK IS `Success` AND CARRIES NO VALUE. The device shows the entry and keeps it. Nothing to
  * interpret here, and nothing for a caller to store.
  *
- * NO PULL HANDLING IS NEEDED HERE, and there are two reasons rather than one. On an ordinary build
- * the device interrupts this call with `WardEntryRequest` and `DeviceCurrentSession` answers it
- * from the registered `wardProvider` transparently. On a build that serves WARD over its own
- * interface no interruption arrives at all: the device asks its daemon, and this host is not part
- * of the exchange. Which of the two is happening is a property of the firmware, which deliberately
- * does not report it -- so this method is written not to care.
+ * WITH `pin` THE DEVICE ALSO KEEPS the proved copy in its own store, on a held confirmation, so it
+ * reads offline later (`wardQueueGetEntry`); still `Success`.
+ *
+ * NO PULL HANDLING IS NEEDED HERE. The device interrupts this call with `WardEntryRequest` and
+ * `DeviceCurrentSession` answers it from the registered `wardProvider` transparently.
  */
 export default class WardGetEntry extends AbstractMethod<'wardGetEntry', PROTO.WardGetEntry> {
     constructor(message: MethodMessage<'wardGetEntry'>) {
@@ -32,6 +31,8 @@ export default class WardGetEntry extends AbstractMethod<'wardGetEntry', PROTO.W
         const params = {
             app_id: payload.app_id,
             identifier: payload.identifier,
+            // keep the proved copy on the device as well (held confirmation)
+            pin: payload.pin,
         };
 
         super(message, params);

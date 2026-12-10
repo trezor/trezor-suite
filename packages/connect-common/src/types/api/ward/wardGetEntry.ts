@@ -12,6 +12,9 @@ import type { Params, Response } from '../../params';
  * is a different security model, and it collides with unattended use, since every read costs a
  * confirmation. So this is a request to show a person something, not a way to obtain it.
  *
+ * `pin: true` also keeps the proved copy on the device, on a held confirmation, so it reads offline
+ * later (`wardQueueGetEntry`). The answer is still `Success`.
+ *
  * ONLINE ONLY, and the device refuses without a synced session rather than falling back to its own
  * copy: a host that could turn a failed pull into a local read could choose which of the two the
  * user sees. Reading what the device holds is a separate call -- `wardQueueGetEntry`.

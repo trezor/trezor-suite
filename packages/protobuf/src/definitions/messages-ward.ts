@@ -88,17 +88,9 @@ export const WardGetEntry = Type.Object(
     {
         app_id: Type.Optional(Type.String()),
         identifier: Type.Optional(Type.String()),
+        pin: Type.Optional(Type.Boolean()),
     },
     { $id: 'WardGetEntry' },
-);
-
-export type WardPinCachedEntry = Static<typeof WardPinCachedEntry>;
-export const WardPinCachedEntry = Type.Object(
-    {
-        app_id: Type.Optional(Type.String()),
-        identifier: Type.Optional(Type.String()),
-    },
-    { $id: 'WardPinCachedEntry' },
 );
 
 export type WardQueueDeleteAck = Static<typeof WardQueueDeleteAck>;
