@@ -6310,7 +6310,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/ciphers@npm:2.4.0":
+"@noble/ciphers@npm:2.4.0, @noble/ciphers@npm:^2.3.0":
   version: 2.4.0
   resolution: "@noble/ciphers@npm:2.4.0"
   checksum: 10/7ab9e5d892293d047232b4340956d93b022e6cf8cc2fd547df9cd4be5d286cd962d69947bcc99a2d99db02098225c4627cfd26ae78517f17a7bcfbc077ab1c6d
@@ -12399,7 +12399,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/contacts@workspace:suite-common/contacts"
   dependencies:
+    "@noble/ciphers": "npm:^2.3.0"
     "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@scure/base": "npm:^2.0.0"
     "@suite-common/device": "workspace:*"
