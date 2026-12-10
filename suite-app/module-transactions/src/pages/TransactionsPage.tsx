@@ -6,6 +6,7 @@ import {
     selectIsAccountTransactionListShown,
 } from '@suite-common/wallet-core';
 import { Column } from '@trezor/components';
+import { isSolanaTxHistoryLimited } from '@trezor/network-solana-suite-common';
 import {
     AccountEmpty,
     AccountOverviewBalance,
@@ -117,7 +118,10 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
             <Layout selectedAccount={selectedAccount}>
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
-                <SolanaLimitedHistoryBanner account={account} />
+                {account.networkType === 'solana' &&
+                    isSolanaTxHistoryLimited(account.history.total) && (
+                        <SolanaLimitedHistoryBanner />
+                    )}
                 <SingleAccountTransactionList account={account} symbol={account.symbol} />
             </Layout>
         );
