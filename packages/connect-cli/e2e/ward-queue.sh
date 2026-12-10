@@ -24,7 +24,11 @@
 #
 #   cd <trezor-firmware>
 #   xtask build firmware -e -d --pyopt false --model t3w1 --debug-link
-#   python3 core/emu.py -q -a -t -s -c bash <trezor-suite>/packages/connect-cli/e2e/ward-queue.sh
+#   python3 core/emu.py -q -a -t -s --experimental -c bash <trezor-suite>/packages/connect-cli/e2e/ward-queue.sh
+#
+# WARD's messages are EXPERIMENTAL: the firmware refuses them unless the device has experimental
+# features enabled. `--experimental` turns them on after emu.py loads the seed (-s); on a device
+# that is already set up, `trezorctl set experimental-features on` does the same.
 #
 # Either model works. t3w1 gives a THP wallet channel and t3t1 a codec one, and this script probes
 # which it got. What it changes is only pairing and the app pin, which are THP mechanisms.
@@ -72,7 +76,7 @@ if ! port_bound "$WIRE_PORT"; then
 No emulator is listening on udp $WIRE_PORT. Start one with this script wrapped around it:
 
   cd <trezor-firmware>
-  python3 core/emu.py -q -a -t -s -c bash <trezor-suite>/packages/connect-cli/e2e/ward-queue.sh
+  python3 core/emu.py -q -a -t -s --experimental -c bash <trezor-suite>/packages/connect-cli/e2e/ward-queue.sh
 
 (emu.py exits when its stdin closes, so it has to wrap the script rather than run beside it.)
 MSG
