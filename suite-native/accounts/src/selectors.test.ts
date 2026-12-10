@@ -25,7 +25,6 @@ import {
     type NativeAccountsRootState,
     selectAccountVisibleTokensCount,
     selectFreshAccountAddress,
-    selectHasDeviceAnyFailedAccountForNetworkSymbol,
     selectIsAccountDiscoveryFailed,
 } from './selectors';
 import { isFilterValueMatchingAccount, sortAccountsByNetworksAndAccountTypes } from './utils';
@@ -33,7 +32,6 @@ import { isFilterValueMatchingAccount, sortAccountsByNetworksAndAccountTypes } f
 const supportedNetworks = mockGetSupportedNetworks();
 
 const btcSymbol = asNetworkSymbol('btc');
-const solSymbol = asNetworkSymbol('sol');
 
 describe('isFilterValueMatchingAccountLabelOrNetworkName', () => {
     const account = {
@@ -305,35 +303,6 @@ describe('selectIsAccountDiscoveryFailed', () => {
         expect(selectIsAccountDiscoveryFailed(getState([normalAccount]), failedAccount.key)).toBe(
             false,
         );
-    });
-
-    describe('selectHasDeviceAnyFailedAccountForNetworkSymbol', () => {
-        it('returns true when any account of the network failed', () => {
-            expect(
-                selectHasDeviceAnyFailedAccountForNetworkSymbol(
-                    getState([normalAccount, failedAccount]),
-                    solSymbol,
-                ),
-            ).toBe(true);
-        });
-
-        it('returns false when no account of the network failed', () => {
-            expect(
-                selectHasDeviceAnyFailedAccountForNetworkSymbol(
-                    getState([normalAccount]),
-                    solSymbol,
-                ),
-            ).toBe(false);
-        });
-
-        it('returns false for another network', () => {
-            expect(
-                selectHasDeviceAnyFailedAccountForNetworkSymbol(
-                    getState([failedAccount]),
-                    btcSymbol,
-                ),
-            ).toBe(false);
-        });
     });
 });
 

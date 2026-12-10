@@ -2,11 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
-import {
-    DiscoveryFailedBanner,
-    type NativeAccountsRootState,
-    selectHasDeviceAnyFailedAccountForNetworkSymbol,
-} from '@suite-native/accounts';
+import { selectHasDeviceAnyFailedAccountForNetworkSymbol } from '@suite-common/wallet-core';
+import { DiscoveryFailedBanner, type NativeAccountsRootState } from '@suite-native/accounts';
 import { Box } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native/navigation';

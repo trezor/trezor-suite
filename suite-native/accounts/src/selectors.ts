@@ -281,15 +281,6 @@ export const selectIsAccountDiscoveryFailed = createMemoizedSelector(
     account => !!account && isAccountFailed(account),
 );
 
-export const selectHasDeviceAnyFailedAccountForNetworkSymbol = createMemoizedSelector(
-    [
-        selectVisibleDeviceAccounts,
-        (_state: NativeAccountsRootState, networkSymbol: NetworkSymbol) => networkSymbol,
-    ],
-    (accounts, networkSymbol) =>
-        accounts.some(account => account.symbol === networkSymbol && isAccountFailed(account)),
-);
-
 export const selectHasDeviceAnySendAvailableAccount = createMemoizedSelector(
     [selectIsPortfolioTrackerDevice, selectVisibleDeviceAccounts],
     (isPortfolioTrackerDevice, accounts) => {

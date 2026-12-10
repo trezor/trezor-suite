@@ -13,12 +13,13 @@ import {
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
-import { type WalletAssetKey, selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
-import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
 import {
-    type NativeAccountsRootState,
+    type WalletAssetKey,
     selectHasDeviceAnyFailedAccountForNetworkSymbol,
-} from '@suite-native/accounts';
+    selectIsTokenFiatRateDisallowed,
+} from '@suite-common/wallet-core';
+import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
+import { type NativeAccountsRootState } from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { AssetYieldRateBadge } from '@suite-native/earn';
 import {
