@@ -154,17 +154,14 @@ describe('DashboardPromoBanner targeting', () => {
 
             await waitFor(() => {
                 expect(
-                    screen.queryByTestId(
-                        `@dashboard/promo-banner/${expectedBanners.at(-1)}/button`,
-                    ),
+                    screen.queryByTestId('@dashboard/promo-banner/carousel-indicator'),
                 ).not.toBeInTheDocument();
             });
-            expect(
-                screen.getByTestId(`@dashboard/promo-banner/${expectedBanners[0]}/button`),
-            ).toBeVisible();
-            expect(screen.getAllByRole('button', { name: /Show promo banner/ })).toHaveLength(
-                expectedBanners.length - 1,
-            );
+            for (const bannerType of expectedBanners) {
+                expect(
+                    screen.queryByTestId(`@dashboard/promo-banner/carousel-slide/${bannerType}`),
+                ).not.toBeInTheDocument();
+            }
         },
     );
 });

@@ -30,6 +30,7 @@ export type CarouselBanner = {
 
 type BannerCarouselProps = {
     banners: CarouselBanner[];
+    /** Called when the user closes the carousel, with the key of the banner they closed it on. */
     onClose: (key: string) => void;
     onCTAClick: (key: string) => void;
 };

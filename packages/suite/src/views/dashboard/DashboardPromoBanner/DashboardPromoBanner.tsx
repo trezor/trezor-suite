@@ -71,7 +71,7 @@ export const DashboardPromoBanner = () => {
         [],
     );
 
-    const handleBannerClose = (key: string) => {
+    const handleCarouselClose = (key: string) => {
         if (!isCarouselBannerKey(key)) return;
 
         analytics.report({
@@ -82,7 +82,9 @@ export const DashboardPromoBanner = () => {
             },
         });
 
-        dispatch(setFlag({ key: DASHBOARD_BANNERS[key].flag, value: false }));
+        eligibleBannerTypes.forEach(bannerType => {
+            dispatch(setFlag({ key: DASHBOARD_BANNERS[bannerType].flag, value: false }));
+        });
     };
 
     const handleBannerCTAClick = (key: string) => {
@@ -114,7 +116,7 @@ export const DashboardPromoBanner = () => {
                 <motion.div key="dashboard-promo-banner" {...bannerAnimationConfig}>
                     <BannerCarousel
                         banners={carouselBanners}
-                        onClose={handleBannerClose}
+                        onClose={handleCarouselClose}
                         onCTAClick={handleBannerCTAClick}
                     />
                 </motion.div>

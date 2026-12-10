@@ -33,8 +33,11 @@ export const promoDashboardBannerEvent: EventDef<Attributes, EventType.PromoDash
     attributes: {
         action: {
             description:
-                'The user action: `cta` when clicking the call-to-action link, `close` when dismissing the banner',
-            changelog: [{ version: '25.8.0', notes: 'added' }],
+                'The user action: `cta` when clicking the call-to-action link, `close` when dismissing the banner; on desktop, `close` dismisses the whole carousel and `bannerType` is the banner shown at that moment',
+            changelog: [
+                { version: '25.8.0', notes: 'added' },
+                { version: '27.1.0', notes: 'on desktop, `close` dismisses the whole carousel' },
+            ],
         },
         bannerType: {
             description:
