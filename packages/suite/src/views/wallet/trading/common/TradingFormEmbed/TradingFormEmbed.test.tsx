@@ -12,6 +12,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type TradingRootState,
     type TradingType,
+    getCryptoId,
     prepareTradingReducer,
     selectTradingBuyAccountKey,
     selectTradingBuyTransactionId,
@@ -28,6 +29,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useMessageSystemTrading } from '#src/hooks/suite/useMessageSystemTrading';
+import { type TradingExchangeFormOptions } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeForm';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { TradingBuyFormWrapper } from '#src/views/wallet/trading/buy/TradingBuyFormWrapper';
 import { TradingExchangeFormWrapper } from '#src/views/wallet/trading/exchange/TradingExchangeFormWrapper';
@@ -95,7 +97,7 @@ const previousAccountKey = mockAccountKey({ descriptor: 'previousaccount' });
 type RenderEmbedParams = {
     type: TradingType;
     onTypeChange?: (type: TradingType) => void;
-    isExchangeDexOnly?: boolean;
+    exchangeFormOptions?: TradingExchangeFormOptions;
     isRegionRestricted?: boolean;
     disabledTypes?: TradingType[];
 };
@@ -103,7 +105,7 @@ type RenderEmbedParams = {
 const renderEmbed = ({
     type,
     onTypeChange,
-    isExchangeDexOnly,
+    exchangeFormOptions,
     isRegionRestricted = false,
     disabledTypes = [],
 }: RenderEmbedParams) => {
@@ -156,7 +158,7 @@ const renderEmbed = ({
             type={type}
             account={HOST_ACCOUNT}
             onTypeChange={onTypeChange}
-            isExchangeDexOnly={isExchangeDexOnly}
+            formOptions={exchangeFormOptions && { exchange: exchangeFormOptions }}
         />,
     );
 
@@ -225,14 +227,14 @@ describe('TradingFormEmbed', () => {
         expect(onTypeChange).toHaveBeenCalledWith('sell');
     });
 
-    it.each([true, undefined])(
-        'passes the DEX-only preset %s to the swap form',
-        isExchangeDexOnly => {
-            renderEmbed({ type: 'exchange', isExchangeDexOnly });
+    it.each<TradingExchangeFormOptions | undefined>([
+        { isDexOnly: true, receiveCryptoId: getCryptoId(asNetworkSymbol('eth')) },
+        undefined,
+    ])('passes the swap form options %o to the swap form', exchangeFormOptions => {
+        renderEmbed({ type: 'exchange', exchangeFormOptions });
 
-            expect(jest.mocked(TradingExchangeFormWrapper).mock.lastCall?.[0]).toEqual({
-                isDexOnly: isExchangeDexOnly,
-            });
-        },
-    );
+        expect(jest.mocked(TradingExchangeFormWrapper).mock.lastCall?.[0]).toEqual({
+            options: exchangeFormOptions,
+        });
+    });
 });

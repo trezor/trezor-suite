@@ -1,4 +1,3 @@
-import { type ComponentType } from 'react';
 import { useSelector } from 'react-redux';
 
 import { ContextMessage } from '@suite/message-system';
@@ -8,43 +7,55 @@ import { Context, selectIsAllTradingDisabled } from '@suite-common/message-syste
 import { type TradingType, useBoundTradingAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
+import { exhaustive } from '@trezor/type-utils';
 
+import { type TradingExchangeFormOptions } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeForm';
 import { TradingBuyFormWrapper } from '#src/views/wallet/trading/buy/TradingBuyFormWrapper';
 import { TradingAvailabilityGuard } from '#src/views/wallet/trading/common/TradingAvailabilityGuard/TradingAvailabilityGuard';
 import { TradingTypeTabs } from '#src/views/wallet/trading/common/TradingTypeTabs/TradingTypeTabs';
 import { TradingExchangeFormWrapper } from '#src/views/wallet/trading/exchange/TradingExchangeFormWrapper';
 import { TradingSellFormWrapper } from '#src/views/wallet/trading/sell/TradingSellFormWrapper';
 
+type TradingFormOptions = {
+    exchange?: TradingExchangeFormOptions;
+};
+
 type TradingFormEmbedProps = {
     type: TradingType;
     account: Account;
     onTypeChange?: (type: TradingType) => void;
-    isExchangeDexOnly?: boolean;
+    formOptions?: TradingFormOptions;
     returnRoute?: TradingFlowReturnRoute;
-};
-
-const formWrapperByType: Record<TradingType, ComponentType<{ isDexOnly?: boolean }>> = {
-    buy: TradingBuyFormWrapper,
-    sell: TradingSellFormWrapper,
-    exchange: TradingExchangeFormWrapper,
 };
 
 const TradingFormEmbedForm = ({
     type,
     account,
-    isExchangeDexOnly,
-}: Pick<TradingFormEmbedProps, 'type' | 'account' | 'isExchangeDexOnly'>) => {
+    formOptions,
+}: Pick<TradingFormEmbedProps, 'type' | 'account' | 'formOptions'>) => {
     const isBoundToAccount = useBoundTradingAccount(type, account);
-    const FormWrapper = formWrapperByType[type];
 
-    return isBoundToAccount && <FormWrapper key={account.key} isDexOnly={isExchangeDexOnly} />;
+    if (!isBoundToAccount) {
+        return null;
+    }
+
+    switch (type) {
+        case 'buy':
+            return <TradingBuyFormWrapper key={account.key} />;
+        case 'sell':
+            return <TradingSellFormWrapper key={account.key} />;
+        case 'exchange':
+            return <TradingExchangeFormWrapper key={account.key} options={formOptions?.exchange} />;
+        default:
+            return exhaustive(type);
+    }
 };
 
 export const TradingFormEmbed = ({
     type,
     account,
     onTypeChange,
-    isExchangeDexOnly,
+    formOptions,
     returnRoute,
 }: TradingFormEmbedProps) => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
@@ -62,11 +73,7 @@ export const TradingFormEmbed = ({
             <ContextMessage context={Context.getTrading(type)} />
             <TradingAvailabilityGuard type={type}>
                 <TradingFlowReturnRouteContext.Provider value={returnRoute}>
-                    <TradingFormEmbedForm
-                        type={type}
-                        account={account}
-                        isExchangeDexOnly={isExchangeDexOnly}
-                    />
+                    <TradingFormEmbedForm type={type} account={account} formOptions={formOptions} />
                 </TradingFlowReturnRouteContext.Provider>
             </TradingAvailabilityGuard>
         </Column>

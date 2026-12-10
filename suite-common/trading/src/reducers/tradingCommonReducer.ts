@@ -162,10 +162,7 @@ const tradingCommonSlice = createSlice({
         },
         setTradingFromPrefilledAccount(
             state: TradingState,
-            action: PayloadAction<{
-                cryptoId: CryptoId | undefined;
-                key: AccountKey | undefined;
-            }>,
+            action: PayloadAction<TradingPrefilledFromAccount>,
         ) {
             state.prefilledFromAccount.cryptoId = action.payload.cryptoId;
             state.prefilledFromAccount.key = action.payload.key;

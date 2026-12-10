@@ -73,7 +73,7 @@ export const WalletTradePage = () => {
                     type={type}
                     account={account}
                     onTypeChange={setType}
-                    isExchangeDexOnly={isExchangeDexOnly}
+                    formOptions={{ exchange: { isDexOnly: isExchangeDexOnly } }}
                     returnRoute={returnRoute}
                 />
             </Column>

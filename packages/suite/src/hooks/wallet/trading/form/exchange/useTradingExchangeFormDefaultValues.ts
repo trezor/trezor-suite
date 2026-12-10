@@ -36,6 +36,7 @@ import { useTradingDefaultSellAsset } from '../common/useTradingDefaultSellAsset
 export const useTradingExchangeFormDefaultValues = (
     accountKey: AccountKey | undefined,
     cryptoId: CryptoId | undefined,
+    receiveCryptoId: CryptoId | undefined,
 ) => {
     const baseCurrencyCode = useSelector(selectBaseCurrency);
 
@@ -60,6 +61,14 @@ export const useTradingExchangeFormDefaultValues = (
     const defaultReceiveAsset = useMemo(() => {
         void coins;
 
+        if (receiveCryptoId !== undefined && receiveCryptoId !== defaultAsset?.id) {
+            const receiveAsset = createAssetOptionFromCryptoId(receiveCryptoId);
+
+            if (receiveAsset.id === receiveCryptoId) {
+                return receiveAsset;
+            }
+        }
+
         const defaultReceiveCryptoId = getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY);
 
         if (!hasDefaultReceiveAccount || defaultAsset?.id === defaultReceiveCryptoId) {
@@ -67,7 +76,13 @@ export const useTradingExchangeFormDefaultValues = (
         }
 
         return createAssetOptionFromCryptoId(defaultReceiveCryptoId);
-    }, [coins, createAssetOptionFromCryptoId, defaultAsset?.id, hasDefaultReceiveAccount]);
+    }, [
+        coins,
+        createAssetOptionFromCryptoId,
+        defaultAsset?.id,
+        hasDefaultReceiveAccount,
+        receiveCryptoId,
+    ]);
 
     const defaultPayment: Output = useMemo(
         () => ({
