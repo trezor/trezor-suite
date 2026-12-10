@@ -10,14 +10,11 @@ type AccountImportedProps = {
     description?: ReactNode;
 };
 
-export const AccountImported = ({
-    account,
-    description = <Translation id="TR_ACCOUNT_IMPORTED_ANNOUNCEMENT" />,
-}: AccountImportedProps) =>
+export const AccountImported = ({ account, description }: AccountImportedProps) =>
     account?.imported ? (
         <Banner
             intent="info"
             data-testid="@wallet/account-banner/imported"
-            description={description}
+            description={description ?? <Translation id="TR_ACCOUNT_IMPORTED_ANNOUNCEMENT" />}
         />
     ) : null;

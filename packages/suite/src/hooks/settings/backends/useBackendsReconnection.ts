@@ -44,15 +44,13 @@ export const useBackendsReconnection = (
 
     const reconnect = async () => {
         setIsInProgress(true);
-        try {
-            await Promise.all(
-                connections.map(({ identity }) =>
-                    dispatch(reconnectBlockchainThunk({ symbol, identity })),
-                ),
-            );
-        } finally {
-            setIsInProgress(false);
-        }
+        // A dispatched thunk settles with its action even when the reconnect failed.
+        await Promise.all(
+            connections.map(({ identity }) =>
+                dispatch(reconnectBlockchainThunk({ symbol, identity })),
+            ),
+        );
+        setIsInProgress(false);
     };
 
     // Without a retry scheduled, a countdown left over from the last one says nothing.

@@ -18,15 +18,12 @@ type CardanoLegacyBannerProps = {
     description?: ReactNode;
 };
 
-export const CardanoLegacyBanner = ({
-    accounts,
-    description = <Translation id="TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER" />,
-}: CardanoLegacyBannerProps) =>
+export const CardanoLegacyBanner = ({ accounts, description }: CardanoLegacyBannerProps) =>
     accounts.some(isCardanoLegacyAccountWithFunds) ? (
         <Banner
             intent="critical"
             icon={WarningIcon}
             data-testid="@wallet/account-banner/cardano-legacy"
-            description={description}
+            description={description ?? <Translation id="TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER" />}
         />
     ) : null;
