@@ -28,7 +28,9 @@ interface PassphraseOnDeviceModalProps {
  */
 export const PassphraseOnDeviceModal = ({ device }: PassphraseOnDeviceModalProps) => {
     const intl = useIntl();
-    const confirmEmptyPassphrase = useSelector(selectIsDiscoveryStatusConfirmEmptyPassphrase);
+    const confirmEmptyPassphrase = useSelector(state =>
+        selectIsDiscoveryStatusConfirmEmptyPassphrase(state, device.path),
+    );
     const deviceLabel = getDeviceLabelOrName(device);
 
     const onCancel = () =>
