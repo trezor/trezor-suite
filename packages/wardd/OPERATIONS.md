@@ -8,6 +8,8 @@ Start the local service from the Suite workspace.
 yarn workspace @trezor/wardd start
 ```
 
+WARD's messages are experimental: the Trezor refuses them unless experimental features are enabled on it, with `trezorctl set experimental-features on` (an emulator: `core/emu.py -s --experimental`). wardd never changes a device's settings; until they are enabled, every WARD request fails on the device.
+
 wardd listens on a unix domain socket, by default ~/.trezor-ward/wardd.sock (on Windows the named pipe `\\.\pipe\trezor-wardd-<user>`). The socket's directory must be closed to other users; wardd refuses to start otherwise, and refuses to take over the socket of a wardd that is still running. Web pages cannot reach it. The default data directory is ~/.trezor-ward. It holds the SQLite replica, the local development manager's saved state, the socket and a user-readable pairing token.
 
 | Option               | Effect                                                                                   |
