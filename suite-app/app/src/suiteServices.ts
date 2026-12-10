@@ -7,6 +7,7 @@ import { type ReduxLoggerControlDep } from '@suite/settings';
 import { type WardStorageDep } from '@suite/ward-storage';
 import { type TransportsDep } from '@suite-common/connect-init';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
+import { type ContactsMessagingDep } from '@suite-common/contacts';
 import { type CommonServices } from '@suite-common/extra-dependencies';
 import { type ReferAFriendDep } from '@suite-common/refer-a-friend';
 import { type TransactionRetrieverDep } from '@suite-common/wallet-core';
@@ -26,4 +27,5 @@ export type SuiteServices = CommonServices &
     ReduxLoggerControlDep &
     GetSignVerifyDep &
     RequestPopupCallDep &
-    WardStorageDep;
+    WardStorageDep &
+    ContactsMessagingDep;
