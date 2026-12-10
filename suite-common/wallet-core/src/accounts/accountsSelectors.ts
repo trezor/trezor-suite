@@ -3,7 +3,7 @@ import { A, F, G, pipe } from '@mobily/ts-belt';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type AccountType, type Network, isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
+import { isAccountFailed, isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
 import { type DeviceState, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -177,6 +177,12 @@ export const selectVisibleDeviceAccountsByNetworkSymbol = createMemoizedSelector
             returnStableArrayIfEmpty,
         ),
 );
+
+/** What a failed account holds is unknown, so the network's balances may be short of what is held. */
+export const selectHasDeviceAnyFailedAccountForNetworkSymbol = (
+    state: AccountsRootState & DeviceRootState,
+    networkSymbol: NetworkSymbol,
+) => selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol).some(isAccountFailed);
 
 export const selectVisibleNonEmptyDeviceAccountsByNetworkSymbol = createMemoizedSelector(
     [selectDeviceAccountsByNetworkSymbol],
