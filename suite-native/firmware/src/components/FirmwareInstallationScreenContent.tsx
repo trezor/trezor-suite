@@ -40,7 +40,7 @@ const bottomButtonsContainerStyle = prepareNativeStyle(() => ({
 type FirmwareInstallationScreenContentProps = {
     onFirmwareInstallationSuccess: () => void;
     onFirmwareInstallationFailure?: () => void;
-    isTemporaryRememeberAllowed?: boolean;
+    isTemporaryRememberAllowed?: boolean;
     navigationLocation: 'settings' | 'onboarding';
     onCancelAction?: () => void;
 };
@@ -51,7 +51,7 @@ export const FirmwareInstallationScreenContent = ({
     onFirmwareInstallationSuccess,
     onFirmwareInstallationFailure,
     onCancelAction,
-    isTemporaryRememeberAllowed = true,
+    isTemporaryRememberAllowed = true,
     navigationLocation,
 }: FirmwareInstallationScreenContentProps) => {
     useKeepAwake(); // Prevents screen from sleeping while installing firmware (might take few minutes).
@@ -109,7 +109,7 @@ export const FirmwareInstallationScreenContent = ({
     }, [dispatch]);
 
     useEffect(() => {
-        if (!isTemporaryRememeberAllowed) return;
+        if (!isTemporaryRememberAllowed) return;
 
         // This will prevent device from being forgotten after firmware update, so discovery will not run again
         dispatch(setTemporaryRememberedDeviceThunk({ temporaryRemember: true }));
@@ -119,7 +119,7 @@ export const FirmwareInstallationScreenContent = ({
             resetReducer();
             setIsFirmwareInstallationRunning(false);
         };
-    }, [dispatch, isTemporaryRememeberAllowed, resetReducer, setIsFirmwareInstallationRunning]);
+    }, [dispatch, isTemporaryRememberAllowed, resetReducer, setIsFirmwareInstallationRunning]);
 
     const handleFirmwareUpdateFinished = useCallback(() => {
         if (status !== 'thp-pairing') {
