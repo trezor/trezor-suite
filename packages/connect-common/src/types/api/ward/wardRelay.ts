@@ -11,7 +11,8 @@ import type { Params, Response } from '../../params';
  *   confirmed on the device, which discards its changes above the fork.
  * - `flush`: publish the device's queue, one change per transition or up to `maxBatch` folded into
  *   one, syncing after each.
- * - `catchUp`: with no WM, walk the device to the replica's head for this session only.
+ * - `catchUp`: with no WM, walk the device to the replica's head, for this session only unless the
+ *   user allowed persisting it or the firmware is built without a WM.
  * - `status`: the replica's head and the WM's, without the device.
  *
  * `wardId` selects the wallet; when omitted the device is asked. The replica is owned by a child of
