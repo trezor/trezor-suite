@@ -1,7 +1,8 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { screen } from '@testing-library/react';
 import { type MessageDescriptor, createIntl } from 'react-intl';
+
+import { screen } from '@testing-library/react';
 
 import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
