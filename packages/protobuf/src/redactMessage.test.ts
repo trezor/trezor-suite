@@ -192,6 +192,13 @@ describe('redactMessage', () => {
                 redactMessage('ApplySettings', { label: 'my wallet', use_passphrase: true }),
             ).toEqual({ label: REDACTED_PLACEHOLDER, use_passphrase: true });
         });
+
+        it('redacts the WARD id of the wallet but keeps the head counter readable', () => {
+            expect(redactMessage('WardSyncAck', { ward_id: 'aabb', counter: 3 })).toEqual({
+                ward_id: REDACTED_PLACEHOLDER,
+                counter: 3,
+            });
+        });
     });
 
     describe('keys and addresses', () => {
