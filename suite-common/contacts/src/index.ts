@@ -29,14 +29,34 @@ export {
 export { type PayableContact, getContactsSlip44 } from './contactPayments';
 export { type ContactsError } from './contactsErrors';
 export {
+    type ContactsMessagingThunkDeps,
+    dismissContactAddressRequestThunk,
+    fetchContactHotKeyThunk,
+    publishContactsHotKeyThunk,
+    requestContactAddressThunk,
+    sendContactAddressThunk,
+    startContactsMessagingThunk,
+    stopContactsMessagingThunk,
+} from './contactsMessagingThunks';
+export {
+    DEFAULT_CONTACTS_RELAY_URLS,
+    getContactsRelayUrls,
+    isValidContactsRelayUrl,
+} from './contactsRelayUrls';
+export {
+    type ContactAddressRequest,
     type ContactWardStatus,
+    type ContactsMessagingState,
     type ContactsRootState,
     type ContactsState,
     contactsInitialState,
     contactsReducer,
+    isContactAddressRequestPending,
+    selectContactAddressRequests,
     selectContactWardStatus,
     selectContactWardStatuses,
     selectContactsIdentityNpub,
+    selectContactsMessaging,
 } from './contactsSlice';
 export { getContactsWarddSession, selectIsContactsWardEnabled } from './contactsThunkHelpers';
 export {
@@ -49,4 +69,10 @@ export {
     writeContactToTrezorThunk,
 } from './contactsThunks';
 export { CONTACT_WARD_APP_ID, getContactWardIdentifierHex } from './contactsWard';
+export {
+    type ContactsMessaging,
+    type ContactsMessagingDep,
+    createContactsMessaging,
+} from './createContactsMessaging';
+export { createWebSocketRelaySocket } from './nostr/relayClient';
 export { parseNpub, shortenNpub } from './npub';
