@@ -1992,7 +1992,8 @@ export const feeChange: FeeChangeFixture[] = [
                 },
             },
             {
-                type: 'input',
+                // Paste once, because slow typing could compose the intermediate '20', a valid fee.
+                type: 'paste',
                 element: 'feePerUnit',
                 value: '00000', //  trigger error
                 result: {
