@@ -252,6 +252,43 @@ describe('redactMessage', () => {
                 },
             });
         });
+
+        it('redacts the contact attestation of an address and of the output that pays it', () => {
+            expect(
+                redactMessage('Address', {
+                    address: 'bc1qexample',
+                    contact_signature: 'aa',
+                    contact_pubkey: 'bb',
+                }),
+            ).toEqual({
+                address: REDACTED_PLACEHOLDER,
+                contact_signature: REDACTED_PLACEHOLDER,
+                contact_pubkey: REDACTED_PLACEHOLDER,
+            });
+            expect(
+                redactMessage('TxAckOutput', {
+                    tx: {
+                        output: {
+                            address: 'bc1qexample',
+                            amount: 5678,
+                            script_type: 'PAYTOADDRESS',
+                            contact_pubkey: 'bb',
+                            contact_signature: 'aa',
+                        },
+                    },
+                }),
+            ).toEqual({
+                tx: {
+                    output: {
+                        address: REDACTED_PLACEHOLDER,
+                        amount: REDACTED_PLACEHOLDER,
+                        script_type: 'PAYTOADDRESS',
+                        contact_pubkey: REDACTED_PLACEHOLDER,
+                        contact_signature: REDACTED_PLACEHOLDER,
+                    },
+                },
+            });
+        });
     });
 
     describe('transactions', () => {
