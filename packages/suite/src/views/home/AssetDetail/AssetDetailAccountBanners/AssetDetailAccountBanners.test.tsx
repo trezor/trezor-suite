@@ -30,6 +30,8 @@ const SOL = asNetworkSymbol('sol');
 const ETH = asNetworkSymbol('eth');
 const POL = asNetworkSymbol('pol');
 
+const IMPORTED_BANNER = '@wallet/account-banner/imported';
+
 const intl = createIntl({ locale: 'en' });
 const stellarHistoryMessage: MessageDescriptor = messages.TR_STELLAR_LIMIT_HISTORY_TITLE;
 const solanaHistoryMessage: MessageDescriptor = messages.TR_SOLANA_LIMIT_HISTORY_TITLE;
@@ -91,6 +93,40 @@ const renderBanners = ({ symbol, accounts }: RenderBannersParams) => {
 };
 
 describe('AssetDetailAccountBanners', () => {
+    it('says nothing about a watch-only account with none of the asset', () => {
+        renderBanners({
+            symbol: XLM,
+            accounts: [
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '500' }),
+                mockAssetAccount({
+                    symbol: XLM,
+                    index: 1,
+                    balance: '0',
+                    imported: true,
+                    accountType: 'imported',
+                }),
+            ],
+        });
+
+        expect(screen.queryByTestId(IMPORTED_BANNER)).not.toBeInTheDocument();
+    });
+
+    it('mentions a watch-only account holding the asset', () => {
+        renderBanners({
+            symbol: XLM,
+            accounts: [
+                mockAssetAccount({
+                    symbol: XLM,
+                    balance: '500',
+                    imported: true,
+                    accountType: 'imported',
+                }),
+            ],
+        });
+
+        expect(screen.getByTestId(IMPORTED_BANNER)).toBeInTheDocument();
+    });
+
     it.each([
         { symbol: XLM, isShown: true },
         { symbol: ADA, isShown: false },
