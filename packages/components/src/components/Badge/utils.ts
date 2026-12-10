@@ -31,7 +31,7 @@ export const mapIntentToIconColor = (intent: BadgeIntent): Color => {
 
 export const mapSizeToPadding = (size: BadgeSize): Padding => {
     const paddingMap: Record<BadgeSize, Padding> = {
-        small: { vertical: 0, horizontal: 8 },
+        small: { vertical: 2, horizontal: 8 },
         medium: { vertical: 2, horizontal: 10 },
     };
 
@@ -40,7 +40,7 @@ export const mapSizeToPadding = (size: BadgeSize): Padding => {
 
 export const mapSizeToIconSize = (size: BadgeSize): number => {
     const sizes: Record<BadgeSize, number> = {
-        small: 12,
+        small: 16,
         medium: 16,
     };
 
