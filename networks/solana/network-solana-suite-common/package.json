@@ -13,9 +13,14 @@
     },
     "dependencies": {
         "@scure/base": "^2.0.0",
+        "@trezor/blockchain-core": "workspace:*",
+        "@trezor/blockchain-link-types": "workspace:*",
+        "@trezor/blockchain-link-utils": "workspace:*",
+        "@trezor/connect-common": "workspace:*",
         "@trezor/device-utils": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-solana-assets": "workspace:*",
-        "@trezor/network-solana-types": "workspace:*"
+        "@trezor/network-solana-types": "workspace:*",
+        "@trezor/type-utils": "workspace:*"
     }
 }

@@ -1,6 +1,7 @@
 import {
     type BitcoinSignDeps,
     type BitcoinSuiteCommonNetworkModule,
+    type BitcoinSuiteCommonNetworkModuleDeps,
     type BitcoinVerifyDeps,
     createBitcoinSign,
     createBitcoinSuiteCommonNetworkModule,
@@ -15,7 +16,9 @@ import {
 import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
 import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
 
-export type BitcoinSuiteNativeNetworkModuleDeps = BitcoinSignDeps & BitcoinVerifyDeps;
+export type BitcoinSuiteNativeNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps &
+    BitcoinSignDeps &
+    BitcoinVerifyDeps;
 
 export type BitcoinSuiteNativeNetworkModule =
     SuiteNativeNetworkModule<BitcoinSuiteCommonNetworkModule>;
@@ -24,7 +27,7 @@ export const createBitcoinSuiteNativeNetworkModule = (
     deps: BitcoinSuiteNativeNetworkModuleDeps,
 ): BitcoinSuiteNativeNetworkModule =>
     createNetworkModuleSuiteNative(
-        createBitcoinSuiteCommonNetworkModule(),
+        createBitcoinSuiteCommonNetworkModule(deps),
         supportedBitcoinNetworks,
         {
             signVerify: {

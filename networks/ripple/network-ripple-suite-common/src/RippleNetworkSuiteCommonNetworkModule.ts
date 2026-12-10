@@ -7,13 +7,22 @@ import { supportedRippleNetworks } from '@trezor/network-ripple-types';
 
 import { rippleValidator } from './addressValidator/rippleAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
+import {
+    type RippleSignTransactionDeps,
+    createRippleSignTransaction,
+} from './send/signRippleTransaction';
+
+export type RippleSuiteCommonNetworkModuleDeps = RippleSignTransactionDeps;
 
 export type RippleSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
-export const createRippleSuiteCommonNetworkModule = (): RippleSuiteCommonNetworkModule =>
+export const createRippleSuiteCommonNetworkModule = (
+    deps: RippleSuiteCommonNetworkModuleDeps,
+): RippleSuiteCommonNetworkModule =>
     createNetworkModule(supportedRippleNetworks, {
         icon: rippleAssets,
         addressValidator: rippleValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction: createRippleSignTransaction(deps),
     });

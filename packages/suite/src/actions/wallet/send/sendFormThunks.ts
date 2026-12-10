@@ -35,6 +35,7 @@ import {
     type PushSendFormTransactionThunkState,
     type ReplaceTransactionThunkState,
     type SendRootState,
+    type SignTransactionThunkDeps,
     type SignTransactionThunkState,
     type YieldRootState,
     cancelSignSendFormTransactionThunk,
@@ -274,6 +275,7 @@ export type SignAndPushSendFormTransactionThunkState = ApplySendFormMetadataLabe
 export type SignAndPushSendFormTransactionThunkDeps = ApplySendFormMetadataLabelsThunkDeps &
     CancelSignSendFormTransactionThunkDeps &
     PushSendFormTransactionThunkDeps &
+    SignTransactionThunkDeps &
     UpdateRbfLabelsThunkDeps &
     EnhancePrecomposedTransactionThunkDeps &
     WithServices<DesktopAnalyticsDep>;

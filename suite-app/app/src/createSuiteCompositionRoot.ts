@@ -12,7 +12,7 @@ import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migratio
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
-import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
+import { createSuiteNetworksCompositionRoot } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
 import {
@@ -32,14 +32,9 @@ import {
     stakingProviders,
 } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
-import {
-    createNetworkModuleRepository,
-    createNetworksCompositionRoot,
-} from '@suite-common/networks';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
-import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import {
     createSuiteSyncWriteLabels,
@@ -60,19 +55,10 @@ import {
     selectAccountsTransactions,
     selectWalletSettings,
 } from '@suite-common/wallet-core';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
 import type { CreateLoggerDep } from '@trezor/logger';
-import { createBitcoinSuiteNetworkModule } from '@trezor/network-bitcoin-suite';
-import { createCardanoSuiteNetworkModule } from '@trezor/network-cardano-suite';
-import { createEthereumSuiteNetworkModule } from '@trezor/network-ethereum-suite';
-import type { SuiteNetworkModule } from '@trezor/network-module-suite-types';
-import { createRippleSuiteNetworkModule } from '@trezor/network-ripple-suite';
-import { createSolanaSuiteNetworkModule } from '@trezor/network-solana-suite';
-import { createStellarSuiteNetworkModule } from '@trezor/network-stellar-suite';
-import { createTronSuiteNetworkModule } from '@trezor/network-tron-suite';
 import { type DbDep, reportSecurityCheck, selectIsWindowVisible } from '@trezor/suite';
 
 import { createConnectInitDeviceEventHooks } from './createConnectInitDeviceEventHooks';
@@ -168,29 +154,11 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         fetch: globalThis.fetch.bind(globalThis),
     });
 
-    const networkModuleDeps = {
-        getTrezorConnect: deps.getTrezorConnect,
-        getTrezorBlockchain: () => TrezorBlockchain,
-        signVerifyReporter: createSignVerifyReporter({ analytics, dispatch: deps.dispatch }),
-    };
-    const suiteNetworkModules: SuiteNetworkModule[] = [
-        createBitcoinSuiteNetworkModule(networkModuleDeps),
-        createEthereumSuiteNetworkModule(networkModuleDeps),
-        createRippleSuiteNetworkModule(),
-        createCardanoSuiteNetworkModule(networkModuleDeps),
-        createSolanaSuiteNetworkModule(),
-        createStellarSuiteNetworkModule(),
-        createTronSuiteNetworkModule(),
-    ];
-    const networkModuleRepository = createNetworkModuleRepository({
-        networkModules: suiteNetworkModules.map(networkModule => networkModule.getCommon()),
-    });
-    const suiteNetworkModuleRepository = createSuiteNetworkModuleRepository({
-        suiteNetworkModules,
-    });
-    const networks = createNetworksCompositionRoot({
-        networkModuleRepository,
+    const { networks, getSignVerify } = createSuiteNetworksCompositionRoot({
         dispatch: deps.dispatch,
+        getState: deps.getState,
+        getTrezorConnect: deps.getTrezorConnect,
+        analytics,
     });
 
     const queryClient = createQueryClient({ shouldRefetchOnEvents: true });
@@ -223,7 +191,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         db: deps.db,
         desktopApi: deps.desktopApi,
         networks,
-        getSignVerify: createGetSignVerify({ suiteNetworkModuleRepository }),
+        getSignVerify,
         staking,
         queryClient,
         suiteSync,

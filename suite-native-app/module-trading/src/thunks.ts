@@ -30,7 +30,7 @@ import {
     type FormDraftRootState,
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
-    type SignTransactionError,
+    type SignTransactionThunkDeps,
     type SignTransactionThunkState,
     type SignTransactionTimeoutError,
     composeAllowanceTransactionThunk,
@@ -66,6 +66,7 @@ import {
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
     type PrecomposedTransactionFinal,
+    type SignTransactionError,
     isFinalPrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
@@ -436,12 +437,15 @@ export const composeEvmApprovalFeeLevelsThunk = createThunk<
 
 export type SignTradingTransactionThunkState = SignTransactionThunkState;
 
+export type SignTradingTransactionThunkDeps = SignTransactionThunkDeps;
+
 export const signTradingTransactionThunk = createThunk<
     BlockbookTransaction | undefined,
     TradingSignAndPushSendFormTransactionProps,
     {
         rejectValue: SignTransactionError | SignTransactionTimeoutError;
         state: SignTradingTransactionThunkState;
+        extra: SignTradingTransactionThunkDeps;
     }
 >(
     `${NATIVE_TRADING_EXCHANGE_THUNK_PREFIX}/signTransaction`,
@@ -488,6 +492,7 @@ export type SignAndPushSendFormTransactionThunkState = MevProtectionRootState &
     AddTransactionLabelingThunkState;
 
 export type SignAndPushSendFormTransactionThunkDeps = PushSendFormTransactionThunkDeps &
+    SignTradingTransactionThunkDeps &
     AddTransactionLabelingThunkDeps &
     EnhancePrecomposedTransactionThunkDeps;
 

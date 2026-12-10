@@ -1,4 +1,5 @@
 import { type AccountKey, type BaseStakeType } from '@suite-common/wallet-types';
+import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { STAKE_MODULE_PREFIX } from './stakingActions';
@@ -9,7 +10,7 @@ import {
     type PushSendFormTransactionThunkState,
     pushSendFormTransactionThunk,
 } from '../send/sendFormThunks';
-import { type PushTransactionError, type SignTransactionError } from '../send/sendFormTypes';
+import { type PushTransactionError } from '../send/sendFormTypes';
 import {
     type WalletSettingsRootState,
     selectIsMevProtectionEnabled,

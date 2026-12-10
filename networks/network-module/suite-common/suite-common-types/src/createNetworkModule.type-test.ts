@@ -7,6 +7,7 @@ import type { SuiteCommonNetworkModule } from './SuiteCommonNetworkModule';
 import type { AddressValidator } from './addressValidator/AddressValidator';
 import { createNetworkModule } from './createNetworkModule';
 import type { NamedAddressResolver } from './namedAddressResolver/NamedAddressResolver';
+import type { SignTransaction } from './send/SignTransaction';
 
 // A stand-in for a network package's closed symbol type, so this package stays independent of
 // any particular network.
@@ -22,6 +23,7 @@ declare const foreignAddressValidator: AddressValidator<ForeignNetworkSymbol>;
 declare const isWrappedNativeToken: IsWrappedNativeToken<TestNetworkSymbol>;
 declare const getAccountSyncInterval: (symbol: TestNetworkSymbol) => number;
 declare const getNetworkConfig: (symbol: TestNetworkSymbol) => SuiteCommonNetworkConfig;
+declare const signTransaction: SignTransaction<TestNetworkSymbol>;
 
 // The module a shared layer sees speaks the open symbol, whatever the closed one was.
 const _module: SuiteCommonNetworkModule = createNetworkModule(supportedTestNetworks, {
@@ -31,6 +33,7 @@ const _module: SuiteCommonNetworkModule = createNetworkModule(supportedTestNetwo
     isWrappedNativeToken,
     getNetworkConfig,
     getAccountSyncInterval,
+    signTransaction,
 });
 
 // A name system is optional.
@@ -41,6 +44,7 @@ const _withoutNamedAddresses: SuiteCommonNetworkModule = createNetworkModule(
         addressValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction,
     },
 );
 
@@ -55,6 +59,7 @@ const _foreignValidator = createNetworkModule(supportedTestNetworks, {
     addressValidator: foreignAddressValidator,
     getNetworkConfig,
     getAccountSyncInterval,
+    signTransaction,
 });
 
 const _foreignList = createNetworkModule(
@@ -65,6 +70,7 @@ const _foreignList = createNetworkModule(
         addressValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction,
     },
 );
 
@@ -75,6 +81,7 @@ const _narrowNetworkConfig = createNetworkModule(supportedTestNetworks, {
     // @ts-expect-error the config lookup must accept every symbol the list declares
     getNetworkConfig: (_symbol: 'aaa') => networkConfig,
     getAccountSyncInterval,
+    signTransaction,
 });
 
 // --- the returned module takes the open symbol, and only the open symbol ---

@@ -70,9 +70,6 @@
             "path": "../../networks/network-module/network-module-types"
         },
         {
-            "path": "../../networks/ripple/network-ripple"
-        },
-        {
             "path": "../../networks/solana/network-solana"
         },
         {

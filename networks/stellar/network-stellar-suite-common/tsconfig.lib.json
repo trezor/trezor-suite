@@ -4,10 +4,18 @@
     "include": ["./src"],
     "references": [
         {
+            "path": "../../../packages/blockchain-core"
+        },
+        {
+            "path": "../../../packages/connect-common"
+        },
+        {
             "path": "../../network-module/suite-common/suite-common-types"
         },
         { "path": "../network-stellar" },
         { "path": "../network-stellar-assets" },
-        { "path": "../network-stellar-types" }
+        { "path": "../network-stellar-types" },
+        { "path": "../../../packages/protobuf" },
+        { "path": "../../../packages/type-utils" }
     ]
 }

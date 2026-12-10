@@ -16,6 +16,9 @@ const createTestResolver = () => {
         getNetworkConfig: () => {
             throw new Error('Network config is not used by resolver tests.');
         },
+        signTransaction: () => {
+            throw new Error('Sign transaction is not used by resolver tests.');
+        },
         namedAddressResolver: {
             supportsNamedAddress: symbol => symbol === 'aaa',
             isNameLike: value => value.endsWith('.name'),
@@ -81,6 +84,9 @@ describe('createNetworkModule account sync interval', () => {
             throw new Error('Network config is not used by interval tests.');
         },
         getAccountSyncInterval,
+        signTransaction: () => {
+            throw new Error('Sign transaction is not used by interval tests.');
+        },
     });
 
     it('uses the interval configured for each supported symbol', () => {

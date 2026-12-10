@@ -4,6 +4,15 @@
     "include": ["./src"],
     "references": [
         {
+            "path": "../../../suite-common/suite-constants"
+        },
+        {
+            "path": "../../../suite-common/wallet-constants"
+        },
+        {
+            "path": "../../../packages/blockchain-core"
+        },
+        {
             "path": "../../../packages/connect-common"
         },
         { "path": "../network-bitcoin-assets" },
@@ -14,6 +23,7 @@
         {
             "path": "../../network-module/network-module-types"
         },
+        { "path": "../../../packages/protobuf" },
         {
             "path": "../../../packages/type-utils"
         },

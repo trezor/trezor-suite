@@ -11,8 +11,20 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite-common/analytics": "workspace:*",
+        "@suite-common/networks": "workspace:*",
+        "@suite-common/networks-composition-root": "workspace:*",
+        "@suite-common/sign-verify": "workspace:*",
+        "@trezor/connect": "workspace:*",
+        "@trezor/network-bitcoin-suite-native": "workspace:*",
+        "@trezor/network-cardano-suite-native": "workspace:*",
+        "@trezor/network-ethereum-suite-native": "workspace:*",
         "@trezor/network-module-suite-native-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
+        "@trezor/network-ripple-suite-native": "workspace:*",
+        "@trezor/network-solana-suite-native": "workspace:*",
+        "@trezor/network-stellar-suite-native": "workspace:*",
+        "@trezor/network-tron-suite-native": "workspace:*",
         "@trezor/utils": "workspace:*"
     },
     "devDependencies": {

@@ -1,5 +1,6 @@
 export {
     type SolanaSuiteCommonNetworkModule,
+    type SolanaSuiteCommonNetworkModuleDeps,
     createSolanaSuiteCommonNetworkModule,
 } from './SolanaNetworkSuiteCommonNetworkModule';
 

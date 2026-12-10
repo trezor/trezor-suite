@@ -6,6 +6,9 @@
             "path": "../../../../suite-common/wallet-types"
         },
         {
+            "path": "../../../../packages/connect-common"
+        },
+        {
             "path": "../../suite-common/suite-common-types"
         },
         { "path": "../../network-module-types" }

@@ -12,14 +12,9 @@ import {
     stakingProviders,
 } from '@suite-common/earn-staking-products';
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
-import {
-    createNetworkModuleRepository,
-    createNetworksCompositionRoot,
-} from '@suite-common/networks';
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
-import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { analytics } from '@suite-native/analytics';
@@ -32,23 +27,11 @@ import { selectSupportedLanguageLocale } from '@suite-native/intl';
 import { reportSecurityCheck } from '@suite-native/sentry';
 import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/storage';
 import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
-import {
-    createGetSignVerify,
-    createSuiteNativeNetworkModuleRepository,
-} from '@suite-native-app/networks';
+import { createSuiteNativeNetworksCompositionRoot } from '@suite-native-app/networks';
 import { createSuiteSyncNativeCompositionRoot } from '@suite-native-app/suite-sync';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type ConnectSettings, type GetTrezorConnectPrivilegedDep, initLog } from '@trezor/connect';
 import { asGetter, toGetter } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
-import { createBitcoinSuiteNativeNetworkModule } from '@trezor/network-bitcoin-suite-native';
-import { createCardanoSuiteNativeNetworkModule } from '@trezor/network-cardano-suite-native';
-import { createEthereumSuiteNativeNetworkModule } from '@trezor/network-ethereum-suite-native';
-import type { SuiteNativeNetworkModule } from '@trezor/network-module-suite-native-types';
-import { createRippleSuiteNativeNetworkModule } from '@trezor/network-ripple-suite-native';
-import { createSolanaSuiteNativeNetworkModule } from '@trezor/network-solana-suite-native';
-import { createStellarSuiteNativeNetworkModule } from '@trezor/network-stellar-suite-native';
-import { createTronSuiteNativeNetworkModule } from '@trezor/network-tron-suite-native';
 import { BridgeTransport } from '@trezor/transport-common';
 import { NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
 import { NativeUsbTransport } from '@trezor/transport-native-usb';
@@ -114,29 +97,11 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         getTrezorConnect: deps.getTrezorConnect,
         fetch: globalThis.fetch.bind(globalThis),
     });
-    const networkModuleDeps = {
-        getTrezorConnect: deps.getTrezorConnect,
-        getTrezorBlockchain: () => TrezorBlockchain,
-        signVerifyReporter: createSignVerifyReporter({ analytics, dispatch: deps.dispatch }),
-    };
-    const suiteNativeNetworkModules: SuiteNativeNetworkModule[] = [
-        createBitcoinSuiteNativeNetworkModule(networkModuleDeps),
-        createEthereumSuiteNativeNetworkModule(networkModuleDeps),
-        createRippleSuiteNativeNetworkModule(),
-        createCardanoSuiteNativeNetworkModule(networkModuleDeps),
-        createSolanaSuiteNativeNetworkModule(),
-        createStellarSuiteNativeNetworkModule(),
-        createTronSuiteNativeNetworkModule(),
-    ];
-    const networkModuleRepository = createNetworkModuleRepository({
-        networkModules: suiteNativeNetworkModules.map(networkModule => networkModule.getCommon()),
-    });
-    const suiteNativeNetworkModuleRepository = createSuiteNativeNetworkModuleRepository({
-        suiteNativeNetworkModules,
-    });
-    const networks = createNetworksCompositionRoot({
-        networkModuleRepository,
+    const { networks, getSignVerify } = createSuiteNativeNetworksCompositionRoot({
         dispatch: deps.dispatch,
+        getState: deps.getState,
+        getTrezorConnect: deps.getTrezorConnect,
+        analytics,
     });
 
     const queryClient = createQueryClient({ shouldRefetchOnEvents: false });
@@ -158,7 +123,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
 
     return {
         networks,
-        getSignVerify: createGetSignVerify({ suiteNativeNetworkModuleRepository }),
+        getSignVerify,
         staking,
         queryClient,
         suiteSync,

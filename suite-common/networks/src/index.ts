@@ -117,3 +117,11 @@ export {
     type IsWrappedNativeTokenDeps,
     type IsWrappedNativeTokenDep,
 } from './createIsWrappedNativeToken';
+
+export {
+    createSignTransaction,
+    injectSignTransaction,
+    type SignTransaction,
+    type SignTransactionDeps,
+    type SignTransactionDep,
+} from './createSignTransaction';

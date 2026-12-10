@@ -127,6 +127,7 @@
 !/suite-common/metadata-types
 !/suite-common/mev
 !/suite-common/networks
+!/suite-common/networks-composition-root
 !/suite-common/persistent-device-data
 !/suite-common/platform-encryption
 !/suite-common/price-chart

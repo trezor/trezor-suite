@@ -7,6 +7,9 @@
             "path": "../../../suite-common/tokens"
         },
         {
+            "path": "../../../suite-common/wallet-constants"
+        },
+        {
             "path": "../../../packages/blockchain-core"
         },
         {
@@ -25,9 +28,13 @@
         {
             "path": "../../network-module/network-module-types"
         },
+        { "path": "../../../packages/protobuf" },
         {
             "path": "../../../packages/type-utils"
         },
-        { "path": "../../../packages/utils" }
+        { "path": "../../../packages/utils" },
+        {
+            "path": "../../../packages/dependency-injection"
+        }
     ]
 }
