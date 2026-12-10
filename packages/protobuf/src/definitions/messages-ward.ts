@@ -3,6 +3,19 @@
 // DO NOT EDIT
 import { type Static, Type } from '@trezor/schema-utils';
 
+export enum Enum_WardLocalRecord {
+    QUEUED_CHANGE = 1,
+    LOCAL_COPY = 2,
+    UNREADABLE_COPY = 3,
+    UNREADABLE_RECORD = 4,
+}
+
+export type EnumEnum_WardLocalRecord = Static<typeof EnumEnum_WardLocalRecord>;
+export const EnumEnum_WardLocalRecord = Type.Enum(Enum_WardLocalRecord);
+
+export type WardLocalRecord = Static<typeof WardLocalRecord>;
+export const WardLocalRecord = Type.KeyOfEnum(Enum_WardLocalRecord, { $id: 'WardLocalRecord' });
+
 export type WardChainAcceptance = Static<typeof WardChainAcceptance>;
 export const WardChainAcceptance = Type.Object(
     {
@@ -57,15 +70,6 @@ export const WardEntryAck = Type.Object(
     { $id: 'WardEntryAck' },
 );
 
-export type WardEraseCachedEntry = Static<typeof WardEraseCachedEntry>;
-export const WardEraseCachedEntry = Type.Object(
-    {
-        app_id: Type.Optional(Type.String()),
-        identifier: Type.Optional(Type.String()),
-    },
-    { $id: 'WardEraseCachedEntry' },
-);
-
 export type WardFlushQueue = Static<typeof WardFlushQueue>;
 export const WardFlushQueue = Type.Object(
     {
@@ -98,6 +102,7 @@ export type WardQueueDeleteAck = Static<typeof WardQueueDeleteAck>;
 export const WardQueueDeleteAck = Type.Object(
     {
         missing: Type.Optional(Type.Boolean()),
+        removed: Type.Optional(WardLocalRecord),
     },
     { $id: 'WardQueueDeleteAck' },
 );
@@ -107,6 +112,7 @@ export const WardQueueDeleteEntry = Type.Object(
     {
         app_id: Type.Optional(Type.String()),
         identifier: Type.Optional(Type.String()),
+        local_copy: Type.Optional(Type.Boolean()),
     },
     { $id: 'WardQueueDeleteEntry' },
 );
@@ -133,9 +139,6 @@ export const WardQueueGetEntry = Type.Object(
     },
     { $id: 'WardQueueGetEntry' },
 );
-
-export type WardQueueSetAck = Static<typeof WardQueueSetAck>;
-export const WardQueueSetAck = Type.Record(Type.Never(), Type.Never(), { $id: 'WardQueueSetAck' });
 
 export type WardQueueSetEntry = Static<typeof WardQueueSetEntry>;
 export const WardQueueSetEntry = Type.Object(
