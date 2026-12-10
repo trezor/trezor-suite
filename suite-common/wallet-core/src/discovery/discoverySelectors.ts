@@ -59,7 +59,7 @@ export const selectIsAddingPassphraseWallet = (
  */
 export const selectIsDiscoveryStatusConfirmEmptyPassphrase = (
     state: DiscoveryRootState & DeviceRootState,
-    path?: DeviceUniquePath,
+    path: DeviceUniquePath | undefined,
 ): boolean => selectDiscoveryByDevicePath(state, path)?.status === 'confirm-empty-passphrase';
 
 export const selectIsCreatingNewPassphraseWallet = (
