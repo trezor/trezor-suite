@@ -13,9 +13,8 @@ import type { Params, Response } from '../../params';
  * The device holds to confirm, because the request proves only that its sender is some paired host.
  * Nothing is discarded -- every entry, queued change and root survives.
  *
- * `was_bound` reports whether a pin was actually retired. Success alone does not say so: a device
- * nobody had claimed answers just as happily.
+ * The answer is `Success`, and its message says whether a pin was actually retired: "WARD app
+ * forgotten", or "No WARD app was bound" from a device nobody had claimed, which answers just as
+ * happily.
  */
-export declare function wardResetApp(
-    params?: Params<PROTO.WardResetApp>,
-): Response<PROTO.WardResetAppAck>;
+export declare function wardResetApp(params?: Params<PROTO.WardResetApp>): Response<PROTO.Success>;
