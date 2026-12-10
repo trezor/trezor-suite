@@ -2059,6 +2059,11 @@ export const messages = defineMessages({
         defaultMessage: 'Accounts',
         id: 'TR_ASSET_DETAIL_ACCOUNTS',
     },
+    TR_ASSET_DETAIL_IMPORTED_ACCOUNT: {
+        defaultMessage:
+            'Some of your {asset} is in a watch-only account. You can follow it here, but not send it.',
+        id: 'TR_ASSET_DETAIL_IMPORTED_ACCOUNT',
+    },
     TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE: {
         defaultMessage: 'Flagged as suspicious',
         id: 'TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE',
