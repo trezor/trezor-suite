@@ -25,6 +25,7 @@ import { type RawTransaction, asCoinSymbol, getPreviousTxids } from '@trezor/con
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,
+    type PrecomposedTransactionFinal,
 } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber, isArrayMember } from '@trezor/utils';
@@ -33,6 +34,7 @@ import { SEND_MODULE_PREFIX } from './sendFormConstants';
 import {
     type ComposeFeeLevelsError,
     type ComposeTransactionThunkArguments,
+    type ContactOutputAttestation,
     type SignTransactionError,
     type SignTransactionThunkArguments,
 } from './sendFormTypes';
@@ -288,7 +290,32 @@ export const composeBitcoinTransactionFeeLevelsThunk = createThunk<
     },
 );
 
-type SignBitcoinSendFormTransactionThunkState = TransactionsRootState &
+type AddContactAttestationsParams = {
+    outputs: PrecomposedTransactionFinal['outputs'];
+    contactOutputs: ContactOutputAttestation[];
+};
+
+// The Trezor takes contact fields on payment outputs only; it refuses them on change and OP_RETURN.
+const addContactAttestations = ({ outputs, contactOutputs }: AddContactAttestationsParams) =>
+    outputs.map(output => {
+        if (output.address === undefined) {
+            return output;
+        }
+
+        const contactOutput = contactOutputs.find(({ address }) => address === output.address);
+
+        if (!contactOutput) {
+            return output;
+        }
+
+        return {
+            ...output,
+            contact_pubkey: contactOutput.contactPubkey,
+            contact_signature: contactOutput.contactSignature,
+        };
+    });
+
+export type SignBitcoinSendFormTransactionThunkState = TransactionsRootState &
     WalletSettingsRootState &
     BlockchainRootState;
 
@@ -302,7 +329,15 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/signBitcoinSendFormTransactionThunk`,
     async (
-        { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
+        {
+            formState,
+            precomposedTransaction,
+            selectedAccount,
+            device,
+            paymentRequests,
+            contactOutputs,
+            getWarddSession,
+        },
         { getState, rejectWithValue },
     ) => {
         const bitcoinAmountUnit = selectBitcoinAmountUnit(getState());
@@ -400,6 +435,22 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
             signEnhancement.version = 2;
         }
 
+        // Connect puts every output of a transaction with a payment request under that request,
+        // and a replacement keeps the original outputs, so neither takes contact fields.
+        const outputs =
+            contactOutputs?.length && !paymentRequests?.length && !formState.rbfParams
+                ? addContactAttestations({
+                      outputs: precomposedTransaction.outputs,
+                      contactOutputs,
+                  })
+                : precomposedTransaction.outputs;
+        const isContactPayment = outputs.some(output => output.contact_signature !== undefined);
+        // Without wardd the Trezor still verifies the attestations, but shows bare addresses. The
+        // payment must not depend on it, so a failure to build the session signs without one.
+        const wardd = isContactPayment
+            ? await getWarddSession?.().catch(() => undefined)
+            : undefined;
+
         const signPayload: Params<SignTransaction> = {
             device: {
                 path: device.path,
@@ -408,7 +459,7 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
                 useEmptyPassphrase: device.useEmptyPassphrase,
             },
             inputs: precomposedTransaction.inputs,
-            outputs: precomposedTransaction.outputs,
+            outputs,
             account: {
                 addresses: selectedAccount.addresses,
                 transactions: refTxs,
@@ -417,6 +468,7 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
             chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
             ...signEnhancement,
             paymentRequests,
+            wardd,
         };
 
         const response = await TrezorConnect.signTransaction(signPayload);
