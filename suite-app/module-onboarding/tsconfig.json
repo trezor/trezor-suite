@@ -4,12 +4,8 @@
     "include": [".", "**/*.json"],
     "references": [
         { "path": "../app-modal" },
-        {
-            "path": "../../suite-common/analytics"
-        },
         { "path": "../../suite-common/device" },
         { "path": "../../suite-common/thp" },
-        { "path": "../../suite/analytics" },
         { "path": "../../suite/macos" },
         { "path": "../../suite/modal" },
         { "path": "../../suite/router" },

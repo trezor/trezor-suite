@@ -12,13 +12,14 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import {
     enableOnboardingReducer,
-    goToStep,
+    goToOnboardingStepThunk,
     resetOnboarding,
     updateAnalytics,
 } from '#src/actions/onboarding/onboardingActions';
 import * as STEP from '#src/constants/onboarding/steps';
 import { selectIsOnboardingActive } from '#src/reducers/onboarding/onboardingReducer';
 import { type OnboardingRootState } from '#src/reducers/onboarding/onboardingState';
+import { selectOnboarding } from '#src/selectors/onboarding/onboardingSelectors';
 
 // gotoThunk releases foreground router locks; device prompts and modals still block entry.
 export const selectCanStartOnboarding = (state: ModalRootState) => !selectHasActiveModal(state);
@@ -39,54 +40,68 @@ export const startOnboardingThunk = createThunk<
     void,
     StartOnboardingParams | undefined,
     { state: StartOnboardingThunkState; extra: StartOnboardingThunkDeps }
->('@suite/onboarding/start', ({ shouldRestart = false } = {}, { dispatch, getState, extra }) => {
-    const device = selectSelectedDevice(getState());
-    const isOnboardingRoute = selectRouterApp(getState()) === 'onboarding';
-    if (
-        !device?.features ||
-        (device.features.initialized && !isOnboardingRoute) ||
-        (isOnboardingRoute && selectIsOnboardingActive(getState()) && !shouldRestart) ||
-        !selectCanStartOnboarding(getState())
-    ) {
-        return;
-    }
-
-    if (device.features.initialized) {
-        dispatch(gotoThunk({ routeName: 'suite-index' }));
-        if (selectRouterApp(getState()) !== 'onboarding') {
-            dispatch(resetOnboarding());
+>(
+    '@suite/onboarding/start',
+    async ({ shouldRestart = false } = {}, { dispatch, getState, extra }) => {
+        const device = selectSelectedDevice(getState());
+        const isOnboardingRoute = selectRouterApp(getState()) === 'onboarding';
+        if (
+            !device?.features ||
+            (device.features.initialized && !isOnboardingRoute) ||
+            (isOnboardingRoute && selectIsOnboardingActive(getState()) && !shouldRestart) ||
+            !selectCanStartOnboarding(getState())
+        ) {
+            return;
         }
 
-        return;
-    }
+        if (device.features.initialized) {
+            await dispatch(gotoThunk({ routeName: 'suite-index' }));
+            // A lock can keep the previous route active after navigation finishes.
+            if (selectRouterApp(getState()) !== 'onboarding') {
+                dispatch(resetOnboarding());
+            }
 
-    if (!isOnboardingRoute) {
-        dispatch(gotoThunk({ routeName: 'onboarding-index' }));
-        if (selectRouterApp(getState()) !== 'onboarding') return;
-    }
+            return;
+        }
 
-    // Recovery middleware owns its timing and resume data.
-    const isRecoveryInProgress = selectRecoveryStatus(getState()) === 'in-progress';
-    if (shouldRestart || !isRecoveryInProgress) {
-        dispatch(resetOnboarding());
-    }
-    dispatch(enableOnboardingReducer(true));
+        if (!isOnboardingRoute) {
+            const previousOnboarding = selectOnboarding(getState());
+            await dispatch(gotoThunk({ routeName: 'onboarding-index' }));
+            // A lock can keep the previous route active after navigation finishes.
+            if (selectRouterApp(getState()) !== 'onboarding') return;
+            // Rendering the destination can start onboarding while the router thunk settles.
+            if (
+                selectOnboarding(getState()) !== previousOnboarding &&
+                selectIsOnboardingActive(getState())
+            ) {
+                return;
+            }
+            if (selectSelectedDevice(getState()) !== device) return;
+        }
 
-    const initialStepId = selectDeviceNeedsManualCheck(getState(), device)
-        ? STEP.ID_SECURITY_CHECK_STEP
-        : STEP.ID_FIRMWARE_STEP;
-    dispatch(goToStep(initialStepId));
-    if (!isRecoveryInProgress || shouldRestart) {
-        dispatch(updateAnalytics({ startTime: Date.now() }));
+        // Recovery middleware owns its timing and resume data.
+        const isRecoveryInProgress = selectRecoveryStatus(getState()) === 'in-progress';
+        if (shouldRestart || !isRecoveryInProgress) {
+            dispatch(resetOnboarding());
+        }
+        dispatch(enableOnboardingReducer(true));
 
-        extra.services.analytics.report(
-            {
-                type: events.deviceSetupStartedEvent.name,
-                payload: {
-                    deviceModel: device.features.internal_model ?? DeviceModelInternal.UNKNOWN,
+        const initialStepId = selectDeviceNeedsManualCheck(getState(), device)
+            ? STEP.ID_SECURITY_CHECK_STEP
+            : STEP.ID_FIRMWARE_STEP;
+        dispatch(goToOnboardingStepThunk(initialStepId, { initial: true }));
+        if (!isRecoveryInProgress || shouldRestart) {
+            dispatch(updateAnalytics({ startTime: Date.now() }));
+
+            extra.services.analytics.report(
+                {
+                    type: events.deviceSetupStartedEvent.name,
+                    payload: {
+                        deviceModel: device.features.internal_model ?? DeviceModelInternal.UNKNOWN,
+                    },
                 },
-            },
-            { force: true },
-        );
-    }
-});
+                { force: true },
+            );
+        }
+    },
+);

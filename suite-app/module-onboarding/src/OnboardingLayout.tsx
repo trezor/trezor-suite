@@ -1,4 +1,5 @@
 import { type ReactNode, useRef } from 'react';
+import { useSelector } from 'react-redux';
 
 import { TRAFFIC_LIGHT_DEFAULT_OFFSET } from '@suite/macos';
 import { MODAL_CONTEXT_USER, closeModal } from '@suite/modal';
@@ -18,7 +19,6 @@ import {
     selectIsOnboardingDeviceDisconnected,
     useFilteredModal,
     useResponsiveContextOnChange,
-    useSelector,
 } from '@trezor/suite';
 
 type OnboardingLayoutProps = {

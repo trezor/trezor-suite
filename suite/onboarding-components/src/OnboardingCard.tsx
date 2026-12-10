@@ -78,6 +78,7 @@ export const OnboardingCard = ({
                 gap={20}
                 position={{ type: 'relative' }}
                 padding={{ top: icon ? 48 : 0 }}
+                // Optically center the card with its protruding icon.
                 margin={{ top: icon && !isBackDropVisible ? -64 : 0 }}
                 width="100%"
             >

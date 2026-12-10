@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
 
@@ -23,7 +24,6 @@ import {
     SIDEBAR_MIN_WIDTH,
     SidebarBanners,
     useResponsiveContext,
-    useSelector,
 } from '@trezor/suite';
 import { zIndices } from '@trezor/theme';
 
@@ -83,16 +83,11 @@ const WalletSwitcher = ({ isCollapsed, isInteractive }: WalletSwitcherProps) => 
 };
 
 type SidebarProps = {
-    showAccounts?: boolean;
-    children?: ReactNode;
+    children: ReactNode;
     isDeviceSelectorInteractive?: boolean;
 };
 
-export const Sidebar = ({
-    showAccounts = true,
-    children,
-    isDeviceSelectorInteractive = true,
-}: SidebarProps) => {
+export const Sidebar = ({ children, isDeviceSelectorInteractive = true }: SidebarProps) => {
     const {
         isSidebarCollapsed,
         setSidebarWidth,
@@ -112,9 +107,6 @@ export const Sidebar = ({
 
     const [maxResizableSidebarWidth, setMaxResizableSidebarWidth] =
         useState<number>(SIDEBAR_MAX_WIDTH);
-
-    const shouldDisplayDeviceCompromised = useSelector(selectShouldDisplayDeviceCompromised);
-    const selectedDevice = useSelector(selectSelectedDevice);
 
     const handleSidebarWidthChanged = (width: number) => {
         setSidebarWidth(width);
@@ -137,9 +129,6 @@ export const Sidebar = ({
 
         return () => window.removeEventListener('resize', onResize);
     }, [setAutoCollapseSuppressed]);
-
-    const showAccountsAndIsDeviceReady =
-        !shouldDisplayDeviceCompromised && selectedDevice?.mode === 'normal' && showAccounts;
 
     useEffect(() => {
         if (contentWidth == null) return;
@@ -216,21 +205,32 @@ export const Sidebar = ({
                                 isCollapsed={isSidebarCollapsed}
                                 isInteractive={isDeviceSelectorInteractive}
                             />
-                            {children ?? (
-                                <>
-                                    <Navigation />
-                                    <HorizontalSpacer>
-                                        {showAccountsAndIsDeviceReady && <AccountsMenu />}
-                                    </HorizontalSpacer>
-                                    {!isSidebarCollapsed && <SidebarBanners />}
-                                    <BottomNavigation />
-                                    <QuickActions isSidebarCollapsed={isSidebarCollapsed} />
-                                </>
-                            )}
+                            {children}
                         </Content>
                     </TrafficLightOffset>
                 </Container>
             </ResizableBox>
         </Wrapper>
+    );
+};
+
+type DefaultSidebarProps = { showAccounts?: boolean };
+
+export const DefaultSidebar = ({ showAccounts = true }: DefaultSidebarProps) => {
+    const { isSidebarCollapsed } = useResponsiveContext();
+    const shouldDisplayDeviceCompromised = useSelector(selectShouldDisplayDeviceCompromised);
+    const selectedDevice = useSelector(selectSelectedDevice);
+
+    const showAccountsAndIsDeviceReady =
+        !shouldDisplayDeviceCompromised && selectedDevice?.mode === 'normal' && showAccounts;
+
+    return (
+        <Sidebar>
+            <Navigation />
+            <HorizontalSpacer>{showAccountsAndIsDeviceReady && <AccountsMenu />}</HorizontalSpacer>
+            {!isSidebarCollapsed && <SidebarBanners />}
+            <BottomNavigation />
+            <QuickActions isSidebarCollapsed={isSidebarCollapsed} />
+        </Sidebar>
     );
 };

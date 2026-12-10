@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { useDebugModeActivator } from '@suite/debug';
 import { Translation, useTranslation } from '@suite/intl';
 import { gotoThunk, selectIsOnboardingSettings } from '@suite/router';
@@ -5,8 +7,6 @@ import { IconButton, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { BasicName } from './BasicName';
 

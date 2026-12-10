@@ -1,3 +1,4 @@
+import { DeviceModelInternal } from '@trezor/device-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { stepCategories } from '#src/config/onboarding/steps';
@@ -18,7 +19,12 @@ const deviceSteps = stepCategories.flatMap(category =>
     category.id === 'device' ? category.steps : [],
 );
 
-export const getOnboardingProgress = (props: GetOnboardingProgressParams): OnboardingProgress => {
+export const getOnboardingProgress = (
+    props: GetOnboardingProgressParams,
+): OnboardingProgress | undefined => {
+    const model = props.device?.features?.internal_model;
+    if (!model || model === DeviceModelInternal.UNKNOWN) return;
+
     const { activeStepId } = props;
     switch (activeStepId) {
         case 'security-check':

@@ -379,7 +379,6 @@ export { selectIsOnboardingDeviceDisconnected } from './src/selectors/onboarding
 export { useResponsiveContextOnChange } from './src/components/suite/layouts/SuiteLayout/useResponsiveContextOnChange';
 export { MAX_ONBOARDING_WIDTH } from './src/constants/suite/layout';
 export { useFilteredModal } from './src/hooks/suite/useFilteredModal';
-export { getOnboardingStepIndex } from './src/config/onboarding/steps';
 export { useOnboarding } from './src/hooks/suite/useOnboarding';
 export { UnexpectedState } from './src/views/onboarding/UnexpectedState/UnexpectedState';
 export { BackupTypeStep } from './src/views/onboarding/steps/BackupTypeStep';
@@ -390,6 +389,6 @@ export { FinalStep } from './src/views/onboarding/steps/FinalStep';
 export { FirmwareStep } from './src/views/onboarding/steps/FirmwareStep/FirmwareStep';
 export { PinStep } from './src/views/onboarding/steps/PinStep';
 export { RecoveryStep } from './src/views/onboarding/steps/RecoveryStep/RecoveryStep';
-export { SecurityStep } from './src/views/onboarding/steps/SecurityStep';
+export { CreateWalletAndBackupStep } from './src/views/onboarding/steps/CreateWalletAndBackupStep';
 export { SecurityCheckStep } from './src/views/onboarding/steps/SecurityCheckStep';
 export * as onboardingSteps from './src/constants/onboarding/steps';

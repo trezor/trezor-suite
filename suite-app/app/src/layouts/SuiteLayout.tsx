@@ -23,13 +23,12 @@ import {
     Wrapper,
 } from '@trezor/suite';
 
-import { Sidebar } from './Sidebar/Sidebar';
 import { ModalSwitcher } from '../ModalSwitcher/ModalSwitcher';
 
 interface SuiteLayoutProps {
     children: ReactNode;
-    sidebar?: ReactNode;
-    showGuideButton?: boolean;
+    sidebar: ReactNode;
+    hideGuideButton?: boolean;
     ['data-testid']?: string;
 }
 
@@ -40,7 +39,7 @@ interface SuiteLayoutProps {
  * referentially stable and React can bail out here.
  */
 export const SuiteLayout = memo((props: SuiteLayoutProps) => {
-    const { children, sidebar, showGuideButton = true, 'data-testid': dataTest } = props;
+    const { children, sidebar, hideGuideButton, 'data-testid': dataTest } = props;
     const wrapperRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -63,7 +62,7 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
 
                             <Body data-testid="@suite-layout/body">
                                 <Columns>
-                                    {sidebar ?? <Sidebar />}
+                                    {sidebar}
                                     <MainContent>
                                         <CoinjoinBars />
                                         <SuiteBanners />
@@ -78,7 +77,7 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
                                     </MainContent>
                                 </Columns>
                             </Body>
-                            {showGuideButton && (
+                            {!hideGuideButton && (
                                 <AboveTabletOnly>
                                     <GuideButton />
                                 </AboveTabletOnly>

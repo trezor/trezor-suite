@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { canContinue, selectBackup } from '@suite/backup';
 import { useDevice } from '@suite/device';
@@ -19,18 +20,17 @@ import { BackupSeedCards } from '#src/components/backup/BackupSeedCards';
 import { SkipStepConfirmation } from '#src/components/onboarding/SkipStepConfirmation';
 import { ConfirmActionModal } from '#src/components/suite/modals/ReduxModal/DeviceContextModal/ConfirmActionModal';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 type ResetDeviceParams = NonNullable<Parameters<typeof resetDeviceThunk>[0]>;
 
-export const SecurityStep = () => {
+export const CreateWalletAndBackupStep = () => {
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
     const {
         goToNextStep,
         goToPreviousStep,
         updateAnalytics,
         updateBackupMedium,
-        securityStepStatus: status = 'initial',
+        securityStepStatus: status,
         backupType,
         backupMedium,
     } = useOnboarding();

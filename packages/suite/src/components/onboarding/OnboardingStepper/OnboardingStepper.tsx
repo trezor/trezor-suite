@@ -8,7 +8,6 @@ import {
 } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Column } from '@trezor/components';
-import { DeviceModelInternal } from '@trezor/device-utils';
 
 import { stepCategories } from '#src/config/onboarding/steps';
 import {
@@ -35,17 +34,13 @@ export const OnboardingStepper = () => {
     const isUnlockedBootloaderAllowed = useSelector(selectIsUnlockedBootloaderAllowed);
     const { isSidebarCollapsed } = useResponsiveContext();
     const shouldReduceMotion = useReducedMotion() === true;
-    const targetProgress =
-        device?.features?.internal_model &&
-        device.features.internal_model !== DeviceModelInternal.UNKNOWN
-            ? getOnboardingProgress({
-                  activeStepId,
-                  device,
-                  onboardingPath,
-                  isDeviceAuthenticityCheckEnabled,
-                  isUnlockedBootloaderAllowed,
-              })
-            : undefined;
+    const targetProgress = getOnboardingProgress({
+        activeStepId,
+        device,
+        onboardingPath,
+        isDeviceAuthenticityCheckEnabled,
+        isUnlockedBootloaderAllowed,
+    });
     const { progress, activeCategory, fillDelayMs } = useOnboardingStepperAnimation({
         progress: targetProgress,
         shouldReduceMotion,
@@ -54,7 +49,6 @@ export const OnboardingStepper = () => {
     return (
         <Column
             as="ol"
-            margin={{ vertical: 'auto' }}
             padding={16}
             alignItems={isSidebarCollapsed ? 'center' : 'stretch'}
             data-testid="@onboarding/stepper"

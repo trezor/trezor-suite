@@ -11848,10 +11848,8 @@ __metadata:
   resolution: "@suite-app/module-onboarding@workspace:suite-app/module-onboarding"
   dependencies:
     "@suite-app/app-modal": "workspace:*"
-    "@suite-common/analytics": "workspace:*"
     "@suite-common/device": "workspace:*"
     "@suite-common/thp": "workspace:*"
-    "@suite/analytics": "workspace:*"
     "@suite/macos": "workspace:*"
     "@suite/modal": "workspace:*"
     "@suite/router": "workspace:*"
@@ -11863,6 +11861,7 @@ __metadata:
     "@trezor/suite": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
 

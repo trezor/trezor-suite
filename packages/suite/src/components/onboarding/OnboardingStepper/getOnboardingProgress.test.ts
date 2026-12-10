@@ -25,7 +25,7 @@ const getDeviceProgress = ({
         onboardingPath: [],
         isDeviceAuthenticityCheckEnabled,
         isUnlockedBootloaderAllowed,
-    }).device;
+    })?.device;
 
 describe(getOnboardingProgress.name, () => {
     it.each([

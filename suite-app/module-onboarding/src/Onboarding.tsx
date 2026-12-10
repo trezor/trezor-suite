@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { gotoThunk, selectRouterApp } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -8,6 +9,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import {
     BackupTypeStep,
     CreateOrRecoverStep,
+    CreateWalletAndBackupStep,
     DeviceAuthenticityStep,
     DeviceTutorialStep,
     FinalStep,
@@ -15,13 +17,11 @@ import {
     PinStep,
     RecoveryStep,
     SecurityCheckStep,
-    SecurityStep,
     UnexpectedState,
     onboardingSteps,
     selectCanStartOnboarding,
     startOnboardingThunk,
     useOnboarding,
-    useSelector,
 } from '@trezor/suite';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -84,8 +84,8 @@ export const Onboarding = ({ sidebar }: OnboardingProps) => {
                 // b) Seed recovery
                 return RecoveryStep;
             case onboardingSteps.ID_SECURITY_STEP:
-                // Wallet creation + backup (resetDevice with skip_backup: false)
-                return SecurityStep;
+                // Keep the historical "security" step ID for analytics continuity.
+                return CreateWalletAndBackupStep;
             case onboardingSteps.ID_SET_PIN_STEP:
                 // Pin setup
                 return PinStep;

@@ -1,7 +1,8 @@
+import { events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { modalReducer, openModal } from '@suite/modal';
 import { recoveryReducer } from '@suite/recovery';
-import { routerLocationChange, routerReducer } from '@suite/router';
+import { routerReducer } from '@suite/router';
 import { createRouterStateMockForRoute, mockSuiteRouterHistory } from '@suite/router/mocks';
 import { deviceInitialState } from '@suite-common/device';
 import { defaultDevicePersistentData, mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -101,35 +102,10 @@ describe('startOnboardingThunk', () => {
 
         expect(state.onboarding.isActive).toBe(true);
         expect(state.onboarding.activeStepId).toBe('firmware');
-        expect(analytics.report).toHaveBeenCalledTimes(1);
-    });
-
-    it('waits for acquisition before selecting the initial onboarding step', async () => {
-        const initial = getInitialState();
-        initial.router = createRouterStateMockForRoute('onboarding-index');
-        initial.device.selectedDevice = mockSuiteDevice({
-            type: 'unacquired',
-            connected: true,
-            transportSessionOwner: undefined,
-            path: 'onboarding-acquisition-device',
+        expect(analytics.report).toHaveBeenCalledWith({
+            type: 'onboarding/step-viewed',
+            payload: { stepName: 'firmware', stepIndex: 2, platform: 'desktop' },
         });
-
-        const pending = await runStartOnboarding(initial);
-
-        expect(pending.state.onboarding.isActive).toBe(false);
-        expect(pending.analytics.report).not.toHaveBeenCalled();
-
-        pending.state.device = {
-            ...pending.state.device,
-            selectedDevice: mockSuiteDevice(
-                { connected: true, mode: 'initialize', path: 'onboarding-acquisition-device' },
-                { initialized: false, internal_model: DeviceModelInternal.T3B1 },
-            ),
-        };
-        const acquired = await runStartOnboarding(pending.state);
-
-        expect(acquired.state.onboarding.isActive).toBe(true);
-        expect(acquired.state.onboarding.activeStepId).toBe('security-check');
     });
 
     it('releases a foreground router lock before starting', async () => {
@@ -153,7 +129,10 @@ describe('startOnboardingThunk', () => {
 
         const { state, analytics } = await runStartOnboarding(initial);
 
-        expect(analytics.report).not.toHaveBeenCalled();
+        expect(analytics.report).not.toHaveBeenCalledWith(
+            expect.objectContaining({ type: events.deviceSetupStartedEvent.name }),
+            expect.anything(),
+        );
         expect(state.onboarding.path).toEqual(['recovery']);
         expect(state.onboarding.onboardingAnalytics).toEqual(
             initial.onboarding.onboardingAnalytics,
@@ -175,21 +154,6 @@ describe('startOnboardingThunk', () => {
             expect(analytics.report).not.toHaveBeenCalled();
         },
     );
-
-    it('enters onboarding at manual inspection for a device that has not passed it', async () => {
-        const { actions, navigate } = await runStartOnboarding(getInitialState());
-
-        expect(actions).toEqual(
-            expect.arrayContaining([enableOnboardingReducer(true), goToStep('security-check')]),
-        );
-        expect(actions).toContainEqual(
-            expect.objectContaining({
-                type: routerLocationChange.type,
-                payload: expect.objectContaining({ app: 'onboarding' }),
-            }),
-        );
-        expect(navigate).not.toHaveBeenCalled();
-    });
 
     it('starts manual inspection for a fresh bootloader without a device ID', async () => {
         const initial = getInitialState();

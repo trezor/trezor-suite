@@ -1,4 +1,5 @@
 import { type JSX } from 'react';
+import { useSelector } from 'react-redux';
 
 import { selectRouterApp } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -7,7 +8,6 @@ import { selectThpStep } from '@suite-common/thp';
 import { ThpPairingStep } from '#src/components/onboarding/ThpPairingStep/ThpPairingStep';
 import { ID_BACKUP_TYPE_STEP, ID_CREATE_OR_RECOVER } from '#src/constants/onboarding/steps';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectPrerequisite } from '#src/selectors/suite/suiteSelectors';
 
 import { DeviceDifferentStep } from './DeviceDifferentStep';

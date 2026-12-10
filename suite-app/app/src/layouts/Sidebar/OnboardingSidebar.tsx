@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { Column, Divider } from '@trezor/components';
 import { QuestionIcon } from '@trezor/icons';
 import {
@@ -6,12 +8,11 @@ import {
     useGuide,
     useOnboarding,
     useResponsiveContext,
-    useSelector,
 } from '@trezor/suite';
 
 import { NavigationItem } from './NavigationItem';
 import { SettingsNavigationItem } from './SettingsNavigationItem';
-import { Sidebar } from './Sidebar';
+import { DefaultSidebar, Sidebar } from './Sidebar';
 
 export const OnboardingSidebar = () => {
     const { openGuide } = useGuide();
@@ -20,12 +21,12 @@ export const OnboardingSidebar = () => {
     const { isSidebarCollapsed } = useResponsiveContext();
 
     if (isDeviceDisconnected) {
-        return <Sidebar />;
+        return <DefaultSidebar />;
     }
 
     return (
         <Sidebar isDeviceSelectorInteractive={false}>
-            <Column flex="1" overflow="auto">
+            <Column flex="1" overflow="auto" justifyContent="center" padding={{ bottom: 96 }}>
                 {isActive && <OnboardingStepper />}
             </Column>
             <Divider margin={0} color="surfaceBorderSunken" />

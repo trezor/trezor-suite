@@ -8,9 +8,12 @@ import { prepareSuiteMiddleware } from './suiteMiddleware';
 import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockInitialAppState';
 
 describe('returning from Settings to onboarding', () => {
-    it.each(['onboarding-index', 'suite-index'] as const)(
-        'preserves recovery only when Settings was opened from %s',
-        backRouteName => {
+    it.each([
+        { backRouteName: 'onboarding-index', expectedRecoveryStatus: 'in-progress' },
+        { backRouteName: 'suite-index', expectedRecoveryStatus: 'initial' },
+    ] as const)(
+        'preserves recovery only when Settings was opened from $backRouteName',
+        ({ backRouteName, expectedRecoveryStatus }) => {
             const initialState: MockSuiteState = {
                 ...mockInitialAppState,
                 router: {
@@ -36,9 +39,7 @@ describe('returning from Settings to onboarding', () => {
                 routerLocationChange(createRouterStateMockForRoute('onboarding-index')),
             );
 
-            expect(services.store.getState().recovery.status).toBe(
-                backRouteName === 'onboarding-index' ? 'in-progress' : 'initial',
-            );
+            expect(services.store.getState().recovery.status).toBe(expectedRecoveryStatus);
         },
     );
 });

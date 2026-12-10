@@ -1,4 +1,5 @@
 import { type PropsWithChildren, memo, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
 import { selectShouldDisplayDeviceCompromisedOnRoute } from '@suite/authenticity-checks';
 import { useDevice } from '@suite/device';
@@ -15,7 +16,7 @@ import {
     markSuiteLifecycle,
     selectSuiteLifecycle,
 } from '@suite/suite-lifecycle';
-import { Onboarding, OnboardingStepAnalytics } from '@suite-app/module-onboarding';
+import { Onboarding } from '@suite-app/module-onboarding';
 import { selectIsAnalyticsConfirmed } from '@suite-common/analytics-redux';
 import {
     useReportDeviceCompromised,
@@ -38,7 +39,6 @@ import {
     useGuideDesktopMenu,
     useGuideKeyboard,
     useInteractiveDeviceChecksFlowState,
-    useSelector,
     useWindowVisibility,
 } from '@trezor/suite';
 
@@ -49,9 +49,12 @@ import { DeviceCompromisedScreen } from './DeviceCompromisedScreen';
 import { InitialLoading } from './InitialLoading';
 import { useWaitForTransport } from './useWaitForTransport';
 import { OnboardingSidebar } from '../layouts/Sidebar/OnboardingSidebar';
+import { DefaultSidebar } from '../layouts/Sidebar/Sidebar';
 import { SuiteLayout } from '../layouts/SuiteLayout';
 import { WelcomeLayout } from '../layouts/WelcomeLayout';
 import { WelcomeLayoutWithoutModalSwitcher } from '../layouts/WelcomeLayoutWithoutModalSwitcher';
+
+const defaultSidebar = <DefaultSidebar />;
 
 // Preloader is a top level wrapper used in _app.tsx.
 // Decides which content should be displayed basing on route and prerequisites.
@@ -105,17 +108,13 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
 
     const {
         isInteractiveDeviceChecksFlowDisplayed,
-        shouldDoManualDeviceCheck,
         isAuthenticityCheckStepActive,
         setIsAuthenticityCheckStepActive,
     } = useInteractiveDeviceChecksFlowState();
 
     const isOnboarding = routerApp === 'onboarding';
     const isStartingOnboarding =
-        isInteractiveDeviceChecksFlowDisplayed &&
-        shouldDoManualDeviceCheck &&
-        device !== undefined &&
-        !device.features?.initialized;
+        isInteractiveDeviceChecksFlowDisplayed && device?.features?.initialized === false;
 
     // Register keyboard handlers for opening/closing Guide using keyboard
     useGuideKeyboard();
@@ -157,20 +156,15 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <DeviceCompromisedScreen />;
     }
 
-    if (isOnboarding || isStartingOnboarding || isOnboardingSettings) {
+    if (isOnboarding || isStartingOnboarding) return <Onboarding sidebar={<OnboardingSidebar />} />;
+    if (isOnboardingSettings) {
         return (
-            <OnboardingStepAnalytics>
-                {isOnboarding || isStartingOnboarding ? (
-                    <Onboarding sidebar={<OnboardingSidebar />} />
-                ) : (
-                    <SuiteLayout
-                        sidebar={<OnboardingSidebar />}
-                        showGuideButton={isOnboardingDeviceDisconnected}
-                    >
-                        {children}
-                    </SuiteLayout>
-                )}
-            </OnboardingStepAnalytics>
+            <SuiteLayout
+                sidebar={<OnboardingSidebar />}
+                hideGuideButton={!isOnboardingDeviceDisconnected}
+            >
+                {children}
+            </SuiteLayout>
         );
     }
 
@@ -186,7 +180,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     }
 
     if (isForegroundApp) {
-        return <SuiteLayout>{children}</SuiteLayout>;
+        return <SuiteLayout sidebar={defaultSidebar}>{children}</SuiteLayout>;
     }
 
     // display prerequisite for regular application as page view
@@ -208,7 +202,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     }
 
     // everything is set.
-    return <SuiteLayout>{children}</SuiteLayout>;
+    return <SuiteLayout sidebar={defaultSidebar}>{children}</SuiteLayout>;
 });
 
 Preloader.displayName = 'Preloader';

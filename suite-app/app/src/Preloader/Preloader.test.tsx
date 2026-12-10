@@ -3,7 +3,7 @@ import '@suite-common/test-utils/globalOverrides';
 import { type ReactNode } from 'react';
 
 import { type UnknownAction } from '@reduxjs/toolkit';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { type DesktopAnalyticsDep, events as desktopEvents } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
@@ -26,7 +26,6 @@ import { type FirmwareRootState, firmwareInitialState } from '@suite-common/firm
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import {
     type PersistentDeviceDataState,
-    persistentDeviceDataActions,
     persistentDeviceDataInitialState,
     preparePersistentDeviceDataReducer,
 } from '@suite-common/persistent-device-data';
@@ -856,6 +855,10 @@ describe(`${Preloader.name} component`, () => {
         expect(services.store.getState().onboarding.isActive).toBe(false);
         expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
 
+        expect(services.analytics.report).not.toHaveBeenCalledWith(
+            expect.objectContaining({ type: events.onboardingStepViewedEvent.name }),
+        );
+
         act(() => {
             services.store.dispatch(
                 deviceActions.updateSelectedDevice(
@@ -920,7 +923,7 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
-    it('blocks an initialized replacement device even without a disconnect event', () => {
+    it('blocks an initialized replacement device even without a disconnect event', async () => {
         const firstDevice = mockSuiteDevice(
             {
                 id: 'first-device',
@@ -957,8 +960,8 @@ describe(`${Preloader.name} component`, () => {
         fireEvent.click(
             screen.getByTestId('@onboarding/unexpected-state/is-same/start-over-button'),
         );
+        await waitFor(() => expect(services.store.getState().onboarding.isActive).toBe(false));
         expect(services.store.getState().router.app).not.toBe('onboarding');
-        expect(services.store.getState().onboarding.isActive).toBe(false);
         expect(screen.getByTestId('@onboarding/complete-onboarding')).toBeVisible();
 
         unmount();
@@ -1033,16 +1036,32 @@ describe(`${Preloader.name} component`, () => {
     });
 
     // The device reboots during the installation, so the user must not be offered a way out of it.
-    it.each(['started', 'thp-pairing'] as const)(
-        'keeps the onboarding sidebar and its progress while the device reboots during a firmware installation (%s)',
-        firmwareStatus => {
+    it.each([
+        { firmwareStatus: 'started', route: 'onboarding-index' },
+        { firmwareStatus: 'thp-pairing', route: 'settings-device' },
+    ] as const)(
+        'keeps the onboarding sidebar and its progress while the device reboots during a firmware installation on $route ($firmwareStatus)',
+        ({ firmwareStatus, route }) => {
             const device = mockSuiteDevice(
                 { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
                 { initialized: false, internal_model: DeviceModelInternal.T1B1, major_version: 1 },
             );
             const { services, unmount } = renderPreloader({
-                router: createRouterStateMockForRoute('onboarding-index'),
-                device: { selectedDevice: device },
+                router: {
+                    ...createRouterStateMockForRoute(route),
+                    settingsBackRoute: { name: 'onboarding-index' },
+                },
+                device: {
+                    selectedDevice: device,
+                    devices: [
+                        device,
+                        mockSuiteDevice({
+                            id: 'remembered-device',
+                            connected: false,
+                            remember: true,
+                        }),
+                    ],
+                },
                 persistentDeviceData: {
                     devices: [
                         {
@@ -1212,7 +1231,7 @@ describe(`${Preloader.name} component`, () => {
     });
 
     // Fresh or factory-reset device always needs Manual Device Check, regardless of persistent device data
-    it('keeps Device active and the sidebar mounted when moving from the manual check to firmware', () => {
+    it('keeps Device active and the sidebar mounted when moving from the manual check to firmware', async () => {
         const { services, unmount } = renderPreloader({
             device: {
                 selectedDevice: mockSuiteDevice(
@@ -1227,10 +1246,7 @@ describe(`${Preloader.name} component`, () => {
             },
         });
 
-        expect(findByTestId('@onboarding/device-check/setup-button')).not.toBeNull();
-        expect(services.store.getState().router.app).toBe('onboarding');
-        expect(services.store.getState().onboarding.activeStepId).toBe('security-check');
-        expect(services.store.getState().onboarding.isActive).toBe(true);
+        await screen.findByTestId('@onboarding/device-check/setup-button');
         expect(services.analytics.report).toHaveBeenCalledWith({
             type: events.onboardingStepViewedEvent.name,
             payload: { stepName: 'security-check', stepIndex: 1, platform: 'desktop' },
@@ -1277,7 +1293,7 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
-    it('keeps a pending hardware check outside onboarding when manual inspection already passed', () => {
+    it('runs a pending hardware check inside onboarding when manual inspection already passed', async () => {
         const device = mockSuiteDevice(
             { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
             { initialized: false, internal_model: DeviceModelInternal.T3B1 },
@@ -1294,38 +1310,14 @@ describe(`${Preloader.name} component`, () => {
             },
         });
 
-        expect(screen.getByTestId('TR_LETS_CHECK_YOUR_DEVICE')).not.toBeNull();
-        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
-        expect(services.store.getState().onboarding.isActive).toBe(false);
-
-        act(() => {
-            services.store.dispatch(
-                persistentDeviceDataActions.setDeviceAuthenticityResult({
-                    deviceId: device.id,
-                    result: {
-                        valid: true,
-                        optigaResult: { valid: true, rootPubKey: 'root-pub-key' },
-                        tropicResult: null,
-                        mcuResult: null,
-                    },
-                }),
-            );
-        });
-        fireEvent.click(screen.getByTestId('@authenticity-check/continue-button'));
-
-        expect(screen.getByTestId('@button/go-to-onboarding')).not.toBeNull();
-        expect(services.store.getState().onboarding.isActive).toBe(false);
-
-        fireEvent.click(screen.getByTestId('@button/go-to-onboarding'));
-
+        await screen.findByTestId('@firmware/continue-button');
         expect(services.store.getState().onboarding.activeStepId).toBe('firmware');
         expect(screen.getByTestId('TR_FIRMWARE_IS_UP_TO_DATE')).not.toBeNull();
 
         fireEvent.click(screen.getByTestId('@firmware/continue-button'));
 
         expect(services.store.getState().onboarding.activeStepId).toBe('authenticate-device');
-        expect(screen.getByTestId('TR_CONGRATS')).not.toBeNull();
-        expect(screen.queryByTestId('@authenticity-check/start-button')).toBeNull();
+        expect(screen.getByTestId('@authenticity-check/start-button')).toBeVisible();
 
         unmount();
     });
