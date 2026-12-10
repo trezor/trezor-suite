@@ -44,7 +44,31 @@
 
 /packages/connect-mobile @mroz22 @martykan
 
+/packages/connect-core @mroz22 @szymonlesisz @martykan @marekrjpolak
+
+/packages/connect-cli @mroz22 @martykan
+
+/packages/connect-data @mroz22 @martykan
+
+/packages/connect-electron @mroz22 @martykan
+
+/packages/connect-install-smoke @mroz22 @martykan
+
+/suite-common/connect-popup @mroz22 @marekrjpolak @martykan
+
+/suite-common/connect-init @mroz22 @marekrjpolak @martykan
+
+/suite-native-app/module-connect-popup @mroz22 @marekrjpolak @martykan
+
 /packages/crypto-utils @mroz22 @marekrjpolak
+
+/packages/protobuf @szymonlesisz @mroz22 @martykan
+
+/packages/device @mroz22 @szymonlesisz
+
+/packages/device-utils @mroz22 @szymonlesisz
+
+/packages/env-utils @mroz22 @szymonlesisz
 
 /packages/icons @trezor/suite-mobile
 
@@ -54,9 +78,15 @@
 
 /packages/transport @mroz22 @szymonlesisz
 
-/packages/transport-bluetooth @szymonlesisz
+/packages/transport-bluetooth @szymonlesisz @mroz22
 
 /packages/transport-bridge @mroz22 @szymonlesisz
+
+/packages/transport-common @szymonlesisz @mroz22 @marekrjpolak
+
+/packages/transport-web @mroz22 @martykan
+
+/packages/request-manager @mroz22 @martykan
 
 /packages/transport-test @mroz22
 
