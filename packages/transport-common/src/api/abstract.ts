@@ -48,7 +48,7 @@ export abstract class AbstractApi extends TypedEmitter<{
 }> {
     protected logger?: Logger;
     protected listening: boolean = false;
-    protected lock: Record<string, AccessLock> = {};
+    protected lock: Record<string, AccessLock> = Object.create(null);
     public type: ApiType;
     constructor({ logger, type }: AbstractApiConstructorParams) {
         super();
