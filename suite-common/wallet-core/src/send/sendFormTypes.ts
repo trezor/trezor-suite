@@ -1,13 +1,7 @@
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type ComposeActionContext, type FormState } from '@suite-common/wallet-types';
+import { type ERRORS as CONNECT_ERRORS } from '@trezor/connect-common';
 import {
-    type Account,
-    type ComposeActionContext,
-    type FormState,
-} from '@suite-common/wallet-types';
-import { type PROTO } from '@trezor/connect';
-import { type ERRORS as CONNECT_ERRORS } from '@trezor/connect-common/src/constants';
-import {
-    type PrecomposedTransactionFinal,
+    type SignTransactionError,
     type WalletAccountTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -22,14 +16,6 @@ export type ComposeTransactionThunkArguments = {
     isNetworkReserveEnabled?: boolean;
 };
 
-export type SignTransactionThunkArguments = {
-    formState: FormState;
-    precomposedTransaction: PrecomposedTransactionFinal;
-    selectedAccount: Account;
-    device: TrezorDevice;
-    paymentRequests?: PROTO.PaymentRequest[];
-};
-
 export type ComposeFeeLevelsError = {
     error: 'fee-levels-compose-failed';
     message?: string;
@@ -38,12 +24,6 @@ export type ComposeFeeLevelsError = {
 export type EnhanceTransactionError = {
     error: 'enhance-transaction-failed';
     message: string;
-};
-
-export type SignTransactionError = {
-    error: 'sign-transaction-failed';
-    errorCode?: CONNECT_ERRORS.ErrorCode;
-    message?: string;
 };
 
 export type SignTransactionTimeoutError = {

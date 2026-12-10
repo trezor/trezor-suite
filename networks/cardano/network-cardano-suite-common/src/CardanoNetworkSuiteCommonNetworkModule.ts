@@ -8,10 +8,18 @@ import {
 
 import { adaValidator, preloadCborDecode } from './addressValidator/cardanoAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
+import {
+    type CardanoSignTransactionDeps,
+    createCardanoSignTransaction,
+} from './send/signCardanoTransaction';
+
+export type CardanoSuiteCommonNetworkModuleDeps = CardanoSignTransactionDeps;
 
 export type CardanoSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
-export const createCardanoSuiteCommonNetworkModule = (): CardanoSuiteCommonNetworkModule => {
+export const createCardanoSuiteCommonNetworkModule = (
+    deps: CardanoSuiteCommonNetworkModuleDeps,
+): CardanoSuiteCommonNetworkModule => {
     // Address validation is synchronous, so the legacy address decoder has to be ready before it.
     preloadCborDecode();
 
@@ -26,5 +34,6 @@ export const createCardanoSuiteCommonNetworkModule = (): CardanoSuiteCommonNetwo
         addressValidator: adaValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction: createCardanoSignTransaction(deps),
     });
 };

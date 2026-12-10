@@ -29,6 +29,28 @@ export type { Network } from './Network';
 export type { NetworkSuiteCommonModuleApi } from './NetworkSuiteCommonModuleApi';
 export { asProtocol } from './Protocol';
 export type { Protocol } from './Protocol';
+export type {
+    GetAccountTransactions,
+    GetAccountTransactionsDep,
+    GetBitcoinAmountUnit,
+    GetBitcoinAmountUnitDep,
+    GetBlockchainUrl,
+    GetBlockchainUrlDep,
+    GetConsensusBranchId,
+    GetConsensusBranchIdDep,
+    GetIsAddressChunkified,
+    GetIsAddressChunkifiedDep,
+    SignTransaction,
+    SignTransactionAccount,
+    SignTransactionDevice,
+    SignTransactionError,
+    SignTransactionFormState,
+    SignTransactionParams,
+    SignTransactionResult,
+    SignTransactionSuccess,
+    StoreResolvedEthereumNonce,
+    StoreResolvedEthereumNonceDep,
+} from './send/SignTransaction';
 export type { SuiteCommonNetworkModule } from './SuiteCommonNetworkModule';
 
 export {

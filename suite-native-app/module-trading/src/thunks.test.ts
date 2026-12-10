@@ -549,7 +549,7 @@ describe('signAndPushSendFormTransactionThunk', () => {
                 analytics: mockNativeAnalytics(),
                 networks: createMockDeps<
                     SignAndPushSendFormTransactionThunkDeps['services']['networks']
-                >({ getAccountSyncInterval: null }),
+                >({ getAccountSyncInterval: null, signTransaction: null }),
                 getDebugSettings: asGetter(() => ({})),
                 getIsWindowVisible: asGetter(() => true),
                 getTradedAccountKeys: asGetter(() => []),

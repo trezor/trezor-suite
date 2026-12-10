@@ -12,8 +12,13 @@ import {
     createEthereumNamedAddressResolverCompositionRoot,
 } from './namedAddress/createEthereumNamedAddressResolverCompositionRoot';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
+import {
+    type EthereumSignTransactionDeps,
+    createEthereumSignTransaction,
+} from './send/signEthereumTransaction';
 
-export type EthereumSuiteCommonNetworkModuleDeps = EthereumNamedAddressResolverCompositionRootDeps;
+export type EthereumSuiteCommonNetworkModuleDeps = EthereumNamedAddressResolverCompositionRootDeps &
+    EthereumSignTransactionDeps;
 
 export type EthereumSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
@@ -33,5 +38,6 @@ export const createEthereumSuiteCommonNetworkModule = (
         namedAddressResolver: ethereumNamedAddressResolver,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction: createEthereumSignTransaction(deps),
     });
 };

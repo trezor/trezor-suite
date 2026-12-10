@@ -1,6 +1,7 @@
 import {
     type BitcoinSignDeps,
     type BitcoinSuiteCommonNetworkModule,
+    type BitcoinSuiteCommonNetworkModuleDeps,
     type BitcoinVerifyDeps,
     createBitcoinSign,
     createBitcoinSuiteCommonNetworkModule,
@@ -15,16 +16,22 @@ import {
 import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
 import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
 
-export type BitcoinSuiteNetworkModuleDeps = BitcoinSignDeps & BitcoinVerifyDeps;
+export type BitcoinSuiteNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps &
+    BitcoinSignDeps &
+    BitcoinVerifyDeps;
 
 export type BitcoinSuiteNetworkModule = SuiteNetworkModule<BitcoinSuiteCommonNetworkModule>;
 
 export const createBitcoinSuiteNetworkModule = (
     deps: BitcoinSuiteNetworkModuleDeps,
 ): BitcoinSuiteNetworkModule =>
-    createNetworkModuleSuite(createBitcoinSuiteCommonNetworkModule(), supportedBitcoinNetworks, {
-        signVerify: {
-            Sign: createBitcoinSignComponent({ bitcoinSign: createBitcoinSign(deps) }),
-            Verify: createBitcoinVerifyComponent({ bitcoinVerify: createBitcoinVerify(deps) }),
+    createNetworkModuleSuite(
+        createBitcoinSuiteCommonNetworkModule(deps),
+        supportedBitcoinNetworks,
+        {
+            signVerify: {
+                Sign: createBitcoinSignComponent({ bitcoinSign: createBitcoinSign(deps) }),
+                Verify: createBitcoinVerifyComponent({ bitcoinVerify: createBitcoinVerify(deps) }),
+            },
         },
-    });
+    );

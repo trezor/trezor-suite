@@ -6,14 +6,22 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import {
+    type SignTransactionDep,
+    createNetworkModuleRepository,
+    createSignTransaction,
+} from '@suite-common/networks';
 import { createTestCompositionRoot, initPreloadedState } from '@suite-common/test-utils';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type ServerInfo } from '@trezor/blockchain-link-types';
 import TrezorConnect from '@trezor/connect';
+import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { ChangeFee } from '#src/components/suite/modals/ReduxModal/UserContextModal/TxDetailModal/ChangeFee/ChangeFee';
 import { ReplaceTxButton } from '#src/components/suite/modals/ReduxModal/UserContextModal/TxDetailModal/ChangeFee/ReplaceTxButton';
+import { createTestNetworkSuiteCommonModuleApi } from '#src/support/test-utils/createTestNetworkSuiteCommonModuleApi';
 import {
     actionSequence,
     findByTestId,
@@ -148,7 +156,9 @@ describe('useRbfForm hook', () => {
         it(`composeAndSign: ${f.description}`, async () => {
             const rootReducer = fixtures.getRootReducer(f.store.selectedAccount, f.store.fees);
             const { services } = createTestCompositionRoot<
-                WithServices<DesktopAnalyticsDep & SuiteRouterHistoryDep>,
+                WithServices<
+                    DesktopAnalyticsDep & SuiteRouterHistoryDep & { networks: SignTransactionDep }
+                >,
                 MockSuiteState
             >({
                 reducer: rootReducer,
@@ -158,10 +168,26 @@ describe('useRbfForm hook', () => {
                         wallet: { coinjoin: f.store.coinjoin },
                     },
                 }),
-                services: () => ({
-                    analytics: mockDesktopAnalytics(),
-                    suiteRouterHistory: { ...mockSuiteRouterHistory(), navigate: jest.fn() },
-                }),
+                services: store => {
+                    const networkModuleRepository = createNetworkModuleRepository({
+                        networkModules: [
+                            createBitcoinSuiteCommonNetworkModule(
+                                createTestNetworkSuiteCommonModuleApi(store, {
+                                    getTrezorConnect: () => TrezorConnect,
+                                    getTrezorBlockchain: () => TrezorBlockchain,
+                                }),
+                            ),
+                        ],
+                    });
+
+                    return {
+                        analytics: mockDesktopAnalytics(),
+                        suiteRouterHistory: { ...mockSuiteRouterHistory(), navigate: jest.fn() },
+                        networks: {
+                            signTransaction: createSignTransaction({ networkModuleRepository }),
+                        },
+                    };
+                },
             });
             const callback: TestCallback = {};
 
