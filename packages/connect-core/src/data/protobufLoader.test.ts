@@ -25,7 +25,6 @@ describe('loadProtobufModules: the WARD message set', () => {
         ['WardSetEntry', 2303],
         ['WardLeafAck', 2305],
         ['WardFlushQueue', 2321],
-        ['WardFlushQueueAck', 2329],
     ])('%s is registered with wire number %i', (name, wire) => {
         expect(protobufManager.findSchema(name as string).messageType).toBe(wire);
     });
@@ -46,18 +45,28 @@ describe('loadProtobufModules: the WARD message set', () => {
         });
     });
 
-    // `remaining` specifically: the host drains its queue by flushing while this is non-zero, so a
-    // field silently absent from the schema would strand every queued change after the first.
-    it('WardFlushQueueAck round-trips, remaining included', () => {
-        const { message } = protobufManager.encode('WardFlushQueueAck', {
+    // A flush is answered by the same ack. `remaining` specifically: the host drains its queue by
+    // flushing while this is non-zero, so a field silently absent from the schema would strand every
+    // queued change after the first.
+    it('WardLeafAck round-trips a flush, remaining included', () => {
+        const { message } = protobufManager.encode('WardLeafAck', {
             entry_key: 'bb'.repeat(32),
             counter: 3,
             remaining: 2,
         });
 
-        expect(protobufManager.decode('WardFlushQueueAck', message).message).toMatchObject({
+        expect(protobufManager.decode('WardLeafAck', message).message).toMatchObject({
             counter: 3,
             remaining: 2,
+        });
+    });
+
+    // An empty queue: no leaf, no transition, only `remaining`. `entry_key` is optional for this.
+    it('WardLeafAck round-trips an empty flush', () => {
+        const { message } = protobufManager.encode('WardLeafAck', { remaining: 0 });
+
+        expect(protobufManager.decode('WardLeafAck', message).message).toMatchObject({
+            remaining: 0,
         });
     });
 });
