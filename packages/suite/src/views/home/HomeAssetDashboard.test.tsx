@@ -112,4 +112,21 @@ describe('HomeAssetDashboard', () => {
         expect(screen.getByTestId('@dashboard/wallet-ready')).toBeInTheDocument();
         expect(screen.queryByTestId('@dashboard/home-asset')).not.toBeInTheDocument();
     });
+
+    it('asks a freshly onboarded user with an empty wallet for feedback', () => {
+        const { services } = createTestCompositionRoot<HomeAssetDashboardTestDeps, MockSuiteState>({
+            preloadedState: {
+                ...getInitialState(),
+                flags: { ...mockInitialAppState.flags, showOnboardingFeedbackBanner: true },
+            },
+            services: () => ({ analytics: mockDesktopAnalytics() }),
+        });
+
+        renderWithProviders(
+            { ...services, networks: { networkIcon: mockNetworkIcon() } },
+            <HomeAssetDashboard />,
+        );
+
+        expect(screen.getByTestId('@dashboard/onboarding-feedback-banner')).toBeInTheDocument();
+    });
 });

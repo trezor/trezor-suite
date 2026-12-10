@@ -119,7 +119,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
                 <CardanoNewProviderCard account={account} />
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
-                <SolanaLimitedHistoryBanner account={account} />
+                <SolanaLimitedHistoryBanner accounts={[account]} />
                 <SingleAccountTransactionList account={account} symbol={account.symbol} />
             </Layout>
         );

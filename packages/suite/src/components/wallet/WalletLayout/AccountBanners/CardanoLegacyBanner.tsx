@@ -1,24 +1,29 @@
+import { type ReactNode } from 'react';
+
 import { Translation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { WarningIcon } from '@trezor/icons';
 
-interface CardanoLegacyBannerProps {
-    account?: Account;
-}
+/** A legacy Cardano account that still has ADA to move out. */
+export const isCardanoLegacyAccountWithFunds = (account: Account) =>
+    account.networkType === 'cardano' &&
+    account.accountType === 'legacy' &&
+    isPositiveBalance(account.balance);
 
-export const CardanoLegacyBanner = ({ account }: CardanoLegacyBannerProps) => {
-    const isVisible = account?.networkType === 'cardano' && account.accountType === 'legacy';
+type CardanoLegacyBannerProps = {
+    accounts: readonly Account[];
+    /** Replaces the copy about the account where the banner is not on that account's own page. */
+    description?: ReactNode;
+};
 
-    if (!isVisible) {
-        return null;
-    }
-
-    return (
+export const CardanoLegacyBanner = ({ accounts, description }: CardanoLegacyBannerProps) =>
+    accounts.some(isCardanoLegacyAccountWithFunds) ? (
         <Banner
             intent="critical"
             icon={WarningIcon}
-            description={<Translation id="TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER" />}
+            data-testid="@wallet/account-banner/cardano-legacy"
+            description={description ?? <Translation id="TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER" />}
         />
-    );
-};
+    ) : null;

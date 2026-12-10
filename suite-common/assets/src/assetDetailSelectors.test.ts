@@ -16,6 +16,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     selectWalletAssetAccounts,
+    selectWalletAssetFundedAccounts,
     selectWalletAssetHasSpendableBalance,
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetUnstakedAccounts,
@@ -157,6 +158,33 @@ describe('the accounts the asset is on', () => {
         expect(selectWalletAssetAccounts(state, bitcoin)).toBe(
             selectWalletAssetAccounts(state, bitcoin),
         );
+    });
+});
+
+describe('the accounts with some of the asset on them', () => {
+    const state = createState({
+        accounts: [
+            mockAccount({ symbol: BTC, index: 0, balance: '0.5' }),
+            mockAccount({ symbol: BTC, index: 1, balance: '0' }),
+            mockAccount({
+                symbol: ETH,
+                index: 2,
+                tokens: [{ contract: USDC_ON_ETH, balance: '5' }],
+            }),
+            mockAccount({ symbol: ETH, index: 3 }),
+        ],
+    });
+
+    it('leaves out an empty account of the coin', () => {
+        expect(selectWalletAssetFundedAccounts(state, bitcoin).map(({ key }) => key)).toEqual([
+            `descriptor0-btc-${ALICE}`,
+        ]);
+    });
+
+    it('takes only the accounts with the token, not every account with its coin', () => {
+        expect(selectWalletAssetFundedAccounts(state, usdc).map(({ key }) => key)).toEqual([
+            `descriptor2-eth-${ALICE}`,
+        ]);
     });
 });
 
