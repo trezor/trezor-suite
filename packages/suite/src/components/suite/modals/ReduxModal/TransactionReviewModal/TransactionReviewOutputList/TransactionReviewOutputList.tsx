@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath } from '@suite-common/device';
 import { injectGetNamedAddressSupport } from '@suite-common/networks';
 import { selectAccounts, selectSendFormReviewLastButtonCode } from '@suite-common/wallet-core';
 import type {
@@ -93,8 +93,9 @@ export const TransactionReviewOutputList = ({
         outputs.filter(({ type }) => ['address', 'opreturn'].includes(type)).length > 1;
     const isFirstOutputAddress = outputs[0]?.type === 'address';
 
+    const devicePath = useSelector(selectDevicePath);
     const lastButtonRequestCode = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewLastButtonCode(state, symbol),
+        selectSendFormReviewLastButtonCode(state, devicePath, symbol),
     );
 
     const reviewState = getTransactionReviewState({

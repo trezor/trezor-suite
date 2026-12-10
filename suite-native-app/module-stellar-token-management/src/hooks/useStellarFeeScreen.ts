@@ -7,6 +7,7 @@ import { isFulfilled } from '@reduxjs/toolkit';
 import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
+    selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
 } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -94,7 +95,7 @@ export const useStellarFeeScreen = ({
 
     // Device button request for confirm on Trezor
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state)),
     );
     const hasButtonRequest = buttonRequestCodes.length > 0;
 

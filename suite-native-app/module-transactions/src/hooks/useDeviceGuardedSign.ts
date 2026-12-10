@@ -7,6 +7,7 @@ import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
+    selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
 } from '@suite-common/device';
 import { useMutation } from '@suite-common/react-query';
@@ -40,7 +41,7 @@ export const useDeviceGuardedSign = ({
         selectIsDeviceConnectedAndAuthorized(state),
     );
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state)),
     );
 
     const pendingSignRef = useRef(false);

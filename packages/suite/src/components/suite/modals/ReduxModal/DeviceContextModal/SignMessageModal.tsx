@@ -2,7 +2,7 @@ import styled from 'styled-components';
 
 import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
-import { type DeviceRootState, selectDeviceButtonRequests } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceButtonRequestsByPath } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getNetwork, getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import {
@@ -51,7 +51,9 @@ export const SignMessageModal = ({
     serializedPath,
 }: SignMessageModalProps) => {
     const accounts = useSelector(selectDeviceAccounts);
-    const buttonRequestsCount = useSelector(selectDeviceButtonRequests).length;
+    const buttonRequestsCount = useSelector(state =>
+        selectDeviceButtonRequestsByPath(state, device.path),
+    ).length;
     const deviceModelInternal = device.features?.internal_model;
 
     const onCancel = () => {

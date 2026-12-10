@@ -1,6 +1,6 @@
 import { A, pipe } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath, selectSelectedDevice } from '@suite-common/device';
 import type { TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -92,7 +92,12 @@ const selectSendReviewButtonRequestsCount = (
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
-    return selectSendFormReviewButtonRequestsCount(state, account?.symbol, decreaseOutputId);
+    return selectSendFormReviewButtonRequestsCount(
+        state,
+        selectDevicePath(state),
+        account?.symbol,
+        decreaseOutputId,
+    );
 };
 
 export const selectTransactionReviewOutputs = createSendMemoizedSelector(

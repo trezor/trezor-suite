@@ -4,7 +4,11 @@ import { A } from '@mobily/ts-belt';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { selectDeviceButtonRequestsCodes } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceButtonRequestsCodes,
+    selectDevicePath,
+} from '@suite-common/device';
 import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
@@ -49,7 +53,9 @@ export const DevicePinProtectionStackNavigator = () => {
 
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
 
-    const buttonRequestCodes = useSelector(selectDeviceButtonRequestsCodes);
+    const buttonRequestCodes = useSelector((state: DeviceRootState) =>
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state)),
+    );
     const lastButtonRequestCode = A.last(buttonRequestCodes);
 
     const isEnterCurrentPin = lastButtonRequestCode === 'PinMatrixRequestType_Current';

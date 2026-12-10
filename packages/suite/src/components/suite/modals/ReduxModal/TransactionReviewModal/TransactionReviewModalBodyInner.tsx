@@ -5,7 +5,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import { selectRouteName } from '@suite/router';
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath } from '@suite-common/device';
 import {
     type SerializedTx,
     type WalletCoreCompoundRootState,
@@ -134,14 +134,20 @@ export const TransactionReviewModalBodyInner = ({
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
+    const devicePath = useSelector(selectDevicePath);
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewButtonRequestsCount(state, account?.symbol, decreaseOutputId),
+        selectSendFormReviewButtonRequestsCount(
+            state,
+            devicePath,
+            account?.symbol,
+            decreaseOutputId,
+        ),
     );
 
     const lastButtonRequestCount = useRef(buttonRequestsCount);
 
     const lastButtonRequestCode = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewLastButtonCode(state, symbol),
+        selectSendFormReviewLastButtonCode(state, devicePath, symbol),
     );
 
     const [reviewStep, setReviewStep] = useState(0);

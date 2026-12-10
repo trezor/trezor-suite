@@ -64,7 +64,7 @@ export const TransactionReviewModalContent = ({
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewButtonRequestsCount(state, symbol, decreaseOutputId),
+        selectSendFormReviewButtonRequestsCount(state, device?.path, symbol, decreaseOutputId),
     );
 
     const outputs = useMemo(

@@ -33,6 +33,7 @@ jest.mock('@suite-common/device', () => ({
     __esModule: true,
     ...jest.requireActual('@suite-common/device'),
     selectIsDeviceConnectedAndAuthorized: jest.fn(),
+    selectDevicePath: () => undefined,
     selectDeviceButtonRequestsCodes: jest.fn(),
 }));
 

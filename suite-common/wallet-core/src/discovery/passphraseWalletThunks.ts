@@ -1,4 +1,4 @@
-import { selectDeviceButtonRequests } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import TrezorConnect, { UI_EVENT, UI_EVENTS, UI_REQUEST, UI_REQUESTS } from '@trezor/connect';
 import type { PopupEventMessage, UiEventMessage, UiRequestMessage } from '@trezor/connect-common';
@@ -61,7 +61,7 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
                 }
 
                 // Closing the global UI window allows the PassphraseModal to be visible.
-                const buttonRequests = selectDeviceButtonRequests(getState());
+                const buttonRequests = selectDeviceButtonRequestsByPath(getState(), device.path);
                 if (buttonRequests.length > 0) {
                     dispatch({ type: UI_EVENTS.CLOSE_UI_WINDOW });
                 }
