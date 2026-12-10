@@ -77,7 +77,7 @@ describe('DeviceCurrentSession: WARD log redaction', () => {
             },
         });
 
-        await session.typedCall('WardSetEntry', ['WardLeafAck', 'WardMutationApplied'], {
+        await session.typedCall('WardSetEntry', ['WardLeafAck'], {
             app_id: 'MyApp',
             identifier: 'my-login',
             value: 'ENTRY_SECRET',
@@ -92,25 +92,5 @@ describe('DeviceCurrentSession: WARD log redaction', () => {
         expect(text).not.toContain('MAC_SECRET');
         // ...and the redaction marker did.
         expect(text).toContain('(redacted...)');
-    });
-
-    it('keeps non-secret routing fields while redacting the keyed identity', async () => {
-        const { session, respondWith, loggedText } = setup();
-        respondWith({
-            type: 'WardFlushQueueApplied',
-            message: { entry_key: 'KEY_PATH_SECRET', counter: 5, remaining: 2 },
-        });
-
-        await session.typedCall('WardFlushQueue', ['WardFlushQueueAck', 'WardFlushQueueApplied'], {
-            app_id: 'MyApp',
-            identifier: 'my-login',
-        });
-
-        const text = loggedText();
-        expect(text).not.toContain('KEY_PATH_SECRET');
-        expect(text).not.toContain('my-login');
-        // Routing fields survive, so the draining loop stays debuggable.
-        expect(text).toContain('"remaining":2');
-        expect(text).toContain('"counter":5');
     });
 });

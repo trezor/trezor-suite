@@ -65,14 +65,6 @@ export class RelayFailure extends Error {
 
 type Json = Record<string, any>;
 
-export interface ServiceSyncRound {
-    response: RelayMessage;
-    chainPage: (request: Json) => RelayMessage;
-}
-
-// A 32-byte MAC, two 32-byte roots, two uint32 counters and protobuf framing cost
-// at most 116 bytes per link. A full page fits the firmware's 8704-byte buffer.
-const SERVICE_CHAIN_PAGE_SIZE = 64;
 // With a WM attestation each link carries ~110 bytes more; 16 keep a page well inside the buffer.
 const ACCEPTANCE_PAGE_SIZE = 16;
 // The device signs at most this many transitions per WardRollForward.
@@ -688,8 +680,8 @@ export class WardHost {
                     `${head.counter}. Sync and flush again`,
             );
         }
-        // THE DEVICE'S OWN ROOTS, where it states them (a service-build WardPublish does): both
-        // ends must be the ones this replica builds, or the two hold different trees
+        // THE DEVICE'S OWN ROOTS, where it states them: both ends must be the ones this replica
+        // builds, or the two hold different trees
         if ('fromRoot' in expect && !sameRoot(expect.fromRoot ?? null, head.root)) {
             throw new RelayFailure(
                 'wm_conflict',
@@ -777,190 +769,6 @@ export class WardHost {
         await this.onWmChange();
 
         return { counter: link.toCounter, root: link.toRoot, published: true };
-    }
-
-    // --- THE SERVICE BUILD: the device asks, this host answers -------------------------------
-    //
-    // The same replica, WM and checks as the connect path, with the conversation inverted: on a
-    // service build the device talks to wardd over its own interface and pulls what it needs. A
-    // port of tests/ward_service.py `MockWardService`, minus its failure-mode knobs.
-
-    async serviceChallenge() {
-        const wm = this.requireWm('the service channel');
-
-        return {
-            name: 'WardSyncResponse',
-            message: { wm_challenge: toHex(await wm.challenge(this.wardId)) },
-        };
-    }
-
-    /** Attest once, then serve backwards from a snapshot of that history. */
-    serviceSync(req: Json): Promise<ServiceSyncRound> {
-        return this.exclusive(async () => {
-            const wm = this.requireWm('the service channel');
-            const wardId = toBytes(req.ward_id ?? '');
-            if (!equalBytes(wardId, this.wardId)) {
-                throw new Error('a sync for another wallet than this store');
-            }
-            const current: Head = {
-                counter: req.current_counter ?? 0,
-                root: rootOf(req.current_root),
-            };
-            if (!(await wm.head(wardId))) {
-                // first contact: enrol from the device's opening head (genesis only -- see syncInner)
-                if (current.counter !== 0) {
-                    throw new Error(
-                        'the WM does not know this wallet and enrols only at counter 0',
-                    );
-                }
-                await wm.enrol(wardId, current.root, toBytes(req.head_init_sig ?? ''));
-                await this.onWmChange();
-            }
-            // no roll-forward on the deprecated service channel: it has no WardRollForward
-            const att = await this.attestSession(
-                wm,
-                wardId,
-                toBytes(req.nonce ?? ''),
-                toBytes(req.session_proof ?? ''),
-            );
-            const anchor = { counter: att.toCounter, root: rootOf(toHex(att.toRoot)) };
-            let cursor = anchor;
-            const snapshot =
-                anchor.counter > current.counter
-                    ? materialize(await this.rows(), anchor)
-                    : undefined;
-            let history = snapshot?.behind ? undefined : snapshot?.trie;
-
-            return {
-                response: {
-                    name: 'WardSyncResponse',
-                    message: {
-                        from_counter: att.fromCounter,
-                        ...opt('from_root', rootOf(toHex(att.fromRoot))),
-                        to_counter: anchor.counter,
-                        ...opt('to_root', anchor.root),
-                        timestamp: att.timestamp,
-                        wm_signature: toHex(att.signature),
-                    },
-                },
-                chainPage(request) {
-                    if (
-                        request.to_counter !== cursor.counter ||
-                        !sameRoot(rootOf(request.to_root), cursor.root)
-                    ) {
-                        throw new Error('unexpected service chain cursor');
-                    }
-                    const links = history
-                        ? serveChain(
-                              history,
-                              cursor.counter,
-                              cursor.root,
-                              SERVICE_CHAIN_PAGE_SIZE,
-                          ).filter(link => link.from_counter >= current.counter)
-                        : [];
-                    if (
-                        links.some(
-                            link =>
-                                link.auth_commit.length !== 64 ||
-                                (link.from_root !== undefined && link.from_root.length !== 64) ||
-                                (link.to_root !== undefined && link.to_root.length !== 64),
-                        )
-                    ) {
-                        throw new Error('invalid service chain link');
-                    }
-                    const last = links.at(-1);
-                    if (last) {
-                        cursor = {
-                            counter: last.from_counter,
-                            root: rootOf(last.from_root),
-                        };
-                    }
-                    if (!last || cursor.counter === current.counter) history = undefined;
-
-                    return { name: 'WardChainLinkAck', message: { links } };
-                },
-            };
-        });
-    }
-
-    /** WardServiceFetch -> WardEntryAck, or WardSyncRequired when the device is not at our head. */
-    serviceFetch(req: Json) {
-        return this.exclusive(async () => {
-            const { trie, head } = await this.replica();
-            // HEAD-AWARE: a proof against a root the device does not hold would fail on the device
-            // with nothing to say why. Both fields, since roots may share a counter across forks.
-            const current: Head = {
-                counter: req.current_counter ?? 0,
-                root: rootOf(req.current_root),
-            };
-            if (current.counter !== head.counter || !sameRoot(current.root, head.root)) {
-                return { name: 'WardSyncRequired', message: {} };
-            }
-
-            return {
-                name: 'WardEntryAck',
-                message: serveEntry(trie, { entry_key: req.entry_key }) as unknown as Json,
-            };
-        });
-    }
-
-    /**
-     * WardPublish -> WardPublishAck, or WardPublishConflict when it is definitively not landing.
-     *
-     * STAGE, CHECK THE PREDECESSOR, PROMOTE -- the write-ahead order a real wardd needs, and the append-only log
-     * gives it for nothing: the row is staged first, and it is the head only once the WM's
-     * predecessor check points at it. A failed predecessor check leaves a dead row, never a
-     * half-applied tree.
-     */
-    servicePublish(req: Json) {
-        return this.exclusive(async () => {
-            const result: WardResultJson = {
-                entry_key: req.entry_key,
-                sealed_identity: req.sealed_identity,
-                sealed_content: req.sealed_content,
-                counter: req.counter,
-                auth_commit: req.auth_commit,
-                wm_sig: req.wm_sig,
-            };
-            const wm = this.requireWm('the service channel');
-            try {
-                await this.applyInner(result, {
-                    fromRoot: rootOf(req.from_root),
-                    toRoot: rootOf(req.new_root),
-                });
-            } catch (e) {
-                if (e instanceof RelayFailure && e.code === 'wm_conflict') {
-                    const wmHead = await wm.head(this.wardId);
-
-                    return {
-                        name: 'WardPublishConflict',
-                        message: { head_counter: wmHead?.counter ?? 0 },
-                    };
-                }
-                throw e;
-            }
-            const att = await this.attestSession(wm, this.wardId, toBytes(req.nonce ?? ''));
-
-            return {
-                name: 'WardPublishAck',
-                message: {
-                    timestamp: att.timestamp,
-                    wm_signature: toHex(att.signature),
-                },
-            };
-        });
-    }
-
-    /** The WM, or refuse `what` on a wardd running without one (`--without-wm`). */
-    private requireWm(what: string): WmClient {
-        if (!this.wm) {
-            throw new RelayFailure(
-                'bad_request',
-                `${what} needs a WARD Manager; this wardd runs without one`,
-            );
-        }
-
-        return this.wm;
     }
 
     /** The stored rows, as the replica is built from them. */
@@ -1416,12 +1224,6 @@ export class WardHost {
                     name: 'WardEntryAck',
                     message: serveEntry(trie, req, staged) as unknown as Json,
                 });
-            }
-            if (reply.name === 'WardFlushQueueApplied') {
-                throw new RelayFailure(
-                    'bad_request',
-                    'this is a service build: the device publishes to the WARD service itself',
-                );
             }
             const res = expectReply(reply, 'WardFlushQueueAck') as WardResultJson & {
                 remaining?: number;

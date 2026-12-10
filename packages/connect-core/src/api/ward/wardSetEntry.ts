@@ -13,30 +13,9 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * call could return either a leaf to store or a receipt to ignore depending on state the caller
  * cannot see; a caller could not tell from its own request whether the change had applied.
  *
- * EITHER ACK IS RETURNED VERBATIM, AND THE TYPE IS THE ANSWER. Which one comes back is a property
- * of the FIRMWARE, not of the request:
- *
- *   `WardLeafAck`           the ordinary build. A leaf with `counter`/`mac`/`auth_commit`, which
- *                           the caller MUST persist because the device keeps nothing -- a result
- *                           dropped on the floor means the user confirmed a write that never
- *                           happened.
- *
- *   `WardMutationApplied`   a build that serves WARD over its own channel. The device has already
- *                           published the mutation to its daemon and heard it attested, so there is
- *                           nothing for this caller to store and nothing it could usefully keep: it
- *                           does not own the replica, and a copy would be stale from the next
- *                           write on. `entry_key` and `counter` say what happened, and that is all.
- *
- * SO THE NAME OF THE ACK IS PART OF THE RESULT, and this method returns `{ type, message }` rather
- * than the message alone. A caller has to branch on it -- the two payloads overlap in `entry_key`
- * and `counter`, so a caller left to guess from the fields would be sniffing the shape of a message
- * whose meaning is "store this" in one case and "nothing to store" in the other. The wire keeps
- * them apart as two messages precisely so that nobody has to: an emptied `WardLeafAck` would have
- * been worse than unhelpful, since a replica owner's `apply` reads an absent content body as a
- * DELETION and a service build's receipt would then have erased the entry it just wrote.
- *
- * WHICH TRANSPORT A FIRMWARE USES IS NOT REPORTED, deliberately -- a host that had to be told could
- * be lied to about it -- so this method accepts both and lets the ack speak.
+ * THE ACK IS RETURNED VERBATIM, WITH ITS TYPE: `{ type, message }`. A `WardLeafAck` is a leaf with
+ * `counter`/`mac`/`auth_commit`, which the caller MUST persist because the device keeps nothing -- a
+ * result dropped on the floor means the user confirmed a write that never happened.
  *
  * THE CALLER HERE IS THE WARD APP, never a wallet. WARD's user-facing operations belong to the
  * application the user reaches WARD through; a wallet on the same connection is not part of the
@@ -77,21 +56,15 @@ export default class WardSetEntry extends AbstractMethod<'wardSetEntry', PROTO.W
 
     async run() {
         const cmd = this.getDevice().getCommands();
-        // BOTH EXPECTED TYPES, not one with a fallback: an unexpected type is a protocol error
-        // here, and naming the two legitimate answers is what keeps it one.
+        // An unexpected type is a protocol error here.
         const response = await cmd.typedCall(
             'WardSetEntry',
-            ['WardLeafAck', 'WardMutationApplied'],
+            ['WardLeafAck'],
             this.params,
         );
 
-        // TYPE AND MESSAGE BOTH, unlike every other WARD method here. See above: the type is the
-        // half of the answer that says whether the message is something to keep.
-        //
-        // RETURNED WHOLE rather than rebuilt field by field: `{ type: response.type, message:
-        // response.message }` looks identical and is not -- it widens the discriminated pair into
-        // one object whose `type` is either name and whose `message` is either shape, which is
-        // exactly the "branch on the type" contract collapsing at the type level.
+        // TYPE AND MESSAGE BOTH, unlike every other WARD method here: the type names what the
+        // message is.
         return response;
     }
 }

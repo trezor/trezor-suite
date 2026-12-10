@@ -38,7 +38,7 @@ describe('WardFlushQueue', () => {
         // this method does not decide on its behalf what unnamed means.
         expect(typedCall).toHaveBeenCalledWith(
             'WardFlushQueue',
-            ['WardFlushQueueAck', 'WardFlushQueueApplied'],
+            ['WardFlushQueueAck'],
             { app_id: undefined, identifier: undefined },
         );
     });
@@ -51,7 +51,7 @@ describe('WardFlushQueue', () => {
 
         expect(typedCall).toHaveBeenCalledWith(
             'WardFlushQueue',
-            ['WardFlushQueueAck', 'WardFlushQueueApplied'],
+            ['WardFlushQueueAck'],
             named,
         );
     });
@@ -67,7 +67,7 @@ describe('WardFlushQueue', () => {
 
         expect(typedCall).toHaveBeenCalledWith(
             'WardFlushQueue',
-            ['WardFlushQueueAck', 'WardFlushQueueApplied'],
+            ['WardFlushQueueAck'],
             { app_id: 'example.com', identifier: undefined },
         );
     });
@@ -81,26 +81,13 @@ describe('WardFlushQueue', () => {
         });
     });
 
-    it("returns the service build's receipt tagged as such, remaining included", async () => {
-        // No leaf, because on this build the device published to its own daemon and this host owns
-        // no replica to store one in. `remaining` is the field that must survive regardless: it is
-        // how the caller knows to flush again.
-        const applied = { entry_key: '55'.repeat(32), counter: 6, remaining: 1 };
-        const { method } = makeMethod({}, applied, 'WardFlushQueueApplied');
-
-        await expect(method.run()).resolves.toEqual({
-            type: 'WardFlushQueueApplied',
-            message: applied,
-        });
-    });
-
     it('reports an empty drain as remaining: 0 rather than as a failure', async () => {
         // Nothing was queued, so nothing was published: no transition, no claim. The caller's loop
         // ends on the zero, and an empty queue is an answer rather than an error.
-        const { method } = makeMethod({}, { remaining: 0 }, 'WardFlushQueueApplied');
+        const { method } = makeMethod({}, { remaining: 0 });
 
         await expect(method.run()).resolves.toEqual({
-            type: 'WardFlushQueueApplied',
+            type: 'WardFlushQueueAck',
             message: { remaining: 0 },
         });
     });

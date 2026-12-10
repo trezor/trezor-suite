@@ -7,12 +7,10 @@ import type { Params, Response } from '../../params';
  * the target's value, followed one hop by the device.
  *
  * `identifier` and `target_identifier` are hex-encoded bytes. Requires a synced session. Resolves
- * to `{ type, message }` exactly as `wardSetEntry`: persist a `WardLeafAck`; a
- * `WardMutationApplied` is the whole receipt.
+ * to `{ type, message }` exactly as `wardSetEntry`: persist the `WardLeafAck`.
  */
 export declare function wardSetPointer(
     params: Params<PROTO.WardSetPointer>,
 ): Response<
-    | { type: 'WardLeafAck'; message: PROTO.WardLeafAck }
-    | { type: 'WardMutationApplied'; message: PROTO.WardMutationApplied }
+    { type: 'WardLeafAck'; message: PROTO.WardLeafAck }
 >;

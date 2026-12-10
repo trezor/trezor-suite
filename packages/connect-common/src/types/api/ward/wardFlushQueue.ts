@@ -19,14 +19,11 @@ import type { Params, Response } from '../../params';
  * COMPACT record can only be published by name -- it keeps a hash of its identity, and the device
  * cannot turn a hash back into a keyed path -- and the device says so rather than skipping it.
  *
- * TWO POSSIBLE ACKS, AND THE `type` SAYS WHICH, as `wardSetEntry`: `WardFlushQueueAck` carries a
- * leaf the caller must store, because on that build the WARD app owns the replica;
- * `WardFlushQueueApplied` is the receipt from a device that serves WARD over its own channel and has
- * already published there. Both carry `remaining`.
+ * Resolves to `{ type, message }`, as `wardSetEntry`: `WardFlushQueueAck` carries a leaf the caller
+ * must store, because the WARD app owns the replica, and `remaining`.
  */
 export declare function wardFlushQueue(
     params: Params<PROTO.WardFlushQueue>,
 ): Response<
-    | { type: 'WardFlushQueueAck'; message: PROTO.WardFlushQueueAck }
-    | { type: 'WardFlushQueueApplied'; message: PROTO.WardFlushQueueApplied }
+    { type: 'WardFlushQueueAck'; message: PROTO.WardFlushQueueAck }
 >;

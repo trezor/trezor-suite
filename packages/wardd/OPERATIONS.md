@@ -35,15 +35,3 @@ yarn workspace @trezor/wardd start --suite-sync local
 ```
 
 The relay then admits the WARD owner only once it is funded and refuses writes beyond its storage. The stand-in gives each device 1 MiB of quota in place of a registration, which needs a genuine device. `packages/connect-cli/e2e/ward-suite-sync.sh` runs the whole flow against an emulator.
-
-## Dedicated service interface
-
-For an emulator with the optional legacy service interface, start wardd in service mode.
-
-```sh
-yarn workspace @trezor/wardd start --service --port 21324
-```
-
-The port identifies the emulator's wallet interface. The service interface is seven ports higher. The daemon probes that interface and serves the identity-free transport. The paired service transport requires a different daemon.
-
-Use --state-file with a path to retain the wallet, replica history and development manager state across restarts. This mode serves one wallet and uses a development manager. Its recovery options differ from those on the ordinary wallet channel. See the [service overview](README.md).

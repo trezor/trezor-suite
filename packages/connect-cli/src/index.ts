@@ -124,7 +124,6 @@ const runTestCase = async (device: Device) => {
             ...(args.entry !== undefined ? { entry: args.entry } : {}),
             ...(args.target !== undefined ? { target: args.target } : {}),
             ...(args.compact !== undefined ? { compact: args.compact } : {}),
-            ...(args.service !== undefined ? { service: args.service } : {}),
             ...(args.wardd !== undefined ? { wardd: warddOptions() } : {}),
             ...(quotaManagerUrl() !== undefined ? { quotaManager: quotaManagerUrl() } : {}),
             ...(args.batch !== undefined ? { batch: Number(args.batch) } : {}),
