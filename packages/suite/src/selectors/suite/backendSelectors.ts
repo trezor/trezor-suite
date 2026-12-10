@@ -4,6 +4,7 @@ import {
     type BlockchainRootState,
     type WalletSettingsRootState,
     blockchainInitialState,
+    getBackendConnection,
     selectAccounts,
     selectBlockchainState,
     selectCustomBackends,
@@ -125,10 +126,9 @@ export const selectIsAccountCustomBackendUnreachable = (
     const blockchain: Blockchain | undefined = selectNetworkBlockchainInfo(state, account.symbol);
     if (blockchain?.backends.selected === undefined) return false;
 
-    const identity = tryGetAccountIdentity(account);
-    const identityConnection = identity ? blockchain.identityConnections?.[identity] : undefined;
+    const connection = getBackendConnection(blockchain, tryGetAccountIdentity(account));
 
-    return getConnectionStatus(identityConnection ?? blockchain) === 'failed';
+    return getConnectionStatus(connection) === 'failed';
 };
 
 export const selectCustomBackendsStatus = (
