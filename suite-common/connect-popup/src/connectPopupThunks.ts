@@ -43,6 +43,7 @@ import {
     applyRequestCompatibility,
     applyResponseCompatibility,
 } from './popupFlows/utils/compatibility';
+import { stripContactFields } from './popupFlows/utils/stripContactFields';
 import { type RequestPopupCallDep } from './requestPopupCallTypes';
 
 const CONNECT_POPUP_MODULE = '@common/connect-popup';
@@ -105,8 +106,13 @@ export const connectPopupCallInnerThunk = createThunk<
 
     try {
         // Created here, so that a call which cannot even be created is answered as well. A call
-        // without an answer would keep every later call waiting.
-        flow = createPopupFlow(applyRequestCompatibility(params), { dispatch, getState, signal });
+        // without an answer would keep every later call waiting. Contact fields are stripped before
+        // the flow asks Connect for `__info`, so the permissions and the popup see the stripped call.
+        flow = createPopupFlow(stripContactFields(applyRequestCompatibility(params)), {
+            dispatch,
+            getState,
+            signal,
+        });
         const responseOriginal = await flow.run();
         const response = applyResponseCompatibility(params, responseOriginal);
 
