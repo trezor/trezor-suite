@@ -321,7 +321,6 @@ import {
     WardChainRequest,
     WardEntryRequest,
     WardLeafAck,
-    WardRejoin,
     WardRollForward,
     WardRollForwardAck,
     WardRollback,
@@ -661,7 +660,6 @@ export const MessageType = Type.Object(
         WardRollForward,
         WardRollForwardAck,
         WardSetPersistWithoutWm,
-        WardRejoin,
         WardSync,
         WardSyncAck,
         WardRollback,
@@ -863,7 +861,6 @@ export type WireInMessage =
     | 'WardCatchUp'
     | 'WardRollForward'
     | 'WardSetPersistWithoutWm'
-    | 'WardRejoin'
     | 'WardSync'
     | 'WardRollback';
 

@@ -10,8 +10,8 @@
  * So a row is written ONCE and never updated, and its id is the transition itself: nothing can
  * conflict. The tree at a head is DERIVED by walking the links back from that head to genesis and
  * replaying their changes forward (`materialize`). A losing branch is a set of rows no head walks
- * through -- harmless, and exactly what `WardRejoin` needs, since the device walks its own branch
- * back to the fork too.
+ * through -- harmless, and exactly what a rejoin needs, since the device walks its own branch back
+ * to the fork too.
  *
  * ONE ROW PER TRANSITION, so a batch of up to MAX_BATCH leaves lands in one write: the host
  * obligation `WardFlushQueue.max_batch` states (store it whole, or not at all) holds by

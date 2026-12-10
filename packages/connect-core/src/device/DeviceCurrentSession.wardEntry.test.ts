@@ -119,10 +119,12 @@ describe('DeviceCurrentSession: relayCall', () => {
         ]);
         (session as any).device.emit = () => {};
 
-        await expect(session.relayCall('WardRejoin', { fork_counter: 2 })).resolves.toMatchObject({
+        await expect(
+            session.relayCall('WardVerifyChain', { fork_counter: 2 }),
+        ).resolves.toMatchObject({
             type: 'WardAdoptAck',
         });
-        expect(calls.map(c => c.name)).toEqual(['WardRejoin', 'ButtonAck']);
+        expect(calls.map(c => c.name)).toEqual(['WardVerifyChain', 'ButtonAck']);
     });
 
     it('throws a device Failure, as typedCall does', async () => {

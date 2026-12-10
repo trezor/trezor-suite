@@ -99,14 +99,14 @@ export interface ServerOptions {
 const short = (hex: unknown) => (typeof hex === 'string' && hex ? `${hex.slice(0, 12)}…` : '-');
 
 /** The replies that report the device's stored head, and the field that holds its root: as a
- * sync starts (`WardSyncAck`), and after an adoption (`WardAdoptAck` answering `WardVerifyChain`
- * or `WardRejoin`). Other counters (a step not yet adopted in `WardLeafAck`, a session-only
+ * sync starts (`WardSyncAck`), and after an adoption (`WardAdoptAck` answering `WardVerifyChain`,
+ * a rejoin included). Other counters (a step not yet adopted in `WardLeafAck`, a session-only
  * catch-up's `WardAdoptAck`) are not the stored head. */
 const HEAD_REPLIES: Record<string, string> = {
     WardSyncAck: 'root',
     WardAdoptAck: 'new_root',
 };
-const ADOPTING_REQUESTS = ['WardVerifyChain', 'WardRejoin'];
+const ADOPTING_REQUESTS = ['WardVerifyChain'];
 
 /** The device's stored head a reply to `request` reports, for the log; empty for every other
  * reply. A `WardSyncAck` names its root only at genesis -- above it an absent root is "not said",
@@ -132,8 +132,8 @@ const headOf = (reply: RelayMessage, request: string): string => {
 };
 
 /** What a request to the device carries, for the log, where it says more than its name: the
- * WM's challenge a `WardSync` passes on, and the WM attestation a `WardVerifyChain` or a
- * `WardRejoin` carries inline. */
+ * WM's challenge a `WardSync` passes on, and the WM attestation a `WardVerifyChain` carries
+ * inline. */
 const carriedBy = (message: RelayMessage): string => {
     const m = (message.message ?? {}) as Record<string, unknown>;
     if (message.name === 'WardSync') {

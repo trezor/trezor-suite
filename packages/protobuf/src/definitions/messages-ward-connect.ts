@@ -95,20 +95,6 @@ export const WardLeafAck = Type.Object(
     { $id: 'WardLeafAck' },
 );
 
-export type WardRejoin = Static<typeof WardRejoin>;
-export const WardRejoin = Type.Object(
-    {
-        fork_counter: Type.Optional(Type.Number()),
-        wm_signature: Type.Optional(Type.String()),
-        timestamp: Type.Optional(Type.Number()),
-        to_counter: Type.Optional(Type.Number()),
-        to_root: Type.Optional(Type.String()),
-        from_counter: Type.Optional(Type.Number()),
-        from_root: Type.Optional(Type.String()),
-    },
-    { $id: 'WardRejoin' },
-);
-
 export type WardRollback = Static<typeof WardRollback>;
 export const WardRollback = Type.Object(
     {
@@ -198,6 +184,7 @@ export const WardVerifyChain = Type.Object(
         to_root: Type.Optional(Type.String()),
         from_counter: Type.Optional(Type.Number()),
         from_root: Type.Optional(Type.String()),
+        fork_counter: Type.Optional(Type.Number()),
     },
     { $id: 'WardVerifyChain' },
 );

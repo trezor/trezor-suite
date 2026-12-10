@@ -70,7 +70,6 @@ export const RELAY_DEVICE_CALLS: readonly string[] = [
     'WardSync',
     'WardVerifyChain',
     'WardCatchUp',
-    'WardRejoin',
     'WardRollForward',
     'WardFlushQueue',
     'WardEntryAck',
