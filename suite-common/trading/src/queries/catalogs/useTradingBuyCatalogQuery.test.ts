@@ -130,7 +130,7 @@ describe('useIsTradingBuyAvailableForNetworkSymbol', () => {
         }
 
         return renderHookWithQueryClient(
-            () => useIsTradingBuyAvailableForNetworkSymbol(networkSymbol),
+            () => useIsTradingBuyAvailableForNetworkSymbol(networkSymbol, { enabled: true }),
             { queryClient },
         ).result.current;
     };
