@@ -78,7 +78,8 @@ export type RelayMethod =
     | 'sync'
     /**
      * Conversation, WITHOUT the WM: walk the device up to the replica's head for its session only
-     * (`WardCatchUp`). Reads stay "not proven current"; nothing is persisted on the device.
+     * (`WardCatchUp`). Reads stay "not proven current"; the device persists the head only where the
+     * user allowed it, or on a firmware built without a WM.
      */
     | 'catchUp'
     /** Confirm and publish a revert to a locally buildable, attested { counter, root }. */

@@ -17,7 +17,8 @@ import type { Params, Response } from '../../params';
  *   to `maxBatch` folded into one -- syncing after each.
  * - `catchUp`: with no WM, walk the device along the wallet's chain to the replica's head
  *   (`WardCatchUp`). It reads from that head for this session only, shown as not proven current,
- *   and persists nothing; a head older than the device's is refused.
+ *   unless the user allowed persisting it (`WardSetPersistWithoutWm`), or the firmware is built
+ *   without a WM and always persists; a head older than the device's is refused.
  * - `status`: the replica's head and the WM's, with no device involved.
  *
  * THE WALLET. `wardId` names it; when omitted the device is asked (`WardSync`). The replica is

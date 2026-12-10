@@ -27,8 +27,7 @@
 # that is already set up, `trezorctl set experimental-features on` does the same.
 #
 # -s matters: emulator B is started with the same SLIP-14 seed, which is what makes it the same
-# wallet. Not a service build (--enable-ward-service-channel): there the device talks to its own daemon and
-# wardd's relay has nothing to carry -- `ward-queue.sh` covers that build.
+# wallet.
 #
 # wardd runs with --memory (a fresh replica and dev WM per run); its Evolu store is covered by its
 # unit tests. Run from a trezor-suite checkout with `yarn` done; needs node, python3, cargo and a
