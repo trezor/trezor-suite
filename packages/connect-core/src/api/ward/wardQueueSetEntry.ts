@@ -11,12 +11,12 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * A SEPARATE METHOD FROM `wardSetEntry`, mirroring the wire. The device used to queue a
  * `WardSetEntry` silently whenever the session was unsynced, which meant one call could return
  * either a leaf to store or a receipt to ignore, decided by state the caller cannot see.
- * Queueing is asked for by name now, and its ack type can only mean one thing.
+ * Queueing is asked for by name now, and its answer can only mean one thing.
  *
- * THERE IS NOTHING TO STORE IN THE RESULT. `WardQueueSetAck` carries the keyed path and nothing
- * else -- no leaf, no counter, no mac, because none of them can be derived without current
- * state. Keep the path: it is how the host's store is organised, and the host has no other way
- * to learn it. The change itself arrives later, sealed, through `WardFlushQueue`.
+ * THERE IS NOTHING TO STORE IN THE RESULT. The device answers `Success`: no leaf, no counter, no
+ * mac, because none of them can be derived without current state, and not the keyed path either,
+ * which nothing needs until the change reaches the tree. The change itself arrives later, sealed,
+ * through `WardFlushQueue`.
  *
  * WITH `mac` THIS IS A RESTORE of a change the device exported for backup. The three fields must be
  * exactly what `WardQueueGetAck` returned, because the device MACs them together with the path and
@@ -65,7 +65,7 @@ export default class WardQueueSetEntry extends AbstractMethod<
 
     async run() {
         const cmd = this.getDevice().getCommands();
-        const response = await cmd.typedCall('WardQueueSetEntry', 'WardQueueSetAck', this.params);
+        const response = await cmd.typedCall('WardQueueSetEntry', 'Success', this.params);
 
         return response.message;
     }

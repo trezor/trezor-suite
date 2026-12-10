@@ -300,7 +300,6 @@ import {
 import {
     WardDeleteEntry,
     WardEntryAck,
-    WardEraseCachedEntry,
     WardFlushQueue,
     WardGetEntry,
     WardPinCachedEntry,
@@ -308,7 +307,6 @@ import {
     WardQueueDeleteEntry,
     WardQueueGetAck,
     WardQueueGetEntry,
-    WardQueueSetAck,
     WardQueueSetEntry,
     WardResetApp,
     WardResetAppAck,
@@ -650,13 +648,11 @@ export const MessageType = Type.Object(
         WardSetPointer,
         WardEntryAck,
         WardQueueSetEntry,
-        WardQueueSetAck,
         WardQueueDeleteEntry,
         WardQueueDeleteAck,
         WardQueueGetEntry,
         WardQueueGetAck,
         WardPinCachedEntry,
-        WardEraseCachedEntry,
         WardFlushQueue,
         WardResetApp,
         WardResetAppAck,
@@ -872,7 +868,6 @@ export type WireInMessage =
     | 'WardQueueDeleteEntry'
     | 'WardQueueGetEntry'
     | 'WardPinCachedEntry'
-    | 'WardEraseCachedEntry'
     | 'WardFlushQueue'
     | 'WardResetApp'
     | 'WardVerifyChain'
@@ -988,7 +983,6 @@ export type WireOutMessage =
     | 'TronAddress'
     | 'TronContractRequest'
     | 'TronSignature'
-    | 'WardQueueSetAck'
     | 'WardQueueDeleteAck'
     | 'WardQueueGetAck'
     | 'WardResetAppAck'
