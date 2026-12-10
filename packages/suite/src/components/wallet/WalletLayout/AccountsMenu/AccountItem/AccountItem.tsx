@@ -3,9 +3,9 @@ import { memo, useState } from 'react';
 import { type Account, type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Box, Column, TOOLTIP_DELAY_NORMAL, Tooltip } from '@trezor/components';
 
-import { useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
 import { CollapsedSidebarOnly } from '#src/components/suite/layouts/SuiteLayout/Sidebar/CollapsedSidebarOnly';
 import { ExpandedSidebarOnly } from '#src/components/suite/layouts/SuiteLayout/Sidebar/ExpandedSidebarOnly';
+import { useOpenAccount } from '#src/components/wallet/assets/useOpenAccount';
 
 import { AccountItemContent } from './AccountRow/AccountItemContent/AccountItemContent';
 import { AccountRow } from './AccountRow/AccountRow';
@@ -30,21 +30,10 @@ export const AccountItem = memo(
         tokenCount,
         hasStaking,
     }: AccountItemProps) => {
-        const { accountType, index, symbol } = account;
         const [isFocused, setIsFocused] = useState(false);
+        const openAccount = useOpenAccount({ from: 'tab' });
 
-        const goToWithAnalytics = useGoToWithAnalytics(account);
-
-        const handleHeaderClick = () => {
-            goToWithAnalytics({
-                routeName: 'wallet-index',
-                params: {
-                    symbol,
-                    accountIndex: index,
-                    accountType,
-                },
-            });
-        };
+        const handleHeaderClick = () => openAccount(account);
 
         const commonProps = {
             isFiatLoading,

@@ -36,7 +36,8 @@ export const HeaderActions = () => {
             {isTradingAvailable && (
                 <TradeActions
                     source={{
-                        from: account ? 'account/header' : 'dashboard/header',
+                        event: 'trade/navigate',
+                        from: 'account/header',
                         networkSymbol: account?.symbol,
                     }}
                     prefill={{ buy: accountPrefill, sell: accountPrefill }}

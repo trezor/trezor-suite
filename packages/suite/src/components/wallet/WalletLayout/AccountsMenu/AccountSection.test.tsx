@@ -3,8 +3,11 @@ import '@suite-common/test-utils/globalOverrides';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { type DesktopAnalyticsDep, events } from '@suite/analytics';
+import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { messages } from '@suite/intl';
 import { initialMetadataState } from '@suite/metadata';
+import { gotoThunk } from '@suite/router';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPosition,
@@ -35,7 +38,6 @@ import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
 import { SIDEBAR_MIN_WIDTH } from '#src/components/suite/layouts/SuiteLayout/Sidebar/consts';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import {
@@ -54,11 +56,12 @@ import {
 import { AccountSection } from './AccountSection';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
 
-const mockNavigate = mock<ReturnType<typeof useGoToWithAnalytics>>();
-
-jest.mock('#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics', () => ({
-    useGoToWithAnalytics: () => mockNavigate,
+jest.mock('@suite/router', () => ({
+    ...jest.requireActual('@suite/router'),
+    gotoThunk: jest.fn(() => ({ type: 'test/goto' })),
 }));
+
+const report = mock<DesktopAnalyticsDep['analytics']['report']>();
 
 const ETH = asNetworkSymbol('eth');
 const USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
@@ -229,7 +232,7 @@ const renderAccount = ({
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState: state });
 
     return renderWithProviders(
-        { ...services, networks: { networkIcon } },
+        { ...services, analytics: mockDesktopAnalytics(report), networks: { networkIcon } },
         <AccountSection account={account} tokens={tokens} selected />,
     );
 };
@@ -494,7 +497,16 @@ describe('compact account sidebar', () => {
 
         await userEvent.click(screen.getByRole('button'));
 
-        expect(mockNavigate).toHaveBeenCalledWith({
+        expect(report).toHaveBeenCalledWith({
+            type: events.navigateFlowEvent.name,
+            payload: {
+                action: 'navigate',
+                type: 'account-detail',
+                from: 'tab',
+                networkSymbol: ETH,
+            },
+        });
+        expect(gotoThunk).toHaveBeenCalledWith({
             routeName: 'wallet-index',
             params: { symbol: ETH, accountIndex: 0, accountType: 'normal' },
         });

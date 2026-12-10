@@ -1,5 +1,6 @@
 import { type LocksRootState, lockRouter, selectIsRouterLocked } from '@suite/locks';
 import { type ModalRootState } from '@suite/modal';
+import { type NavigateFlowFrom } from '@suite-common/analytics';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { type AnchorType } from './anchors';
@@ -31,6 +32,7 @@ import { type SuiteRouterHistoryDep } from './suiteRouterHistory';
  */
 type OnLocationChangeThunkParams = RouterPathOptional & {
     anchor?: AnchorType;
+    analyticsOrigin?: NavigateFlowFrom;
 };
 
 type OnLocationChangeThunkState = LocksRootState & ModalRootState & RouterRootState;
@@ -79,6 +81,7 @@ export type GotoPayload = {
     params?: RouteParams;
     preserveParams?: boolean;
     anchor?: AnchorType;
+    analyticsOrigin?: NavigateFlowFrom;
 };
 
 export type GotoThunkState = LocksRootState & ModalRootState & RouterRootState;
@@ -91,7 +94,10 @@ export const gotoThunk = createThunk<
     { state: GotoThunkState; extra: GotoThunkDeps }
 >(
     '@router/goto',
-    ({ routeName, params, preserveParams, anchor }, { dispatch, getState, extra }) => {
+    (
+        { routeName, params, preserveParams, anchor, analyticsOrigin },
+        { dispatch, getState, extra },
+    ) => {
         const hasRouterLock = selectIsRouterLocked(getState());
 
         if (hasRouterLock) {
@@ -117,7 +123,7 @@ export const gotoThunk = createThunk<
             return;
         }
 
-        dispatch(onLocationChangeThunk({ pathname, hash, anchor }));
+        dispatch(onLocationChangeThunk({ pathname, hash, anchor, analyticsOrigin }));
         if (route?.isForegroundApp) {
             dispatch(lockRouter(true));
 

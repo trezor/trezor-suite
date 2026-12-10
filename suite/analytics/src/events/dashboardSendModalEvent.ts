@@ -2,7 +2,7 @@ import type { AttributeDef, EventDef } from '@suite-common/analytics';
 
 import { EventType } from '../constants';
 
-export type DashboardSendModalEventSource = 'page-header' | 'asset-header';
+export type DashboardSendModalEventSource = 'asset-header';
 
 type Attributes = {
     source: AttributeDef<DashboardSendModalEventSource>;
@@ -18,9 +18,13 @@ export const dashboardSendModalEvent: EventDef<Attributes, EventType.DashboardSe
             changelog: [
                 { version: '26.3.0', notes: 'added' },
                 { version: '26.11.0', notes: 'added `asset-header` value' },
+                {
+                    version: '27.1.0',
+                    notes: 'removed `page-header` value, the dashboard header reports `navigate/flow` instead',
+                },
             ],
             description:
-                'Where the send modal was opened from: `page-header` from the main page header button, `asset-header` from the asset detail page header button',
+                'Where the send modal was opened from: `asset-header` from the asset detail page header button',
         },
     },
 };

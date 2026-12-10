@@ -177,10 +177,19 @@ export const prepareAnalyticsMiddleware = createAnalyticsMiddleware(
             }
 
             if (selectRouteName(state) === 'suite-earn' && prevRouteName !== 'suite-earn') {
-                analytics.report({
-                    type: events.yieldEarnEntryEvent.name,
-                    payload: { from: prevRouteName ?? 'unknown' },
-                });
+                const { analyticsOrigin } = action.payload;
+
+                if (analyticsOrigin !== undefined) {
+                    analytics.report({
+                        type: events.navigateFlowEvent.name,
+                        payload: { action: 'navigate', type: 'earn', from: analyticsOrigin },
+                    });
+                } else {
+                    analytics.report({
+                        type: events.yieldEarnEntryEvent.name,
+                        payload: { from: prevRouteName ?? 'unknown' },
+                    });
+                }
             }
         } else if (anchorChange.match(action)) {
             if (action.payload) {
