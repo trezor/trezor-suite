@@ -235,9 +235,8 @@ const wardAdd = async (context: WardCommandContext, device: Device) => {
         throw new Error(`${result.error.code}: ${result.error.message}`);
     }
 
-    // The ack type already means "held, not applied", so there is nothing to check and nothing to
-    // report from it: WardQueueSetAck is empty, because a queued change has no path worth naming
-    // until it reaches the tree.
+    // `Success` already means "held, not applied", so there is nothing to check and nothing to
+    // report from it: a queued change has no path worth naming until it reaches the tree.
     return { queued: true };
 };
 
@@ -372,10 +371,10 @@ const wardDelete = async (context: WardCommandContext, device: Device) => {
 
     if (!queue) {
         // The tree delete needs a synced session and a provider to prove the entry's current value
-        // with; neither is wired. Discarding a QUEUED change needs neither, which is why only that
-        // half runs today.
+        // with; neither is wired. Removing what the DEVICE holds needs neither, which is why only
+        // that half runs today.
         throw new Error(
-            'a WARD delete against the tree needs a registered wardProvider and a synced session; not wired yet — pass --queue to discard a QUEUED change instead',
+            'a WARD delete against the tree needs a registered wardProvider and a synced session; not wired yet — pass --queue to remove what the DEVICE holds instead',
         );
     }
 
@@ -555,7 +554,7 @@ export const runWardCommand = (
     }
 
     if (name === 'ward_delete') {
-        // `--queue` discards a QUEUED CHANGE rather than deleting a WARD entry -- there is no such
+        // `--queue` removes what the DEVICE holds rather than deleting a WARD entry -- there is no such
         // thing as a queued deletion, because EMPTY_PART is plaintext and a host able to hand over
         // delete leaves could delete anything.
         return wardDelete(context, device);

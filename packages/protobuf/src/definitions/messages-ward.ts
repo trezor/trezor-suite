@@ -57,15 +57,6 @@ export const WardEntryAck = Type.Object(
     { $id: 'WardEntryAck' },
 );
 
-export type WardEraseCachedEntry = Static<typeof WardEraseCachedEntry>;
-export const WardEraseCachedEntry = Type.Object(
-    {
-        app_id: Type.Optional(Type.String()),
-        identifier: Type.Optional(Type.String()),
-    },
-    { $id: 'WardEraseCachedEntry' },
-);
-
 export type WardFlushQueue = Static<typeof WardFlushQueue>;
 export const WardFlushQueue = Type.Object(
     {
@@ -133,9 +124,6 @@ export const WardQueueGetEntry = Type.Object(
     },
     { $id: 'WardQueueGetEntry' },
 );
-
-export type WardQueueSetAck = Static<typeof WardQueueSetAck>;
-export const WardQueueSetAck = Type.Record(Type.Never(), Type.Never(), { $id: 'WardQueueSetAck' });
 
 export type WardQueueSetEntry = Static<typeof WardQueueSetEntry>;
 export const WardQueueSetEntry = Type.Object(

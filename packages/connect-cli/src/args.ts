@@ -144,8 +144,11 @@ export const HELP = `@trezor/connect CLI arguments:
                                               Puts that change back into the queue. The device
                                                 verifies the MAC before it shows or writes anything.
     --method=ward_delete --queue --appid=example.com --ident=addr1
-                                              Discards a queued change. Reports missing when there
-                                                was none -- that is an answer, not an error.
+                                              Removes what the DEVICE holds for that key: a
+                                                queued change, a pinned copy or an unreadable
+                                                record, each confirmed on its own screen. Reports
+                                                missing when there was none -- that is an answer,
+                                                not an error.
 `;
 
 // Flags whose value must survive EXACTLY as typed. Everything else is lowercased for convenience,

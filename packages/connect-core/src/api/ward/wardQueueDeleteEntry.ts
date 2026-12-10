@@ -6,16 +6,17 @@ import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
 
 /**
- * `WardQueueDeleteEntry`: DISCARD a queued change.
+ * `WardQueueDeleteEntry`: remove what the DEVICE holds for an entry -- a queued change, a pinned
+ * copy, or a record this firmware cannot read.
  *
- * NOT A WARD DELETION. Nothing here touches the trie: the change being discarded was never
- * published, so no leaf, root or counter is involved. `wardSetEntry` with an empty value is not the
+ * NOT A WARD DELETION. Nothing here touches the trie: what is removed lives only in the device's
+ * own store, so no leaf, root or counter is involved. `wardSetEntry` with an empty value is not the
  * same thing either -- removing an entry from the tree is `WardDeleteEntry`, which requires a synced
  * session.
  *
- * PENDING RECORDS ONLY. A copy the user pinned for offline reading sits in the same device store and
- * is deliberately out of reach: the device reports `missing` and leaves it alone, because "do not
- * publish this change" and "stop keeping this value here" are different questions.
+ * ONE MESSAGE, A SCREEN PER QUESTION. "Do not publish this change" and "stop keeping this value
+ * here" are different questions, so the device asks each on its own screen. This is also the only
+ * way a record leaves the device: nothing evicts, expires or cleans up.
  *
  * `missing` IS AN ANSWER, NOT A FAILURE, and the ack carries it rather than the call throwing: a
  * host reconciling its own view of the queue will legitimately ask about a change that has already
@@ -39,8 +40,8 @@ export default class WardQueueDeleteEntry extends AbstractMethod<
     }
 
     // As the rest of the WARD queue: this changes device state, and `GRANTABLE_PERMISSIONS` is the
-    // set a 3rd-party app can be given -- discarding another application's queued change does not
-    // belong in it.
+    // set a 3rd-party app can be given -- removing another application's records does not belong in
+    // it.
     get requiredPermissions(): PermissionRequest[] {
         return [{ permission: 'management' }];
     }

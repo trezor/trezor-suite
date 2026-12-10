@@ -82,18 +82,18 @@ describe('WardSetEntry', () => {
 });
 
 describe('WardQueueSetEntry', () => {
-    it('sends its own message and expects the queue ack', async () => {
+    it('sends its own message and expects Success', async () => {
         const { method, typedCall } = makeMethod(
             WardQueueSetEntry,
             'wardQueueSetEntry',
             PARAMS,
-            { entry_key: '11'.repeat(32) },
-            'WardQueueSetAck',
+            { message: 'Queued' },
+            'Success',
         );
 
         await method.run();
 
-        expect(typedCall).toHaveBeenCalledWith('WardQueueSetEntry', 'WardQueueSetAck', PARAMS);
+        expect(typedCall).toHaveBeenCalledWith('WardQueueSetEntry', 'Success', PARAMS);
     });
 
     it('forwards `compact`, which changes how the device stores the entry', async () => {
@@ -102,13 +102,13 @@ describe('WardQueueSetEntry', () => {
             WardQueueSetEntry,
             'wardQueueSetEntry',
             params,
-            {},
-            'WardQueueSetAck',
+            { message: 'Queued' },
+            'Success',
         );
 
         await method.run();
 
-        expect(typedCall).toHaveBeenCalledWith('WardQueueSetEntry', 'WardQueueSetAck', params);
+        expect(typedCall).toHaveBeenCalledWith('WardQueueSetEntry', 'Success', params);
     });
 
     it('forwards the restore fields, which the device MACs and must get back unchanged', async () => {
@@ -117,29 +117,29 @@ describe('WardQueueSetEntry', () => {
             WardQueueSetEntry,
             'wardQueueSetEntry',
             backup,
-            { entry_key: '11'.repeat(32) },
-            'WardQueueSetAck',
+            { message: 'Queued' },
+            'Success',
         );
 
         await method.run();
 
         // All four are inside the intent MAC, so dropping or altering one here would surface as a
         // device-side authentication failure rather than as a host bug.
-        expect(typedCall).toHaveBeenCalledWith('WardQueueSetEntry', 'WardQueueSetAck', backup);
+        expect(typedCall).toHaveBeenCalledWith('WardQueueSetEntry', 'Success', backup);
     });
 
-    it('returns the empty ack as it stands -- there is no leaf, and no path, to invent', async () => {
+    it('returns Success as it stands -- there is no leaf, and no path, to invent', async () => {
         const { method } = makeMethod(
             WardQueueSetEntry,
             'wardQueueSetEntry',
             PARAMS,
-            {},
-            'WardQueueSetAck',
+            { message: 'Queued' },
+            'Success',
         );
 
         // The TYPE is the whole answer: the change was held, not applied. A method that filled in a
         // path here would be inventing one, since the device does not send it until the change
         // reaches the tree.
-        await expect(method.run()).resolves.toEqual({});
+        await expect(method.run()).resolves.toEqual({ message: 'Queued' });
     });
 });

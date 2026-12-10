@@ -29,7 +29,7 @@ describe('WardQueueDeleteEntry', () => {
         );
     });
 
-    it('returns the empty ack when a queued change was discarded', async () => {
+    it('returns the empty ack when a local record was removed', async () => {
         const { method } = makeMethod(PARAMS, {});
 
         await expect(method.run()).resolves.toEqual({});

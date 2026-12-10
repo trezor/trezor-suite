@@ -77,7 +77,7 @@ export const wardCommands: Record<WardCommandName, WardCommand> = {
     },
     ward_delete: {
         name: 'ward_delete',
-        description: 'Delete a WARD entry, or with --queue discard a queued change',
+        description: 'Delete a WARD entry, or with --queue remove what the device holds for it',
         requiredParams: ['ident'],
         optionalParams: ['appid', 'ward_id'],
         supportsQueue: true,
