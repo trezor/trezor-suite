@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 
 import { Translation, messages } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDeviceButtonRequests, selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath, selectSelectedDevice } from '@suite-common/device';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
@@ -15,7 +15,9 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const DeviceTutorialStep = () => {
     const device = useSelector(selectSelectedDevice);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector(state =>
+        selectDeviceButtonRequestsByPath(state, device?.path),
+    );
     const { dispatch } = useServices(injectDispatch);
     const intl = useIntl();
 

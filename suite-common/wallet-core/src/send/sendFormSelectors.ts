@@ -1,10 +1,11 @@
 import { G } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectDeviceButtonRequests } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceButtonRequestsByPath } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { getSendFormDraftKey } from '@suite-common/wallet-utils';
+import { type DeviceUniquePath } from '@trezor/connect';
 import { type Output } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
@@ -50,7 +51,14 @@ export const selectSendFormDraftOutputsByAccountKey = (
 };
 
 export const selectSendFormButtonRequestCodes = createMemoizedSelector(
-    [selectDeviceButtonRequests, (_state: DeviceRootState, symbol: NetworkSymbol) => symbol],
+    [
+        selectDeviceButtonRequestsByPath,
+        (
+            _state: DeviceRootState,
+            _devicePath: DeviceUniquePath | undefined,
+            symbol: NetworkSymbol,
+        ) => symbol,
+    ],
     (buttonRequests, symbol) => {
         const networkType = getNetworkType(symbol);
 
@@ -81,12 +89,13 @@ export const selectSendFormButtonRequestCodes = createMemoizedSelector(
 
 export const selectSendFormReviewButtonRequestsCount = (
     state: DeviceRootState,
+    devicePath: DeviceUniquePath | undefined,
     symbol?: NetworkSymbol,
     decreaseOutputId?: number,
 ) => {
     if (symbol === undefined) return 0;
 
-    const sendFormReviewRequest = selectSendFormButtonRequestCodes(state, symbol);
+    const sendFormReviewRequest = selectSendFormButtonRequestCodes(state, devicePath, symbol);
 
     let count = sendFormReviewRequest.length;
 
@@ -104,11 +113,12 @@ export const selectSendFormReviewButtonRequestsCount = (
 
 export const selectSendFormReviewLastButtonCode = (
     state: DeviceRootState,
+    devicePath: DeviceUniquePath | undefined,
     symbol?: NetworkSymbol,
 ) => {
     if (symbol === undefined) return null;
 
-    const sendFormReviewRequest = selectSendFormButtonRequestCodes(state, symbol);
+    const sendFormReviewRequest = selectSendFormButtonRequestCodes(state, devicePath, symbol);
 
     // Return the last button request code from the filtered list
     return sendFormReviewRequest[sendFormReviewRequest.length - 1] ?? null;

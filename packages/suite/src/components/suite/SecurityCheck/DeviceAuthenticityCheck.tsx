@@ -4,7 +4,11 @@ import { useSelector } from 'react-redux';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDeviceButtonRequests, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceButtonRequestsByPath,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { checkDeviceAuthenticityThunk } from '@suite-common/device-authenticity';
 import {
     type PersistentDeviceDataRootState,
@@ -71,7 +75,9 @@ type DeviceAuthenticityCheckProps = {
  */
 export const DeviceAuthenticityCheck = ({ onSuccess }: DeviceAuthenticityCheckProps) => {
     const device = useSelector(selectSelectedDevice);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector((state: DeviceRootState) =>
+        selectDeviceButtonRequestsByPath(state, device?.path),
+    );
     const selectedDeviceAuthenticity = useSelector((state: PersistentDeviceDataRootState) =>
         selectDeviceAuthenticityByDeviceId(state, device?.id),
     );

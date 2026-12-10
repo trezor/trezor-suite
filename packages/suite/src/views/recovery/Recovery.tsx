@@ -14,7 +14,7 @@ import {
     selectRecoveryError,
     selectRecoveryStatus,
 } from '@suite/recovery';
-import { selectDeviceButtonRequests, usePin } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath, usePin } from '@suite-common/device';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { Box, H2, Image, Modal, Paragraph } from '@trezor/components';
 import TrezorConnect, { UI_REQUESTS } from '@trezor/connect';
@@ -48,7 +48,9 @@ export const Recovery = ({ onCancel }: ForegroundAppProps) => {
     const [recoveryInputType, setRecoveryInputType] = useState<RecoveryInputType | undefined>();
     const intl = useIntl();
     const pinRequestId = useSelector(selectModalRequestId);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector(state =>
+        selectDeviceButtonRequestsByPath(state, device?.path),
+    );
     const { pin, setPin, handlePinSubmit } = usePin(buttonRequests, pinRequestId);
 
     const deviceModelInternal = device?.features?.internal_model;

@@ -21,7 +21,7 @@ import {
     getSortedDevicesWithoutInstances,
     getStatus,
 } from '@suite-common/suite-utils';
-import { type DeviceState, type StaticSessionId } from '@trezor/connect';
+import { type DeviceState, type DeviceUniquePath, type StaticSessionId } from '@trezor/connect';
 import {
     DeviceModelInternal,
     type WalletDescriptor,
@@ -161,18 +161,15 @@ export const selectSupportedDeviceLanguages = createMemoizedSelector(
     },
 );
 
-export const selectDeviceButtonRequestsByPath = (state: DeviceRootState) =>
-    state.device.buttonRequestsByPath;
-
-// Only the selected device's requests are shown; requests of other devices stay stored.
-export const selectDeviceButtonRequests = createMemoizedSelector(
-    [selectSelectedDevice, selectDeviceButtonRequestsByPath],
-    (device, buttonRequestsByPath) =>
-        returnStableArrayIfEmpty(device?.path ? buttonRequestsByPath[device.path] : undefined),
-);
+// A button request belongs to a physical device, which all of its wallets share by path. There is
+// no selected device fallback, so each flow names the device it runs on.
+export const selectDeviceButtonRequestsByPath = (
+    state: DeviceRootState,
+    path: DeviceUniquePath | undefined,
+) => returnStableArrayIfEmpty(path ? state.device.buttonRequestsByPath[path] : undefined);
 
 export const selectDeviceButtonRequestsCodes = createMemoizedSelector(
-    [selectDeviceButtonRequests],
+    [selectDeviceButtonRequestsByPath],
     buttonRequests =>
         pipe(
             buttonRequests.map(r => r.code),

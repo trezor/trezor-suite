@@ -1,6 +1,6 @@
 import { type DeviceRootState } from '@suite-common/device';
 import { type ButtonRequest } from '@suite-common/suite-types';
-import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { asDeviceUniquePath } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { PAYMENT_REQUEST_BUTTON_NAMES } from './sendFormConstants';
@@ -10,11 +10,10 @@ import {
     selectSendFormReviewLastButtonCode,
 } from './sendFormSelectors';
 
-const DEVICE_PATH = 'device-path';
+const DEVICE_PATH = asDeviceUniquePath('device-path');
 const stateWith = (buttonRequests: ButtonRequest[]): DeviceRootState =>
     ({
         device: {
-            selectedDevice: mockSuiteDevice({ path: DEVICE_PATH }),
             buttonRequestsByPath: { [DEVICE_PATH]: buttonRequests },
         },
     }) as unknown as DeviceRootState;
@@ -34,6 +33,7 @@ describe('selectSendFormButtonRequestCodes', () => {
         PAYMENT_REQUEST_BUTTON_NAMES.forEach(name => {
             const codes = selectSendFormButtonRequestCodes(
                 stateWith([{ code: 'ButtonRequest_Other', name }]),
+                DEVICE_PATH,
                 btcSymbol,
             );
             expect(codes).toEqual(['ButtonRequest_Other']);
@@ -47,17 +47,16 @@ describe('selectSendFormButtonRequestCodes', () => {
                     { code: 'ButtonRequest_Other', name: 'confirm_something_else' },
                     { code: 'ButtonRequest_Other' },
                 ]),
+                DEVICE_PATH,
                 btcSymbol,
             ),
         ).toEqual([]);
     });
 
     it('maps the full bitcoin SLIP-24 sequence to its codes in order', () => {
-        expect(selectSendFormButtonRequestCodes(stateWith(SLIP24_SEQUENCE), btcSymbol)).toEqual([
-            'ButtonRequest_Other',
-            'ButtonRequest_Other',
-            'ButtonRequest_SignTx',
-        ]);
+        expect(
+            selectSendFormButtonRequestCodes(stateWith(SLIP24_SEQUENCE), DEVICE_PATH, btcSymbol),
+        ).toEqual(['ButtonRequest_Other', 'ButtonRequest_Other', 'ButtonRequest_SignTx']);
     });
 
     it('always counts ConfirmOutput and SignTx regardless of network', () => {
@@ -65,16 +64,16 @@ describe('selectSendFormButtonRequestCodes', () => {
             { code: 'ButtonRequest_ConfirmOutput' },
             { code: 'ButtonRequest_SignTx' },
         ];
-        expect(selectSendFormButtonRequestCodes(stateWith(requests), btcSymbol)).toEqual([
-            'ButtonRequest_ConfirmOutput',
-            'ButtonRequest_SignTx',
-        ]);
+        expect(
+            selectSendFormButtonRequestCodes(stateWith(requests), DEVICE_PATH, btcSymbol),
+        ).toEqual(['ButtonRequest_ConfirmOutput', 'ButtonRequest_SignTx']);
     });
 
     it('counts any ButtonRequest_Other on ethereum (by network, not name)', () => {
         expect(
             selectSendFormButtonRequestCodes(
                 stateWith([{ code: 'ButtonRequest_Other' }]),
+                DEVICE_PATH,
                 ethSymbol,
             ),
         ).toEqual(['ButtonRequest_Other']);
@@ -84,6 +83,7 @@ describe('selectSendFormButtonRequestCodes', () => {
         expect(
             selectSendFormButtonRequestCodes(
                 stateWith([{ code: 'ButtonRequest_Other' }, { code: 'ButtonRequest_ProtectCall' }]),
+                DEVICE_PATH,
                 xlmSymbol,
             ),
         ).toEqual(['ButtonRequest_Other', 'ButtonRequest_ProtectCall']);
@@ -99,6 +99,7 @@ describe('selectSendFormButtonRequestCodes', () => {
                     { code: 'ButtonRequest_Other' },
                     { code: 'ButtonRequest_SignTx' },
                 ]),
+                DEVICE_PATH,
                 adaSymbol,
             ),
         ).toEqual(['ButtonRequest_Other', 'ButtonRequest_Other', 'ButtonRequest_SignTx']);
@@ -106,21 +107,27 @@ describe('selectSendFormButtonRequestCodes', () => {
 
     it('returns a stable reference for unchanged inputs', () => {
         const state = stateWith(SLIP24_SEQUENCE);
-        expect(selectSendFormButtonRequestCodes(state, btcSymbol)).toBe(
-            selectSendFormButtonRequestCodes(state, btcSymbol),
+        expect(selectSendFormButtonRequestCodes(state, DEVICE_PATH, btcSymbol)).toBe(
+            selectSendFormButtonRequestCodes(state, DEVICE_PATH, btcSymbol),
         );
     });
 });
 
 describe('selectSendFormReviewButtonRequestsCount', () => {
     it('returns 0 when no symbol is provided', () => {
-        expect(selectSendFormReviewButtonRequestsCount(stateWith(SLIP24_SEQUENCE))).toBe(0);
+        expect(
+            selectSendFormReviewButtonRequestsCount(stateWith(SLIP24_SEQUENCE), DEVICE_PATH),
+        ).toBe(0);
     });
 
     it('counts the full bitcoin SLIP-24 sequence as 3 steps', () => {
-        expect(selectSendFormReviewButtonRequestsCount(stateWith(SLIP24_SEQUENCE), btcSymbol)).toBe(
-            3,
-        );
+        expect(
+            selectSendFormReviewButtonRequestsCount(
+                stateWith(SLIP24_SEQUENCE),
+                DEVICE_PATH,
+                btcSymbol,
+            ),
+        ).toBe(3);
     });
 
     it('counts every button request on cardano', () => {
@@ -129,7 +136,7 @@ describe('selectSendFormReviewButtonRequestsCount', () => {
             { code: 'ButtonRequest_Other' },
             { code: 'ButtonRequest_Other' },
         ]);
-        expect(selectSendFormReviewButtonRequestsCount(state, adaSymbol)).toBe(3);
+        expect(selectSendFormReviewButtonRequestsCount(state, DEVICE_PATH, adaSymbol)).toBe(3);
     });
 
     it('drops one ConfirmOutput when decreasing an RBF output, without mutating the cached array', () => {
@@ -138,31 +145,34 @@ describe('selectSendFormReviewButtonRequestsCount', () => {
             { code: 'ButtonRequest_ConfirmOutput' },
         ]);
 
-        expect(selectSendFormReviewButtonRequestsCount(state, btcSymbol, 0)).toBe(1);
+        expect(selectSendFormReviewButtonRequestsCount(state, DEVICE_PATH, btcSymbol, 0)).toBe(1);
         // The memoized array must be untouched by the decrement above.
-        expect(selectSendFormButtonRequestCodes(state, btcSymbol)).toHaveLength(2);
+        expect(selectSendFormButtonRequestCodes(state, DEVICE_PATH, btcSymbol)).toHaveLength(2);
         // Without decreaseOutputId the full count is returned.
-        expect(selectSendFormReviewButtonRequestsCount(state, btcSymbol)).toBe(2);
+        expect(selectSendFormReviewButtonRequestsCount(state, DEVICE_PATH, btcSymbol)).toBe(2);
     });
 });
 
 describe('selectSendFormReviewLastButtonCode', () => {
     it('returns null when no symbol is provided', () => {
-        expect(selectSendFormReviewLastButtonCode(stateWith(SLIP24_SEQUENCE))).toBeNull();
+        expect(
+            selectSendFormReviewLastButtonCode(stateWith(SLIP24_SEQUENCE), DEVICE_PATH),
+        ).toBeNull();
     });
 
     it('returns null when there are no relevant button requests', () => {
         expect(
             selectSendFormReviewLastButtonCode(
                 stateWith([{ code: 'ButtonRequest_Other' }]),
+                DEVICE_PATH,
                 btcSymbol,
             ),
         ).toBeNull();
     });
 
     it('returns the last relevant code', () => {
-        expect(selectSendFormReviewLastButtonCode(stateWith(SLIP24_SEQUENCE), btcSymbol)).toBe(
-            'ButtonRequest_SignTx',
-        );
+        expect(
+            selectSendFormReviewLastButtonCode(stateWith(SLIP24_SEQUENCE), DEVICE_PATH, btcSymbol),
+        ).toBe('ButtonRequest_SignTx');
     });
 });

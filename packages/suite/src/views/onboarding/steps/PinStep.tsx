@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Translation } from '@suite/intl';
 import { selectModal, selectModalRequestId } from '@suite/modal';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDeviceButtonRequests, selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath, selectSelectedDevice } from '@suite-common/device';
 import { Button, Column } from '@trezor/components';
 import TrezorConnect, { UI_RESPONSE } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
@@ -23,7 +23,9 @@ export const PinStep = () => {
     );
     const [pin, setPin] = useState('');
     const device = useSelector(selectSelectedDevice);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector(state =>
+        selectDeviceButtonRequestsByPath(state, device?.path),
+    );
     const modal = useSelector(selectModal);
     const requestId = useSelector(selectModalRequestId);
     const { dispatch } = useServices(injectDispatch);
