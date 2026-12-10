@@ -1,6 +1,5 @@
 import { type SellFiatTrade } from 'invity-api';
 
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
@@ -41,7 +40,6 @@ const renderRedirect = (
     const { services } = createTestCompositionRoot<WithServices<SuiteRouterHistoryDep>, State>({
         reducer: {
             router: routerReducer,
-            locks: locksReducer,
             modal: modalReducer,
             tradingFlow: tradingFlowReducer,
         },

@@ -1,4 +1,3 @@
-import { type LocksRootState, lockRouter, selectIsRouterLocked } from '@suite/locks';
 import { type ModalRootState } from '@suite/modal';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
@@ -15,8 +14,10 @@ import {
 import {
     type RouterRootState,
     anchorChange,
+    lockRouter,
     routerLocationChange,
     selectCanNavigate,
+    selectIsRouterLocked,
     selectRouter,
     selectRouterApp,
     selectRouterHash,
@@ -33,7 +34,7 @@ type OnLocationChangeThunkParams = RouterPathOptional & {
     anchor?: AnchorType;
 };
 
-type OnLocationChangeThunkState = LocksRootState & ModalRootState & RouterRootState;
+type OnLocationChangeThunkState = ModalRootState & RouterRootState;
 
 export const onLocationChangeThunk = createThunk<
     ReturnType<typeof routerLocationChange> | null | undefined,
@@ -58,7 +59,7 @@ export const onLocationChangeThunk = createThunk<
  * Dispatch initial url
  * Called from `@suite-middlewares/suiteMiddleware`
  */
-type RouterInitThunkState = LocksRootState & ModalRootState & RouterRootState;
+type RouterInitThunkState = ModalRootState & RouterRootState;
 
 type RouterInitThunkDeps = WithServices<SuiteRouterHistoryDep>;
 
@@ -81,7 +82,7 @@ export type GotoPayload = {
     anchor?: AnchorType;
 };
 
-export type GotoThunkState = LocksRootState & ModalRootState & RouterRootState;
+export type GotoThunkState = ModalRootState & RouterRootState;
 
 export type GotoThunkDeps = WithServices<SuiteRouterHistoryDep>;
 

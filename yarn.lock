@@ -17767,7 +17767,6 @@ __metadata:
   resolution: "@suite/automation-tools@workspace:suite/automation-tools"
   dependencies:
     "@reduxjs/toolkit": "npm:2.13.0"
-    "@suite/locks": "workspace:*"
     "@suite/modal": "workspace:*"
     "@suite/router": "workspace:*"
     "@suite/router-config": "workspace:*"
@@ -18596,7 +18595,6 @@ __metadata:
     "@suite-common/wallet-config": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@suite/forms": "workspace:*"
-    "@suite/locks": "workspace:*"
     "@suite/modal": "workspace:*"
     "@suite/router-config": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"

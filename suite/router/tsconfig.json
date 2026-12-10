@@ -12,7 +12,6 @@
             "path": "../../suite-common/wallet-types"
         },
         { "path": "../forms" },
-        { "path": "../locks" },
         { "path": "../modal" },
         { "path": "../router-config" },
         {

@@ -8,7 +8,6 @@
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/zod" },
-        { "path": "../locks" },
         { "path": "../modal" },
         {
             "path": "../../packages/dependency-injection"

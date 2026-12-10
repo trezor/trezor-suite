@@ -1,11 +1,11 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 import { type MiddlewareAPI, type Dispatch as ReduxDispatch } from 'redux';
 
-import { selectIsRouterLocked } from '@suite/locks';
 import {
     type GotoThunkState,
     closeModalAppThunk,
     gotoThunk,
+    selectIsRouterLocked,
     selectRouteName,
     selectRouterApp,
     selectRouterParams,

@@ -1,8 +1,7 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 
-import { lockRouter, locksReducer, selectIsRouterLocked } from '@suite/locks';
 import { modalReducer, openModal } from '@suite/modal';
-import { type GotoThunkDeps, routerReducer } from '@suite/router';
+import { type GotoThunkDeps, lockRouter, routerReducer, selectIsRouterLocked } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { routes } from '@suite/router-config';
 import { mock } from '@trezor/dependency-injection';
@@ -45,7 +44,6 @@ const createTestStore = () => {
     return configureStore({
         reducer: combineReducers({
             router: routerReducer,
-            locks: locksReducer,
             modal: modalReducer,
         }),
         middleware: getDefaultMiddleware =>

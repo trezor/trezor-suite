@@ -1,6 +1,5 @@
 import { createMemoryHistory } from 'history';
 
-import { locksInitialState, locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 
@@ -28,12 +27,8 @@ const defaultLocation = {
     search: '',
 } as const;
 
-const getInitialState = (state?: {
-    router?: Record<string, unknown>;
-    locks?: Partial<GotoThunkState['locks']>;
-}): GotoThunkState => {
+const getInitialState = (state?: { router?: Record<string, unknown> }): GotoThunkState => {
     const router = state?.router;
-    const locks = state?.locks;
 
     return {
         router: {
@@ -41,10 +36,6 @@ const getInitialState = (state?: {
             ...router,
         } as GotoThunkState['router'],
         modal: modalReducer(undefined, EMPTY_ACTION),
-        locks: {
-            ...locksInitialState,
-            ...locks,
-        },
     };
 };
 
@@ -54,7 +45,6 @@ const initStore = (state: GotoThunkState) => {
         reducer: {
             router: routerReducer,
             modal: modalReducer,
-            locks: locksReducer,
         },
         preloadedState: state,
         services: () => ({ suiteRouterHistory }),
@@ -126,7 +116,7 @@ describe('Router thunks', () => {
     });
 
     it('goBack: stays on the current entry while the router is locked', () => {
-        const state = getInitialState({ locks: { router: 1 }, router: { loaded: true } });
+        const state = getInitialState({ router: { loaded: true, locked: true } });
         const { store, suiteRouterHistory } = initStore(state);
         suiteRouterHistory.navigate({ ...defaultLocation, pathname: '/earn' });
         suiteRouterHistory.navigate({ ...defaultLocation, pathname: '/earn/yield/deposit' });
@@ -137,10 +127,7 @@ describe('Router thunks', () => {
     });
 
     it(`onLocationChange with lock`, () => {
-        const state = getInitialState({
-            locks: { router: 1 },
-            router: { loaded: true },
-        });
+        const state = getInitialState({ router: { loaded: true, locked: true } });
         const { store } = initStore(state);
         store.dispatch(onLocationChangeThunk({ pathname: '/' }));
         const actionsWithoutThunkLifecycleEvents = store
