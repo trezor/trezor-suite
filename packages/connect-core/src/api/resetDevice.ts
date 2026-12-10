@@ -2,7 +2,8 @@
 import { UI_EVENTS, createUiEventMessage } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { TransportError } from '@trezor/connect-common/src/constants/errors';
-import { MessagesSchema as PROTO } from '@trezor/protobuf';
+import { ResetDevice as ResetDeviceSchema } from '@trezor/connect-common/src/types/api/management/resetDevice';
+import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 import { getRandomInt } from '@trezor/utils';
 
@@ -15,10 +16,12 @@ import { calculateXPubHashes } from './firmware/calculateXPubHash';
 type XPubsPerBip43Path = Record<string, string>; // used only internally, not exported
 
 export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.ResetDevice> {
+    private readonly isEntropyCheckSingleIteration: boolean;
+
     constructor(message: MethodMessage<'resetDevice'>) {
         const { payload } = message;
         // validate bundle type
-        Assert(PROTO.ResetDevice, payload);
+        Assert(ResetDeviceSchema, payload);
 
         const params = {
             strength: payload.strength || 256,
@@ -35,6 +38,7 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
         };
 
         super(message, params);
+        this.isEntropyCheckSingleIteration = payload.entropyCheckSingleIteration === true;
         this.allowDeviceMode = [UI_EVENTS.DEVICE_NOT_INITIALIZED, UI_EVENTS.DEVICE_SEEDLESS];
         this.useDeviceState = false;
         this.skipFinalReload = false;
@@ -82,7 +86,7 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
 
         await cmd.typedCall('EntropyAck', 'EntropyCheckReady', { entropy });
 
-        const tries = getRandomInt(1, 5);
+        const tries = this.isEntropyCheckSingleIteration ? 1 : getRandomInt(1, 5);
         for (let i = 0; i < tries; i++) {
             // steps: 5 - 6
             // GetPublicKey > PublicKey > EntropyCheckContinue > EntropyRequest > EntropyAck > EntropyCheckReady
