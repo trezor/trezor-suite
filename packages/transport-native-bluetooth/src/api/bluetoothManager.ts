@@ -33,7 +33,7 @@ type BleDeviceWithMetadata = {
 
 type StartDeviceScanParams = {
     isKnownDevice: IsKnownDevice;
-    errorHandler?: (error: BleError) => void;
+    errorHandler: (error: BleError) => void;
 };
 
 const eventNames = {
@@ -59,7 +59,6 @@ const errorLog = (...args: any[]) => {
 class BluetoothManager {
     private bleManager: BleManager | null = null;
     private eventEmitter: EventEmitter = new EventEmitter();
-    private scanQueue: Promise<void> = Promise.resolve();
     private nearbyDevices: BluetoothDevice[] = [];
     private nearbyDevicesRemovalId: TimerId | null = null;
     private connectedDevices: Record<DeviceId, BleDeviceWithMetadata> = {};
@@ -138,7 +137,7 @@ class BluetoothManager {
             if (error) {
                 errorLog('Scan error', error);
                 this.stopStaleNearbyDevicesRemoval();
-                errorHandler?.(error);
+                errorHandler(error);
             }
             if (scannedDevice && isRelevantScannedDevice(scannedDevice, isKnownDevice)) {
                 debugLog(`Scanned device ${scannedDevice}`);
@@ -160,33 +159,17 @@ class BluetoothManager {
                 }
             }
         };
-
-        return this.enqueueScanOperation(async () => {
-            // Stopping potentially ongoing scan ensures previous event listener is properly removed.
-            await this.getBleManager().stopDeviceScan();
-            await this.getBleManager().startDeviceScan(
-                null, // new firmware versions don't advertise service UUIDs unless in pairing mode
-                { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
-                scanListener,
-            );
-            this.startStaleNearbyDevicesRemoval();
-        });
+        this.getBleManager().startDeviceScan(
+            null, // new firmware versions don't advertise service UUIDs unless in pairing mode
+            { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
+            scanListener,
+        );
+        this.startStaleNearbyDevicesRemoval();
     };
 
-    public stopDeviceScan = () =>
-        this.enqueueScanOperation(async () => {
-            this.stopStaleNearbyDevicesRemoval();
-            await this.getBleManager().stopDeviceScan();
-        });
-
-    // The Android scanner rejects a new scan while the previous one is still being torn down.
-    // To prevent scan operations from interleaving, we have to serialize them.
-    private enqueueScanOperation = (operation: () => Promise<void>): Promise<void> => {
-        this.scanQueue = this.scanQueue.then(operation).catch(error => {
-            errorLog('Scan operation failed', error);
-        });
-
-        return this.scanQueue;
+    public stopDeviceScan = () => {
+        this.stopStaleNearbyDevicesRemoval();
+        this.getBleManager().stopDeviceScan();
     };
 
     private startStaleNearbyDevicesRemoval = () => {
