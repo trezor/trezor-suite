@@ -41,6 +41,18 @@ describe('CurrentStepCard', () => {
         );
     });
 
+    it('renders no stepper for a single step', async () => {
+        await renderWithBasicProvider(
+            <CurrentStepCard stepNumber={1} stepCount={1}>
+                <CurrentStepCardHeader>
+                    <Text>Revoke approval</Text>
+                </CurrentStepCardHeader>
+            </CurrentStepCard>,
+        );
+
+        expect(screen.getByTestId('@step-cards/current')).toHaveTextContent('Revoke approval');
+    });
+
     it('renders custom children below the header in the given order', async () => {
         await renderWithBasicProvider(
             <CurrentStepCard stepNumber={2} stepCount={3}>
