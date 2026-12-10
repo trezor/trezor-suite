@@ -91,7 +91,9 @@ export const AssetRow = memo(
         const isBuyDisabled = useSelector((state: MessageSystemRootState) =>
             selectIsFeatureDisabled(state, Feature.trading.buy),
         );
-        const isBuyAvailable = useIsTradingBuyAvailableForNetworkSymbol(symbol);
+        const isBuyAvailable = useIsTradingBuyAvailableForNetworkSymbol(symbol, {
+            enabled: !isRegionRestricted,
+        });
 
         const isStakeNetwork = useSelector(
             (state: StakingDeviceRootState) =>
