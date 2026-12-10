@@ -8,9 +8,8 @@ import {
 } from '@suite-common/assets';
 import {
     type WalletAssetKey,
-    selectVisibleDeviceAccountsByNetworkSymbol,
+    selectHasDeviceAnyFailedAccountForNetworkSymbol,
 } from '@suite-common/wallet-core';
-import { isAccountFailed } from '@suite-common/wallet-utils';
 
 import { AssetApyBadge } from '#src/components/wallet/assets/AssetApyBadge';
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
@@ -43,7 +42,7 @@ export const HomeAssetRowContainer = ({
         state =>
             networkSymbol !== undefined &&
             contractAddress === undefined &&
-            selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol).some(isAccountFailed),
+            selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
     );
 
     if (networkSymbol === undefined) {

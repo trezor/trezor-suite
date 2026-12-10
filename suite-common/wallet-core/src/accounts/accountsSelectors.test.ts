@@ -11,6 +11,7 @@ import { type AccountsRootState } from './accountsReducer';
 import {
     selectAddressByNetworkAndPath,
     selectDeviceAccountKeyForNetworkSymbolAndAccountTypeWithIndex,
+    selectHasDeviceAnyFailedAccountForNetworkSymbol,
     selectVisibleDeviceAccountsMap,
 } from './accountsSelectors';
 
@@ -335,6 +336,52 @@ describe('accountsSelectors', () => {
                     0,
                 ),
             ).toBeUndefined();
+        });
+    });
+
+    describe('selectHasDeviceAnyFailedAccountForNetworkSymbol', () => {
+        const mockSolAccount = (override: Partial<Account>): Account =>
+            ({
+                symbol: solSymbol,
+                accountType: 'normal',
+                index: 0,
+                deviceState: BTC_DEVICE_SSID,
+                visible: true,
+                key: mockAccountKey({
+                    descriptor: `descriptor${override.index ?? 0}`,
+                    symbol: solSymbol,
+                    deviceStaticSessionId: BTC_DEVICE_SSID,
+                }),
+                ...override,
+            }) as unknown as Account;
+
+        const createState = (accounts: Account[]): AccountsRootState & DeviceRootState =>
+            getStateWithSelectedDevice(
+                {
+                    wallet: { accounts },
+                    device: { devices: [BTC_DEVICE], buttonRequestsByPath: {} },
+                },
+                BTC_DEVICE,
+            );
+
+        const failedAccount = mockSolAccount({ index: 1, failed: true });
+
+        it('is true when an account of the network failed to load', () => {
+            const state = createState([mockSolAccount({ index: 0 }), failedAccount]);
+
+            expect(selectHasDeviceAnyFailedAccountForNetworkSymbol(state, solSymbol)).toBe(true);
+        });
+
+        it('is false when every account of the network loaded', () => {
+            const state = createState([mockSolAccount({ index: 0 })]);
+
+            expect(selectHasDeviceAnyFailedAccountForNetworkSymbol(state, solSymbol)).toBe(false);
+        });
+
+        it('is false for another network than the one of the failed account', () => {
+            const state = createState([failedAccount]);
+
+            expect(selectHasDeviceAnyFailedAccountForNetworkSymbol(state, btcSymbol)).toBe(false);
         });
     });
 });
