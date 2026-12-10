@@ -12,3 +12,10 @@ Apart from [top-level AGENTS.md](../../AGENTS.md), the following skills are mand
 - [Test Tagging](skills/tagging/SKILL.md) – Device models, platforms, execution scope, project filtering
 - [Agentic Test Creation](skills/agentic-test-creation/SKILL.md) – Mandatory discovery-first workflow for writing new tests from user stories
 - [Forked Chain](skills/forked-chain/SKILL.md) – Anvil EVM forks: the `anvil` fixture, funding, mining and time control, driving a fork by hand. Mandatory when a test uses the `anvil` fixture
+
+## Exploring a running build
+
+When writing a test needs something the code does not show (which test ids a screen renders, what state a flow
+leaves behind), look at a running build through its automation tools: `suite.testIds`, `suite.find`, `suite.state`,
+`suite.goto` and the rest. [docs/tests/automation-tools.md](../../docs/tests/automation-tools.md) lists them and how to
+turn them on for web and desktop.
