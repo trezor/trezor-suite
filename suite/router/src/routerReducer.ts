@@ -1,6 +1,5 @@
 import { type PayloadAction, type Reducer, createAction, createSlice } from '@reduxjs/toolkit';
 
-import { type LocksRootState, selectIsRouterLocked } from '@suite/locks';
 import { type ModalRootState, selectHasActiveModal } from '@suite/modal';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -27,6 +26,8 @@ const ROUTER_PREFIX = 'router';
 
 export type RouterState = RouterPath & {
     loaded: boolean;
+    // A foreground app is open: only `gotoThunk` and `closeModalAppThunk` may leave it.
+    locked: boolean;
     settingsBackRoute: SettingsBackRoute; // TODO: Probably not needed with the new router
     anchor?: AnchorType;
 } & RouterAppWithParams;
@@ -52,6 +53,7 @@ export const routerAppChanged = createAction(
 
 const initialState: RouterState = {
     loaded: false,
+    locked: false,
     pathname: '/',
     hash: '',
     search: '',
@@ -81,16 +83,20 @@ const routerSlice = createSlice({
         anchorChange: (state: RouterState, action: PayloadAction<AnchorType | undefined>) => {
             state.anchor = action.payload;
         },
+        lockRouter: (state: RouterState, action: PayloadAction<boolean>) => {
+            state.locked = action.payload;
+        },
     },
 });
 
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
 export const routerReducer: Reducer<RouterState> = routerSlice.reducer;
-export const { routerLocationChange, anchorChange } = routerSlice.actions;
+export const { routerLocationChange, anchorChange, lockRouter } = routerSlice.actions;
 
 export const selectRouter = (state: RouterRootState) => state.router;
 export const selectRouterLoaded = (state: RouterRootState) => state.router.loaded;
+export const selectIsRouterLocked = (state: RouterRootState) => state.router.locked;
 export const selectRouterHash = (state: RouterRootState) => state.router.hash;
 export const selectRouterAnchor = (state: RouterRootState) => state.router.anchor;
 export const selectRoute = (state: RouterRootState): RouterState['route'] => state.router.route;
@@ -119,7 +125,7 @@ export const selectIsFullscreenApp = (state: RouterRootState) =>
 export const selectForegroundAppParams = (state: RouterRootState) =>
     selectRoute(state)?.isForegroundApp === true ? selectRouterParams(state) : undefined;
 
-export const selectCanNavigate = (state: LocksRootState & ModalRootState) =>
+export const selectCanNavigate = (state: RouterRootState & ModalRootState) =>
     !selectIsRouterLocked(state) && !selectHasActiveModal(state);
 
 /**

@@ -2,7 +2,6 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { createMemoryHistory } from 'history';
 
 import { TOOL_DISCOVERY_EVENT, type ToolGroup } from '@suite/automation-tools';
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkDeps, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
@@ -30,7 +29,6 @@ const createTestStore = () => {
     return configureStore({
         reducer: combineReducers({
             router: routerReducer,
-            locks: locksReducer,
             modal: modalReducer,
             device: (state: DeviceReducerState = deviceInitialState) => state,
             wallet: (state: AccountsRootState['wallet'] = { accounts: [] }) => state,

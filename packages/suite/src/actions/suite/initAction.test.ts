@@ -2,7 +2,7 @@ import { createMemoryHistory } from 'history';
 
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { prepareFlagsReducer } from '@suite/flags';
-import { lockDevice, lockRouter, locksInitialState, locksReducer } from '@suite/locks';
+import { lockDevice } from '@suite/locks';
 import { metadataReducer } from '@suite/metadata';
 import { modalReducer, openModal } from '@suite/modal';
 import type { GotoThunkDeps, PathString } from '@suite/router';
@@ -10,6 +10,7 @@ import {
     createSuiteRouterHistory,
     gotoThunk,
     initialRedirectionThunk,
+    lockRouter,
     onLocationChangeThunk,
     routerAppChanged,
     routerInitThunk,
@@ -136,7 +137,6 @@ const getInitialState = (): InitThunkState => ({
     suiteLifecycle: suiteLifecycleInitialState,
     suiteSettings: suiteSettingsInitialState,
     flags: flagsReducer(undefined, EMPTY_ACTION),
-    locks: locksInitialState,
     router: routerReducer(undefined, EMPTY_ACTION),
     modal: modalReducer(undefined, EMPTY_ACTION),
     wallet: walletReducers(undefined, EMPTY_ACTION),
@@ -343,7 +343,6 @@ const initStore = (state: InitThunkState) => {
             suiteLifecycle: suiteLifecycleReducer(currentState.suiteLifecycle, action),
             suiteSettings: suiteSettingsReducer(currentState.suiteSettings, action),
             router: routerReducer(currentState.router, action),
-            locks: locksReducer(currentState.locks, action),
         }),
         preloadedState: state,
     });

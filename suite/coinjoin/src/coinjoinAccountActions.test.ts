@@ -2,6 +2,7 @@ import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { type SelectedAccountState, selectedAccountReducer } from '@suite/account';
 import { type LocksState, locksReducer } from '@suite/locks';
+import { type RouterState, routerReducer } from '@suite/router';
 import { type DeviceReducerState } from '@suite-common/device';
 import { type MessageSystemState, prepareMessageSystemReducer } from '@suite-common/message-system';
 import { type NetworksState } from '@suite-common/networks';
@@ -49,6 +50,7 @@ const rootReducer = combineReducers({
         () => ({}),
     ),
     modal: () => ({}),
+    router: routerReducer,
     wallet: combineReducers({
         coinjoin: coinjoinReducer,
         accounts: prepareAccountsReducer({
@@ -73,6 +75,7 @@ type State = {
         buttonRequestsByPath: DeviceReducerState['buttonRequestsByPath'];
     };
     modal: Record<never, never>;
+    router: RouterState;
     wallet: {
         coinjoin: CoinjoinState;
         accounts: AccountsState;

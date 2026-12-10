@@ -1,6 +1,5 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { locksInitialState } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
@@ -37,7 +36,6 @@ const getInitialState = (
     const onboarding = onboardingReducer(undefined, action);
 
     return {
-        locks: locksInitialState,
         modal: modalReducer(undefined, action),
         router: routerReducer(undefined, action),
         suiteSettings: suiteSettingsInitialState,

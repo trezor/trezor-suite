@@ -1,6 +1,5 @@
 import type { CryptoId, FiatCurrencyCode, SellFiatTrade } from 'invity-api';
 
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
@@ -108,7 +107,6 @@ const renderConfirm = (overrides?: StateOverrides) => {
         preloadedState: state,
         reducer: {
             router: routerReducer,
-            locks: locksReducer,
             modal: modalReducer,
             wallet: (wallet = state.wallet) => wallet,
             tradingFlow: tradingFlowReducer,

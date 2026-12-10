@@ -20,6 +20,7 @@ type InitFixture = {
         params?: unknown;
         pathname: string;
         loaded: boolean;
+        locked: boolean;
         anchor?: string;
         search: string;
         route?: Route;
@@ -37,6 +38,7 @@ export const init: readonly InitFixture[] = [
             params: undefined,
             pathname: '/',
             loaded: true,
+            locked: false,
             anchor: undefined,
             search: '',
             route: getRoute('suite-index'),
