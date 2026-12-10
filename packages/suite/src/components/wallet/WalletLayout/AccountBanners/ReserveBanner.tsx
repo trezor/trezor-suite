@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -9,9 +11,11 @@ import { BigNumber } from '@trezor/utils';
 
 interface ReserveBannerProps {
     account: Account | undefined;
+    /** Names the account where the banner is not on that account's own page. */
+    title?: ReactNode;
 }
 
-export const ReserveBanner = ({ account }: ReserveBannerProps) => {
+export const ReserveBanner = ({ account, title }: ReserveBannerProps) => {
     let learnMoreUrl: string;
 
     switch (account?.networkType) {
@@ -31,6 +35,8 @@ export const ReserveBanner = ({ account }: ReserveBannerProps) => {
     return bigBalance.isLessThan(bigReserve) ? (
         <Banner
             intent="warning"
+            title={title}
+            data-testid="@wallet/account-banner/reserve"
             rightContent={
                 <Banner.Button href={learnMoreUrl}>
                     <Translation id="TR_LEARN_MORE" />
