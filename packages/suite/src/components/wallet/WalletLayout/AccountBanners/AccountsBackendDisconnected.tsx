@@ -9,8 +9,8 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { BackendDisconnectedNotification } from './BackendDisconnectedNotification';
 
 type AccountsBackendDisconnectedProps = {
-    symbol: NetworkSymbol;
-    /** Accounts of the `symbol` network. */
+    networkSymbol: NetworkSymbol;
+    /** Accounts of the `networkSymbol` network. */
     accounts: readonly Account[];
 };
 
@@ -20,10 +20,12 @@ type AccountsBackendDisconnectedProps = {
  * nothing where the connection is up. Accounts without an identity share the network's connection.
  */
 export const AccountsBackendDisconnected = ({
-    symbol,
+    networkSymbol,
     accounts,
 }: AccountsBackendDisconnectedProps) => {
-    const networkBlockchain = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
+    const networkBlockchain = useSelector(state =>
+        selectNetworkBlockchainInfo(state, networkSymbol),
+    );
     const isOnline = useSelector(selectIsSuiteOnline);
 
     const identities = new Set(
@@ -44,5 +46,5 @@ export const AccountsBackendDisconnected = ({
 
     if (!isOnline || connections.every(connection => connection.isConnected)) return null;
 
-    return <BackendDisconnectedNotification symbol={symbol} connections={connections} />;
+    return <BackendDisconnectedNotification symbol={networkSymbol} connections={connections} />;
 };

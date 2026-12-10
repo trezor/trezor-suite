@@ -181,6 +181,18 @@ describe('the accounts with some of the asset on them', () => {
         ]);
     });
 
+    it('counts ether staked outside the balance of an otherwise empty account', () => {
+        const staking = mockAccount({ symbol: ETH, index: 0, balance: '0' });
+        const stakingState = createState({
+            accounts: [staking, mockAccount({ symbol: ETH, index: 1, balance: '0' })],
+            stakingPositions: { [staking.key]: [mockStakingPosition()] },
+        });
+
+        expect(
+            selectWalletAssetFundedAccounts(stakingState, ethereum).map(({ key }) => key),
+        ).toEqual([staking.key]);
+    });
+
     it('takes only the accounts with the token, not every account with its coin', () => {
         expect(selectWalletAssetFundedAccounts(state, usdc).map(({ key }) => key)).toEqual([
             `descriptor2-eth-${ALICE}`,

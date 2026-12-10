@@ -11,7 +11,7 @@ export const BackendDisconnected = () => {
 
     return (
         <AccountsBackendDisconnected
-            symbol={selectedAccount.account.symbol}
+            networkSymbol={selectedAccount.account.symbol}
             accounts={[selectedAccount.account]}
         />
     );

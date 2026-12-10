@@ -23,7 +23,7 @@ describe('DeviceUnavailable', () => {
         { hasPassphraseProtection: false, isShown: true },
         { hasPassphraseProtection: true, isShown: false },
     ])(
-        'offers to enable passphrase on an unavailable device with passphrase $hasPassphraseProtection',
+        'offers to enable passphrase on an unavailable device with passphrase $hasPassphraseProtection: $isShown',
         ({ hasPassphraseProtection, isShown }) => {
             const { services } = createTestCompositionRoot<void, MockSuiteState>({
                 preloadedState: {

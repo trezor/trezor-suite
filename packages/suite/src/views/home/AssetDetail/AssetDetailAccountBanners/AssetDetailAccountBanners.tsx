@@ -4,13 +4,13 @@ import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetFundedAccounts,
     selectWalletAssetHistoryAccounts,
 } from '@suite-common/assets';
-import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
 import { AccountsBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/AccountsBackendDisconnected';
@@ -27,8 +27,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
-    networkSymbol: NetworkSymbol;
-    contractAddress?: TokenAddress;
 };
 
 /**
@@ -36,17 +34,25 @@ type AssetDetailAccountBannersProps = {
  * account is titled with that account's name, as the asset may span several, and a banner about
  * the asset as a whole brings its own copy.
  */
-export const AssetDetailAccountBanners = ({
-    assetKey,
-    networkSymbol,
-    contractAddress,
-}: AssetDetailAccountBannersProps) => {
+export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBannersProps) => {
     const intl = useIntl();
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
     // The accounts whose history the page lists, so the banners explain what is on screen.
     const accounts = useSelector(state =>
-        selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
+        networkSymbol === undefined
+            ? undefined
+            : selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
     );
     const fundedAccounts = useSelector(state => selectWalletAssetFundedAccounts(state, assetKey));
+
+    if (networkSymbol === undefined || accounts === undefined) {
+        return null;
+    }
 
     const isCoin = contractAddress === undefined;
     // An empty Stellar or XRP account is below the reserve too, but holds nothing of the asset.
@@ -61,7 +67,7 @@ export const AssetDetailAccountBanners = ({
 
     return (
         <>
-            <AccountsBackendDisconnected symbol={networkSymbol} accounts={accounts} />
+            <AccountsBackendDisconnected networkSymbol={networkSymbol} accounts={accounts} />
             <DeviceUnavailable />
             {reserveAccounts.map(account => (
                 <ReserveBanner

@@ -129,4 +129,41 @@ describe('HomeAssetDashboard', () => {
 
         expect(screen.getByTestId('@dashboard/onboarding-feedback-banner')).toBeInTheDocument();
     });
+
+    it('does not ask for feedback under a discovery error, even right after onboarding', () => {
+        const state = getInitialState();
+        const { services } = createTestCompositionRoot<HomeAssetDashboardTestDeps, MockSuiteState>({
+            preloadedState: {
+                ...state,
+                flags: { ...mockInitialAppState.flags, showOnboardingFeedbackBanner: true },
+                wallet: {
+                    ...state.wallet,
+                    discovery: { [DEVICE_PATH]: { status: 'failed', error: 'Websocket timeout' } },
+                    accounts: [
+                        // Discovery stores a failed account as empty.
+                        mockWalletAccount(
+                            { symbol: BTC, deviceState: DEVICE_STATE, empty: true },
+                            undefined,
+                            {
+                                failed: true,
+                                error: 'Network request failed',
+                            },
+                        ),
+                    ],
+                },
+            },
+            services: () => ({ analytics: mockDesktopAnalytics() }),
+        });
+
+        renderWithProviders(
+            { ...services, networks: { networkIcon: mockNetworkIcon() } },
+            <HomeAssetDashboard />,
+        );
+
+        expect(screen.getByTestId('@dashboard/home-asset/empty-state')).toBeInTheDocument();
+        expect(screen.queryByTestId('@dashboard/wallet-ready')).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId('@dashboard/onboarding-feedback-banner'),
+        ).not.toBeInTheDocument();
+    });
 });

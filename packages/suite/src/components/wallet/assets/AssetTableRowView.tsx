@@ -71,7 +71,7 @@ export const AssetTableRowView = ({
                 )}
             </Table.Cell>
             <Table.Cell align="end">
-                {/* Only a marked row gets the wrapper, so the balance of the others truncates as before. */}
+                {/* The wrapping column stops the balance from truncating, so only a marked row gets it. */}
                 {hasFailedAccount ? (
                     <Column alignItems="flex-end" gap={4} minWidth={0}>
                         {balanceItem}

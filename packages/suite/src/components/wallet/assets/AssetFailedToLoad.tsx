@@ -4,7 +4,8 @@ import { WarningIcon } from '@trezor/icons';
 
 /** Says an account the asset may be in failed to load, so its balance can be short of what is held. */
 export const AssetFailedToLoad = () => (
-    // A table cell is narrow, and a wrapped note would make its row taller than the others.
+    // The note sits beside a balance in a narrow cell or card; wrapped, it would make its row
+    // or card taller than the ones beside it.
     <Text textWrap="nowrap">
         <Note intent="critical" icon={WarningIcon} data-testid="@asset-table/failed">
             <Translation id="TR_DASHBOARD_ASSET_FAILED" />

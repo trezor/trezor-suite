@@ -2,17 +2,18 @@ import '@suite-common/test-utils/globalOverrides';
 
 import { type MessageDescriptor, createIntl } from 'react-intl';
 
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 
 import { initialState as selectedAccountInitialState } from '@suite/account';
 import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_BLOCKCHAIN, getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
@@ -30,6 +31,9 @@ const SOL = asNetworkSymbol('sol');
 const ETH = asNetworkSymbol('eth');
 const POL = asNetworkSymbol('pol');
 
+const CARDANO_TOKEN =
+    'f43a62fdc3965df486de8a0d32fe800963589c41b38946602a0dc53541474958' as TokenAddress;
+
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
@@ -41,54 +45,46 @@ const stellarHistoryMessage: MessageDescriptor = messages.TR_STELLAR_LIMIT_HISTO
 const solanaHistoryMessage: MessageDescriptor = messages.TR_SOLANA_LIMIT_HISTORY_TITLE;
 const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
 
-const getAccountLabel = ({ symbol, index }: Pick<Account, 'symbol' | 'index'>) =>
+type GetAccountLabelParams = Pick<Account, 'symbol' | 'index'>;
+
+const getAccountLabel = ({ symbol, index }: GetAccountLabelParams) =>
     intl.formatMessage(accountLabelMessage, {
         networkName: getNetwork(symbol).name,
         index: index + 1,
     });
 
-type MockAccountParams = Pick<Account, 'index' | 'balance'> & Partial<Account>;
+type MockAssetAccountParams = Pick<Account, 'symbol'> & Partial<Account>;
 
 // The Stellar mock's reserve is 100 base units.
-const mockStellarAccount = ({ index, balance, ...rest }: MockAccountParams) =>
-    mockWalletAccount({
-        symbol: XLM,
-        descriptor: asAccountDescriptor(`xlm${index}`),
-        deviceState: DEVICE_STATE,
-        index,
-        balance,
-        formattedBalance: balance,
-        ...rest,
-    });
-
-const mockCardanoAccount = ({ index, balance, ...rest }: MockAccountParams) =>
-    mockWalletAccount({
-        symbol: ADA,
-        descriptor: asAccountDescriptor(`ada${index}${rest.accountType ?? 'normal'}`),
-        deviceState: DEVICE_STATE,
-        index,
-        balance,
-        formattedBalance: balance,
-        ...rest,
-    });
-
-// One funded account of the network, for a banner that depends on the network only.
-const mockFundedAccount = (symbol: NetworkSymbol, rest: Partial<Account> = {}) =>
+const mockAssetAccount = ({
+    symbol,
+    index = 0,
+    balance = '1000',
+    ...rest
+}: MockAssetAccountParams) =>
     mockWalletAccount({
         symbol,
+        descriptor: asAccountDescriptor(`${symbol}${index}${rest.accountType ?? 'normal'}`),
         deviceState: DEVICE_STATE,
-        balance: '1000',
-        formattedBalance: '1000',
+        index,
+        balance,
+        formattedBalance: balance,
         ...rest,
     });
 
-type RenderParams = {
+type RenderBannersParams = {
     symbol: NetworkSymbol;
+    contractAddress?: TokenAddress;
     accounts: Account[];
     isBackendConnected?: boolean;
 };
 
-const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderParams) => {
+const renderBanners = ({
+    symbol,
+    contractAddress,
+    accounts,
+    isBackendConnected = true,
+}: RenderBannersParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         networks: mockNetworksState([symbol]),
@@ -119,37 +115,42 @@ const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderPa
             assetKey={getWalletAssetKey({
                 deviceState: DEVICE_STATE,
                 networkSymbol: symbol,
-                contractAddress: undefined,
+                contractAddress,
             })}
-            networkSymbol={symbol}
         />,
     );
 };
 
 describe('AssetDetailAccountBanners', () => {
-    it('warns about each account below the reserve, named, but not an empty one', () => {
-        const belowReserve = mockStellarAccount({ index: 1, balance: '50' });
+    it('warns about each funded account below the reserve, by its name', () => {
+        const belowReserveAccounts = [
+            mockAssetAccount({ symbol: XLM, index: 1, balance: '50' }),
+            mockAssetAccount({ symbol: XLM, index: 2, balance: '30' }),
+        ];
         renderBanners({
             symbol: XLM,
             accounts: [
-                mockStellarAccount({ index: 0, balance: '0' }),
-                belowReserve,
-                mockStellarAccount({ index: 2, balance: '500' }),
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '0' }),
+                ...belowReserveAccounts,
+                mockAssetAccount({ symbol: XLM, index: 3, balance: '500' }),
             ],
         });
 
-        // A second banner would make `getByTestId` throw.
-        expect(
-            within(screen.getByTestId(RESERVE_BANNER)).getByText(getAccountLabel(belowReserve)),
-        ).toBeInTheDocument();
+        const banners = screen.getAllByTestId(RESERVE_BANNER);
+
+        expect(banners).toHaveLength(belowReserveAccounts.length);
+        belowReserveAccounts.forEach((account, index) =>
+            expect(banners[index]).toHaveTextContent(getAccountLabel(account)),
+        );
     });
 
-    it('mentions a watch-only account only when it holds some of the asset', () => {
+    it('says nothing about a watch-only account with none of the asset', () => {
         renderBanners({
             symbol: XLM,
             accounts: [
-                mockStellarAccount({ index: 0, balance: '500' }),
-                mockStellarAccount({
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '500' }),
+                mockAssetAccount({
+                    symbol: XLM,
                     index: 1,
                     balance: '0',
                     imported: true,
@@ -165,8 +166,8 @@ describe('AssetDetailAccountBanners', () => {
         renderBanners({
             symbol: XLM,
             accounts: [
-                mockStellarAccount({
-                    index: 0,
+                mockAssetAccount({
+                    symbol: XLM,
                     balance: '500',
                     imported: true,
                     accountType: 'imported',
@@ -178,11 +179,12 @@ describe('AssetDetailAccountBanners', () => {
     });
 
     it('lists the legacy Cardano accounts that still hold ADA', () => {
-        const holdingLegacyAccounts = [
-            mockCardanoAccount({ index: 1, balance: '1000', accountType: 'legacy' }),
-            mockCardanoAccount({ index: 2, balance: '1000', accountType: 'legacy' }),
+        const fundedLegacyAccounts = [
+            mockAssetAccount({ symbol: ADA, index: 1, accountType: 'legacy' }),
+            mockAssetAccount({ symbol: ADA, index: 2, accountType: 'legacy' }),
         ];
-        const emptyLegacyAccount = mockCardanoAccount({
+        const emptyLegacyAccount = mockAssetAccount({
+            symbol: ADA,
             index: 3,
             balance: '0',
             accountType: 'legacy',
@@ -190,18 +192,37 @@ describe('AssetDetailAccountBanners', () => {
         renderBanners({
             symbol: ADA,
             accounts: [
-                mockCardanoAccount({ index: 0, balance: '1000' }),
-                ...holdingLegacyAccounts,
+                mockAssetAccount({ symbol: ADA, index: 0 }),
+                ...fundedLegacyAccounts,
                 emptyLegacyAccount,
             ],
         });
 
         const banner = screen.getByTestId(CARDANO_LEGACY_BANNER);
 
-        holdingLegacyAccounts.forEach(account =>
+        fundedLegacyAccounts.forEach(account =>
             expect(banner).toHaveTextContent(getAccountLabel(account)),
         );
         expect(banner).not.toHaveTextContent(getAccountLabel(emptyLegacyAccount));
+    });
+
+    it('does not ask to move ADA on the page of a Cardano token', () => {
+        renderBanners({
+            symbol: ADA,
+            contractAddress: CARDANO_TOKEN,
+            isBackendConnected: false,
+            accounts: [
+                mockAssetAccount({
+                    symbol: ADA,
+                    accountType: 'legacy',
+                    tokens: [mockAccountToken({ contract: CARDANO_TOKEN, balance: '5' })],
+                }),
+            ],
+        });
+
+        // The backend notice shows the token page rendered its banners.
+        expect(screen.getByTestId(BACKEND_BANNER)).toBeInTheDocument();
+        expect(screen.queryByTestId(CARDANO_LEGACY_BANNER)).not.toBeInTheDocument();
     });
 
     it('reports a dead backend once for accounts that share it', () => {
@@ -209,8 +230,8 @@ describe('AssetDetailAccountBanners', () => {
             symbol: XLM,
             isBackendConnected: false,
             accounts: [
-                mockStellarAccount({ index: 0, balance: '500' }),
-                mockStellarAccount({ index: 1, balance: '500' }),
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '500' }),
+                mockAssetAccount({ symbol: XLM, index: 1, balance: '500' }),
             ],
         });
 
@@ -220,8 +241,8 @@ describe('AssetDetailAccountBanners', () => {
     it.each([
         { symbol: XLM, isShown: true },
         { symbol: ADA, isShown: false },
-    ])('says the history is limited to 12 months on Stellar: $symbol', ({ symbol, isShown }) => {
-        renderBanners({ symbol, accounts: [mockFundedAccount(symbol)] });
+    ])('limits the history to 12 months on $symbol: $isShown', ({ symbol, isShown }) => {
+        renderBanners({ symbol, accounts: [mockAssetAccount({ symbol })] });
 
         expect(screen.queryAllByText(intl.formatMessage(stellarHistoryMessage))).toHaveLength(
             isShown ? 1 : 0,
@@ -232,12 +253,13 @@ describe('AssetDetailAccountBanners', () => {
         { transactionCount: 101, isShown: true },
         { transactionCount: 100, isShown: false },
     ])(
-        'says only 100 Solana transactions are listed for an account with $transactionCount',
+        'limits the Solana history for an account with $transactionCount transactions: $isShown',
         ({ transactionCount, isShown }) => {
             renderBanners({
                 symbol: SOL,
                 accounts: [
-                    mockFundedAccount(SOL, {
+                    mockAssetAccount({
+                        symbol: SOL,
                         history: { total: transactionCount, tokens: 0, unconfirmed: 0 },
                     }),
                 ],
@@ -252,8 +274,8 @@ describe('AssetDetailAccountBanners', () => {
     it.each([
         { symbol: POL, isShown: true },
         { symbol: ETH, isShown: false },
-    ])('explains an EVM network that is not Ethereum itself: $symbol', ({ symbol, isShown }) => {
-        renderBanners({ symbol, accounts: [mockFundedAccount(symbol)] });
+    ])('explains that $symbol is an EVM network of its own: $isShown', ({ symbol, isShown }) => {
+        renderBanners({ symbol, accounts: [mockAssetAccount({ symbol })] });
 
         expect(
             screen.queryAllByText(
