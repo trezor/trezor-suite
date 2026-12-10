@@ -104,7 +104,6 @@
         {
             "path": "../../suite-common/walletconnect"
         },
-        { "path": "../../suite/account" },
         { "path": "../../suite/analytics" },
         {
             "path": "../../suite/authenticity-checks"
