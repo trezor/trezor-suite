@@ -6,7 +6,7 @@ import type { ProtobufDict } from './dict';
 
 export const dict: WardProtobufDict = {
     fileContent:
-        'ChNtZXNzYWdlcy13YXJkLnByb3RvEhdody50cmV6b3IubWVzc2FnZXMud2FyZCIyCgxXYXJkR2V0RW50cnkSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwieQoMV2FyZFNldEVudHJ5Eg4KBmFwcF9pZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgMEg0KBXZhbHVlGAMgASgMEjYKBXJldHJ5GAQgASgLMicuaHcudHJlem9yLm1lc3NhZ2VzLndhcmQuV2FyZFdyaXRlUmV0cnkiOQoOV2FyZFdyaXRlUmV0cnkSDAoEYmFzZRgBIAEoDRIMCgRzZWVuGAIgASgNEgsKA21hYxgDIAEoDCJtCg9XYXJkRGVsZXRlRW50cnkSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwSNgoFcmV0cnkYAyABKAsyJy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkV3JpdGVSZXRyeSKHAQoOV2FyZFNldFBvaW50ZXISDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwSGQoRdGFyZ2V0X2lkZW50aWZpZXIYAyABKAwSNgoFcmV0cnkYBCABKAsyJy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkV3JpdGVSZXRyeSKYAQoMV2FyZEVudHJ5QWNrEhYKDnNlYWxlZF9jb250ZW50GAwgASgMEg0KBXByb29mGAQgAygMEhkKEXdpdG5lc3NfZW50cnlfa2V5GAUgASgMEhYKDndpdG5lc3NfY29tbWl0GAYgASgMSgQIARACSgQIAhADSgQIAxAESgQIBxAISgQICBAJSgQICRAKSgQIChALSgQICxAMInAKEVdhcmRRdWV1ZVNldEVudHJ5Eg4KBmFwcF9pZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgMEg0KBXZhbHVlGAMgASgMEgsKA21hYxgEIAEoDBIPCgdjb21wYWN0GAcgASgISgQIBRAGSgQIBhAHIhcKD1dhcmRRdWV1ZVNldEFja0oECAEQAiI6ChRXYXJkUXVldWVEZWxldGVFbnRyeRIOCgZhcHBfaWQYASABKAkSEgoKaWRlbnRpZmllchgCIAEoDCIrChJXYXJkUXVldWVEZWxldGVBY2sSDwoHbWlzc2luZxgCIAEoCEoECAEQAiI3ChFXYXJkUXVldWVHZXRFbnRyeRIOCgZhcHBfaWQYASABKAkSEgoKaWRlbnRpZmllchgCIAEoDCKdAQoPV2FyZFF1ZXVlR2V0QWNrEg8KB21pc3NpbmcYAiABKAgSDwoHcGVuZGluZxgDIAEoCBIQCghrZXlfdHlwZRgHIAEoCRIOCgZhcHBfaWQYCCABKAkSEgoKaWRlbnRpZmllchgJIAEoDBINCgV2YWx1ZRgKIAEoDBILCgNtYWMYCyABKAxKBAgBEAJKBAgEEAVKBAgFEAZKBAgGEAcitAEKDVdhcmRDaGFpbkxpbmsSFAoMZnJvbV9jb3VudGVyGAEgASgNEhEKCWZyb21fcm9vdBgCIAEoDBISCgp0b19jb3VudGVyGAMgASgNEg8KB3RvX3Jvb3QYBCABKAwSEwoLYXV0aF9jb21taXQYBSABKAwSQAoKYWNjZXB0YW5jZRgGIAEoCzIsLmh3LnRyZXpvci5tZXNzYWdlcy53YXJkLldhcmRDaGFpbkFjY2VwdGFuY2UiUwoTV2FyZENoYWluQWNjZXB0YW5jZRINCgVub25jZRgBIAEoDBIRCgl0aW1lc3RhbXAYAyABKAQSFAoMd21fc2lnbmF0dXJlGAQgASgMSgQIAhADIjgKEldhcmRQaW5DYWNoZWRFbnRyeRIOCgZhcHBfaWQYASABKAkSEgoKaWRlbnRpZmllchgCIAEoDCI6ChRXYXJkRXJhc2VDYWNoZWRFbnRyeRIOCgZhcHBfaWQYASABKAkSEgoKaWRlbnRpZmllchgCIAEoDCJHCg5XYXJkRmx1c2hRdWV1ZRIOCgZhcHBfaWQYASABKAkSEgoKaWRlbnRpZmllchgCIAEoDBIRCgltYXhfYmF0Y2gYAyABKA0iDgoMV2FyZFJlc2V0QXBwIiQKD1dhcmRSZXNldEFwcEFjaxIRCgl3YXNfYm91bmQYASABKAhCOAojY29tLnNhdG9zaGlsYWJzLnRyZXpvci5saWIucHJvdG9idWZCEVRyZXpvck1lc3NhZ2VXYXJk',
+        'ChNtZXNzYWdlcy13YXJkLnByb3RvEhdody50cmV6b3IubWVzc2FnZXMud2FyZCIyCgxXYXJkR2V0RW50cnkSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwieQoMV2FyZFNldEVudHJ5Eg4KBmFwcF9pZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgMEg0KBXZhbHVlGAMgASgMEjYKBXJldHJ5GAQgASgLMicuaHcudHJlem9yLm1lc3NhZ2VzLndhcmQuV2FyZFdyaXRlUmV0cnkiOQoOV2FyZFdyaXRlUmV0cnkSDAoEYmFzZRgBIAEoDRIMCgRzZWVuGAIgASgNEgsKA21hYxgDIAEoDCJtCg9XYXJkRGVsZXRlRW50cnkSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwSNgoFcmV0cnkYAyABKAsyJy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkV3JpdGVSZXRyeSKHAQoOV2FyZFNldFBvaW50ZXISDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwSGQoRdGFyZ2V0X2lkZW50aWZpZXIYAyABKAwSNgoFcmV0cnkYBCABKAsyJy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkV3JpdGVSZXRyeSKYAQoMV2FyZEVudHJ5QWNrEhYKDnNlYWxlZF9jb250ZW50GAwgASgMEg0KBXByb29mGAQgAygMEhkKEXdpdG5lc3NfZW50cnlfa2V5GAUgASgMEhYKDndpdG5lc3NfY29tbWl0GAYgASgMSgQIARACSgQIAhADSgQIAxAESgQIBxAISgQICBAJSgQICRAKSgQIChALSgQICxAMInAKEVdhcmRRdWV1ZVNldEVudHJ5Eg4KBmFwcF9pZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgMEg0KBXZhbHVlGAMgASgMEgsKA21hYxgEIAEoDBIPCgdjb21wYWN0GAcgASgISgQIBRAGSgQIBhAHIk4KFFdhcmRRdWV1ZURlbGV0ZUVudHJ5Eg4KBmFwcF9pZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgMEhIKCmxvY2FsX2NvcHkYAyABKAgi2wEKEldhcmRRdWV1ZURlbGV0ZUFjaxIPCgdtaXNzaW5nGAIgASgIEkwKB3JlbW92ZWQYAyABKA4yOy5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkUXVldWVEZWxldGVBY2suV2FyZExvY2FsUmVjb3JkImAKD1dhcmRMb2NhbFJlY29yZBIRCg1RVUVVRURfQ0hBTkdFEAESDgoKTE9DQUxfQ09QWRACEhMKD1VOUkVBREFCTEVfQ09QWRADEhUKEVVOUkVBREFCTEVfUkVDT1JEEARKBAgBEAIiNwoRV2FyZFF1ZXVlR2V0RW50cnkSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwinQEKD1dhcmRRdWV1ZUdldEFjaxIPCgdtaXNzaW5nGAIgASgIEg8KB3BlbmRpbmcYAyABKAgSEAoIa2V5X3R5cGUYByABKAkSDgoGYXBwX2lkGAggASgJEhIKCmlkZW50aWZpZXIYCSABKAwSDQoFdmFsdWUYCiABKAwSCwoDbWFjGAsgASgMSgQIARACSgQIBBAFSgQIBRAGSgQIBhAHIrQBCg1XYXJkQ2hhaW5MaW5rEhQKDGZyb21fY291bnRlchgBIAEoDRIRCglmcm9tX3Jvb3QYAiABKAwSEgoKdG9fY291bnRlchgDIAEoDRIPCgd0b19yb290GAQgASgMEhMKC2F1dGhfY29tbWl0GAUgASgMEkAKCmFjY2VwdGFuY2UYBiABKAsyLC5ody50cmV6b3IubWVzc2FnZXMud2FyZC5XYXJkQ2hhaW5BY2NlcHRhbmNlIlMKE1dhcmRDaGFpbkFjY2VwdGFuY2USDQoFbm9uY2UYASABKAwSEQoJdGltZXN0YW1wGAMgASgEEhQKDHdtX3NpZ25hdHVyZRgEIAEoDEoECAIQAyI4ChJXYXJkUGluQ2FjaGVkRW50cnkSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwiRwoOV2FyZEZsdXNoUXVldWUSDgoGYXBwX2lkGAEgASgJEhIKCmlkZW50aWZpZXIYAiABKAwSEQoJbWF4X2JhdGNoGAMgASgNIg4KDFdhcmRSZXNldEFwcCIkCg9XYXJkUmVzZXRBcHBBY2sSEQoJd2FzX2JvdW5kGAEgASgIQjgKI2NvbS5zYXRvc2hpbGFicy50cmV6b3IubGliLnByb3RvYnVmQhFUcmV6b3JNZXNzYWdlV2FyZA',
     fileName: 'ward',
     dependencies: [],
     messages: {
@@ -17,18 +17,17 @@ export const dict: WardProtobufDict = {
         WardSetPointer: ['messageDesc', 4],
         WardEntryAck: ['messageDesc', 5],
         WardQueueSetEntry: ['messageDesc', 6],
-        WardQueueSetAck: ['messageDesc', 7],
-        WardQueueDeleteEntry: ['messageDesc', 8],
-        WardQueueDeleteAck: ['messageDesc', 9],
-        WardQueueGetEntry: ['messageDesc', 10],
-        WardQueueGetAck: ['messageDesc', 11],
-        WardChainLink: ['messageDesc', 12],
-        WardChainAcceptance: ['messageDesc', 13],
-        WardPinCachedEntry: ['messageDesc', 14],
-        WardEraseCachedEntry: ['messageDesc', 15],
-        WardFlushQueue: ['messageDesc', 16],
-        WardResetApp: ['messageDesc', 17],
-        WardResetAppAck: ['messageDesc', 18],
+        WardQueueDeleteEntry: ['messageDesc', 7],
+        WardQueueDeleteAck: ['messageDesc', 8],
+        WardLocalRecord: ['enumDesc', 8, 0],
+        WardQueueGetEntry: ['messageDesc', 9],
+        WardQueueGetAck: ['messageDesc', 10],
+        WardChainLink: ['messageDesc', 11],
+        WardChainAcceptance: ['messageDesc', 12],
+        WardPinCachedEntry: ['messageDesc', 13],
+        WardFlushQueue: ['messageDesc', 14],
+        WardResetApp: ['messageDesc', 15],
+        WardResetAppAck: ['messageDesc', 16],
     },
     messageType: {
         WardGetEntry: 2300,
@@ -37,13 +36,11 @@ export const dict: WardProtobufDict = {
         WardSetPointer: 2349,
         WardEntryAck: 2302,
         WardQueueSetEntry: 2323,
-        WardQueueSetAck: 2324,
         WardQueueDeleteEntry: 2325,
         WardQueueDeleteAck: 2326,
         WardQueueGetEntry: 2327,
         WardQueueGetAck: 2328,
         WardPinCachedEntry: 2319,
-        WardEraseCachedEntry: 2320,
         WardFlushQueue: 2321,
         WardResetApp: 2343,
         WardResetAppAck: 2344,
@@ -63,12 +60,10 @@ export type WardWireInMessage =
     | 'WardQueueDeleteEntry'
     | 'WardQueueGetEntry'
     | 'WardPinCachedEntry'
-    | 'WardEraseCachedEntry'
     | 'WardFlushQueue'
     | 'WardResetApp';
 
-export type WardWireOutMessage =
-    'WardQueueSetAck' | 'WardQueueDeleteAck' | 'WardQueueGetAck' | 'WardResetAppAck';
+export type WardWireOutMessage = 'WardQueueDeleteAck' | 'WardQueueGetAck' | 'WardResetAppAck';
 
 export type WardProtobufMessage = WardWireInMessage | WardWireOutMessage;
 
