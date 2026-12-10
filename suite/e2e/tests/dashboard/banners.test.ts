@@ -56,9 +56,10 @@ test.describe('Promo banners', { tag: ['@T3T1'] }, () => {
                 await dashboardPage.navigateTo();
                 await expect(promoBanner.carouselSlide('defi-yield')).toBeVisible();
                 await promoBanner.closeButton('defi-yield').click();
-                await expect(promoBanner.carouselSlide('defi-yield')).toBeHidden();
-                await expect(promoBanner.carouselSlide('ts7')).toBeHidden();
-                await expect(promoBanner.carouselIndicator(0)).toBeHidden();
+                // Inactive slides stay mounted but hidden, so only removal proves the whole
+                // carousel closed.
+                await expect(promoBanner.carouselSlide('defi-yield')).not.toBeAttached();
+                await expect(promoBanner.carouselSlide('ts7')).not.toBeAttached();
             });
         },
     );

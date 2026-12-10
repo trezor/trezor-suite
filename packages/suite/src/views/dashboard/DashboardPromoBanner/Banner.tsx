@@ -50,7 +50,8 @@ export const Banner = ({
         <Box
             height={getResponsiveValue({
                 default: '212px',
-                tablet: 'auto',
+                // Fills the carousel cell, which takes the height of the tallest banner.
+                tablet: '100%',
             })}
             backgroundColor={backgroundColor}
             position={{ type: 'relative' }}
