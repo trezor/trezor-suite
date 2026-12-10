@@ -42,7 +42,10 @@ export type RelayMethod =
     | 'applyResult'
     /** Conversation: sync the device's head with the WM (verify the chain to it, or catch up along it). */
     | 'sync'
-    /** Conversation without the WM: walk the device to the replica's head, for its session only. */
+    /**
+     * Conversation without the WM: walk the device to the replica's head. It persists the head only
+     * where the user allowed it, or on a firmware built without a WM.
+     */
     | 'catchUp'
     /** Confirm and publish a revert to a locally buildable, attested { counter, root }. */
     | 'revert'
