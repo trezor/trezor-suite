@@ -2,10 +2,9 @@ import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
-    type TradingRootState,
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeSelectedQuote,
     tradingExchangeActions,
+    useTradingCoinSymbol,
     useTradingExchangeWatchApproval,
 } from '@suite-common/trading';
 import { sendFormActions, useAllowanceTxTracking } from '@suite-common/wallet-core';
@@ -57,9 +56,7 @@ export const TradingConfirmingScreen = ({
     const accountKey = sendAccount?.key ?? null;
     const approvalSendTxHash = activeQuote?.approvalSendTxHash;
     const flowApprovalStatus = useSelector(selectExchangeFlowApprovalStatus);
-    const coinSymbol = useSelector((state: TradingRootState) =>
-        selectTradingCoinSymbolByCryptoId(state, activeQuote?.send),
-    );
+    const coinSymbol = useTradingCoinSymbol(activeQuote?.send);
     const reportToAnalytics = useExchangeAnalyticsStepReport(
         flowType === 'approve' ? 'approval-confirming' : 'revoke-confirming',
     );
