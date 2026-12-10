@@ -9,9 +9,8 @@ import {
     useTradingExchangeWatchApproval,
 } from '@suite-common/trading';
 import { sendFormActions, useAllowanceTxTracking } from '@suite-common/wallet-core';
-import { BannerInline, Box, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { Screen, TradingStackRoutes } from '@suite-native/navigation';
+import { TradingStackRoutes } from '@suite-native/navigation';
 import { useExchangeAnalyticsStepReport } from '@suite-native/trading-analytics';
 import { useTransactionStatusOverride } from '@suite-native/trading-debug';
 import {
@@ -19,27 +18,21 @@ import {
     selectExchangeSelectedSendAccount,
 } from '@suite-native/trading-state';
 import { type TradingStackScreenProps } from '@suite-native/trading-types';
-import {
-    useNavigationRemoveInterceptorAlert,
-    useTransactionDetails,
-} from '@suite-native/transaction-management';
+import { useNavigationRemoveInterceptorAlert } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { LimitInfoRow } from '../components/exchange/Approval/LimitInfoRow';
 import { ConfirmationQuoteDebugView } from '../components/exchange/Confirmation/ConfirmationQuoteDebugView';
-import { ExchangeConfirmationFeeRow } from '../components/exchange/Confirmation/ExchangeConfirmationFeeRow';
 import { ExchangeConfirmationFooter } from '../components/exchange/Confirmation/ExchangeConfirmationFooter';
-import { ExchangeConfirmationHeader } from '../components/exchange/Confirmation/ExchangeConfirmationHeader';
-import { ExchangeConfirmationTransactionIdRow } from '../components/exchange/Confirmation/ExchangeConfirmationTransactionIdRow';
-import { ExchangeRevokeConfirmationDetails } from '../components/exchange/Confirmation/ExchangeRevokeConfirmationDetails';
+import { ExchangeConfirmationStepRows } from '../components/exchange/Confirmation/ExchangeConfirmationStepRows';
 import { ExchangeFlowApproveStepContent } from '../components/exchange/Flow/ExchangeFlowApproveStepContent';
 import { ExchangeFlowIncreaseStepContent } from '../components/exchange/Flow/ExchangeFlowIncreaseStepContent';
 import { ExchangeFlowRevokeStepContent } from '../components/exchange/Flow/ExchangeFlowRevokeStepContent';
 import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
 import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
 import { useCloseTradingFlow } from '../hooks/general/useCloseTradingFlow';
-import { getExchangeApprovalFlowStatus } from '../utils/exchange/exchangeFlowSteps';
+import { getExchangeConfirmingStepStatus } from '../utils/exchange/exchangeFlowSteps';
 import { hasPreapprovedLimit } from '../utils/exchange/quotesUtils';
 
 export type TradingConfirmingScreenProps =
@@ -86,11 +79,6 @@ export const TradingConfirmingScreen = ({
     }, [approvalSendTxHash, setApprovalTxid]);
 
     const { status, forceStatus } = useTransactionStatusOverride(originalStatus);
-
-    const { transaction, openInBlockchain } = useTransactionDetails({
-        accountKey,
-        txid: approvalTxid,
-    });
 
     const { isConfirmed, isFailed: isTxFailed } = status;
 
@@ -185,88 +173,48 @@ export const TradingConfirmingScreen = ({
         reportToAnalytics,
     ]);
 
-    const transactionIdRow = (
-        <ExchangeConfirmationTransactionIdRow txid={approvalTxid} onPress={openInBlockchain} />
-    );
-    const feeRow = <ExchangeConfirmationFeeRow transaction={transaction} />;
-    const footer = isFailed ? undefined : <ExchangeConfirmationFooter flowType={flowType} />;
-    const failedBanner = isFailed && (
-        <BannerInline
-            title={<Translation id="moduleTrading.tradingConfirmationScreen.error" />}
-            intent="critical"
-        />
-    );
-    const debugView = (
-        <ConfirmationQuoteDebugView
-            forceStatus={forceStatus}
-            approvalTxid={approvalTxid}
-            transactionStatus={status}
-        />
-    );
-
-    // A standalone revoke is not a part of the swap steps.
-    if (flowType === 'revoke') {
-        return (
-            <Screen header={<ExchangeConfirmationHeader flowType={flowType} />} footer={footer}>
-                <VStack spacing="sp16">
-                    {debugView}
-                    {failedBanner}
-                    <ExchangeRevokeConfirmationDetails
-                        exchange={activeQuote?.exchange}
-                        feeRow={feeRow}
-                        transactionIdRow={transactionIdRow}
-                    />
-                </VStack>
-            </Screen>
-        );
-    }
-
-    // The content depends only on this step, the step numbers on the whole flow stored on quote selection.
-    const stepApprovalStatus = getExchangeApprovalFlowStatus({
-        isAfterRevoke: flowType === 'revoke-and-approve',
+    const stepStatus = getExchangeConfirmingStepStatus({
+        flowType,
         shouldIncreaseLimit: hasPreapprovedLimit(activeQuote),
     });
-    const approvalStatus = flowApprovalStatus ?? stepApprovalStatus;
-    const readOnlyLimitRow = <LimitInfoRow testID="ExchangeApproval/LimitPicker" isCompact />;
-    const extraRows = (
-        <>
-            {transactionIdRow}
-            {!!failedBanner && <Box padding="sp16">{failedBanner}</Box>}
-        </>
-    );
+    const flowStatus =
+        stepStatus === 'revoke_only' ? stepStatus : (flowApprovalStatus ?? stepStatus);
 
     return (
         <ExchangeFlowStepsLayout
-            approvalStatus={approvalStatus}
-            currentStep={flowType === 'revoke-and-approve' ? 'revoke' : 'approval'}
+            approvalStatus={flowStatus}
+            currentStep={flowType === 'approve' ? 'approval' : 'revoke'}
             header={<ExchangeFlowScreenHeader closeActionType="close" />}
-            footer={footer}
-            belowCards={debugView}
+            footer={!isFailed && <ExchangeConfirmationFooter flowType={flowType} />}
+            belowCards={
+                <ConfirmationQuoteDebugView
+                    forceStatus={forceStatus}
+                    approvalTxid={approvalTxid}
+                    transactionStatus={status}
+                />
+            }
         >
-            {stepApprovalStatus === 'needs_revoke' && (
+            {(stepStatus === 'revoke_only' || stepStatus === 'needs_revoke') && (
                 <ExchangeFlowRevokeStepContent coinSymbol={coinSymbol} isCompact>
-                    {feeRow}
-                    {extraRows}
+                    <ExchangeConfirmationStepRows txid={approvalTxid} isFailed={isFailed} />
                 </ExchangeFlowRevokeStepContent>
             )}
-            {stepApprovalStatus === 'needs_increase' && (
+            {stepStatus === 'needs_increase' && (
                 <ExchangeFlowIncreaseStepContent
                     coinSymbol={coinSymbol}
                     isCompact
-                    limitRow={readOnlyLimitRow}
+                    limitRow={<LimitInfoRow testID="ExchangeApproval/LimitPicker" isCompact />}
                 >
-                    {feeRow}
-                    {extraRows}
+                    <ExchangeConfirmationStepRows txid={approvalTxid} isFailed={isFailed} />
                 </ExchangeFlowIncreaseStepContent>
             )}
-            {stepApprovalStatus === 'needs_approval' && (
+            {stepStatus === 'needs_approval' && (
                 <ExchangeFlowApproveStepContent
                     coinSymbol={coinSymbol}
                     isCompact
-                    limitRow={readOnlyLimitRow}
+                    limitRow={<LimitInfoRow testID="ExchangeApproval/LimitPicker" isCompact />}
                 >
-                    {feeRow}
-                    {extraRows}
+                    <ExchangeConfirmationStepRows txid={approvalTxid} isFailed={isFailed} />
                 </ExchangeFlowApproveStepContent>
             )}
         </ExchangeFlowStepsLayout>

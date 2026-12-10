@@ -3,17 +3,17 @@ import { type ReactNode } from 'react';
 import { VStack } from '@suite-native/atoms';
 import { Screen } from '@suite-native/navigation';
 import { CurrentStepCard, FinishedStepCard } from '@suite-native/step-cards';
-import { type ExchangeFlowApprovalStatus } from '@suite-native/trading-types';
 
 import { ExchangeFlowNextStepCard } from './ExchangeFlowNextStepCard';
 import { ExchangeFlowStepTitle } from './ExchangeFlowStepTitle';
 import {
+    type ExchangeFlowStatus,
     type ExchangeFlowStep,
     getExchangeFlowStepCards,
 } from '../../../utils/exchange/exchangeFlowSteps';
 
 export type ExchangeFlowStepsLayoutProps = {
-    approvalStatus: ExchangeFlowApprovalStatus;
+    approvalStatus: ExchangeFlowStatus;
     currentStep: ExchangeFlowStep;
     header: ReactNode;
     footer: ReactNode;

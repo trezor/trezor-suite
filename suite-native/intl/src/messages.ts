@@ -4360,8 +4360,6 @@ export const messages = {
             approveErrorAlert: 'Failed to approve token. Try again.',
         },
         tradingExchangeRevokeScreen: {
-            revokeTitle: 'Revoke {symbol} spending',
-            revokeSubtitle: 'Revoke provider permission to spend your {symbol} to swap.',
             limitLabel: 'Limit',
             revokeErrorAlert: 'Error revoking spending limit. Try again.',
         },
@@ -4426,7 +4424,6 @@ export const messages = {
             },
         },
         tradingConfirmationScreen: {
-            revokeHeaderTitle: 'Revoke {symbol} approval',
             approveTitle: 'Confirming approval',
             revokeTitle: 'Confirming revoke',
             subtitle: 'This may take a few moments.',
