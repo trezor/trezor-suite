@@ -646,6 +646,12 @@ export const messages = defineMessages({
         defaultMessage: 'All networks',
         id: 'TR_ALL_NETWORKS',
     },
+    TR_ASSET_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Home asset row, in place of the 7-day change, when an account of the network failed to load',
+        id: 'TR_ASSET_FAILED_TO_LOAD',
+    },
     TR_SELECT_TOKEN: {
         defaultMessage: 'Select asset',
         id: 'TR_SELECT_TOKEN',
