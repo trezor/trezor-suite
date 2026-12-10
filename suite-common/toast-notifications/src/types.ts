@@ -193,6 +193,7 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
               | 'could-not-parse-csv'
               | 'thp-credentials-reset'
               | 'sign-transaction-timeout'
+              | 'contact-address-paid-error'
               | 'suite-sync-keys-error'
               | 'suite-sync-enabled'
               | 'bip-329-labels-imported';

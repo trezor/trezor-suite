@@ -7,6 +7,10 @@ import {
     selectSelectedAccountKey,
 } from '@suite/account';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
+import {
+    type GetSendFormContactOutputsThunkState,
+    getSendFormContactOutputsThunk,
+} from '@suite/contacts';
 import { processLegacyMetadataIntoSuiteSyncThunk } from '@suite/labeling';
 import {
     type MetadataRootState,
@@ -20,12 +24,24 @@ import {
     preserveModal,
     selectIsTransactionReviewActive,
 } from '@suite/modal';
+import {
+    type MarkContactAddressesSpentThunkDeps,
+    type MarkContactAddressesSpentThunkState,
+    getContactsWarddSession,
+    markContactAddressesSpentThunk,
+} from '@suite-common/contacts';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type MetadataAddPayload } from '@suite-common/metadata-types';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
-import { type WithSuiteSyncState, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
+import {
+    type WithSuiteSyncAndDeviceState,
+    type WithSuiteSyncState,
+    selectIsSuiteSyncEnabled,
+} from '@suite-common/suite-sync';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type CancelSignSendFormTransactionThunkDeps,
     type CancelSignSendFormTransactionThunkState,
@@ -265,19 +281,23 @@ type SignAndPushSendFormTransactionThunkParams = {
 export type SignAndPushSendFormTransactionThunkState = ApplySendFormMetadataLabelsThunkState &
     CancelSignSendFormTransactionThunkState &
     EnhancePrecomposedTransactionThunkState &
+    GetSendFormContactOutputsThunkState &
+    MarkContactAddressesSpentThunkState &
     ModalRootState &
     MessageSystemRootState &
     PushSendFormTransactionThunkState &
     SignTransactionThunkState &
     UpdateRbfLabelsThunkState &
+    WithSuiteSyncAndDeviceState &
     YieldRootState;
 
 export type SignAndPushSendFormTransactionThunkDeps = ApplySendFormMetadataLabelsThunkDeps &
     CancelSignSendFormTransactionThunkDeps &
+    MarkContactAddressesSpentThunkDeps &
     PushSendFormTransactionThunkDeps &
     UpdateRbfLabelsThunkDeps &
     EnhancePrecomposedTransactionThunkDeps &
-    WithServices<DesktopAnalyticsDep>;
+    WithServices<DesktopAnalyticsDep & PlatformEncryptionDep>;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
     any,
@@ -328,6 +348,35 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             return;
         }
 
+        // Checked right before signing: another Suite of the wallet may have paid the contact
+        // address since it was picked.
+        const contactOutputs = await dispatch(
+            getSendFormContactOutputsThunk({
+                accountKey: selectedAccount.key,
+                formState,
+                paymentRequests,
+            }),
+        ).unwrap();
+
+        if (!contactOutputs.success) {
+            dispatch(notificationsActions.addToast({ type: 'contact-address-paid-error' }));
+
+            return;
+        }
+
+        // The Trezor looks the contacts' names up through wardd while it signs. The session is
+        // built only then, as it holds the wallet's owner secret.
+        const getWarddSession =
+            contactOutputs.payload.length > 0
+                ? () =>
+                      getContactsWarddSession({
+                          getState,
+                          dispatch,
+                          platformEncryption: extra.services.platformEncryption,
+                          staticSessionId: selectedAccount.deviceState,
+                      })
+                : undefined;
+
         // TransactionReviewModal has 2 steps: signing and pushing
         // TrezorConnect emits UI_EVENTS.CLOSE_UI_WINDOW after the signing process
         // this action is blocked by preserveModal()
@@ -346,6 +395,8 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                 precomposedTransaction: enhancedPrecomposedTransaction,
                 selectedAccount,
                 paymentRequests,
+                contactOutputs: contactOutputs.payload,
+                getWarddSession,
             }),
         );
 
@@ -449,6 +500,15 @@ export const signAndPushSendFormTransactionThunk = createThunk<
 
         const result = pushResponse.payload;
         const { txid } = result.payload;
+
+        if (contactOutputs.payload.length > 0) {
+            dispatch(
+                markContactAddressesSpentThunk({
+                    accountKey: selectedAccount.key,
+                    addresses: contactOutputs.payload.map(({ address }) => address),
+                }),
+            );
+        }
 
         if (isBumpFeeRbf && device.state?.staticSessionId) {
             dispatch(
