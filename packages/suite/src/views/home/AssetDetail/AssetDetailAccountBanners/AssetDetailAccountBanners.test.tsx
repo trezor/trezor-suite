@@ -9,10 +9,11 @@ import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_BLOCKCHAIN, getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
@@ -30,12 +31,25 @@ const SOL = asNetworkSymbol('sol');
 const ETH = asNetworkSymbol('eth');
 const POL = asNetworkSymbol('pol');
 
+const CARDANO_TOKEN =
+    'f43a62fdc3965df486de8a0d32fe800963589c41b38946602a0dc53541474958' as TokenAddress;
+
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
+const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 
 const intl = createIntl({ locale: 'en' });
+const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
 const stellarHistoryMessage: MessageDescriptor = messages.TR_STELLAR_LIMIT_HISTORY_TITLE;
 const solanaHistoryMessage: MessageDescriptor = messages.TR_SOLANA_LIMIT_HISTORY_TITLE;
 const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
+
+type GetAccountLabelParams = Pick<Account, 'symbol' | 'index'>;
+
+const getAccountLabel = ({ symbol, index }: GetAccountLabelParams) =>
+    intl.formatMessage(accountLabelMessage, {
+        networkName: getNetwork(symbol).name,
+        index: index + 1,
+    });
 
 type MockAssetAccountParams = Pick<Account, 'symbol'> & Partial<Account>;
 
@@ -57,13 +71,19 @@ const mockAssetAccount = ({
 
 type RenderBannersParams = {
     symbol: NetworkSymbol;
+    contractAddress?: TokenAddress;
     accounts: Account[];
 };
 
-const renderBanners = ({ symbol, accounts }: RenderBannersParams) => {
+const renderBanners = ({ symbol, contractAddress, accounts }: RenderBannersParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         networks: mockNetworksState([symbol]),
+        metadata: {
+            ...mockInitialAppState.metadata,
+            providers: [],
+            selectedProvider: { labels: '', passwords: '' },
+        },
         device: {
             ...mockInitialAppState.device,
             selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
@@ -86,7 +106,7 @@ const renderBanners = ({ symbol, accounts }: RenderBannersParams) => {
             assetKey={getWalletAssetKey({
                 deviceState: DEVICE_STATE,
                 networkSymbol: symbol,
-                contractAddress: undefined,
+                contractAddress,
             })}
         />,
     );
@@ -125,6 +145,59 @@ describe('AssetDetailAccountBanners', () => {
         });
 
         expect(screen.getByTestId(IMPORTED_BANNER)).toBeInTheDocument();
+    });
+
+    it('lists the legacy Cardano accounts that still hold ADA', () => {
+        const fundedLegacyAccounts = [
+            mockAssetAccount({ symbol: ADA, index: 1, accountType: 'legacy' }),
+            mockAssetAccount({ symbol: ADA, index: 2, accountType: 'legacy' }),
+        ];
+        const emptyLegacyAccount = mockAssetAccount({
+            symbol: ADA,
+            index: 3,
+            balance: '0',
+            accountType: 'legacy',
+        });
+        renderBanners({
+            symbol: ADA,
+            accounts: [
+                mockAssetAccount({ symbol: ADA, index: 0 }),
+                ...fundedLegacyAccounts,
+                emptyLegacyAccount,
+            ],
+        });
+
+        const banner = screen.getByTestId(CARDANO_LEGACY_BANNER);
+
+        fundedLegacyAccounts.forEach(account =>
+            expect(banner).toHaveTextContent(getAccountLabel(account)),
+        );
+        expect(banner).not.toHaveTextContent(getAccountLabel(emptyLegacyAccount));
+    });
+
+    it('does not ask to move ADA on the page of a Cardano token', () => {
+        renderBanners({
+            symbol: ADA,
+            contractAddress: CARDANO_TOKEN,
+            accounts: [
+                mockAssetAccount({
+                    symbol: ADA,
+                    accountType: 'legacy',
+                    tokens: [mockAccountToken({ contract: CARDANO_TOKEN, balance: '5' })],
+                }),
+                mockAssetAccount({
+                    symbol: ADA,
+                    index: 1,
+                    imported: true,
+                    accountType: 'imported',
+                    tokens: [mockAccountToken({ contract: CARDANO_TOKEN, balance: '5' })],
+                }),
+            ],
+        });
+
+        // The watch-only notice shows the token page rendered its banners.
+        expect(screen.getByTestId(IMPORTED_BANNER)).toBeInTheDocument();
+        expect(screen.queryByTestId(CARDANO_LEGACY_BANNER)).not.toBeInTheDocument();
     });
 
     it.each([

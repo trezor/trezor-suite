@@ -2064,6 +2064,11 @@ export const messages = defineMessages({
             'Some of your {asset} is in a watch-only account. You can follow it here, but not send it.',
         id: 'TR_ASSET_DETAIL_IMPORTED_ACCOUNT',
     },
+    TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER: {
+        defaultMessage:
+            "Move your ADA out of {count, plural, one {your legacy account} other {your legacy accounts}} ({accounts}) by sending it to a default Cardano account. Legacy accounts won't load automatically in future.",
+        id: 'TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER',
+    },
     TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE: {
         defaultMessage: 'Flagged as suspicious',
         id: 'TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE',
@@ -4636,10 +4641,10 @@ export const messages = defineMessages({
         defaultMessage:
             'Legacy Cardano accounts are no longer supported. Use a default account to manage your funds.',
     },
-    TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER: {
-        id: 'TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER',
+    TR_CARDANO_LEGACY_ACCOUNT_BANNER: {
+        id: 'TR_CARDANO_LEGACY_ACCOUNT_BANNER',
         defaultMessage:
-            "Legacy Cardano account detected—migrate to a default account, as legacy accounts won't be automatically discovered in future.",
+            "Move your ADA out of this legacy account by sending it to a default Cardano account. Legacy accounts won't load automatically in future.",
     },
     TR_ACCOUNT_TYPE_XRP_DESC: {
         id: 'TR_ACCOUNT_TYPE_XRP_DESC',
