@@ -57,6 +57,22 @@ export const WardEntryAck = Type.Object(
     { $id: 'WardEntryAck' },
 );
 
+export type WardExportKeys = Static<typeof WardExportKeys>;
+export const WardExportKeys = Type.Object(
+    {
+        app_id: Type.String(),
+    },
+    { $id: 'WardExportKeys' },
+);
+
+export type WardExportKeysAck = Static<typeof WardExportKeysAck>;
+export const WardExportKeysAck = Type.Object(
+    {
+        k_data: Type.String(),
+    },
+    { $id: 'WardExportKeysAck' },
+);
+
 export type WardFlushQueue = Static<typeof WardFlushQueue>;
 export const WardFlushQueue = Type.Object(
     {

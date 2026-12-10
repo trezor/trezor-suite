@@ -300,6 +300,8 @@ import {
 import {
     WardDeleteEntry,
     WardEntryAck,
+    WardExportKeys,
+    WardExportKeysAck,
     WardFlushQueue,
     WardGetEntry,
     WardPinCachedEntry,
@@ -645,6 +647,7 @@ export const MessageType = Type.Object(
         WardGetEntry,
         WardSetEntry,
         WardDeleteEntry,
+        WardSetPointer,
         WardEntryAck,
         WardQueueSetEntry,
         WardQueueDeleteEntry,
@@ -655,6 +658,8 @@ export const MessageType = Type.Object(
         WardFlushQueue,
         WardResetApp,
         WardResetAppAck,
+        WardExportKeys,
+        WardExportKeysAck,
         WardEntryRequest,
         WardLeafAck,
         WardFlushQueueAck,
@@ -662,14 +667,13 @@ export const MessageType = Type.Object(
         WardChainRequest,
         WardChainLinkAck,
         WardVerifyChainAck,
-        WardRejoin,
-        WardRejoinAck,
-        WardSetPointer,
         WardCatchUp,
         WardCatchUpAck,
-        WardSetPersistWithoutWm,
         WardRollForward,
         WardRollForwardAck,
+        WardSetPersistWithoutWm,
+        WardRejoin,
+        WardRejoinAck,
         WardSync,
         WardSyncAck,
         WardIngestAttestation,
@@ -862,6 +866,7 @@ export type WireInMessage =
     | 'WardGetEntry'
     | 'WardSetEntry'
     | 'WardDeleteEntry'
+    | 'WardSetPointer'
     | 'WardEntryAck'
     | 'WardQueueSetEntry'
     | 'WardQueueDeleteEntry'
@@ -869,17 +874,17 @@ export type WireInMessage =
     | 'WardPinCachedEntry'
     | 'WardFlushQueue'
     | 'WardResetApp'
+    | 'WardExportKeys'
     | 'WardVerifyChain'
-    | 'WardSync'
     | 'WardChainLinkAck'
+    | 'WardCatchUp'
+    | 'WardRollForward'
+    | 'WardSetPersistWithoutWm'
     | 'WardRejoin'
+    | 'WardSync'
     | 'WardIngestAttestation'
     | 'WardReconcile'
-    | 'WardRollback'
-    | 'WardSetPointer'
-    | 'WardCatchUp'
-    | 'WardSetPersistWithoutWm'
-    | 'WardRollForward';
+    | 'WardRollback';
 
 export type WireOutMessage =
     | 'Success'
@@ -986,6 +991,7 @@ export type WireOutMessage =
     | 'WardQueueDeleteAck'
     | 'WardQueueGetAck'
     | 'WardResetAppAck'
+    | 'WardExportKeysAck'
     | 'WardEntryRequest'
     | 'WardLeafAck'
     | 'WardFlushQueueAck'
