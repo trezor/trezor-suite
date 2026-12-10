@@ -195,7 +195,7 @@ describe('createWarddProvider against wardd', () => {
                 const ack = await client.call('serveEntry', { request: reply.message });
                 reply = await device.call({ name: 'WardEntryAck', message: ack });
             }
-            expect(reply.name).toBe('WardFlushQueueAck');
+            expect(reply.name).toBe('WardLeafAck');
 
             const out = await client.call(
                 'applyResult',

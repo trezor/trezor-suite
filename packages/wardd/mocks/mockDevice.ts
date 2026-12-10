@@ -466,7 +466,7 @@ export class FakeDevice {
         }
         const batched = (m.max_batch ?? 1) > 1;
         const n = Math.min(m.max_batch ?? 1, MAX_BATCH, this.queue.length);
-        if (!n) return msg('WardFlushQueueAck', { remaining: 0 });
+        if (!n) return msg('WardLeafAck', { remaining: 0 });
 
         let { root } = this.head;
         let staged: Json | undefined;
@@ -533,7 +533,7 @@ export class FakeDevice {
         };
 
         return msg(
-            'WardFlushQueueAck',
+            'WardLeafAck',
             batched
                 ? { ...authorisation, from_counter: this.head.counter, leaves }
                 : { ...leaves[0], ...authorisation },

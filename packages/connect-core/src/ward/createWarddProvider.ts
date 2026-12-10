@@ -20,8 +20,8 @@ import { WarddClient, type WarddClientOptions, stripAbsent } from './warddClient
  * THE WALLET IS CHOSEN, NOT INFERRED: a pull names an entry, never the wallet it belongs to, so the
  * host calls `openStore` for the wallet it has unlocked before any call that pulls.
  *
- * AFTER A WRITE, `applyResult`: the device hands back the leaf it built (`WardLeafAck`,
- * `WardFlushQueueAck`), and nothing takes effect until a replica stores it and the WM confirms it.
+ * AFTER A WRITE, `applyResult`: the device hands back the leaf it built (`WardLeafAck`, for a write
+ * and a flush alike), and nothing takes effect until a replica stores it and the WM confirms it.
  * The host passes the ack's `message` here; wardd stores it, publishes it, and reports whether the
  * WM took it.
  */
