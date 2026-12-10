@@ -1,4 +1,4 @@
-import { FormattedList } from 'react-intl';
+import { useIntl } from 'react-intl';
 
 import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
@@ -41,6 +41,7 @@ export const AssetDetailAccountBanners = ({
     networkSymbol,
     contractAddress,
 }: AssetDetailAccountBannersProps) => {
+    const intl = useIntl();
     // The accounts whose history the page lists, so the banners explain what is on screen.
     const accounts = useSelector(state =>
         selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
@@ -94,13 +95,12 @@ export const AssetDetailAccountBanners = ({
                         id="TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER"
                         values={{
                             count: cardanoLegacyAccounts.length,
-                            accounts: (
-                                <FormattedList
-                                    type="unit"
-                                    value={cardanoLegacyAccounts.map(account => (
-                                        <AccountLabelText key={account.key} account={account} />
-                                    ))}
-                                />
+                            // Commas in every language: the unit list has no separator in some.
+                            accounts: intl.formatList(
+                                cardanoLegacyAccounts.map(account => (
+                                    <AccountLabelText key={account.key} account={account} />
+                                )),
+                                { type: 'conjunction', style: 'narrow' },
                             ),
                         }}
                     />

@@ -24,6 +24,6 @@ export const CardanoLegacyBanner = ({ accounts, description }: CardanoLegacyBann
             intent="critical"
             icon={WarningIcon}
             data-testid="@wallet/account-banner/cardano-legacy"
-            description={description ?? <Translation id="TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER" />}
+            description={description ?? <Translation id="TR_CARDANO_LEGACY_ACCOUNT_BANNER" />}
         />
     ) : null;
