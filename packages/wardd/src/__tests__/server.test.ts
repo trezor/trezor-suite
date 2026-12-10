@@ -238,6 +238,33 @@ describe('the wardd socket', () => {
         ws.close();
     });
 
+    it('logs the head an adoption reports, also after the links the device pulled', async () => {
+        const lines: string[] = [];
+        const logged = await startServer({
+            wardd: await Wardd.create({ dataDir: null, memory: true }),
+            token: TOKEN,
+            socketPath: tmpSocketPath(),
+            log: line => lines.push(line),
+        });
+        const device = new FakeDevice();
+        const ws = await open(logged.socketPath);
+        expect(await handshake(ws)).toMatchObject({ result: {} });
+        await call(ws, 2, 'openStore', { wardId: toHex(device.wardId) });
+        device.enqueue('alice', 'bc1q-alice');
+        expect(await call(ws, 3, 'flush', { maxBatch: 8 }, device)).toMatchObject({
+            result: { counter: 1 },
+        });
+        ws.close();
+        await logged.close();
+        // the adoption followed the device's pulls: its reply came after a WardChainLinkAck
+        expect(lines.some(l => / -> WardChainLinkAck$/.test(l))).toBe(true);
+        const adopted = lines.filter(l => / <- WardAdoptAck\b/.test(l));
+        for (const line of adopted) expect(line).toMatch(/ <- WardAdoptAck counter=\d+ root=/);
+        expect(adopted.some(l => / <- WardAdoptAck counter=1 root=[0-9a-f]{12}…$/.test(l))).toBe(
+            true,
+        );
+    });
+
     it('refuses the ADVERSARIAL TEST methods unless started with --adversarial-tests', async () => {
         const device = new FakeDevice();
         const ws = await open(server.socketPath);

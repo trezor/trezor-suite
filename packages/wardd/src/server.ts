@@ -100,13 +100,17 @@ const short = (hex: unknown) => (typeof hex === 'string' && hex ? `${hex.slice(0
 
 /** The replies that report the device's stored head, and the field that holds its root: as a
  * sync starts (`WardSyncAck`), and after an adoption (`WardAdoptAck` answering `WardVerifyChain`,
- * a rejoin included). Other counters (a step not yet adopted in `WardLeafAck`, a session-only
- * catch-up's `WardAdoptAck`) are not the stored head. */
+ * a rejoin included -- directly, or after the links the device pulled for it). Other counters (a
+ * step not yet adopted in `WardLeafAck`, a session-only catch-up's `WardAdoptAck`) are not the
+ * stored head. */
 const HEAD_REPLIES: Record<string, string> = {
     WardSyncAck: 'root',
     WardAdoptAck: 'new_root',
 };
 const ADOPTING_REQUESTS = ['WardVerifyChain'];
+/** The host's answers to the device's pulls. A conversation goes on through them, so the reply
+ * that follows one answers the request that opened the conversation, not the pull's answer. */
+const PULL_ANSWERS = ['WardChainLinkAck', 'WardEntryAck'];
 
 /** The device's stored head a reply to `request` reports, for the log; empty for every other
  * reply. A `WardSyncAck` names its root only at genesis -- above it an absent root is "not said",
@@ -309,6 +313,8 @@ export const startServer = async (opts: ServerOptions) => {
             }
             if (!authed) throw new RelayFailure('unauthorised', 'hello and auth first');
             let deadline: number | undefined;
+            // the request the device's next reply answers: a pull's answer does not open one
+            let opened = '';
             const device: Device = message =>
                 new Promise((resolve, reject) => {
                     if (!isOpen()) {
@@ -316,6 +322,8 @@ export const startServer = async (opts: ServerOptions) => {
 
                         return;
                     }
+                    if (!PULL_ANSWERS.includes(message.name)) opened = message.name;
+                    const answering = opened;
                     const now = performance.now();
                     deadline ??= now + CONVERSATION_TIMEOUT_MS;
                     const timeout = Math.min(
@@ -339,7 +347,7 @@ export const startServer = async (opts: ServerOptions) => {
                     pending.set(call.id, {
                         resolve: reply => {
                             log(
-                                `[${conn}] #${call.id}   <- ${reply.name}${headOf(reply, message.name)}`,
+                                `[${conn}] #${call.id}   <- ${reply.name}${headOf(reply, answering)}`,
                             );
                             resolve(reply);
                         },
