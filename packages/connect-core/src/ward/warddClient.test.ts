@@ -75,11 +75,11 @@ const startWardd = async ({ impostor = false } = {}) => {
             if (method === 'sync') {
                 const ack = await device(id, { name: 'WardSync', message: {} });
                 const done = await device(id, {
-                    name: 'WardReconcile',
+                    name: 'WardVerifyChain',
                     message: { n: ack.message.n },
                 });
 
-                return send({ id, result: { counter: done.message.counter, how: 'reconcile' } });
+                return send({ id, result: { counter: done.message.counter, how: 'verifyChain' } });
             }
             if (method === 'refused') {
                 return send({ id, error: { code: 'wm_conflict', message: 'moved' } });
@@ -145,11 +145,11 @@ describe('WarddClient', () => {
             return Promise.resolve(
                 name === 'WardSync'
                     ? { name: 'WardSyncAck', message: { n: 7 } }
-                    : { name: 'WardReconcileAck', message: { counter: 3 } },
+                    : { name: 'WardAdoptAck', message: { counter: 3 } },
             );
         });
-        expect(seen).toEqual(['WardSync', 'WardReconcile']);
-        expect(result).toEqual({ counter: 3, how: 'reconcile' });
+        expect(seen).toEqual(['WardSync', 'WardVerifyChain']);
+        expect(result).toEqual({ counter: 3, how: 'verifyChain' });
         client.close();
     });
 
@@ -158,7 +158,7 @@ describe('WarddClient', () => {
         // wardd decides what a Failure means; the client's part is that every call gets a reply
         await expect(
             client.call('sync', {}, () => Promise.reject(new Error('device gone'))),
-        ).resolves.toMatchObject({ how: 'reconcile' });
+        ).resolves.toMatchObject({ how: 'verifyChain' });
         expect(wardd.received.filter(f => f.deviceReply)).toEqual([
             { id: 3, deviceReply: { name: 'Failure', message: { message: 'device gone' } } },
             { id: 3, deviceReply: { name: 'Failure', message: { message: 'device gone' } } },

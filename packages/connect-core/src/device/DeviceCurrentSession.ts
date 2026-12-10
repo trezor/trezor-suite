@@ -68,8 +68,6 @@ const RELAY_PASS_THROUGH = ['WardEntryRequest', 'WardChainRequest'];
  */
 export const RELAY_DEVICE_CALLS: readonly string[] = [
     'WardSync',
-    'WardIngestAttestation',
-    'WardReconcile',
     'WardVerifyChain',
     'WardCatchUp',
     'WardRejoin',

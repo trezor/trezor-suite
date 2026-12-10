@@ -127,7 +127,7 @@ export interface HostSyncResult {
     counter: number;
     root: string | null;
     /** `catchUp` is the only route without a WM (`--without-wm`) */
-    how: 'reconcile' | 'verifyChain' | 'rejoin' | 'catchUp';
+    how: 'verifyChain' | 'rejoin' | 'catchUp';
     discarded?: number;
     /** the device found the WM restored below its head, and signed its accepted history again */
     rolledForward?: RollForwardResult;
@@ -373,7 +373,7 @@ export class WardHost {
                     },
                 }),
             ),
-            'WardCatchUpAck',
+            'WardAdoptAck',
         );
 
         return {
@@ -387,8 +387,8 @@ export class WardHost {
     }
 
     /**
-     * ROLL A RESTORED WM FORWARD, THROUGH THE TREZOR. Run when the device's WardIngestAttestation
-     * reported `wm_behind`: the WM's register went back (a backup restore, a failover onto a stale
+     * ROLL A RESTORED WM FORWARD, THROUGH THE TREZOR. Run when the device's WardVerifyChain
+     * answered `wm_behind`: the WM's register went back (a backup restore, a failover onto a stale
      * replica) and holds a head below the device's. The device signatures stored with the links cannot bring it back: each
      * is bound to the session nonce of the sync it was minted in, and a restore ends every session.
      * So the device signs them again for THIS round's session (`WardRollForward`): this host feeds
@@ -1005,26 +1005,28 @@ export class WardHost {
                 throw e;
             }
             await this.onWmChange();
-            const synced = await this.syncInner(device, { approvedRevert: next });
+            const synced = await this.syncInner(device, {});
 
             return { counter: next, root: hexOrNull(target.root), synced };
         });
     }
 
     /**
-     * One sync round: the device's nonce, the WM's attestation of the step to its head, and then
-     * whichever adoption the two heads call for.
+     * One sync round: the device's nonce, then ONE request carrying the WM's attestation of the step
+     * to its head, which the device verifies and adopts in the same request.
      *
-     * - the device is AT the head, or ONE STEP behind it: `WardReconcile` with the link into it;
-     * - it is further behind ON THE SAME LINE: `WardVerifyChain`, the device walking back;
-     * - it is OFF the line (a fork): `WardRejoin`, ONLY when the caller says so -- it discards
-     *   the device's changes above the fork, and the user confirms that on the device;
-     * - it is AHEAD of the WM: the WM's register regressed, which only a rollback repairs.
+     * - `WardVerifyChain`: the device walks back from the attested head to its own, pulling links
+     *   from this replica -- none when it already holds the head, the link into it when it is one
+     *   step below, more when further -- and is the judge of whether it gets there. The demotion
+     *   approved by `revert` is the same request: the device pulls only the link into the attested
+     *   head, the revert this host stored;
+     * - the WM's head is BELOW the device's (`wm_behind`): its register went back; nothing is
+     *   adopted, the device signs the accepted history again (`rollForward`) and the round
+     *   verifies once more;
+     * - the device is OFF the line (a fork): `WardRejoin`, ONLY when the caller says so -- it
+     *   discards the device's changes above the fork, and the user confirms that on the device.
      */
-    private async syncInner(
-        device: Device,
-        opts: { rejoin?: boolean; approvedRevert?: number },
-    ): Promise<HostSyncResult> {
+    private async syncInner(device: Device, opts: { rejoin?: boolean }): Promise<HostSyncResult> {
         const { wm } = this;
         if (!wm) {
             // WITHOUT A WM a sync is a catch-up to the replica's head, which the device persists:
@@ -1035,51 +1037,20 @@ export class WardHost {
         }
         const round = await this.openManagerRound(device, wm);
         const { nonce, dev } = round;
-        const ingest = async (a: Attestation) =>
-            expectReply(
-                await device({
-                    name: 'WardIngestAttestation',
-                    message: liveStep(a),
-                }),
-                'WardIngestAttestationAck',
-            );
         let { att } = round;
-        let ingested = await ingest(att);
-        // THE DEVICE DETECTS a WM restored below its head; the round stays open for the roll-forward
-        let rolledForward: RollForwardResult | undefined;
-        if (ingested.wm_behind) {
-            const r = await this.rollForward(device, wm, nonce, att);
-            if (r.result) {
-                ({ att } = r);
-                rolledForward = r.result;
-                ingested = await ingest(att);
-            }
-            if (ingested.wm_behind) {
-                throw new RelayFailure(
-                    'wm_behind',
-                    `the device is at ${ingested.stored_counter ?? dev.counter} but the WM holds ` +
-                        `${att.toCounter}`,
-                );
-            }
-        }
-
-        const to: Head = { counter: att.toCounter, root: rootOf(toHex(att.toRoot)) };
-        const from: Head = { counter: att.fromCounter, root: rootOf(toHex(att.fromRoot)) };
+        const headOf = (a: Attestation): Head => ({
+            counter: a.toCounter,
+            root: rootOf(toHex(a.toRoot)),
+        });
         const { trie } = await this.replica();
-        const into = to.counter === 0 ? null : trie.linksEndingAt(to.counter, to.root, 1)[0];
-        if (to.counter !== 0 && !into) {
+        const to = headOf(att);
+        if (to.counter !== 0 && !trie.linksEndingAt(to.counter, to.root, 1)[0]) {
             throw new RelayFailure(
                 'internal',
                 'this replica does not hold the link into the WM head',
             );
         }
 
-        if (dev.counter > to.counter) {
-            throw new RelayFailure(
-                'wm_behind',
-                `the device is at ${dev.counter} but the WM holds ${to.counter}`,
-            );
-        }
         // A REJOIN ONLY WHEN ASKED, and only from a branch this replica can name: it discards the
         // device's changes above the fork, which the user confirms on the device.
         const fork = opts.rejoin ? this.forkOf(trie, dev, to) : null;
@@ -1088,9 +1059,12 @@ export class WardHost {
                 await this.answerChain(
                     device,
                     trie,
-                    await device({ name: 'WardRejoin', message: { fork_counter: fork } }),
+                    await device({
+                        name: 'WardRejoin',
+                        message: { fork_counter: fork, ...liveStep(att) },
+                    }),
                 ),
-                'WardRejoinAck',
+                'WardAdoptAck',
             );
 
             return {
@@ -1100,49 +1074,36 @@ export class WardHost {
                 discarded: r.discarded ?? 0,
             };
         }
-        try {
-            // AT THE HEAD, OR ONE STEP BELOW IT: the link into the head. At the same counter on
-            // another branch, or one below it on another branch, the device refuses -- it holds
-            // the root this host was not told.
-            // A caller may have lost the publication reply. If the history has a gap,
-            // the device can still recognize the exact revert it approved in this session.
-            const missingRevertHistory =
-                into?.operation === 'revert' &&
-                dev.counter < from.counter &&
-                !trie
-                    .linksEndingAt(from.counter, from.root, trie.links.length)
-                    .some(link => link.fromCounter === dev.counter);
-            if (
-                dev.counter === to.counter ||
-                dev.counter === from.counter ||
-                (opts.approvedRevert === to.counter && into?.operation === 'revert') ||
-                missingRevertHistory
-            ) {
-                const r = expectReply(
-                    await device({
-                        name: 'WardReconcile',
-                        message: opt('auth_commit', into?.authCommit),
-                    }),
-                    'WardReconcileAck',
-                );
-
-                return {
-                    counter: r.counter ?? 0,
-                    root: r.new_root || null,
-                    how: 'reconcile',
-                    ...(rolledForward ? { rolledForward } : {}),
-                };
-            }
-            // FURTHER BELOW: the device walks the chain back to its own head, and is the judge
-            // of whether it gets there.
-            const r = expectReply(
+        // the round's replica serves every verify: a roll-forward adds attestations, not links
+        const verify = async (a: Attestation) =>
+            expectReply(
                 await this.answerChain(
                     device,
                     trie,
-                    await device({ name: 'WardVerifyChain', message: {} }),
+                    await device({ name: 'WardVerifyChain', message: liveStep(a) }),
                 ),
-                'WardVerifyChainAck',
+                'WardAdoptAck',
             );
+        try {
+            let r = await verify(att);
+            // THE DEVICE DETECTS a WM restored below its head; the round stays open for the
+            // roll-forward, and `counter` is the device's own head, unchanged
+            let rolledForward: RollForwardResult | undefined;
+            if (r.wm_behind) {
+                const rf = await this.rollForward(device, wm, nonce, att);
+                if (rf.result) {
+                    ({ att } = rf);
+                    rolledForward = rf.result;
+                    r = await verify(att);
+                }
+                if (r.wm_behind) {
+                    throw new RelayFailure(
+                        'wm_behind',
+                        `the device is at ${r.counter ?? dev.counter} but the WM holds ` +
+                            `${att.toCounter}`,
+                    );
+                }
+            }
 
             return {
                 counter: r.counter ?? 0,
@@ -1155,7 +1116,7 @@ export class WardHost {
             const forked =
                 e instanceof RelayFailure &&
                 e.code === 'device_failure' &&
-                this.forkOf(trie, dev, to);
+                this.forkOf(trie, dev, headOf(att));
             if (forked !== null && forked !== false) {
                 throw new RelayFailure(
                     'needs_rejoin',

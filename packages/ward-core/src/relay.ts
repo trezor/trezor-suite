@@ -74,7 +74,7 @@ export type RelayMethod =
     | 'serveEntry'
     /** Apply a device result (a WardLeafAck body, a write or a flush) and publish it to the WM. */
     | 'applyResult'
-    /** Conversation: sync the device's head with the WM (reconcile, or catch up via the chain). */
+    /** Conversation: sync the device's head with the WM (verify the chain to it, or catch up along it). */
     | 'sync'
     /**
      * Conversation, WITHOUT the WM: walk the device up to the replica's head for its session only

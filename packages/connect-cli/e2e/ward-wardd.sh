@@ -181,8 +181,8 @@ if [ "$WALLET" = thp ]; then
     echo "  ok   paired"
 fi
 
-echo "A1. sync at genesis: wardd enrols the wallet with its dev WM and the device reconciles"
-check "a fresh wallet reconciles at counter 0" "counter: 0" \
+echo "A1. sync at genesis: wardd enrols the wallet with its dev WM and the device adopts its head"
+check "a fresh wallet adopts counter 0" "counter: 0" \
     "$(timeout 150 $CLI --method=ward_sync $WARDD 2>&1)"
 
 echo "A2. queue two changes on the device"
@@ -203,7 +203,7 @@ check "replica at 2" "counter: 2" "$STATUS"
 check "WM at 2" "wmCounter: 2" "$STATUS"
 
 echo "A5. sync again, from a new session: the device is already at the head"
-check "a second session reconciles at 2 (the device names its counter, not its root)" "how: 'reconcile'" \
+check "a second session adopts 2 with no link (the device names its counter, not its root)" "how: 'verifyChain'" \
     "$(timeout 150 $CLI --method=ward_sync $WARDD 2>&1)"
 
 echo "A6. queue three, flush them as ONE batched transition"
@@ -277,14 +277,14 @@ $(tail -15 "$PEER_LOG")"
     check "verified along the chain" '"how": "verifyChain"' "$SYNC_B"
     check "and adopted counter 5" '"counter": 5' "$SYNC_B"
 
-    echo "B2. Rust binding: the same device, a new session, reconciles at 5"
+    echo "B2. Rust binding: the same device, a new session, adopts 5"
     echo "  ..   building the Rust example (the first run compiles it)"
     cargo build -q --manifest-path "$TREZOR_FIRMWARE/rust/ward-relay/Cargo.toml" --features codec \
         --example emulator 2>"$WORK/cargo.log" || cat "$WORK/cargo.log"
     RUST_B="$(timeout 90 cargo run -q --manifest-path "$TREZOR_FIRMWARE/rust/ward-relay/Cargo.toml" \
         --features codec --example emulator -- sync --wardd "$WARDD_SOCKET" --token-file "$TOKEN_FILE" \
         --emulator "127.0.0.1:$PEER_PORT" 2>&1)"
-    check "reconciled at 5" '"counter":5' "$RUST_B"
+    check "adopted 5" '"counter":5' "$RUST_B"
 
     echo "B3. B writes: queue two, flush through wardd -- a second writer on the same history"
     for i in 1 2; do

@@ -79,7 +79,7 @@ export class FakeDevice {
     private nonce: Uint8Array | null = null;
     /** the round nonce of the latest attestation this device verified: its WM session */
     private session: Uint8Array | null = null;
-    /** a restored WM detected by ingest in the round `nonce`; the roll-forward stands at `cursor` */
+    /** a restored WM detected in the round `nonce`; the roll-forward stands at `cursor` */
     private rolling: { nonce: Uint8Array; cursor: Head } | null = null;
     private att: (Json & { from: Head; to: Head }) | null = null;
     private inflight: { to: Head; count: number } | null = null;
@@ -318,7 +318,13 @@ export class FakeDevice {
         return msg('WardRollForwardAck', { wm_sigs: sigs, last_timestamp: lastTimestamp });
     }
 
-    onWardIngestAttestation(m: Json): RelayMessage {
+    /**
+     * This round's attestation, carried by `WardVerifyChain` and `WardRejoin`: verified over the
+     * round nonce, and the WM's head latched. Returns the step, or null when the WM's head is below
+     * this device's -- its register went back; nothing is adopted and the round stays open for
+     * `WardRollForward`, as `apps/ward/adopt.py` `attest_round`.
+     */
+    private attestRound(m: Json): (Json & { from: Head; to: Head }) | null {
         if (!this.nonce) throw new Error('no sync round is open');
         const body = {
             fromCounter: m.from_counter,
@@ -332,8 +338,6 @@ export class FakeDevice {
             throw new Error('attestation does not verify');
         }
         this.session = this.nonce;
-        // A HEAD BELOW THIS DEVICE'S: the WM's register went back. Not adopted, not refused: the
-        // round stays open for WardRollForward, as `apps/ward/ingest.py`.
         if (body.toCounter < this.head.counter) {
             this.rolling = {
                 nonce: this.nonce,
@@ -341,11 +345,7 @@ export class FakeDevice {
             };
             this.att = null;
 
-            return msg('WardIngestAttestationAck', {
-                counter: body.toCounter,
-                wm_behind: true,
-                stored_counter: this.head.counter,
-            });
+            return null;
         }
         this.nonce = null;
         this.att = {
@@ -354,35 +354,17 @@ export class FakeDevice {
             to: { counter: body.toCounter, root: body.toRoot },
         };
 
-        return msg('WardIngestAttestationAck', { counter: this.head.counter });
+        return this.att;
     }
 
-    onWardReconcile(m: Json): RelayMessage {
-        const { att } = this;
-        if (!att) throw new Error('no attestation');
-        if (att.to.counter !== 0) {
-            if (!m.auth_commit) throw new Error('reconcile needs the link into the head');
-            this.checkLink(att.from, att.to, toBytes(m.auth_commit));
-        }
-        if (!same(this.head, att.to) && !same(this.head, att.from)) {
-            throw new Error('reconcile moves one step only');
-        }
-        this.adopt(att.to);
-
-        return msg('WardReconcileAck', {
-            counter: this.head.counter,
-            ...wireRoot('new_root', this.head.root),
-        });
-    }
-
-    *onWardVerifyChain(): Workflow {
-        const { att } = this;
-        if (!att) throw new Error('no attestation');
+    *onWardVerifyChain(m: Json): Workflow {
+        const att = this.attestRound(m);
+        if (!att) return msg('WardAdoptAck', { counter: this.head.counter, wm_behind: true });
         const landed = yield* this.walk(att.to, this.head.counter);
         if (!same(landed, this.head)) throw new Error('the attested head does not descend');
         this.adopt(att.to);
 
-        return msg('WardVerifyChainAck', {
+        return msg('WardAdoptAck', {
             counter: this.head.counter,
             ...wireRoot('new_root', this.head.root),
             reverts_crossed: 0,
@@ -413,7 +395,7 @@ export class FakeDevice {
             }
             this.inflight = null;
 
-            return msg('WardCatchUpAck', {
+            return msg('WardAdoptAck', {
                 counter: to.counter,
                 reverts_crossed: 0,
                 persisted: true,
@@ -437,12 +419,12 @@ export class FakeDevice {
         if (!same(landed, this.head)) throw new Error('that head does not descend');
         this.provisional = { ...to, timestamp: m.timestamp };
 
-        return msg('WardCatchUpAck', { counter: to.counter, reverts_crossed: 0 });
+        return msg('WardAdoptAck', { counter: to.counter, reverts_crossed: 0 });
     }
 
     *onWardRejoin(m: Json): Workflow {
-        const { att } = this;
-        if (!att) throw new Error('no attestation');
+        const att = this.attestRound(m);
+        if (!att) throw new Error('WARD: the WM head is behind this device; use WardRollback');
         const fork = m.fork_counter as number;
         const theirs = yield* this.walk(att.to, fork);
         const mine = yield* this.walk(this.head, fork);
@@ -452,7 +434,7 @@ export class FakeDevice {
         const discarded = this.head.counter - fork;
         this.adopt(att.to);
 
-        return msg('WardRejoinAck', {
+        return msg('WardAdoptAck', {
             counter: this.head.counter,
             ...wireRoot('new_root', this.head.root),
             discarded,
