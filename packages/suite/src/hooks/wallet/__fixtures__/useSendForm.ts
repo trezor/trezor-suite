@@ -1210,7 +1210,8 @@ export const setMax: any[] = [
             },
             // fill address in second output
             {
-                type: 'input',
+                // Paste once, because slow typing composes again for every partial address.
+                type: 'paste',
                 element: 'outputs.1.address',
                 value: '3AnYTd2FGxJLNKL1AzxfW3FJMntp9D2KKX',
                 result: {
@@ -1260,7 +1261,8 @@ export const setMax: any[] = [
             },
             // fill fiat in second output
             {
-                type: 'input',
+                // Paste once, because slow typing could compose the intermediate '0.2', a valid amount.
+                type: 'paste',
                 element: 'outputs.1.fiat',
                 value: '0.20',
                 result: {
@@ -2283,7 +2285,8 @@ export const feeChange: FeeChangeFixture[] = [
                 },
             },
             {
-                type: 'input',
+                // Paste once, because slow typing could compose the intermediate '1', a valid fee.
+                type: 'paste',
                 element: 'feePerUnit',
                 value: '10',
                 result: {
