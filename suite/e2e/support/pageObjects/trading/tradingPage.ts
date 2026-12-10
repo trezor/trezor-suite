@@ -76,6 +76,9 @@ export class TradingPage {
     readonly pendingApprovalTransactionIdLabel: Locator;
     readonly pendingApprovalTransactionId: Locator;
     readonly swapButton: Locator;
+    readonly manageApprovalButton: Locator;
+    readonly allowanceDebugInfo: Locator;
+    readonly allowanceDebugTooltip: Locator;
     readonly backToAccountButton = (type: 'Buy' | 'Sell' | 'Swap') =>
         this.page.getByRole('button', { name: `Start new ${type.toLowerCase()}` });
 
@@ -132,6 +135,9 @@ export class TradingPage {
             '@pending-transaction/txid/value',
         );
         this.swapButton = this.page.getByTestId('@trading/form/swap-button');
+        this.manageApprovalButton = this.page.getByTestId('@trading/form/manage-approval-button');
+        this.allowanceDebugInfo = this.page.getByTestId('@trading/form/allowance-debug-info');
+        this.allowanceDebugTooltip = this.page.getByTestId('@tooltip');
 
         // Swap
         this.sendAddressInput = this.page.getByTestId('outputs.0.address');
@@ -160,6 +166,12 @@ export class TradingPage {
         this.swapToastMessage = this.page.getByTestId('@toast/tx-exchange/message');
         this.swapToastSendAmount = this.page.getByTestId('@toast/tx-exchange/send-amount');
         this.swapToastReceiveAmount = this.page.getByTestId('@toast/tx-exchange/receive-amount');
+    }
+
+    @step()
+    async openAllowanceDebugTooltip() {
+        await this.allowanceDebugInfo.hover();
+        await expect(this.allowanceDebugTooltip).toBeVisible();
     }
 
     /**
