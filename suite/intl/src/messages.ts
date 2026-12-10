@@ -4399,9 +4399,30 @@ export const messages = defineMessages({
         defaultMessage: 'Passphrase already used',
         id: 'TR_WALLET_DUPLICATE_TITLE',
     },
-    TR_WELCOME_TO_TREZOR_TEXT_WALLET_CREATION: {
-        defaultMessage: 'Create a new wallet or recover one using a wallet backup',
-        id: 'TR_WELCOME_TO_TREZOR_TEXT_WALLET_CREATION',
+    TR_ONBOARDING_WALLET_SETUP: {
+        id: 'TR_ONBOARDING_WALLET_SETUP',
+        defaultMessage: 'Set up your wallet',
+    },
+    TR_ONBOARDING_WALLET_SETUP_DESCRIPTION: {
+        id: 'TR_ONBOARDING_WALLET_SETUP_DESCRIPTION',
+        defaultMessage:
+            'Your Trezor needs a cryptocurrency wallet on it before you can receive and send assets.',
+    },
+    TR_ONBOARDING_NEW_WALLET: {
+        id: 'TR_ONBOARDING_NEW_WALLET',
+        defaultMessage: 'New wallet',
+    },
+    TR_ONBOARDING_NEW_WALLET_DESCRIPTION: {
+        id: 'TR_ONBOARDING_NEW_WALLET_DESCRIPTION',
+        defaultMessage: 'You are new to Trezor, or you need an empty wallet.',
+    },
+    TR_ONBOARDING_EXISTING_WALLET: {
+        id: 'TR_ONBOARDING_EXISTING_WALLET',
+        defaultMessage: 'Existing wallet',
+    },
+    TR_ONBOARDING_EXISTING_WALLET_DESCRIPTION: {
+        id: 'TR_ONBOARDING_EXISTING_WALLET_DESCRIPTION',
+        defaultMessage: 'You already have a wallet backup and want to use it on this Trezor.',
     },
     TR_WEST: {
         defaultMessage: 'West',
@@ -6659,10 +6680,6 @@ export const messages = defineMessages({
         id: 'LOG_DESCRIPTION',
         defaultMessage:
             'This log contains essential technical information about Trezor Suite and may be needed when contacting Trezor Support.',
-    },
-    TR_RESTORE_EXISTING_WALLET: {
-        id: 'TR_RESTORE_EXISTING_WALLET',
-        defaultMessage: 'Recover a wallet',
     },
     TR_RECEIVED: {
         id: 'TR_RECEIVED',
