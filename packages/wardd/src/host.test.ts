@@ -59,7 +59,7 @@ describe('wardd conversations', () => {
 
     it('enrols the wallet at genesis and brings the device online', async () => {
         const { a, host, wm } = await setup();
-        await expect(host.sync(a.call)).resolves.toMatchObject({ counter: 0, how: 'reconcile' });
+        await expect(host.sync(a.call)).resolves.toMatchObject({ counter: 0, how: 'verifyChain' });
         expect(a.online).toBe(true);
         expect(await wm.head(a.wardId)).toEqual({ counter: 0, root: null });
     });
@@ -124,14 +124,14 @@ describe('wardd conversations', () => {
         }
     });
 
-    it('reconciles a device already at the head above genesis, whose root it is not told', async () => {
+    it('adopts for a device already at the head above genesis, whose root it is not told', async () => {
         // the firmware names its root only at counter 0; a host that read the absent root as the
         // empty tree mistook the head for another branch and walked the chain instead
         const { a, host } = await setup();
         a.enqueue('alice', 'v1');
         a.enqueue('bob', 'v1');
         await host.flush(a.call);
-        await expect(host.sync(a.call)).resolves.toMatchObject({ counter: 2, how: 'reconcile' });
+        await expect(host.sync(a.call)).resolves.toMatchObject({ counter: 2, how: 'verifyChain' });
     });
 
     it('updates and deletes through the same path', async () => {
@@ -212,7 +212,7 @@ describe('wardd conversations', () => {
         expect(b.head).toEqual(a.head);
     });
 
-    it('decides reconcile, chain walk or rejoin correctly across a batched transition', async () => {
+    it('decides a chain walk or a rejoin correctly across a batched transition', async () => {
         // ONE LINK, SEVERAL COUNTERS: the WM's branch is a single batch 2 -> 5, so a backward walk
         // steps from 5 straight to 2. Each sync must still pick the step the device can take.
         const { keys, a, host, wm } = await setup({ rollForward: false });
@@ -236,8 +236,8 @@ describe('wardd conversations', () => {
             published: 1,
         });
 
-        // at the batch's START: the one batched step is reconciled outright
-        await expect(host.sync(c.call)).resolves.toMatchObject({ counter: 5, how: 'reconcile' });
+        // at the batch's START: the one batched step is the one link pulled
+        await expect(host.sync(c.call)).resolves.toMatchObject({ counter: 5, how: 'verifyChain' });
         // from genesis: the walk crosses the batch link in one step, 5 -> 2, and on to 0
         const d = new FakeDevice(keys);
         await expect(host.sync(d.call)).resolves.toMatchObject({ counter: 5, how: 'verifyChain' });
@@ -321,7 +321,7 @@ describe('wardd conversations', () => {
         const { a, host } = await setup();
         await host.sync(a.call);
         const refusing = (m: { name: string }) =>
-            m.name === 'WardReconcile'
+            m.name === 'WardVerifyChain'
                 ? Promise.resolve({ name: 'Failure', message: { message: 'no' } })
                 : a.call(m as never);
         await expect(host.sync(refusing)).rejects.toMatchObject({ code: 'device_failure' });
@@ -426,7 +426,7 @@ describe('a WM whose register went back', () => {
         // again; the sync says what was rolled forward and when the last change was accepted
         await expect(host.sync(a.call)).resolves.toMatchObject({
             counter: 3,
-            how: 'reconcile',
+            how: 'verifyChain',
             rolledForward: { steps: 2, toCounter: 3, lastTimestamp: lastAccepted },
         });
         expect(wm.record(a.wardId)?.counter).toBe(3);
@@ -574,7 +574,7 @@ describe('a WM whose register went back', () => {
         // the device detects the restored WM first: no roll-forward without it
         await expect(
             a.call({
-                name: 'WardIngestAttestation',
+                name: 'WardVerifyChain',
                 message: {
                     from_counter: att.fromCounter,
                     from_root: toHex(att.fromRoot),
@@ -585,8 +585,8 @@ describe('a WM whose register went back', () => {
                 },
             }),
         ).resolves.toMatchObject({
-            name: 'WardIngestAttestationAck',
-            message: { wm_behind: true, stored_counter: 2 },
+            name: 'WardAdoptAck',
+            message: { wm_behind: true, counter: 2 },
         });
         const step = rows.find(r => r.fromCounter === 1)!;
         const rollForward = (acceptance: Record<string, unknown>) =>
