@@ -17,7 +17,11 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
 
-import { type AssetAccountsRootState, selectDeviceAssetAccounts } from './assetAccountsSelectors';
+import {
+    type AssetAccount,
+    type AssetAccountsRootState,
+    selectDeviceAssetAccounts,
+} from './assetAccountsSelectors';
 import {
     type AssetTableState,
     selectListedWalletAssetContractAddress,
@@ -42,6 +46,17 @@ const selectTokenContractParam = (
     _networkSymbol: NetworkSymbol,
     tokenContract?: TokenAddress,
 ) => tokenContract;
+
+const getAccountsOfAsset = (
+    assetAccounts: readonly AssetAccount[],
+    networkSymbol: NetworkSymbol,
+    tokenContract: TokenAddress | undefined,
+) =>
+    assetAccounts.filter(
+        assetAccount =>
+            assetAccount.networkSymbol === networkSymbol &&
+            assetAccount.contractAddress === tokenContract,
+    );
 
 export const selectWalletAssetCandidateAccounts = createMemoizedSelector(
     [selectVisibleDeviceAccountsByNetworkSymbol, selectTokenContractParam],
@@ -85,13 +100,9 @@ export const selectWalletAssetAccountKeys = createMemoizedSelector(
         tokenContract,
     ): readonly AccountKey[] => {
         const holdingAccountKeys = new Set(
-            assetAccounts
-                .filter(
-                    assetAccount =>
-                        assetAccount.networkSymbol === networkSymbol &&
-                        assetAccount.contractAddress === tokenContract,
-                )
-                .map(assetAccount => assetAccount.accountKey),
+            getAccountsOfAsset(assetAccounts, networkSymbol, tokenContract).map(
+                assetAccount => assetAccount.accountKey,
+            ),
         );
 
         const getTokenTransfers = (account: Account, contract: TokenAddress) =>
@@ -137,20 +148,15 @@ export const selectWalletAssetHistoryAccounts = createMemoizedSelector(
 // account's balance still counts as held.
 export const selectWalletAssetHoldingAccounts = createMemoizedSelector(
     [
-        selectWalletAssetHistoryAccounts,
+        selectWalletAssetCandidateAccounts,
         selectDeviceAssetAccounts,
         selectNetworkSymbolParam,
         selectTokenContractParam,
     ],
     (accounts, assetAccounts, networkSymbol, tokenContract): readonly Account[] => {
         const holdingAccountKeys = new Set(
-            assetAccounts
-                .filter(
-                    assetAccount =>
-                        assetAccount.networkSymbol === networkSymbol &&
-                        assetAccount.contractAddress === tokenContract &&
-                        isPositiveBalance(assetAccount.cryptoBalance),
-                )
+            getAccountsOfAsset(assetAccounts, networkSymbol, tokenContract)
+                .filter(assetAccount => isPositiveBalance(assetAccount.cryptoBalance))
                 .map(assetAccount => assetAccount.accountKey),
         );
 

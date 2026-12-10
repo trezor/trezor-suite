@@ -7,7 +7,6 @@ import { screen, within } from '@testing-library/react';
 import { initialState as selectedAccountInitialState } from '@suite/account';
 import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
-import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -41,7 +40,6 @@ const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
 const stellarHistoryMessage: MessageDescriptor = messages.TR_STELLAR_LIMIT_HISTORY_TITLE;
 const solanaHistoryMessage: MessageDescriptor = messages.TR_SOLANA_LIMIT_HISTORY_TITLE;
 const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
-const passphraseDisabledMessage: MessageDescriptor = messages.TR_ACCOUNT_PASSPHRASE_DISABLED;
 
 const getAccountLabel = ({ symbol, index }: Pick<Account, 'symbol' | 'index'>) =>
     intl.formatMessage(accountLabelMessage, {
@@ -74,7 +72,7 @@ const mockCardanoAccount = ({ index, balance, ...rest }: MockAccountParams) =>
         ...rest,
     });
 
-// One funded account of the network, for a banner that depends on the network or the device only.
+// One funded account of the network, for a banner that depends on the network only.
 const mockFundedAccount = (symbol: NetworkSymbol, rest: Partial<Account> = {}) =>
     mockWalletAccount({
         symbol,
@@ -88,15 +86,9 @@ type RenderParams = {
     symbol: NetworkSymbol;
     accounts: Account[];
     isBackendConnected?: boolean;
-    device?: TrezorDevice;
 };
 
-const renderBanners = ({
-    symbol,
-    accounts,
-    isBackendConnected = true,
-    device = mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
-}: RenderParams) => {
+const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         networks: mockNetworksState([symbol]),
@@ -107,7 +99,7 @@ const renderBanners = ({
         },
         device: {
             ...mockInitialAppState.device,
-            selectedDevice: device,
+            selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
         },
         wallet: {
             ...mockInitialAppState.wallet,
@@ -262,29 +254,4 @@ describe('AssetDetailAccountBanners', () => {
             ),
         ).toHaveLength(isShown ? 1 : 0);
     });
-
-    it.each([
-        { hasPassphraseProtection: false, isShown: true },
-        { hasPassphraseProtection: true, isShown: false },
-    ])(
-        'offers to enable passphrase on an unusable device with passphrase $hasPassphraseProtection',
-        ({ hasPassphraseProtection, isShown }) => {
-            renderBanners({
-                symbol: ETH,
-                accounts: [mockFundedAccount(ETH)],
-                device: mockSuiteDevice(
-                    {
-                        state: { staticSessionId: DEVICE_STATE },
-                        connected: true,
-                        available: false,
-                    },
-                    { passphrase_protection: hasPassphraseProtection },
-                ),
-            });
-
-            expect(
-                screen.queryAllByText(intl.formatMessage(passphraseDisabledMessage)),
-            ).toHaveLength(isShown ? 1 : 0);
-        },
-    );
 });

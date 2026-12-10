@@ -3,7 +3,7 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -340,21 +340,6 @@ describe('accountsSelectors', () => {
     });
 
     describe('selectHasDeviceAnyFailedAccountForNetworkSymbol', () => {
-        const mockSolAccount = (override: Partial<Account>): Account =>
-            ({
-                symbol: solSymbol,
-                accountType: 'normal',
-                index: 0,
-                deviceState: BTC_DEVICE_SSID,
-                visible: true,
-                key: mockAccountKey({
-                    descriptor: `descriptor${override.index ?? 0}`,
-                    symbol: solSymbol,
-                    deviceStaticSessionId: BTC_DEVICE_SSID,
-                }),
-                ...override,
-            }) as unknown as Account;
-
         const createState = (accounts: Account[]): AccountsRootState & DeviceRootState =>
             getStateWithSelectedDevice(
                 {
@@ -364,16 +349,24 @@ describe('accountsSelectors', () => {
                 BTC_DEVICE,
             );
 
-        const failedAccount = mockSolAccount({ index: 1, failed: true });
+        const loadedAccount = mockWalletAccount({
+            symbol: solSymbol,
+            deviceState: BTC_DEVICE_SSID,
+        });
+        const failedAccount = mockWalletAccount(
+            { symbol: solSymbol, deviceState: BTC_DEVICE_SSID, index: 1 },
+            undefined,
+            { failed: true, error: 'backend down' },
+        );
 
         it('is true when an account of the network failed to load', () => {
-            const state = createState([mockSolAccount({ index: 0 }), failedAccount]);
+            const state = createState([loadedAccount, failedAccount]);
 
             expect(selectHasDeviceAnyFailedAccountForNetworkSymbol(state, solSymbol)).toBe(true);
         });
 
         it('is false when every account of the network loaded', () => {
-            const state = createState([mockSolAccount({ index: 0 })]);
+            const state = createState([loadedAccount]);
 
             expect(selectHasDeviceAnyFailedAccountForNetworkSymbol(state, solSymbol)).toBe(false);
         });

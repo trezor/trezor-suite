@@ -38,40 +38,49 @@ export const AssetTableRowView = ({
     hasBorderTop,
     assetNameTestId,
     'data-testid': testId,
-}: AssetTableRowViewProps) => (
-    <Table.Row hasBorderTop={hasBorderTop} onClick={onOpen} data-testid={testId}>
-        <Table.Cell data-testid={assetNameTestId}>
-            {identity ?? (
-                <AssetItemIdentity
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    showNetworkIcon
-                    badge={badge}
-                    data-testid="@dashboard/home-asset/name"
-                />
-            )}
-        </Table.Cell>
-        <Table.Cell align="end">
-            {!isStaking && (
-                <Column alignItems="flex-end">
-                    <PriceTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                    <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                </Column>
-            )}
-        </Table.Cell>
-        <Table.Cell align="end">
-            <Column alignItems="flex-end" gap={4}>
-                {balance !== null && (
-                    <AssetItemBalance
-                        fiatAmountTestId="@asset-table/fiat-balance"
-                        cryptoAmountTestId="@asset-table/crypto-balance"
+}: AssetTableRowViewProps) => {
+    const balanceItem = balance !== null && (
+        <AssetItemBalance
+            fiatAmountTestId="@asset-table/fiat-balance"
+            cryptoAmountTestId="@asset-table/crypto-balance"
+            networkSymbol={networkSymbol}
+            contractAddress={contractAddress}
+            balance={balance}
+        />
+    );
+
+    return (
+        <Table.Row hasBorderTop={hasBorderTop} onClick={onOpen} data-testid={testId}>
+            <Table.Cell data-testid={assetNameTestId}>
+                {identity ?? (
+                    <AssetItemIdentity
                         networkSymbol={networkSymbol}
                         contractAddress={contractAddress}
-                        balance={balance}
+                        showNetworkIcon
+                        badge={badge}
+                        data-testid="@dashboard/home-asset/name"
                     />
                 )}
-                {hasFailedAccount && <AssetFailedToLoad />}
-            </Column>
-        </Table.Cell>
-    </Table.Row>
-);
+            </Table.Cell>
+            <Table.Cell align="end">
+                {!isStaking && (
+                    <Column alignItems="flex-end">
+                        <PriceTicker symbol={networkSymbol} contractAddress={contractAddress} />
+                        <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
+                    </Column>
+                )}
+            </Table.Cell>
+            <Table.Cell align="end">
+                {/* Only a marked row gets the wrapper, so the balance of the others truncates as before. */}
+                {hasFailedAccount ? (
+                    <Column alignItems="flex-end" gap={4} minWidth={0}>
+                        {balanceItem}
+                        <AssetFailedToLoad />
+                    </Column>
+                ) : (
+                    balanceItem
+                )}
+            </Table.Cell>
+        </Table.Row>
+    );
+};

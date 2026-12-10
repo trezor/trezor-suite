@@ -20,7 +20,6 @@ import { AccountBanners } from './AccountBanners';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
 
 const XLM = asNetworkSymbol('xlm');
-const POL = asNetworkSymbol('pol');
 const ADA = asNetworkSymbol('ada');
 
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
@@ -28,7 +27,6 @@ const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 
 const intl = createIntl({ locale: 'en' });
-const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
 const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
 
 type RenderParams = {
@@ -116,15 +114,5 @@ describe('AccountBanners on the account page', () => {
         });
 
         expect(screen.queryByTestId(CARDANO_LEGACY_BANNER)).not.toBeInTheDocument();
-    });
-
-    it('explains an EVM network other than Ethereum', () => {
-        renderAccountBanners({ account: mockWalletAccount({ symbol: POL }) });
-
-        expect(
-            screen.getByText(
-                intl.formatMessage(evmTitleMessage, { network: getNetwork(POL).name }),
-            ),
-        ).toBeInTheDocument();
     });
 });

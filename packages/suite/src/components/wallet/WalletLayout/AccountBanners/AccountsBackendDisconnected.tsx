@@ -1,5 +1,5 @@
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
-import { selectNetworkBlockchainInfo } from '@suite-common/wallet-core';
+import { getBackendConnection, selectNetworkBlockchainInfo } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
@@ -24,22 +24,25 @@ export const AccountsBackendDisconnected = ({
     accounts,
 }: AccountsBackendDisconnectedProps) => {
     const networkBlockchain = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
-    const online = useSelector(selectIsSuiteOnline);
+    const isOnline = useSelector(selectIsSuiteOnline);
 
     const identities = new Set(
         accounts
-            // TODO handle non-standard backends differently
+            // TODO: Handle non-standard backends differently.
             .filter(account => isTrezorConnectBackendType(account.backendType))
             .map(tryGetAccountIdentity),
     );
     const connections = [...identities].map(identity => {
-        const chain =
-            (identity && networkBlockchain.identityConnections?.[identity]) ?? networkBlockchain;
+        const connection = getBackendConnection(networkBlockchain, identity);
 
-        return { identity, isConnected: chain.connected, resolveTime: chain.reconnectionTime };
+        return {
+            identity,
+            isConnected: connection.connected,
+            resolveTime: connection.reconnectionTime,
+        };
     });
 
-    if (!online || connections.every(connection => connection.isConnected)) return null;
+    if (!isOnline || connections.every(connection => connection.isConnected)) return null;
 
     return <BackendDisconnectedNotification symbol={symbol} connections={connections} />;
 };

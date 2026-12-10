@@ -39,10 +39,11 @@ export const HomeAssetDashboard = memo(() => {
     if (emptyStateKind !== undefined) {
         // The feedback banner is only eligible while the wallet holds nothing, so it shows here,
         // where neither the table's banner nor the promo banner is, and never stacks on them.
+        // It asks how the user plans to use the wallet, so not under an error or while loading.
         return (
             <>
                 <HomeAssetEmptyState kind={emptyStateKind} />
-                <OnboardingFeedbackBanner />
+                {emptyStateKind === 'emptyWallet' && <OnboardingFeedbackBanner />}
             </>
         );
     }

@@ -33,7 +33,7 @@ export const BackendDisconnectedNotification = ({
             data-testid="@wallet/account-banner/backend-disconnected"
             rightContent={
                 <>
-                    {/* a retry against a dead custom URL fails without visible change, so it is not the main action */}
+                    {/* A retry against a dead custom URL fails without visible change, so it is not the main action. */}
                     <Banner.Button
                         onClick={reconnect}
                         isLoading={isReconnecting}
