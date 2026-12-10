@@ -20,6 +20,7 @@ import {
 } from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
+import { ReserveBanner } from '#src/components/wallet/WalletLayout/AccountBanners/ReserveBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -29,8 +30,9 @@ type AssetDetailAccountBannersProps = {
 };
 
 /**
- * The banners of the account page, for the accounts that make up the asset. A banner about the
- * asset as a whole brings its own copy.
+ * The banners of the account page, for the accounts that make up the asset. A banner about one
+ * account is titled with that account's name, as the asset may span several, and a banner about
+ * the asset as a whole brings its own copy.
  */
 export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBannersProps) => {
     const intl = useIntl();
@@ -53,6 +55,8 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
     }
 
     const isCoin = contractAddress === undefined;
+    // An empty Stellar or XRP account is below the reserve too, but holds nothing of the asset.
+    const reserveAccounts = isCoin ? fundedAccounts : [];
     // One notice for the asset, however many watch-only accounts hold it.
     const importedAccount = fundedAccounts.find(account => account.imported);
     // The copy asks to move ADA, so not on the page of a Cardano token.
@@ -65,6 +69,13 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
         <>
             <AccountsBackendDisconnected networkSymbol={networkSymbol} accounts={accounts} />
             <DeviceUnavailable />
+            {reserveAccounts.map(account => (
+                <ReserveBanner
+                    key={account.key}
+                    account={account}
+                    title={<AccountLabelText account={account} />}
+                />
+            ))}
             <AccountImported
                 account={importedAccount}
                 description={

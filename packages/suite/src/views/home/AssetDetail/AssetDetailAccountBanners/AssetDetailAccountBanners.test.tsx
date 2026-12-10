@@ -34,6 +34,7 @@ const POL = asNetworkSymbol('pol');
 const CARDANO_TOKEN =
     'f43a62fdc3965df486de8a0d32fe800963589c41b38946602a0dc53541474958' as TokenAddress;
 
+const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
@@ -54,6 +55,7 @@ const getAccountLabel = ({ symbol, index }: GetAccountLabelParams) =>
 
 type MockAssetAccountParams = Pick<Account, 'symbol'> & Partial<Account>;
 
+// The Stellar mock's reserve is 100 base units.
 const mockAssetAccount = ({
     symbol,
     index = 0,
@@ -120,6 +122,28 @@ const renderBanners = ({
 };
 
 describe('AssetDetailAccountBanners', () => {
+    it('warns about each funded account below the reserve, by its name', () => {
+        const belowReserveAccounts = [
+            mockAssetAccount({ symbol: XLM, index: 1, balance: '50' }),
+            mockAssetAccount({ symbol: XLM, index: 2, balance: '30' }),
+        ];
+        renderBanners({
+            symbol: XLM,
+            accounts: [
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '0' }),
+                ...belowReserveAccounts,
+                mockAssetAccount({ symbol: XLM, index: 3, balance: '500' }),
+            ],
+        });
+
+        const banners = screen.getAllByTestId(RESERVE_BANNER);
+
+        expect(banners).toHaveLength(belowReserveAccounts.length);
+        belowReserveAccounts.forEach((account, index) =>
+            expect(banners[index]).toHaveTextContent(getAccountLabel(account)),
+        );
+    });
+
     it('says nothing about a watch-only account with none of the asset', () => {
         renderBanners({
             symbol: XLM,
