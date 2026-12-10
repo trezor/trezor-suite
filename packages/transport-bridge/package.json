@@ -45,7 +45,7 @@
         "react-dom": "19.3.0",
         "react-intl": "^12.2.0",
         "styled-components": "^6.6.0",
-        "usb": "^3.2.1",
+        "usb": "^3.3.1",
         "usb-legacy": "npm:usb@2.19.1"
     },
     "nx": {
