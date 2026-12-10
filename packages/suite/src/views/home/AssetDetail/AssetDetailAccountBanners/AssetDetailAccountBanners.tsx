@@ -10,6 +10,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
+import { AccountsBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/AccountsBackendDisconnected';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
@@ -47,6 +48,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
 
     return (
         <>
+            <AccountsBackendDisconnected networkSymbol={networkSymbol} accounts={accounts} />
             <DeviceUnavailable />
             <AccountImported
                 isImported={hasImportedBalance}

@@ -5,15 +5,30 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const useBackendReconnection = (
+/** One connection to a network's backend: the shared one, or the one of an account identity. */
+export type BackendConnection = {
+    identity?: string;
+    resolveTime?: number;
+};
+
+/**
+ * Reconnects all the given connections of a network at once, whether up or down. The countdown
+ * follows the connection that retries first, and the reconnection is in progress until each attempt
+ * has finished.
+ */
+export const useBackendsReconnection = (
     symbol: NetworkSymbol,
-    identity?: string,
-    resolveTime?: number,
+    connections: readonly BackendConnection[],
 ) => {
-    const [progress, setProgress] = useState(false);
+    const [isInProgress, setIsInProgress] = useState(false);
     const [time, setTime] = useState<number>();
 
     const { dispatch } = useServices(injectDispatch);
+
+    const resolveTimes = connections
+        .map(connection => connection.resolveTime)
+        .filter((resolveTime): resolveTime is number => !!resolveTime);
+    const resolveTime = resolveTimes.length > 0 ? Math.min(...resolveTimes) : undefined;
 
     useEffect(() => {
         if (!resolveTime) return;
@@ -28,16 +43,28 @@ export const useBackendReconnection = (
     }, [resolveTime]);
 
     const reconnect = async () => {
-        setProgress(true);
-        const r: any = await dispatch(reconnectBlockchainThunk({ symbol, identity }));
-        if (!r.success) {
-            setProgress(false);
-        }
+        setIsInProgress(true);
+        // A dispatched thunk settles with its action even when the reconnect failed.
+        await Promise.all(
+            connections.map(({ identity }) =>
+                dispatch(reconnectBlockchainThunk({ symbol, identity })),
+            ),
+        );
+        setIsInProgress(false);
     };
 
-    const isResolving = typeof time === 'number' && time <= 0;
-    const countdownSeconds = !isResolving ? time : undefined;
-    const isReconnecting = progress || isResolving;
+    // Without a retry scheduled, a countdown left over from the last one says nothing.
+    const scheduledTime = resolveTime === undefined ? undefined : time;
+    const isResolving = typeof scheduledTime === 'number' && scheduledTime <= 0;
+    const countdownSeconds = !isResolving ? scheduledTime : undefined;
+    const isReconnecting = isInProgress || isResolving;
 
     return { reconnect, isReconnecting, countdownSeconds };
 };
+
+/** The reconnection of a single connection, where a page lists the connections one by one. */
+export const useBackendReconnection = (
+    symbol: NetworkSymbol,
+    identity?: string,
+    resolveTime?: number,
+) => useBackendsReconnection(symbol, [{ identity, resolveTime }]);
