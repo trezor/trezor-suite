@@ -6,8 +6,8 @@ import { useSetAtom } from 'jotai';
 import {
     selectHasDeviceFirmwareInstalled,
     selectIsDeviceInitialized,
+    selectIsFirmwareUpdateAvailableInSuiteNative,
     selectSelectedDevice,
-    selectShouldOfferUpdateFirmware,
 } from '@suite-common/device';
 import { selectIsDeviceAuthenticityCheckRequired } from '@suite-common/device-authenticity';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
@@ -37,7 +37,8 @@ export const useNavigateAfterDeviceVisualCheck = () => {
     const device = useSelector(selectSelectedDevice);
     const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
     const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
-    const shouldOfferUpdateFirmware = useSelector(selectShouldOfferUpdateFirmware);
+    // Onboarding offers the latest firmware regardless of its staged rollout, same as on desktop.
+    const isFirmwareUpdateAvailable = useSelector(selectIsFirmwareUpdateAvailableInSuiteNative);
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
         selectIsDeviceAuthenticityCheckRequired(state, device, deviceAuthenticityCheckSettings),
@@ -66,7 +67,7 @@ export const useNavigateAfterDeviceVisualCheck = () => {
             return;
         }
 
-        if (shouldOfferUpdateFirmware) {
+        if (isFirmwareUpdateAvailable) {
             navigation.replace(DeviceOnboardingStackRoutes.ConfirmFirmwareUpdate);
 
             return;
