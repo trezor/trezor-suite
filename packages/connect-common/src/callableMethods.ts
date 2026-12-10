@@ -102,6 +102,7 @@ const connectPublicCallableMethodGroups = {
         'wardResetApp',
         'wardRelay',
         'wardDisplayAddress',
+        'wardDeleteEntry',
     ],
 } as const;
 
