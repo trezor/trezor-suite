@@ -568,22 +568,26 @@ export const selectHasBitcoinOnlyFirmware = createMemoizedSelector([selectSelect
     hasBitcoinOnlyFirmware(device),
 );
 
-export const selectShouldOfferUpdateFirmware = createMemoizedSelector(
+/**
+ * Whether a newer firmware release exists and this version of Suite native supports it, regardless of its staged rollout.
+ */
+export const selectIsFirmwareUpdateAvailableInSuiteNative = createMemoizedSelector(
     [selectFirmwareReleaseConfig],
     firmwareReleaseConfig => {
         if (!firmwareReleaseConfig) return false;
-        const { releaseConditions } = firmwareReleaseConfig;
-        const { environment } = releaseConditions;
+        const { environment } = firmwareReleaseConfig.releaseConditions;
         const isValidSuiteNativeVersion = environment?.min_suite_native_version
             ? versionUtils.isNewerOrEqual(getSuiteVersion(), environment?.min_suite_native_version)
             : false;
 
-        return (
-            firmwareReleaseConfig?.isNewer &&
-            isValidSuiteNativeVersion &&
-            releaseConditions.shouldBeOffered
-        );
+        return firmwareReleaseConfig.isNewer && isValidSuiteNativeVersion;
     },
+);
+
+export const selectShouldOfferUpdateFirmware = createMemoizedSelector(
+    [selectIsFirmwareUpdateAvailableInSuiteNative, selectFirmwareReleaseConfig],
+    (isFirmwareUpdateAvailable, firmwareReleaseConfig) =>
+        isFirmwareUpdateAvailable && !!firmwareReleaseConfig?.releaseConditions.shouldBeOffered,
 );
 
 export const selectDeviceUpdateFirmwareVersion = (state: DeviceRootState) => {
