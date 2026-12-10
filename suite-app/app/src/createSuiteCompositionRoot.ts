@@ -6,7 +6,7 @@ import { selectShouldRetryFirmwareRevisionCheckError } from '@suite/authenticity
 import { createBluetoothCompositionRoot } from '@suite/bluetooth';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { selectDesktopUpdateAllowPrerelease } from '@suite/desktop-update';
-import { lockDevice, rerunFwAuthenticityChecksThunk } from '@suite/device';
+import { rerunFwAuthenticityChecksThunk } from '@suite/device';
 import { selectLabelingDataForAccount } from '@suite/metadata';
 import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migration';
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
@@ -288,9 +288,6 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         ),
         rerunFwAuthenticityChecksCall: () => {
             deps.dispatch(rerunFwAuthenticityChecksThunk());
-        },
-        lockDevice: isLocked => {
-            deps.dispatch(lockDevice(isLocked));
         },
         requestPopupCall: createRequestPopupCall({
             dispatch: deps.dispatch,

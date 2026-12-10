@@ -1,7 +1,7 @@
 import { type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 
 import { type AnalyticsDep, events as sharedEvents } from '@suite-common/analytics';
-import { type DeviceRootState, deviceActions, selectDevices } from '@suite-common/device';
+import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import { type FirmwareRootState, selectEffectiveFirmwareChannel } from '@suite-common/firmware';
 import {
     Feature,
@@ -13,7 +13,6 @@ import {
     type ConnectInitDeviceEventHooksDep,
     type GetAllowPrereleaseDep,
     type GetBinFilesBaseUrlDep,
-    type LockDeviceDep,
 } from '@suite-common/suite-types';
 import { type GetThpSettingsDep, type ThpHostNameDep } from '@suite-common/thp';
 import {
@@ -27,8 +26,6 @@ import {
     selectEnabledNetworks,
 } from '@suite-common/wallet-core';
 import TrezorConnect, {
-    type CallMethodParams,
-    type CoreMethodKeys,
     DEVICE,
     DEVICE_EVENT,
     TRANSPORT_EVENT,
@@ -38,9 +35,7 @@ import TrezorConnect, {
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { CreateLoggerDep } from '@trezor/logger';
 import { createThunk } from '@trezor/redux-utils';
-import { getSynchronize, isArrayMember } from '@trezor/utils';
 
-import { blacklist } from './blacklist';
 import {
     type ConnectInitSettingsDep,
     type GetDebugSettingsDep,
@@ -69,7 +64,6 @@ export type ConnectInitThunkDeps = {
         GetBinFilesBaseUrlDep &
         GetDebugSettingsDep &
         GetThpSettingsDep &
-        LockDeviceDep &
         ThpHostNameDep &
         TransportsDep;
 } & DefaultTrezorUIEventHandlerThunkDeps &
@@ -98,7 +92,6 @@ export const connectInitThunk = createThunk<
             getBinFilesBaseUrl,
             getDebugSettings,
             getThpSettings,
-            lockDevice,
         },
     } = extra;
 
@@ -152,25 +145,6 @@ export const connectInitThunk = createThunk<
         // dispatch event as action
         dispatch(action);
     });
-
-    const synchronize = getSynchronize();
-
-    const original = TrezorConnect.call.bind(TrezorConnect);
-    TrezorConnect.call = async (params: CallMethodParams<CoreMethodKeys>) => {
-        if (isArrayMember(params.method, blacklist)) {
-            return original(params);
-        }
-
-        lockDevice(true);
-
-        const response = await synchronize(() => original(params));
-
-        lockDevice(false);
-        const path = response.device?.path ?? params.device?.path;
-        dispatch(deviceActions.removeButtonRequests({ path }));
-
-        return response;
-    };
 
     const binFilesBaseUrl = getBinFilesBaseUrl();
 

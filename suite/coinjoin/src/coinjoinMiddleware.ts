@@ -2,7 +2,7 @@ import { isAnyOf } from '@reduxjs/toolkit';
 import type { MiddlewareAPI, Dispatch as ReduxDispatch, UnknownAction } from 'redux';
 
 import { type SelectedAccountRootState } from '@suite/account';
-import { type DeviceLockRootState, lockDevice, selectIsDeviceLocked } from '@suite/device';
+import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type ModalRootState, selectModal } from '@suite/modal';
 import {
     type RouterRootState,
@@ -237,8 +237,14 @@ export const coinjoinMiddleware =
         }
 
         // Pause/restore coinjoin session depending on current route.
-        // Device may be locked by another connect call, so check on LOCK_DEVICE action as well.
-        if (routerLocationChange.match(action) || lockDevice.match(action)) {
+        // Device may be locked by another connect call, so check when a call takes or frees it as well.
+        if (
+            isAnyOf(
+                routerLocationChange,
+                deviceActions.deviceCallStart,
+                deviceActions.deviceCallEnd,
+            )(action)
+        ) {
             const state = api.getState();
             if (!selectIsDeviceLocked(state)) {
                 const previousRoute = selectSettingsBackRoute(state).name;

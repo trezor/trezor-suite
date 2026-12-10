@@ -228,7 +228,6 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         rerunFwAuthenticityChecksCall: () => {
             deps.dispatch(rerunFwAuthenticityChecksThunk());
         },
-        lockDevice: () => {},
         requestPopupCall: createRequestPopupCall({
             dispatch: deps.dispatch,
             getState: deps.getState,
