@@ -23,6 +23,7 @@ export const accountsActionsEvent: EventDef<Attributes, EventType.AccountsAction
 - \`wallet-receive\`: receive tab
 - \`wallet-send\`: send form
 - \`wallet-sign-verify\`: sign & verify tab
+- \`wallet-staking\`: staking tab
 - \`wallet-tokens\`: tokens tab
 - \`wallet-trading-buy\`: trading buy tab
 - \`wallet-trading-exchange\`: trading exchange tab
@@ -35,7 +36,7 @@ export const accountsActionsEvent: EventDef<Attributes, EventType.AccountsAction
                 },
                 {
                     version: '27.1.0',
-                    notes: '`wallet-staking` is no longer reported: the account has no staking tab, its staking opens the staking position page under Earn',
+                    notes: 'with the asset-first Home experiment on, `wallet-staking` is no longer reported: the account has no staking tab, and a staking account opens its staking from the Staking row of its Assets table',
                 },
             ],
         },
