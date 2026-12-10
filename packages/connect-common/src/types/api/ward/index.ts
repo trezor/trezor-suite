@@ -1,3 +1,4 @@
+import type { wardDeleteEntry } from './wardDeleteEntry';
 import type { wardDisplayAddress } from './wardDisplayAddress';
 import type { wardFlushQueue } from './wardFlushQueue';
 import type { wardGetEntry } from './wardGetEntry';
@@ -35,4 +36,5 @@ export type TrezorConnectWardRelay = {
     wardRelayCatchUp: typeof wardRelayCatchUp;
     wardRelayStatus: typeof wardRelayStatus;
     wardDisplayAddress: typeof wardDisplayAddress;
+    wardDeleteEntry: typeof wardDeleteEntry;
 };
