@@ -32,7 +32,6 @@
         },
         { "path": "../account" },
         { "path": "../device" },
-        { "path": "../locks" },
         { "path": "../modal" },
         { "path": "../router" },
         { "path": "../suite-lifecycle" },

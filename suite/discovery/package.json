@@ -27,7 +27,6 @@
         "@suite/debug": "workspace:*",
         "@suite/device": "workspace:*",
         "@suite/intl": "workspace:*",
-        "@suite/locks": "workspace:*",
         "@suite/router": "workspace:*",
         "@suite/router-config": "workspace:*",
         "@suite/settings": "workspace:*",

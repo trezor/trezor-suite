@@ -80,7 +80,6 @@
         "@suite/feature-feedback": "workspace:*",
         "@suite/flags": "workspace:*",
         "@suite/intl": "workspace:*",
-        "@suite/locks": "workspace:*",
         "@suite/macos": "workspace:*",
         "@suite/message-system": "workspace:*",
         "@suite/metadata": "workspace:*",

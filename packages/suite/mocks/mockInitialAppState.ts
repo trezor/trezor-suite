@@ -6,7 +6,6 @@ import { initialState } from '@suite/device';
 import { initialState as featureFeedbackInitialState } from '@suite/feature-feedback';
 import { flagsInitialState } from '@suite/flags';
 import { type TranslationKey } from '@suite/intl';
-import { locksInitialState } from '@suite/locks';
 import { type State as ModalState } from '@suite/modal';
 import { type RecoveryState } from '@suite/recovery';
 import { type RouterState } from '@suite/router';
@@ -64,7 +63,6 @@ export const mockInitialAppState = {
     suiteSettings: suiteSettingsInitialState,
     debug: debugInitialState,
     flags: flagsInitialState,
-    locks: locksInitialState,
     device: initialState,
     bluetooth: initialDesktopBluetoothState,
     thp: {

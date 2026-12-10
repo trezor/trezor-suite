@@ -7,7 +7,6 @@ import {
 
 import { type DesktopAnalytics, type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkDeps, routerLocationChange, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
@@ -59,7 +58,6 @@ const buildStore = (params: BuildStoreParams = {}) => {
 
     return createTestCompositionRoot<SelectSellQuoteThunkDeps, SelectSellQuoteThunkState>({
         preloadedState: {
-            locks: locksReducer(undefined, { type: 'test-init' }),
             modal: modalReducer(undefined, { type: 'test-init' }),
             router: routerReducer(undefined, { type: 'test-init' }),
             device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },

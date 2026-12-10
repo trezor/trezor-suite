@@ -1,7 +1,6 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { type SelectedAccountRootState, selectedAccountReducer } from '@suite/account';
-import { type LocksRootState, locksReducer } from '@suite/locks';
 import { type State as ModalReducerState, modalReducer } from '@suite/modal';
 import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import { type TorRootState, TorStatus, torActions, torReducer } from '@suite/tor';
@@ -65,7 +64,6 @@ const ltcSymbol = asNetworkSymbol('ltc');
 const rootReducer = combineReducers({
     tor: torReducer,
     discreetMode: createReducer({ isActive: false }, () => {}),
-    locks: locksReducer,
     device: createReducer(
         {
             devices: [fixtures.DEVICE],
@@ -95,7 +93,6 @@ type State = AccountsRootState &
     SelectedAccountRootState &
     WalletSettingsRootState &
     TorRootState &
-    LocksRootState &
     MessageSystemRootState & {
         discreetMode: { isActive: boolean };
         device: {
@@ -108,16 +105,14 @@ type State = AccountsRootState &
     };
 type Wallet = Partial<State['wallet']> & {
     device?: Partial<State['device']>;
-    locks?: Partial<State['locks']>;
 };
 
-const initStore = ({ accounts, coinjoin, device, selectedAccount, locks }: Wallet = {}) =>
+const initStore = ({ accounts, coinjoin, device, selectedAccount }: Wallet = {}) =>
     createTestCompositionRoot<void, State>({
         reducer: rootReducer,
         preloadedState: initPreloadedState({
             rootReducer,
             partialState: {
-                locks,
                 device,
                 wallet: {
                     accounts,

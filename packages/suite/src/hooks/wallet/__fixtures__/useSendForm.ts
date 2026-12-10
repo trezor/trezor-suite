@@ -1,7 +1,6 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { debugInitialState } from '@suite/debug';
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { routerLocationChange, routerReducer } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
@@ -304,7 +303,6 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
         debug: createReducer(debugInitialState, state => state),
         discreetMode: createReducer({ isActive: false }, () => {}),
         tor: torReducer,
-        locks: locksReducer,
         flags: createReducer(
             { stakeEthBannerClosed: false, stakeSolBannerClosed: false },
             () => {},
