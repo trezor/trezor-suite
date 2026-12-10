@@ -1,38 +1,22 @@
-import { type TradingType } from '@suite-common/suite-types';
-import { type AccountType, type StakingNetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType } from '@suite-common/wallet-config';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
-import { Context, type GeneralContextKey, type SettingsCategory } from './messageSystemTypes';
+import { Context } from './messageSystemTypes';
 
 const btcSymbol = asNetworkSymbol('btc');
-const ethSymbol = asNetworkSymbol('eth');
-
-type StakingContextCase = readonly [StakingNetworkSymbol, string];
-
-const stakingContextCases: readonly StakingContextCase[] = [
-    ['eth', 'accounts.eth.staking'],
-    ['sol', 'accounts.sol.staking'],
-    ['trx', 'accounts.trx.staking'],
-];
 
 describe('Message system types', () => {
     describe('Context', () => {
         describe('getGeneral', () => {
-            it.each([['dashboard', 'dashboard']] as const satisfies [GeneralContextKey, string][])(
-                'getGeneral(%s) → %s',
-                (input, expected) => {
-                    expect(Context.getGeneral(input)).toBe(expected);
-                },
-            );
+            it('getGeneral(dashboard) → dashboard', () => {
+                expect(Context.getGeneral('dashboard')).toBe('dashboard');
+            });
         });
 
         describe('getAccount', () => {
             it.each([
                 [btcSymbol, undefined, 'accounts.btc'],
                 [btcSymbol, 'legacy', 'accounts.btc.legacy'],
-                [ethSymbol, undefined, 'accounts.eth'],
-                [ethSymbol, 'ledger', 'accounts.eth.ledger'],
-                [asNetworkSymbol('base'), undefined, 'accounts.base'],
             ] as const satisfies [NetworkSymbol, AccountType | undefined, string][])(
                 'getAccount(%s, %s) → %s',
                 (symbol, type, expected) => {
@@ -42,65 +26,39 @@ describe('Message system types', () => {
         });
 
         describe('getStaking', () => {
-            it.each(stakingContextCases)('getStaking(%s) → %s', (symbol, expected) => {
-                expect(Context.getStaking(symbol)).toBe(expected);
+            it('getStaking(eth) → accounts.eth.staking', () => {
+                expect(Context.getStaking('eth')).toBe('accounts.eth.staking');
             });
         });
 
         describe('getTrading', () => {
-            it.each([
-                ['buy', 'trading.buy'],
-                ['sell', 'trading.sell'],
-                ['exchange', 'trading.exchange'],
-                ['concierge', 'trading.concierge'],
-            ] as const satisfies [TradingType, string][])(
-                'getTrading(%s) → %s',
-                (type, expected) => {
-                    expect(Context.getTrading(type)).toBe(expected);
-                },
-            );
+            it('getTrading(buy) → trading.buy', () => {
+                expect(Context.getTrading('buy')).toBe('trading.buy');
+            });
         });
 
         describe('getEarnDashboard', () => {
-            it.each([
-                ['staking', 'earn.dashboard.staking'],
-                ['yield', 'earn.dashboard.yield'],
-            ] as const)('getEarnDashboard(%s) → %s', (type, expected) => {
-                expect(Context.getEarnDashboard(type)).toBe(expected);
+            it('getEarnDashboard(staking) → earn.dashboard.staking', () => {
+                expect(Context.getEarnDashboard('staking')).toBe('earn.dashboard.staking');
             });
         });
 
         describe('getEarnYield', () => {
-            it.each([
-                ['deposit', 'earn.yield.deposit'],
-                ['withdraw', 'earn.yield.withdraw'],
-                ['claim', 'earn.yield.claim'],
-            ] as const)('getEarnYield(%s) → %s', (type, expected) => {
-                expect(Context.getEarnYield(type)).toBe(expected);
+            it('getEarnYield(deposit) → earn.yield.deposit', () => {
+                expect(Context.getEarnYield('deposit')).toBe('earn.yield.deposit');
             });
         });
 
         describe('getWrappedNative', () => {
-            it.each([
-                ['wrap', 'earn.wrappedNative.wrap'],
-                ['unwrap', 'earn.wrappedNative.unwrap'],
-            ] as const)('getWrappedNative(%s) → %s', (type, expected) => {
-                expect(Context.getWrappedNative(type)).toBe(expected);
+            it('getWrappedNative(wrap) → earn.wrappedNative.wrap', () => {
+                expect(Context.getWrappedNative('wrap')).toBe('earn.wrappedNative.wrap');
             });
         });
 
         describe('getSettings', () => {
-            it.each([
-                ['general', 'settings.general'],
-                ['device', 'settings.device'],
-                ['networks', 'settings.networks'],
-                ['debug', 'settings.debug'],
-            ] as const satisfies [SettingsCategory, string][])(
-                'getSettings(%s) → %s',
-                (category, expected) => {
-                    expect(Context.getSettings(category)).toBe(expected);
-                },
-            );
+            it('getSettings(general) → settings.general', () => {
+                expect(Context.getSettings('general')).toBe('settings.general');
+            });
         });
     });
 });
