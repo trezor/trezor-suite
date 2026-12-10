@@ -12,8 +12,9 @@ export type BackendConnection = {
 };
 
 /**
- * Reconnects all the given connections of a network at once. The countdown follows the connection
- * that retries first, and the reconnection is in progress until each attempt has finished.
+ * Reconnects all the given connections of a network at once, whether up or down. The countdown
+ * follows the connection that retries first, and the reconnection is in progress until each attempt
+ * has finished.
  */
 export const useBackendsReconnection = (
     symbol: NetworkSymbol,

@@ -79,8 +79,9 @@ type AccountsBackendDisconnectedProps = {
 };
 
 /**
- * One notice for the backend connections the accounts are loaded through, however many of them
- * are down. Accounts without an identity share the network's connection.
+ * One notice for the asset or account, shown as soon as one of the backend connections its
+ * accounts are loaded through is down. Its button reconnects all of them: a reconnect costs
+ * nothing where the connection is up. Accounts without an identity share the network's connection.
  */
 export const AccountsBackendDisconnected = ({
     symbol,
@@ -89,27 +90,22 @@ export const AccountsBackendDisconnected = ({
     const networkBlockchain = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
     const online = useSelector(selectIsSuiteOnline);
 
-    if (!online) return null;
+    const identities = new Set(
+        accounts
+            // TODO handle non-standard backends differently
+            .filter(account => isTrezorConnectBackendType(account.backendType))
+            .map(tryGetAccountIdentity),
+    );
+    const connections = [...identities].map(identity => {
+        const chain =
+            (identity && networkBlockchain.identityConnections?.[identity]) ?? networkBlockchain;
 
-    const disconnected = new Map<string | undefined, BackendConnection>();
+        return { identity, isConnected: chain.connected, resolveTime: chain.reconnectionTime };
+    });
 
-    accounts
-        // TODO handle non-standard backends differently
-        .filter(account => isTrezorConnectBackendType(account.backendType))
-        .forEach(account => {
-            const identity = tryGetAccountIdentity(account);
-            const chain =
-                (identity && networkBlockchain.identityConnections?.[identity]) ??
-                networkBlockchain;
+    if (!online || connections.every(connection => connection.isConnected)) return null;
 
-            if (!chain.connected) {
-                disconnected.set(identity, { identity, resolveTime: chain.reconnectionTime });
-            }
-        });
-
-    if (disconnected.size === 0) return null;
-
-    return <DisconnectedNotification symbol={symbol} connections={[...disconnected.values()]} />;
+    return <DisconnectedNotification symbol={symbol} connections={connections} />;
 };
 
 export const BackendDisconnected = () => {
