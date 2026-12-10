@@ -35,6 +35,7 @@ grows.
 wardd can use a local development manager or contact a separate manager. Debug devices and emulators
 trust the development key. Release devices currently reject manager attestations. After a manager
 restore, a compatible wallet-channel client can coordinate recovery with a Trezor that remembers a
-later head. The deprecated dedicated interface lacks that recovery path.
+later head. WARD's messages are experimental: the Trezor needs experimental features enabled, which
+wardd never does on its own.
 
 See the [operations guide](OPERATIONS.md) for configuration.

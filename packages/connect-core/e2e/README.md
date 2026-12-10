@@ -31,7 +31,9 @@ TESTS_PATTERN="init" yarn workspace @trezor/connect-core test:e2e:web
 WARD is not part of any released firmware — it lives in a `trezor-firmware` branch — and its
 multi-session THP parts need the **T3W1** model. So the WARD arc
 ([`tests/device/ward.test.ts`](./tests/device/ward.test.ts)) is opt-in: it only runs when the
-emulator is started **from a firmware branch** on T3W1, and skips on every other matrix.
+emulator is started **from a firmware branch** on T3W1, and skips on every other matrix. WARD's
+messages are experimental, so its setup enables the device's experimental features
+(`settings: { experimental_features: true }`), as the other experimental fixtures do.
 
 `trezor-user-env` builds the emulator from the branch you name (`-b`, wired through
 `TESTS_FIRMWARE_BRANCH` → `emulator-start-from-branch`). The WARD firmware lives on the

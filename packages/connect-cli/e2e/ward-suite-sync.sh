@@ -20,7 +20,11 @@
 #
 #   cd <trezor-firmware>
 #   xtask build firmware -e -d --pyopt false --model t3t1 --debug-link
-#   python3 core/emu.py -q -a -t -s -c bash <trezor-suite>/packages/connect-cli/e2e/ward-suite-sync.sh
+#   python3 core/emu.py -q -a -t -s --experimental -c bash <trezor-suite>/packages/connect-cli/e2e/ward-suite-sync.sh
+#
+# WARD's messages are EXPERIMENTAL: the firmware refuses them unless the device has experimental
+# features enabled. `--experimental` turns them on after emu.py loads the seed (-s); on a device
+# that is already set up, `trezorctl set experimental-features on` does the same.
 #
 # NOTE the CLI exits 1 on success (it prints the result and exits), so this script asserts on
 # OUTPUT rather than exit codes, and cannot use `set -e`.
@@ -55,7 +59,7 @@ if ! port_bound "$WIRE_PORT" || ! port_bound "$DEBUG_PORT"; then
 No debuglink emulator on udp $WIRE_PORT/$DEBUG_PORT. Start one with this script wrapped around it:
 
   xtask build firmware -e -d --pyopt false --model t3t1 --debug-link
-  python3 core/emu.py -q -a -t -s -c bash <trezor-suite>/packages/connect-cli/e2e/ward-suite-sync.sh
+  python3 core/emu.py -q -a -t -s --experimental -c bash <trezor-suite>/packages/connect-cli/e2e/ward-suite-sync.sh
 MSG
     exit 1
 fi

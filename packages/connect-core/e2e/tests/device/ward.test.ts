@@ -30,7 +30,9 @@ const controller = getController();
 
 // The WARD store keys entries under the wallet, so the run needs an initialized (seeded) device, and
 // it must start with NO pinned WARD app: the first WARD call pins THIS host, which is what the reset
-// at the end then retires. `setup` wipes and re-seeds the emulator, so both hold.
+// at the end then retires. `setup` wipes and re-seeds the emulator, so both hold. WARD's messages
+// are EXPERIMENTAL, refused unless the device has experimental features enabled, so the setup turns
+// them on, as the other experimental fixtures do.
 (wardCapable ? describe : describe.skip)('TrezorConnect WARD queue', () => {
     const APP_ID = 'btc_app';
     // Mixed case on purpose: app_id/identifier are hashed into the entry key and must survive
@@ -40,7 +42,10 @@ const controller = getController();
     const VALUE = toHex('queued_secret');
 
     beforeAll(async () => {
-        await setup(controller, { mnemonic: 'mnemonic_all' });
+        await setup(controller, {
+            mnemonic: 'mnemonic_all',
+            settings: { experimental_features: true },
+        });
         await initTrezorConnect(controller);
     });
 
@@ -54,8 +59,8 @@ const controller = getController();
     // online reads/writes/flushes are covered by packages/connect-cli/e2e/ward-queue.sh, which stands
     // up a wardd stub).
     it('queues a change, reads it back, and discards it -- all offline', async () => {
-        // 1. Hold a write on the device. The ack is empty: the value only reaches the tree on flush,
-        //    so there is no leaf, counter or path to return yet.
+        // 1. Hold a write on the device. The answer is Success: the value only reaches the tree on
+        //    flush, so there is no leaf, counter or path to return yet.
         const queued = await TrezorConnect.wardQueueSetEntry({
             app_id: APP_ID,
             identifier: IDENTIFIER,
