@@ -1135,8 +1135,9 @@ export class WardHost {
      * - the WM's head is BELOW the device's (`wm_behind`): its register went back; nothing is
      *   adopted, the device signs the accepted history again (`rollForward`) and the round
      *   verifies once more;
-     * - the device is OFF the line (a fork): `WardRejoin`, ONLY when the caller says so -- it
-     *   discards the device's changes above the fork, and the user confirms that on the device.
+     * - the device is OFF the line (a fork): the same request with `fork_counter`, ONLY when the
+     *   caller says so -- the device then rejoins, discarding its changes above the fork, which the
+     *   user confirms on the device.
      */
     /**
      * A rejoin is not tried again: the device asks the user before it discards anything, and a
@@ -1186,7 +1187,7 @@ export class WardHost {
                     device,
                     trie,
                     await device({
-                        name: 'WardRejoin',
+                        name: 'WardVerifyChain',
                         message: { fork_counter: fork, ...liveStep(att) },
                     }),
                 ),
