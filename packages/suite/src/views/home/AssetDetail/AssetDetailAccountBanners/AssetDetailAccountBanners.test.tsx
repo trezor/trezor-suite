@@ -7,6 +7,7 @@ import { screen, within } from '@testing-library/react';
 import { initialState as selectedAccountInitialState } from '@suite/account';
 import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -26,6 +27,9 @@ const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 
 const XLM = asNetworkSymbol('xlm');
 const ADA = asNetworkSymbol('ada');
+const SOL = asNetworkSymbol('sol');
+const ETH = asNetworkSymbol('eth');
+const POL = asNetworkSymbol('pol');
 
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
@@ -34,6 +38,10 @@ const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 
 const intl = createIntl({ locale: 'en' });
 const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
+const stellarHistoryMessage: MessageDescriptor = messages.TR_STELLAR_LIMIT_HISTORY_TITLE;
+const solanaHistoryMessage: MessageDescriptor = messages.TR_SOLANA_LIMIT_HISTORY_TITLE;
+const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
+const passphraseDisabledMessage: MessageDescriptor = messages.TR_ACCOUNT_PASSPHRASE_DISABLED;
 
 const getAccountLabel = ({ symbol, index }: Pick<Account, 'symbol' | 'index'>) =>
     intl.formatMessage(accountLabelMessage, {
@@ -66,13 +74,29 @@ const mockCardanoAccount = ({ index, balance, ...rest }: MockAccountParams) =>
         ...rest,
     });
 
+// One funded account of the network, for a banner that depends on the network or the device only.
+const mockFundedAccount = (symbol: NetworkSymbol, rest: Partial<Account> = {}) =>
+    mockWalletAccount({
+        symbol,
+        deviceState: DEVICE_STATE,
+        balance: '1000',
+        formattedBalance: '1000',
+        ...rest,
+    });
+
 type RenderParams = {
     symbol: NetworkSymbol;
     accounts: Account[];
     isBackendConnected?: boolean;
+    device?: TrezorDevice;
 };
 
-const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderParams) => {
+const renderBanners = ({
+    symbol,
+    accounts,
+    isBackendConnected = true,
+    device = mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+}: RenderParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         networks: mockNetworksState([symbol]),
@@ -83,7 +107,7 @@ const renderBanners = ({ symbol, accounts, isBackendConnected = true }: RenderPa
         },
         device: {
             ...mockInitialAppState.device,
-            selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+            selectedDevice: device,
         },
         wallet: {
             ...mockInitialAppState.wallet,
@@ -193,4 +217,74 @@ describe('AssetDetailAccountBanners', () => {
 
         expect(screen.getAllByTestId(BACKEND_BANNER)).toHaveLength(1);
     });
+
+    it.each([
+        { symbol: XLM, isShown: true },
+        { symbol: ADA, isShown: false },
+    ])('says the history is limited to 12 months on Stellar: $symbol', ({ symbol, isShown }) => {
+        renderBanners({ symbol, accounts: [mockFundedAccount(symbol)] });
+
+        expect(screen.queryAllByText(intl.formatMessage(stellarHistoryMessage))).toHaveLength(
+            isShown ? 1 : 0,
+        );
+    });
+
+    it.each([
+        { transactionCount: 101, isShown: true },
+        { transactionCount: 100, isShown: false },
+    ])(
+        'says only 100 Solana transactions are listed for an account with $transactionCount',
+        ({ transactionCount, isShown }) => {
+            renderBanners({
+                symbol: SOL,
+                accounts: [
+                    mockFundedAccount(SOL, {
+                        history: { total: transactionCount, tokens: 0, unconfirmed: 0 },
+                    }),
+                ],
+            });
+
+            expect(screen.queryAllByText(intl.formatMessage(solanaHistoryMessage))).toHaveLength(
+                isShown ? 1 : 0,
+            );
+        },
+    );
+
+    it.each([
+        { symbol: POL, isShown: true },
+        { symbol: ETH, isShown: false },
+    ])('explains an EVM network that is not Ethereum itself: $symbol', ({ symbol, isShown }) => {
+        renderBanners({ symbol, accounts: [mockFundedAccount(symbol)] });
+
+        expect(
+            screen.queryAllByText(
+                intl.formatMessage(evmTitleMessage, { network: getNetwork(symbol).name }),
+            ),
+        ).toHaveLength(isShown ? 1 : 0);
+    });
+
+    it.each([
+        { hasPassphraseProtection: false, isShown: true },
+        { hasPassphraseProtection: true, isShown: false },
+    ])(
+        'offers to enable passphrase on an unusable device with passphrase $hasPassphraseProtection',
+        ({ hasPassphraseProtection, isShown }) => {
+            renderBanners({
+                symbol: ETH,
+                accounts: [mockFundedAccount(ETH)],
+                device: mockSuiteDevice(
+                    {
+                        state: { staticSessionId: DEVICE_STATE },
+                        connected: true,
+                        available: false,
+                    },
+                    { passphrase_protection: hasPassphraseProtection },
+                ),
+            });
+
+            expect(
+                screen.queryAllByText(intl.formatMessage(passphraseDisabledMessage)),
+            ).toHaveLength(isShown ? 1 : 0);
+        },
+    );
 });
