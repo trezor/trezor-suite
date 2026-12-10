@@ -1,8 +1,6 @@
-import { useSelector } from 'react-redux';
-
-import { selectIsDebugModeActive } from '@suite/debug';
 import { Form } from '@suite/form';
 import { TradingBuyForm } from '@suite/trading';
+import { ExperimentId, ExperimentWrapper } from '@suite-common/message-system';
 
 import { useTradingBuyForm } from '#src/hooks/wallet/trading/form/buy/useTradingBuyForm';
 import { TradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
@@ -25,10 +23,14 @@ const LegacyTradingBuyForm = () => {
     );
 };
 
-export const TradingBuyFormWrapper = () => {
-    const isDebugModeActive = useSelector(selectIsDebugModeActive);
-
-    // TEMPORARY(POC): the rebuilt buy form (no offer section yet) replaces the current form in
-    // debug mode only. Remove the switch and LegacyTradingBuyForm once the rebuilt form reaches parity.
-    return isDebugModeActive ? <TradingBuyForm /> : <LegacyTradingBuyForm />;
-};
+// TEMPORARY(POC): the rebuilt buy form replaces the current one only in variant B of the experiment.
+// Remove the experiment and LegacyTradingBuyForm once the rebuilt form reaches parity.
+export const TradingBuyFormWrapper = () => (
+    <ExperimentWrapper
+        id={ExperimentId.tradingBuyForm}
+        components={[
+            { variant: 'A', element: <LegacyTradingBuyForm /> },
+            { variant: 'B', element: <TradingBuyForm /> },
+        ]}
+    />
+);
