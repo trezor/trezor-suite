@@ -1,9 +1,10 @@
 import { type Device } from 'react-native-ble-plx';
 
+import { type IsKnownDevice } from './types';
 import { base64ToByteArray, isRelevantScannedDevice, toBluetoothDevice } from './utils';
 
 describe(isRelevantScannedDevice.name, () => {
-    test.each([
+    test.each<[string, Partial<Device>, IsKnownDevice, boolean]>([
         [
             'Trezor device with a name',
             {
@@ -11,7 +12,7 @@ describe(isRelevantScannedDevice.name, () => {
                 serviceUUIDs: ['8c000001-a59b-4d58-a9ad-073df69fa1b1'],
                 localName: 'Trezor Safe 7',
             },
-            [],
+            () => false,
             true,
         ],
         [
@@ -21,7 +22,7 @@ describe(isRelevantScannedDevice.name, () => {
                 serviceUUIDs: ['8c000001-a59b-4d58-a9ad-073df69fa1b1'],
                 localName: null,
             },
-            [],
+            () => false,
             false,
         ],
         [
@@ -31,7 +32,7 @@ describe(isRelevantScannedDevice.name, () => {
                 serviceUUIDs: ['0000180f-0000-1000-8000-00805f9b34fb'],
                 localName: 'Some other device',
             },
-            ['b59b57fe-b677-487f-81b2-12f315b3f27e'],
+            () => true,
             false,
         ],
         [
@@ -41,23 +42,23 @@ describe(isRelevantScannedDevice.name, () => {
                 serviceUUIDs: null,
                 localName: 'Some other device',
             },
-            ['b59b57fe-b677-487f-81b2-12f315b3f27e'],
+            () => true,
             false,
         ],
         [
             'known device without a name',
             { id: 'b59b57fe-b677-487f-81b2-12f315b3f27e', serviceUUIDs: null, localName: null },
-            ['b59b57fe-b677-487f-81b2-12f315b3f27e'],
+            () => true,
             true,
         ],
         [
             'unknown device without a name',
             { id: 'b59b57fe-b677-487f-81b2-12f315b3f27e', serviceUUIDs: null, localName: null },
-            [],
+            () => false,
             false,
         ],
-    ])('%s', (_, device, knownDeviceIds, expectedResult) => {
-        expect(isRelevantScannedDevice(device as Device, knownDeviceIds)).toBe(expectedResult);
+    ])('%s', (_, device, isKnownDevice, expectedResult) => {
+        expect(isRelevantScannedDevice(device as Device, isKnownDevice)).toBe(expectedResult);
     });
 });
 
