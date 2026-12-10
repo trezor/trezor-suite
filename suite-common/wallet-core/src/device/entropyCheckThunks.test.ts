@@ -1,5 +1,9 @@
 import { type DeviceRootState, deviceInitialState } from '@suite-common/device';
-import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import {
+    type PersistentDeviceDataRootState,
+    persistentDeviceDataActions,
+    persistentDeviceDataInitialState,
+} from '@suite-common/persistent-device-data';
 import { type AcquiredDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -73,7 +77,10 @@ const resetDevice = async ({
     const extra: ResetDeviceWithEntropyCheckThunkDeps = {
         services: { reportSecurityCheck: jest.fn() },
     };
-    const state: DeviceRootState = { device: { ...deviceInitialState, simulatedEntropyCheckFail } };
+    const state: DeviceRootState & PersistentDeviceDataRootState = {
+        device: { ...deviceInitialState, simulatedEntropyCheckFail },
+        persistentDeviceData: persistentDeviceDataInitialState,
+    };
     const getState = () => state;
     const { actions, dispatch } = createMockDispatch({ getState, extra });
 
@@ -165,7 +172,10 @@ describe('wallet creation entropy check', () => {
         mockResetDevice({ result: successResult, eventDevice: null });
         await resetDevice({ isEntropyCheckEnabled: false });
 
-        expect(TrezorConnect.resetDevice).toHaveBeenCalledWith({ entropy_check: false });
+        expect(TrezorConnect.resetDevice).toHaveBeenCalledWith({
+            entropy_check: false,
+            entropyCheckSingleIteration: false,
+        });
     });
 
     it('does not handle a failure when the entropy check is disabled', async () => {
