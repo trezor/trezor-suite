@@ -7,12 +7,17 @@ import { EXPERIMENTAL_FEATURES_KB_URL } from '@trezor/urls';
 import { typedObjectKeys } from '@trezor/utils';
 
 import { ExperimentalFeatureRow } from '../components/ExperimentalFeatureRow';
+import { Slip24FeatureRow } from '../components/Slip24FeatureRow';
 
 const ExperimentalFeaturesList = () => (
     <VStack spacing="sp16">
-        {typedObjectKeys(EXPERIMENTAL_FEATURES).map(feature => (
-            <ExperimentalFeatureRow key={feature} feature={feature} />
-        ))}
+        {typedObjectKeys(EXPERIMENTAL_FEATURES).map(feature =>
+            feature === 'slip24' ? (
+                <Slip24FeatureRow key={feature} />
+            ) : (
+                <ExperimentalFeatureRow key={feature} feature={feature} />
+            ),
+        )}
     </VStack>
 );
 
