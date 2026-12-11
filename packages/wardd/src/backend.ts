@@ -121,7 +121,13 @@ export const attestationId = (a: StoredAttestation): string =>
 export interface WardBackend {
     /** Every link this replica holds, in the order they were appended where known. */
     load(): Promise<StoredLink[]>;
-    /** Persist one link, atomically; resolves once it is durable locally. */
+    /**
+     * Persist one link, atomically; resolves once it is durable locally: committed to storage
+     * that outlives this process, so that the next `load`, here or after a restart, returns it.
+     * Storage the platform may evict (a browser origin's storage, Evolu's `Unknown` persistence)
+     * counts. Storage kept only in memory does not, and a backend on it refuses the write;
+     * `InMemoryWardBackend` is the exception a host chooses on purpose (tests, `--memory`).
+     */
     append(link: StoredLink): Promise<void>;
     /** Every WM attestation this replica holds. */
     loadAttestations(): Promise<StoredAttestation[]>;
