@@ -101,6 +101,18 @@ const selectDevice = ({ deviceList }: CoreContext, methodCallDevice?: DeviceIden
     return device;
 };
 
+// Selects the device of a call and waits until it's free: after the calls before this one, in their
+// order, and after the first run of a device which didn't finish loading
+// (@see DeviceList._createAndSaveDevice).
+const takeDevice = async (context: CoreContext, identity?: DeviceIdentity) => {
+    const device = selectDevice(context, identity);
+    while (device.currentRun) {
+        await device.currentRun;
+    }
+
+    return device;
+};
+
 const getDeviceIdentity = (device: Device) => ({
     path: device.getUniquePath(),
     state: device.getState(),
@@ -235,13 +247,13 @@ const onCallDevice = async (
     message: CoreCallMessage,
     method: AbstractMethod<any>,
 ): Promise<void> => {
-    const { deviceList, sendCoreMessage, logger } = context;
+    const { deviceList, callMethods, sendCoreMessage, logger } = context;
     const responseID = message.id;
 
     // find device
     let tempDevice: Device | undefined;
     try {
-        tempDevice = selectDevice(context, message.payload.device);
+        tempDevice = await takeDevice(context, message.payload.device);
     } catch (error) {
         // TODO: this should not be returned here before user agrees on "read" perms...
         sendCoreMessage(createResponseMessage(responseID, false, { error }));
@@ -250,23 +262,14 @@ const onCallDevice = async (
 
     const device = tempDevice;
 
-    method.setDevice(device);
-
-    if (device.currentRun) {
-        if (device.isUnacquired()) {
-            // corner case
-            // device didn't finish loading for the first time. @see DeviceList._createAndSaveDevice
-            // wait for self-release and then carry on
-            await device.currentRun;
-        } else {
-            sendCoreMessage(
-                createResponseMessage(responseID, false, {
-                    error: ERRORS.TypedError('Device_CallInProgress'),
-                }),
-            );
-            throw ERRORS.TypedError('Device_CallInProgress');
-        }
+    // Answered while waiting, like a cancelled call.
+    if (!callMethods.includes(method)) {
+        return;
     }
+
+    // Set only now: a cancel interrupts the device of a method which has one
+    // (@see abortRunningCall), and while waiting that would stop the call running on it.
+    method.setDevice(device);
 
     // set device instance. default is 0
     device.setInstance(message.payload.device?.instance);
