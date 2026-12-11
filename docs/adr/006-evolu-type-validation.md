@@ -1,18 +1,13 @@
-# Validate domain and runtime data with Evolu Type instead of Yup and Zod
+# Validate domain and runtime data with Evolu Type instead of Zod
 
 ## Context
 
-Trezor Suite currently uses two validation libraries in application and shared code while also
-shipping a third:
-
-- **Yup** (`yup` 1.7.1): ~278 files across 8 packages, primarily mobile forms (`@suite-native/forms`,
-  `module-trading`, `module-send`, `module-earn`) and legacy desktop form extensions (`@suite/forms`).
-- **Zod** (`zod` via `@trezor/zod`): ~73 files across 29 packages, primarily `@suite-common/*`
-  schemas, HTTP/API decoders (`@suite-common/http-client`), network modules, and developer/MCP
-  tooling (`@suite/automation-tools`, `@trezor/e2e-utils`).
-- **Evolu `Type`** (`@evolu/common` 8.30.0): already a production dependency shipped for Suite Sync
-  and demonstrated on Sign & Verify validation in
-  [#35948](https://github.com/trezor/trezor-suite/pull/35948).
+Trezor Suite currently uses **Zod** (`zod` via `@trezor/zod`, ~73 files across 29 packages —
+primarily `@suite-common/*` schemas, HTTP/API decoders in `@suite-common/http-client`, network
+modules, and developer/MCP tooling in `@suite/automation-tools` and `@trezor/e2e-utils`) while also
+shipping **Evolu `Type`** (`@evolu/common` 8.30.0) as a production dependency for Suite Sync
+(demonstrated on Sign & Verify validation in
+[#35948](https://github.com/trezor/trezor-suite/pull/35948)).
 
 This ADR applies to **Suite only** (`@suite-common/*`, `@trezor/network-*`, `@suite/*`,
 `@suite-native/*`, `@suite-app/*`, `@suite-native-app/*`) and evaluates only the validation library.
@@ -20,31 +15,10 @@ This ADR applies to **Suite only** (`@suite-common/*`, `@trezor/network-*`, `@su
 state management (such as React Hook Form versus alternatives) are intentionally out of scope and
 left to separate decisions.
 
-### Problems with the current Yup and Zod setup, and why wrappers cannot fix them
+### Problems with Zod, and why wrappers cannot fix them
 
-#### Yup
-
-1. **Global mutable configuration prevents cross-platform sharing.** Both
-   [suite/forms/src/yup.ts](../../suite/forms/src/yup.ts) and
-   [suite-native/forms/src/yup.ts](../../suite-native/forms/src/yup.ts) mutate Yup's process-wide
-   locale with incompatible platform translation keys (`TR_REQUIRED_FIELD` vs.
-   `forms.errors.mixed.required`), and desktop registers global prototype methods via
-   `yup.addMethod` (requiring `sideEffects`). Schemas cannot be shared cleanly in `@suite-common/*`
-   because error messages and custom validators depend on global platform initialization.
-2. **Validation is coupled to string messages.** Yup errors carry text or translation keys baked
-   into schemas rather than typed error objects, so missing or renamed translation keys are not
-   caught by the compiler.
-3. **Weak input/output narrowing in TypeScript.** Yup's `ObjectSchema` does not distinguish raw
-   untrusted input from narrowed or branded domain output cleanly, which forces unsafe casts at
-   integration boundaries (for example `yupResolver(validation) as unknown as Resolver<...>` in
-   [suite-native/forms/src/hooks/useForm.ts](../../suite-native/forms/src/hooks/useForm.ts)).
-4. **No branded domain types or typed `Result` errors.** Validating a string still produces a plain
-   `string`, and parsing throws exceptions.
-
-#### Zod
-
-Zod fixes Yup's global mutation problem and improves structural TypeScript inference, but several
-limitations stem from its core type design and cannot be fixed with thin wrappers:
+Several limitations we hit in Suite stem from Zod's core type and runtime design and cannot be fixed
+with thin wrappers:
 
 1. **Error types are not part of a schema's TypeScript type.** `ZodType<Output, Input>` has no
    error type parameter. Every failed check produces a `ZodIssue` with `message: string`, and all
@@ -118,10 +92,10 @@ domain types, form validation schemas, and runtime data decoders across Suite (`
 - **Keep `@trezor/zod` only where JSON Schema export or schema metadata is required**, such as MCP
   tool definitions in `@suite/automation-tools` and LLM structured-output schemas in
   `@trezor/e2e-utils`.
-- **Coexist and migrate opportunistically.** Existing Yup and Zod schemas remain in place and
-  migrate feature by feature when touched (as demonstrated for Sign & Verify in
-  [#35948](https://github.com/trezor/trezor-suite/pull/35948)). Do not add new Yup schemas, and do
-  not add new Zod schemas outside the JSON Schema / metadata exception.
+- **Coexist and migrate opportunistically.** Existing Zod schemas remain in place and migrate
+  feature by feature when touched (as demonstrated for Sign & Verify in
+  [#35948](https://github.com/trezor/trezor-suite/pull/35948)). Do not add new Zod schemas outside
+  the JSON Schema / metadata exception.
 - **External API responses:** when decoding third-party REST payloads that may add unknown fields
   over time, use explicit rest records (`object(props, record(String, Unknown))`) or project only
   the needed fields rather than assuming strict closed objects will remain compatible.
@@ -130,14 +104,9 @@ domain types, form validation schemas, and runtime data decoders across Suite (`
 
 ## Rejected alternatives
 
-- **Keep the status quo (Yup + Zod + Evolu `Type`):** leaves Suite maintaining three validation
-  libraries, two incompatible platform Yup locales, and the `@trezor/zod` CSP and `narrowString`
-  workarounds indefinitely.
-- **Standardize on Zod everywhere:** eliminates Yup, but leaves Zod's structural limitations in
-  place — untyped `ZodIssue` errors (no compile-time guarantee between schemas and UI error
-  rendering), opt-in branding, `narrowString` workarounds, and the `jitless` CSP wrapper.
-- **Standardize on Yup everywhere:** weakest TypeScript inference of the three, global mutable
-  locales/methods incompatible with `@suite-common/*`, and string-coupled errors.
+- **Standardize on Zod everywhere (status quo):** leaves Zod's structural limitations in place —
+  untyped `ZodIssue` errors (no compile-time guarantee between schemas and UI error rendering),
+  opt-in branding, `narrowString` workarounds, and the `jitless` CSP wrapper.
 - **Adopt another standalone schema library (Valibot, ArkType, Effect Schema):** adds another
   dependency while `@evolu/common` is already in Suite. Valibot and ArkType still do not expose
   per-check error unions in TypeScript's type system; Effect Schema requires adopting the Effect
@@ -148,7 +117,8 @@ domain types, form validation schemas, and runtime data decoders across Suite (`
 ### Easier
 
 - Domain types, runtime checks, and branded types are defined once in `@suite-common/*` or
-  `@trezor/network-*-types` and shared across desktop and mobile without platform locale coupling.
+  `@trezor/network-*-types` and shared across desktop and mobile without coupling validation to
+  platform error strings.
 - UI layers can exhaustively map every possible validation error to translated strings or rich
   components at compile time.
 - No `new Function` CSP workarounds or `narrowString` hacks are needed for new schemas.
@@ -166,8 +136,8 @@ domain types, form validation schemas, and runtime data decoders across Suite (`
   chained onto a schema.
 - **Coupling to `@evolu/common`:** validation shares its dependency and upgrade cadence with Evolu
   (for example the 8.30 upgrade in [#35950](https://github.com/trezor/trezor-suite/pull/35950)).
-- **Temporary coexistence:** Yup, `@trezor/zod`, and Evolu `Type` will coexist until legacy areas
-  are refactored, and `@trezor/zod` remains needed for JSON Schema tooling.
+- **Temporary coexistence:** `@trezor/zod` and Evolu `Type` will coexist until existing schemas are
+  refactored, and `@trezor/zod` remains needed for JSON Schema tooling.
 
 ### When to revisit
 
