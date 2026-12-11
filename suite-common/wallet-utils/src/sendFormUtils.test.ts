@@ -1,5 +1,8 @@
+import { type FieldErrors } from 'react-hook-form';
+
 import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
+import { type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type FeeLevel } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -20,6 +23,7 @@ import {
     getExternalComposeOutput,
     getGasLimitWithBuffer,
     getLowestFeeFromLevels,
+    hasValidationErrors,
     isAmountWithinNetworkReserve,
     isCustomFeeBelowLowestLevel,
     isMaxFeePerGasBelowBaseFee,
@@ -106,6 +110,27 @@ describe('sendForm utils', () => {
                 invalidArray: [null, true, 1, 'A', {}],
             }),
         ).toEqual(['outputs.0.amount', 'outputs.1.address', 'topLevelField']);
+    });
+
+    it.each<{ description: string; errors: FieldErrors<FormState>; expected: boolean }>([
+        { description: 'no errors', errors: {}, expected: false },
+        {
+            description: 'only compose errors',
+            errors: { outputs: [{ amount: { type: 'compose' } }], feeLimit: { type: 'compose' } },
+            expected: false,
+        },
+        {
+            description: 'an invalid address next to a compose error',
+            errors: { outputs: [{ amount: { type: 'compose' }, address: { type: 'validate' } }] },
+            expected: true,
+        },
+        {
+            description: 'a top level validation error',
+            errors: { feePerUnit: { type: 'validate' } },
+            expected: true,
+        },
+    ])('hasValidationErrors: $description', ({ errors, expected }) => {
+        expect(hasValidationErrors(errors)).toBe(expected);
     });
 
     it('getBitcoinComposeOutputs', () => {

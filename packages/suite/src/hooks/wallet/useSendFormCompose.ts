@@ -14,7 +14,7 @@ import { type TranslationKey, isTranslationKey, useTranslation } from '@suite/in
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { composeSendFormTransactionFeeLevelsThunk } from '@suite-common/wallet-core';
 import { type ExcludedUtxos, type FeeInfo, type FormState } from '@suite-common/wallet-types';
-import { findComposeErrors } from '@suite-common/wallet-utils';
+import { findComposeErrors, hasValidationErrors } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import {
@@ -75,6 +75,9 @@ export const useSendFormCompose = ({
 
     const composeDraft = useCallback(
         async (formState: FormState) => {
+            // A fee refresh recomposes the live form, which must not make an invalid form submittable.
+            if (hasValidationErrors(getErrors())) return;
+
             // start composing without debounce
             setLoading(true);
             setComposedLevels(undefined);
@@ -99,7 +102,7 @@ export const useSendFormCompose = ({
                 setLoading(false);
             }
         },
-        [account, dispatch, prison, excludedUtxos, setLoading, state.network, feeInfo],
+        [account, dispatch, getErrors, prison, excludedUtxos, setLoading, state.network, feeInfo],
     );
 
     // Create a compose request
