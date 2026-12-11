@@ -138,6 +138,7 @@
         { "path": "../../suite/suite-lifecycle" },
         { "path": "../../suite/suite-sync" },
         { "path": "../../suite/tor" },
+        { "path": "../../suite/tor-types" },
         { "path": "../../suite/trading" },
         {
             "path": "../../packages/blockchain-core"

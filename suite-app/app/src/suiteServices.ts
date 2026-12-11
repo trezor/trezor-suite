@@ -3,6 +3,7 @@ import { type BluetoothDep } from '@suite/bluetooth';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type MetadataMigrationDep } from '@suite/metadata-migration';
 import { type SuiteRouterHistoryDep } from '@suite/router';
+import { type TorBootstrapProgressDep } from '@suite/tor-types';
 import { type ReduxLoggerControlDep } from '@suite/settings';
 import { type TransportsDep } from '@suite-common/connect-init';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
@@ -24,4 +25,5 @@ export type SuiteServices = CommonServices &
     TransactionRetrieverDep &
     ReduxLoggerControlDep &
     GetSignVerifyDep &
-    RequestPopupCallDep;
+    RequestPopupCallDep &
+    TorBootstrapProgressDep;

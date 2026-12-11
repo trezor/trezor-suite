@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectIsTorError, selectTorBootstrap, torActions } from '@suite/tor';
-import { TorStatus } from '@suite/tor-types';
+import { selectIsTorError, torActions } from '@suite/tor';
+import { TorStatus, injectTorBootstrapProgress } from '@suite/tor-types';
 import {
     Banner,
     Card,
@@ -15,7 +15,7 @@ import {
     Row,
     Text,
 } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
+import { useObservable, useServices } from '@trezor/dependency-injection';
 import { ClockClockwiseIcon, RepeatIcon, TorBrowserIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -31,9 +31,12 @@ export const TorLoader = ({ callback }: TorLoaderProps) => {
     // since if we use Tor state, the information is real about the Tor state
     // and we want to show user the fake loading feedback.
     const [isDisabling, setIsDisabling] = useState<boolean>(false);
-    const torBootstrap = useSelector(selectTorBootstrap);
     const isTorError = useSelector(selectIsTorError);
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, torBootstrapProgress } = useServices(
+        injectDispatch,
+        injectTorBootstrapProgress,
+    );
+    const torBootstrap = useObservable(torBootstrapProgress.state, snapshot => snapshot);
 
     useEffect(() => {
         // When Tor is disabling there might still be some bootstrap event coming but

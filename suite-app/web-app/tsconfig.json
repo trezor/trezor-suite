@@ -29,6 +29,7 @@
             "path": "../../suite/platform-encryption-webauthn"
         },
         { "path": "../../suite/router" },
+        { "path": "../../suite/tor-types" },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"

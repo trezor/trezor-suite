@@ -30,7 +30,6 @@ type FixtureState = Partial<{
     router: RouterState;
     tor: {
         torStatus: TorStatus;
-        torBootstrap: null;
     };
     wallet: {
         accounts: Account[];
@@ -121,7 +120,6 @@ const DEFAULT_STATE = {
     },
     tor: {
         torStatus: TorStatus.Enabled,
-        torBootstrap: null,
     },
     wallet: {
         accounts: [ACCOUNT_A, ACCOUNT_B],

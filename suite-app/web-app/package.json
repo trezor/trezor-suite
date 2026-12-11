@@ -40,6 +40,7 @@
         "@suite/desktop-app-api": "workspace:*",
         "@suite/platform-encryption-webauthn": "workspace:*",
         "@suite/router": "workspace:*",
+        "@suite/tor-types": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/env-utils": "workspace:*",

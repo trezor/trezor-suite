@@ -12,6 +12,7 @@ import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migratio
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
+import { type TorBootstrapProgressDep } from '@suite/tor-types';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
@@ -104,7 +105,8 @@ export type SuiteAppDeps = StoreAPIDep &
     ReloadAppDep &
     ThpHostNameDep &
     GetTransportsFactoriesDep &
-    GetTrezorConnectPrivilegedDep;
+    GetTrezorConnectPrivilegedDep &
+    TorBootstrapProgressDep;
 
 export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteServices => {
     const { ensureDelegatedIdentityKey } = delegatedIdentityKeyCompositionRoot({
@@ -222,6 +224,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
     return {
         db: deps.db,
         desktopApi: deps.desktopApi,
+        torBootstrapProgress: deps.torBootstrapProgress,
         networks,
         getSignVerify: createGetSignVerify({ suiteNetworkModuleRepository }),
         staking,

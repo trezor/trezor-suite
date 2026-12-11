@@ -58,7 +58,6 @@ export const mockInitialAppState = {
     },
     tor: {
         torStatus: TorStatus.Disabled,
-        torBootstrap: null,
     } as TorState,
     suiteSettings: suiteSettingsInitialState,
     debug: debugInitialState,
