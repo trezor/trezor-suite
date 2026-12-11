@@ -1,4 +1,5 @@
 import type { StakingAccount } from './stakingAccount';
+import type { StakingAccountData } from './stakingAccountData';
 import type { StakingAmount } from './stakingAmount';
 import type { StakingCustomFee, StakingFeeLevelLabel } from './stakingFeeLevels';
 import type { StakingOperation, StakingOperationOptions } from './stakingOperation';
@@ -18,10 +19,16 @@ export type FetchProductInfoParams = {
     abortSignal?: AbortSignal;
 };
 
+export type FetchAccountDataParams = {
+    account: StakingAccount & { key: string; deviceState: string };
+    abortSignal?: AbortSignal;
+};
+
 export type GetPositionParams = {
     account: StakingAccount;
     productInfo: StakingProductInfo | null;
     transactions: readonly StakingTransaction[];
+    accountData?: StakingAccountData | null;
 };
 
 export type GetTransactionsParams = {
@@ -78,6 +85,8 @@ export type StakingProductAdapter = {
     fetchProductInfo: (params: FetchProductInfoParams) => Promise<StakingProductInfo>;
     getPosition: (params: GetPositionParams) => StakingPosition | null;
     getTransactions: (params: GetTransactionsParams) => StakingProductTransactions;
+    /** Reads additional on-chain data needed to calculate the position. */
+    fetchAccountData?: (params: FetchAccountDataParams) => Promise<StakingAccountData>;
     getAmountBounds: (params: GetAmountBoundsParams) => StakingAmountBounds;
     planOperation: (params: PlanOperationParams) => Promise<StakingPlan>;
     composeStep: (params: ComposeStepParams) => Promise<ComposedStakingStep>;
