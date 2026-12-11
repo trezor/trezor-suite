@@ -149,6 +149,7 @@ export type {
     PlanOperationParams,
     SignStepParams,
     StakingAmountBounds,
+    StakingDeviceCall,
     StakingProductAdapter,
     StakingProductTransactions,
     StakingSigningDevice,

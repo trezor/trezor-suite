@@ -61,6 +61,8 @@ const stakingSessionStepsSlice = createSlice({
                 type: 'composed',
                 attemptId: payload.attemptId,
                 composed: payload.composed,
+                stepOptions: payload.stepOptions,
+                inputsKey: payload.inputsKey,
             });
         },
         stepComposeFailed(
@@ -79,6 +81,16 @@ const stakingSessionStepsSlice = createSlice({
                 attemptId: payload.attemptId,
                 feeLevel: payload.feeLevel,
                 signingStartedAt: payload.signingStartedAt,
+            });
+        },
+        stepSigningDetails(
+            state: StakingSessionStep[],
+            { payload }: StakingStepActionPayload<'signing-details'>,
+        ) {
+            applyStakingStepEvent(state, payload.stepId, {
+                type: 'signing-details',
+                attemptId: payload.attemptId,
+                details: payload.details,
             });
         },
         stepSigned(state: StakingSessionStep[], { payload }: StakingStepActionPayload<'signed'>) {
@@ -105,6 +117,7 @@ const stakingSessionStepsSlice = createSlice({
                 type: 'sign-failed',
                 attemptId: payload.attemptId,
                 code: payload.code,
+                isAccountStale: payload.isAccountStale,
             });
         },
         stepExpired(state: StakingSessionStep[], { payload }: StakingStepActionPayload<'expired'>) {
@@ -177,6 +190,7 @@ export const isStakingSessionStepAction = isAnyOf(
     stakingSessionStepsActions.stepComposed,
     stakingSessionStepsActions.stepComposeFailed,
     stakingSessionStepsActions.stepSigning,
+    stakingSessionStepsActions.stepSigningDetails,
     stakingSessionStepsActions.stepSigned,
     stakingSessionStepsActions.stepCancelled,
     stakingSessionStepsActions.stepSignFailed,

@@ -122,6 +122,8 @@ describe('stakingSessionsReducer', () => {
                 status: 'composed',
                 composeAttemptId: attemptId,
                 composed,
+                stepOptions: {},
+                inputsKey: null,
             });
             expect(getStep(composedFreeze, 'vote')).toBe(session.steps[1]);
         });
@@ -210,9 +212,12 @@ describe('stakingSessionsReducer', () => {
                 status: 'signing',
                 attemptId,
                 composed,
+                stepOptions: {},
+                inputsKey: null,
                 feeLevel: 'normal',
                 signingStartedAt,
                 expiresAt: null,
+                details: null,
             });
         });
 
@@ -253,9 +258,12 @@ describe('stakingSessionsReducer', () => {
                 status: 'signed',
                 attemptId,
                 composed,
+                stepOptions: {},
+                inputsKey: null,
                 feeLevel: 'normal',
                 signingStartedAt,
                 expiresAt: null,
+                details: null,
                 signed,
             });
         });
@@ -310,6 +318,8 @@ describe('stakingSessionsReducer', () => {
                 status: 'composed',
                 composeAttemptId: null,
                 composed,
+                stepOptions: {},
+                inputsKey: null,
                 error,
             });
         });

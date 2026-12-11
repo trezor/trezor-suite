@@ -3,6 +3,7 @@ import {
     mockSignedStakingStep,
     mockStakingErrorFeeLevel,
     mockStakingFeeLevels,
+    mockStakingVoteAllocation,
 } from '@suite-common/earn-staking-common/mocks';
 import { typedObjectKeys } from '@trezor/utils';
 
@@ -18,6 +19,7 @@ import { mockStakingSessionStep } from '../../mocks';
 const attemptId = 'attempt-1';
 const composed = mockComposedStakingStep({ validityMs: 24_000 });
 const signed = mockSignedStakingStep();
+const nonce = { kind: 'ethereum', nonce: '12' } as const;
 const signFailed: StakingStepError = { kind: 'sign-failed', code: 'Failure_DataError' };
 const confirmationFailed: StakingStepError = { kind: 'confirmation-failed', code: null };
 
@@ -25,14 +27,24 @@ const base = getStakingStepBase(mockStakingSessionStep({ id: 'stake', awaitConfi
 const signable = {
     attemptId,
     composed,
+    stepOptions: {},
+    inputsKey: null,
     feeLevel: 'normal' as const,
     signingStartedAt: 1_000,
     expiresAt: 25_000,
+    details: null,
 };
 
 const stepsByStatus: Record<StakingSessionStepStatus, StakingSessionStep> = {
     pending: { ...base, status: 'pending', composeAttemptId: attemptId },
-    composed: { ...base, status: 'composed', composeAttemptId: attemptId, composed },
+    composed: {
+        ...base,
+        status: 'composed',
+        composeAttemptId: attemptId,
+        composed,
+        stepOptions: {},
+        inputsKey: null,
+    },
     signing: { ...base, status: 'signing', ...signable },
     signed: { ...base, status: 'signed', ...signable, signed },
     broadcasting: { ...base, status: 'broadcasting', ...signable, signed },
@@ -50,6 +62,7 @@ const events: Record<StakingStepEvent['type'], StakingStepEvent> = {
         error: { kind: 'compose-failed', code: null },
     },
     signing: { type: 'signing', attemptId, feeLevel: 'normal', signingStartedAt: 1_000 },
+    'signing-details': { type: 'signing-details', attemptId, details: nonce },
     signed: { type: 'signed', attemptId, signed },
     cancelled: { type: 'cancelled', attemptId },
     'sign-failed': { type: 'sign-failed', attemptId, code: 'Failure_DataError' },
@@ -67,6 +80,7 @@ const acceptedFrom: Record<StakingStepEvent['type'], readonly StakingSessionStep
     composed: ['pending', 'composed'],
     'compose-failed': ['pending', 'composed'],
     signing: ['composed'],
+    'signing-details': ['signing'],
     signed: ['signing'],
     cancelled: ['signing', 'signed'],
     'sign-failed': ['signing'],
@@ -100,6 +114,7 @@ describe('transitionStakingStep', () => {
             [
                 'composed',
                 'compose-failed',
+                'signing-details',
                 'signed',
                 'cancelled',
                 'sign-failed',
@@ -126,12 +141,56 @@ describe('transitionStakingStep', () => {
         ).toEqual({ ...stepsByStatus.composed, composeAttemptId: 'attempt-2' });
     });
 
+    it('keeps the step options the compose was given, none by default', () => {
+        const votes = mockStakingVoteAllocation({ TLuganodes: '3000000' });
+        const composedWithVotes = transitionStakingStep(stepsByStatus.pending, {
+            type: 'composed',
+            attemptId,
+            composed,
+            stepOptions: { votes },
+        });
+
+        expect(composedWithVotes).toEqual({ ...stepsByStatus.composed, stepOptions: { votes } });
+        expect(transitionStakingStep(stepsByStatus.pending, events.composed)).toMatchObject({
+            stepOptions: {},
+            inputsKey: null,
+        });
+
+        if (composedWithVotes === null) throw new Error('Expected a composed step');
+
+        expect(transitionStakingStep(composedWithVotes, events.signing)).toMatchObject({
+            status: 'signing',
+            stepOptions: { votes },
+        });
+    });
+
     it('composes with a clean error and recomposes in place', () => {
         const failed = { ...stepsByStatus.pending, error: signFailed };
 
         expect(transitionStakingStep(failed, events.composed)).toEqual({
             ...stepsByStatus.composed,
             error: null,
+        });
+    });
+
+    it('takes the review of a composed transaction over the one the plan predicted', () => {
+        const splitComposed = mockComposedStakingStep({ review: 'device-only' });
+        const deviceOnly = transitionStakingStep(stepsByStatus.pending, {
+            ...events.composed,
+            composed: splitComposed,
+        } as StakingStepEvent);
+
+        if (deviceOnly === null) {
+            throw new Error('The composed step was refused.');
+        }
+
+        expect(deviceOnly).toMatchObject({ status: 'composed', review: 'device-only' });
+        // A composed step that names no review keeps the step's.
+        expect(transitionStakingStep(deviceOnly, events.composed)).toMatchObject({
+            review: 'device-only',
+        });
+        expect(transitionStakingStep(stepsByStatus.pending, events.composed)).toMatchObject({
+            review: base.review,
         });
     });
 
@@ -168,6 +227,49 @@ describe('transitionStakingStep', () => {
         ).toBeNull();
     });
 
+    it('keeps the inputs key of the compose through signing, a cancel and a failed push', () => {
+        const composedWithKey = transitionStakingStep(stepsByStatus.pending, {
+            type: 'composed',
+            attemptId,
+            composed,
+            inputsKey: 'fee-25',
+        });
+        const signing =
+            composedWithKey === null
+                ? null
+                : transitionStakingStep(composedWithKey, events.signing);
+        const cancelled =
+            signing === null ? null : transitionStakingStep(signing, events.cancelled);
+
+        expect(composedWithKey).toMatchObject({ status: 'composed', inputsKey: 'fee-25' });
+        expect(signing).toMatchObject({ status: 'signing', inputsKey: 'fee-25' });
+        expect(cancelled).toMatchObject({ status: 'composed', inputsKey: 'fee-25' });
+        expect(transitionStakingStep(stepsByStatus.pending, events.composed)).toMatchObject({
+            inputsKey: null,
+        });
+    });
+
+    it('keeps the signing details the kit reported before the device prompt', () => {
+        const signing = transitionStakingStep(stepsByStatus.signing, events['signing-details']);
+
+        expect(signing).toMatchObject({ status: 'signing', details: nonce });
+        expect(
+            signing === null ? null : transitionStakingStep(signing, events.signed),
+        ).toMatchObject({ status: 'signed', details: nonce });
+        expect(
+            signing === null
+                ? null
+                : transitionStakingStep(signing, {
+                      type: 'signed',
+                      attemptId,
+                      signed: mockSignedStakingStep({ details: { kind: 'ethereum', nonce: '13' } }),
+                  }),
+        ).toMatchObject({ details: { kind: 'ethereum', nonce: '13' } });
+        expect(
+            signing === null ? null : transitionStakingStep(signing, events.cancelled),
+        ).not.toHaveProperty('details');
+    });
+
     it('carries the attempt, the composed data and the signature forward', () => {
         expect(transitionStakingStep(stepsByStatus.signing, events.signed)).toEqual(
             stepsByStatus.signed,
@@ -193,6 +295,22 @@ describe('transitionStakingStep', () => {
         expect(transitionStakingStep(stepsByStatus.signed, events.expired)).toEqual(
             composedAgain({ kind: 'expired', code: null }),
         );
+    });
+
+    it('drops the composed data of a step the chain moved away from, to compose it again', () => {
+        expect(
+            transitionStakingStep(stepsByStatus.signing, {
+                type: 'sign-failed',
+                attemptId,
+                code: 'composed-step-stale',
+                isAccountStale: true,
+            }),
+        ).toEqual({
+            ...base,
+            status: 'pending',
+            composeAttemptId: null,
+            error: { kind: 'sign-failed', code: 'composed-step-stale' },
+        });
     });
 
     it('keeps the signature after a failed broadcast and clears the error on the next one', () => {

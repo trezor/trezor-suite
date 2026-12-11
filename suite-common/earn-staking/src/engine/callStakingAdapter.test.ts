@@ -22,18 +22,34 @@ describe('callStakingAdapter', () => {
         const error = new StakingAdapterError('report-failed');
         const result = await callStakingAdapter(() => Promise.reject(error));
 
-        expect(result).toEqual({ success: false, code: 'report-failed', error });
+        expect(result).toEqual({
+            success: false,
+            code: 'report-failed',
+            isAccountStale: false,
+            error,
+        });
 
         if (!result.success) warnStakingAdapterFailure('vote broadcast', result);
 
         expect(console.warn).toHaveBeenCalledWith('Staking vote broadcast failed: report-failed');
     });
 
+    it('tells when the adapter refused on an account state the app has not synced', async () => {
+        const error = new StakingAdapterError('nothing-to-claim', { isAccountStale: true });
+
+        expect(await callStakingAdapter(() => Promise.reject(error))).toEqual({
+            success: false,
+            code: 'nothing-to-claim',
+            isAccountStale: true,
+            error,
+        });
+    });
+
     it('logs only the name of any other error', async () => {
         const error = new TypeError('secret payload');
         const result = await callStakingAdapter(() => Promise.reject(error));
 
-        expect(result).toEqual({ success: false, code: null, error });
+        expect(result).toEqual({ success: false, code: null, isAccountStale: false, error });
 
         if (!result.success) warnStakingAdapterFailure('stake compose', result);
 

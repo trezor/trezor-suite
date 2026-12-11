@@ -1,7 +1,8 @@
 import { isStakingAdapterError } from '@suite-common/earn-staking-common';
 
 export type StakingAdapterCallResult<T> =
-    { success: true; payload: T } | { success: false; code: string | null; error: unknown };
+    | { success: true; payload: T }
+    | { success: false; code: string | null; isAccountStale: boolean; error: unknown };
 
 export const callStakingAdapter = async <T>(
     call: () => Promise<T>,
@@ -11,9 +12,16 @@ export const callStakingAdapter = async <T>(
 
         return { success: true, payload };
     } catch (error) {
-        const code = isStakingAdapterError(error) ? error.code : null;
+        if (isStakingAdapterError(error)) {
+            return {
+                success: false,
+                code: error.code,
+                isAccountStale: error.isAccountStale,
+                error,
+            };
+        }
 
-        return { success: false, code, error };
+        return { success: false, code: null, isAccountStale: false, error };
     }
 };
 

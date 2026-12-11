@@ -1,7 +1,9 @@
 import type {
     ComposedStakingStep,
     SignedStakingStep,
+    SignedStakingStepDetails,
     StakingFeeLevelLabel,
+    StakingOperationOptions,
     StakingStepKind,
     StakingStepReview,
 } from '@suite-common/earn-staking-common';
@@ -35,18 +37,26 @@ export type StakingSessionStepBase = {
     error: StakingStepError | null;
 };
 
-type StakingSignableStep = {
-    attemptId: string;
+type StakingComposedStep = {
     composed: ComposedStakingStep;
+    stepOptions: StakingOperationOptions;
+    // The caller's key for the inputs the step was composed with, so every observer
+    // of the session can tell whether the composed step reflects its own inputs.
+    inputsKey: string | null;
+};
+
+type StakingSignableStep = StakingComposedStep & {
+    attemptId: string;
     feeLevel: StakingFeeLevelLabel;
     signingStartedAt: number;
     expiresAt: number | null;
+    details: SignedStakingStepDetails | null;
 };
 
 export type StakingSessionStep = StakingSessionStepBase &
     (
         | { status: 'pending'; composeAttemptId: string | null }
-        | { status: 'composed'; composeAttemptId: string | null; composed: ComposedStakingStep }
+        | ({ status: 'composed'; composeAttemptId: string | null } & StakingComposedStep)
         | ({ status: 'signing' } & StakingSignableStep)
         | ({ status: 'signed'; signed: SignedStakingStep } & StakingSignableStep)
         | ({ status: 'broadcasting'; signed: SignedStakingStep } & StakingSignableStep)

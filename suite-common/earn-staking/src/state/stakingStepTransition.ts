@@ -1,7 +1,9 @@
 import type {
     ComposedStakingStep,
     SignedStakingStep,
+    SignedStakingStepDetails,
     StakingFeeLevelLabel,
+    StakingOperationOptions,
 } from '@suite-common/earn-staking-common';
 
 import {
@@ -14,7 +16,13 @@ import {
 
 export type StakingStepEvent =
     | { type: 'composing'; attemptId: string }
-    | { type: 'composed'; attemptId: string; composed: ComposedStakingStep }
+    | {
+          type: 'composed';
+          attemptId: string;
+          composed: ComposedStakingStep;
+          stepOptions?: StakingOperationOptions;
+          inputsKey?: string;
+      }
     | { type: 'compose-failed'; attemptId: string; error: StakingStepError }
     | {
           type: 'signing';
@@ -22,9 +30,10 @@ export type StakingStepEvent =
           feeLevel: StakingFeeLevelLabel;
           signingStartedAt: number;
       }
+    | { type: 'signing-details'; attemptId: string; details: SignedStakingStepDetails }
     | { type: 'signed'; attemptId: string; signed: SignedStakingStep }
     | { type: 'cancelled'; attemptId: string }
-    | { type: 'sign-failed'; attemptId: string; code: string | null }
+    | { type: 'sign-failed'; attemptId: string; code: string | null; isAccountStale?: boolean }
     | { type: 'expired'; attemptId: string }
     | { type: 'broadcasting'; attemptId: string }
     | { type: 'broadcast'; attemptId: string; txid: string }
@@ -40,6 +49,8 @@ export type StakingStepEventPayload<TType extends StakingStepEventType> = Omit<
     'type'
 >;
 
+const NO_STEP_OPTIONS: StakingOperationOptions = {};
+
 const toComposed = (
     step: StakingReviewStep,
     error: StakingStepError | null,
@@ -49,6 +60,8 @@ const toComposed = (
     status: 'composed',
     composeAttemptId: null,
     composed: step.composed,
+    stepOptions: step.stepOptions,
+    inputsKey: step.inputsKey,
 });
 
 // A compose result is taken from the attempt the step recorded; before any attempt was recorded
@@ -81,10 +94,14 @@ export const transitionStakingStep = (
 
             return {
                 ...getStakingStepBase(step),
+                // The composed transaction overrides the review the plan predicted.
+                review: event.composed.review ?? step.review,
                 error: null,
                 status: 'composed',
                 composeAttemptId: event.attemptId,
                 composed: event.composed,
+                stepOptions: event.stepOptions ?? NO_STEP_OPTIONS,
+                inputsKey: event.inputsKey ?? null,
             };
         }
         case 'compose-failed': {
@@ -112,10 +129,18 @@ export const transitionStakingStep = (
                 status: 'signing',
                 attemptId: event.attemptId,
                 composed: step.composed,
+                stepOptions: step.stepOptions,
+                inputsKey: step.inputsKey,
                 feeLevel: event.feeLevel,
                 signingStartedAt: event.signingStartedAt,
                 expiresAt: validityMs === null ? null : event.signingStartedAt + validityMs,
+                details: null,
             };
+        }
+        case 'signing-details': {
+            if (step.status !== 'signing' || step.attemptId !== event.attemptId) return null;
+
+            return { ...step, details: event.details };
         }
         case 'signed': {
             if (step.status !== 'signing' || step.attemptId !== event.attemptId) return null;
@@ -125,9 +150,12 @@ export const transitionStakingStep = (
                 status: 'signed',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                stepOptions: step.stepOptions,
+                inputsKey: step.inputsKey,
                 feeLevel: step.feeLevel,
                 signingStartedAt: step.signingStartedAt,
                 expiresAt: step.expiresAt,
+                details: event.signed.details ?? step.details,
                 signed: event.signed,
             };
         }
@@ -144,7 +172,18 @@ export const transitionStakingStep = (
         case 'sign-failed': {
             if (step.status !== 'signing' || step.attemptId !== event.attemptId) return null;
 
-            return toComposed(step, { kind: 'sign-failed', code: event.code });
+            const error: StakingStepError = { kind: 'sign-failed', code: event.code };
+
+            if (event.isAccountStale) {
+                return {
+                    ...getStakingStepBase(step),
+                    error,
+                    status: 'pending',
+                    composeAttemptId: null,
+                };
+            }
+
+            return toComposed(step, error);
         }
         case 'expired': {
             if (
@@ -165,9 +204,12 @@ export const transitionStakingStep = (
                 status: 'broadcasting',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                stepOptions: step.stepOptions,
+                inputsKey: step.inputsKey,
                 feeLevel: step.feeLevel,
                 signingStartedAt: step.signingStartedAt,
                 expiresAt: step.expiresAt,
+                details: step.details,
                 signed: step.signed,
             };
         }
@@ -202,9 +244,12 @@ export const transitionStakingStep = (
                 status: 'signed',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                stepOptions: step.stepOptions,
+                inputsKey: step.inputsKey,
                 feeLevel: step.feeLevel,
                 signingStartedAt: step.signingStartedAt,
                 expiresAt: step.expiresAt,
+                details: step.details,
                 signed: step.signed,
             };
         }
