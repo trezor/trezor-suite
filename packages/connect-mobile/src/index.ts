@@ -131,7 +131,7 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
 
     public cancel(params?: CancelParams) {
         const { reason } = normalizeCancelParams(params);
-        this.resolveMessagePromises({ success: false, error: reason });
+        this.resolveMessagePromises(ERRORS.TypedError('Method_Cancel', reason));
     }
 
     public dispose() {
@@ -151,7 +151,12 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
             id = parsedUrl.searchParams.get('id');
             if (!id) throw new Error('Missing `id` parameter.');
         } catch (error) {
-            this.resolveMessagePromises({ success: false, error });
+            this.resolveMessagePromises(
+                ERRORS.TypedError(
+                    'Method_InvalidParameter',
+                    error instanceof Error ? error.message : String(error),
+                ),
+            );
 
             return;
         }
@@ -180,14 +185,20 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
                 success: false,
                 error: 'Error parsing deeplink params.',
             });
+
+            return;
         }
 
-        const { success, payload } = parsedParams;
-        this.messages.resolve(id, { id, payload, success });
+        // A failed call answers with `error`, not `payload`, so both are passed through —
+        // dropping `error` would leave the caller with `success: false` and nothing to act on.
+        const { success, payload, error } = parsedParams;
+        this.messages.resolve(id, { id, success, payload, error });
     }
 
-    private resolveMessagePromises(payload: Record<string, any>) {
-        this.messages.resolveAll(id => ({ id, payload }));
+    // Answers every pending call in the Connect response shape (`{ id, success: false, error }`)
+    // so callers can branch on `success` and read `error.code` as with any other failed call.
+    private resolveMessagePromises(error: Parameters<typeof createErrorMessage>[0]) {
+        this.messages.resolveAll(id => ({ id, ...createErrorMessage(error) }));
     }
 }
 
