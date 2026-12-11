@@ -196,7 +196,10 @@ export const broadcastStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
-        const flow = getEarnTransactionFlow(adapter.descriptor, session.plan.operation);
+        const flow =
+            step.kind === 'approve'
+                ? 'approve'
+                : getEarnTransactionFlow(adapter.descriptor, session.plan.operation);
 
         const isMevProtectionEnabled =
             selectIsMevProtectionEnabled(getState()) &&

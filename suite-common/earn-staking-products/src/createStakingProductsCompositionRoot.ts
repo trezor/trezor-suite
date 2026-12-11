@@ -33,6 +33,10 @@ import {
     CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
 } from './products/cardano/messageSystemFeatures';
 import { createEthereumEverstakePooledProduct } from './products/ethereum/everstake-pooled/product';
+import {
+    type EthereumLidoLiquidProductDeps,
+    createEthereumLidoLiquidProduct,
+} from './products/ethereum/lido-liquid/product';
 import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/solana/everstake-native/messageSystemFeatures';
 import { createSolanaEverstakeNativeProduct } from './products/solana/everstake-native/product';
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
@@ -150,7 +154,7 @@ export type StakingProductsConnectMethod =
     | 'tronSignTransaction';
 
 export type StakingProductsBlockchainMethod =
-    'estimateFee' | 'getAccountInfo' | 'getInfo' | 'pushTransaction';
+    'estimateFee' | 'evmRpcCall' | 'getAccountInfo' | 'getInfo' | 'pushTransaction';
 
 export type StakingProductsCompositionRootDeps = QueryClientDep &
     GetTrezorConnectDep<StakingProductsConnectMethod> &
@@ -158,6 +162,7 @@ export type StakingProductsCompositionRootDeps = QueryClientDep &
     GetBlockchainUrlDep &
     StakingErrorReporterDep & {
         platform: StakingPlatform;
+        lido?: Omit<EthereumLidoLiquidProductDeps, 'getTrezorBlockchain' | 'getTrezorConnect'>;
     };
 
 export const createStakingProductsCompositionRoot = (
@@ -169,6 +174,16 @@ export const createStakingProductsCompositionRoot = (
         getTrezorBlockchain: deps.getTrezorBlockchain,
         sdkSource: EVERSTAKE_SDK_SOURCE[deps.platform],
     }),
+    ...(deps.lido
+        ? [
+              createEthereumLidoLiquidProduct({
+                  networkSymbol: asNetworkSymbol('eth'),
+                  getTrezorBlockchain: deps.getTrezorBlockchain,
+                  getTrezorConnect: deps.getTrezorConnect,
+                  ...deps.lido,
+              }),
+          ]
+        : []),
     ...createSolanaStakingProducts({
         ...createSolanaStakingApi(deps),
         getTrezorConnect: deps.getTrezorConnect,

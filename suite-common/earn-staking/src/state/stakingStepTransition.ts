@@ -240,6 +240,7 @@ export const transitionStakingStep = (
                     error: null,
                     status: 'awaiting',
                     txid: event.txid,
+                    ...(step.details?.kind === 'ethereum' && { nonce: Number(step.details.nonce) }),
                     replacements: [],
                 };
             }

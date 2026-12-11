@@ -74,7 +74,12 @@ export type StakingSessionStep = StakingSessionStepBase &
         | ({ status: 'signing' } & StakingSignableStep)
         | ({ status: 'signed'; signed: SignedStakingStep } & StakingSignableStep)
         | ({ status: 'broadcasting'; signed: SignedStakingStep } & StakingSignableStep)
-        | { status: 'awaiting'; txid: string; replacements: readonly StakingStepTransaction[] }
+        | {
+              status: 'awaiting';
+              txid: string;
+              nonce?: number;
+              replacements: readonly StakingStepTransaction[];
+          }
         | { status: 'done'; txid: string | null }
         | { status: 'failed'; txid: string }
     );

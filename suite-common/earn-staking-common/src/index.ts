@@ -1,3 +1,4 @@
+export { evmUnsignedTxSchema, type EvmUnsignedTx } from './evmUnsignedTx';
 export {
     firmwareVersionSchema,
     networkSymbolSchema,
