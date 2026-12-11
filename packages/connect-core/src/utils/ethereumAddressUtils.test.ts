@@ -1,4 +1,4 @@
-import { deriveEthereumAddressFromXpub } from './ethereum';
+import { deriveEthereumAddressFromXpub } from './ethereumAddressUtils';
 
 // Public test wallets only. The relative paths are under the xpub node at m/44'/60'/0'.
 const allSeedXpub =

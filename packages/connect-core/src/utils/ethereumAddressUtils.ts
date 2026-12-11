@@ -1,13 +1,10 @@
-// Only the most basic Ethereum functionality is supported by utxo-lib:
-// deriving Ethereum addresses from a bitcoin xpub obtained at an Ethereum BIP43 path.
-
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 
-import { fromBase58 } from './bip32';
+import { HD_HARDENED_PATH_PART } from '@trezor/crypto-utils';
+import { bip32 } from '@trezor/utxo-lib';
 
-const HARDENED_OFFSET = 0x80000000;
 const ADDRESS_BYTE_LENGTH = 20;
 
 // EIP-55: https://eips.ethereum.org/EIPS/eip-55
@@ -28,12 +25,12 @@ const toChecksumAddress = (lowercaseAddressHex: string) => {
  */
 export const deriveEthereumAddressFromXpub = (xpub: string, relativePath: number[]) => {
     const node = relativePath.reduce((parentNode, index) => {
-        if (index >= HARDENED_OFFSET) {
+        if (index >= HD_HARDENED_PATH_PART) {
             throw new Error('Hardened index cannot be derived from xpub');
         }
 
         return parentNode.derive(index);
-    }, fromBase58(xpub));
+    }, bip32.fromBase58(xpub));
 
     const uncompressedPublicKey = secp256k1.Point.fromBytes(node.publicKey).toBytes(false);
     // The address is the end of the hash of the public key without its 0x04 prefix.

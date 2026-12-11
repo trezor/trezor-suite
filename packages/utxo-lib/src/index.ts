@@ -6,7 +6,6 @@ import * as crypto from './crypto';
 import { deriveAddresses, getXpubOrDescriptorInfo } from './derivation';
 import { addDescriptorChecksum } from './descriptors/checksum';
 import { createAddressCache, discovery } from './discovery';
-import { deriveEthereumAddressFromXpub } from './ethereum';
 import * as networks from './networks';
 import * as payments from './payments';
 import * as script from './script';
@@ -26,7 +25,6 @@ export {
     composeTx,
     deriveAddresses,
     getXpubOrDescriptorInfo,
-    deriveEthereumAddressFromXpub,
     discovery,
     createAddressCache,
     TxWeightCalculator,
