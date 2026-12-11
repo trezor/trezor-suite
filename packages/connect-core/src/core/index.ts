@@ -361,6 +361,57 @@ const onCallDevice = async (
 };
 
 /**
+ * firmwareUpdate is the only procedure that expects device disconnecting and reconnecting during
+ * the process. Due to this it can't be handled just like regular methods using onCall function. In
+ * onCall, disconnecting device means that call immediately returns error.
+ */
+const onFirmwareUpdate = (context: CoreContext, message: CoreCallMessage<'firmwareUpdate'>) => {
+    const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
+
+    assertDeviceListConnected(deviceList);
+
+    const sendCoreMessageWithCallId = createSendCoreMessageWithCallId(
+        sendCoreMessage,
+        message.payload.callId,
+    );
+    const registerEvents = registerDeviceEvents(context);
+    // The device gets a new path with every reboot. Respond with the last one whose
+    // events reached the host, like device calls respond with the device they ran on.
+    let lastDevice: Device | undefined;
+    const getLastDeviceIdentity = () => (lastDevice ? getDeviceIdentity(lastDevice) : undefined);
+
+    return onCallFirmwareUpdate({
+        params: message.payload,
+        context: {
+            deviceList,
+            postMessage: sendCoreMessageWithCallId,
+            selectDevice: path => selectDevice(context, { path }),
+            log: logger,
+            abortSignal: signal,
+            registerEvents: device => {
+                lastDevice = device;
+                registerEvents(device);
+            },
+            uiPromises,
+        },
+    })
+        .then(payload => {
+            sendCoreMessage(
+                createResponseMessage(message.id, true, payload, getLastDeviceIdentity()),
+            );
+        })
+        .catch(error => {
+            sendCoreMessage(
+                createResponseMessage(message.id, false, { error }, getLastDeviceIdentity()),
+            );
+            throw error;
+        });
+};
+
+const isFirmwareUpdate = (message: CoreCallMessage): message is CoreCallMessage<'firmwareUpdate'> =>
+    message.payload.method === 'firmwareUpdate';
+
+/**
  * Clean up all variables and references.
  * @returns {void}
  * @memberof Core
@@ -779,60 +830,10 @@ export class Core extends EventEmitter {
 
             // message from index
             case CORE_CALL:
-                // firmwareUpdate is the only procedure that expects device disconnecting
-                // and reconnecting during the process. Due to this it can't be handled just
-                // like regular methods using onCall function. In onCall, disconnecting device
-                // means that call immediately returns error.
-                if (message.payload.method === 'firmwareUpdate') {
-                    assertDeviceListConnected(this.deviceList);
-
-                    const coreContext = this.getCoreContext();
-                    const sendCoreMessageWithCallId = createSendCoreMessageWithCallId(
-                        this.sendCoreMessage.bind(this),
-                        message.payload.callId,
-                    );
-                    const registerEvents = registerDeviceEvents(coreContext);
-                    // The device gets a new path with every reboot. Respond with the last one whose
-                    // events reached the host, like device calls respond with the device they ran on.
-                    let lastDevice: Device | undefined;
-                    const getLastDeviceIdentity = () =>
-                        lastDevice ? getDeviceIdentity(lastDevice) : undefined;
-                    onCallFirmwareUpdate({
-                        params: message.payload,
-                        context: {
-                            deviceList: this.deviceList,
-                            postMessage: sendCoreMessageWithCallId,
-                            selectDevice: path => selectDevice(coreContext, { path }),
-                            log: this.coreLogger,
-                            abortSignal: this.abortController.signal,
-                            registerEvents: device => {
-                                lastDevice = device;
-                                registerEvents(device);
-                            },
-                            uiPromises: coreContext.uiPromises,
-                        },
-                    })
-                        .then(payload => {
-                            this.sendCoreMessage(
-                                createResponseMessage(
-                                    message.id,
-                                    true,
-                                    payload,
-                                    getLastDeviceIdentity(),
-                                ),
-                            );
-                        })
-                        .catch(error => {
-                            this.sendCoreMessage(
-                                createResponseMessage(
-                                    message.id,
-                                    false,
-                                    { error },
-                                    getLastDeviceIdentity(),
-                                ),
-                            );
-                            this.coreLogger.error('onCallFirmwareUpdate', error);
-                        });
+                if (isFirmwareUpdate(message)) {
+                    onFirmwareUpdate(this.getCoreContext(), message).catch(error => {
+                        this.coreLogger.error('onFirmwareUpdate', error);
+                    });
                 } else {
                     onCall(this.getCoreContext(), message).catch(error => {
                         this.coreLogger.error('onCall', error);
