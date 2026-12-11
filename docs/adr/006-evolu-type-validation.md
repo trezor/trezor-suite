@@ -14,8 +14,11 @@ shipping a third:
   and demonstrated on Sign & Verify validation in
   [#35948](https://github.com/trezor/trezor-suite/pull/35948).
 
-Form state management (such as React Hook Form versus alternatives) is intentionally out of scope for
-this ADR and will be addressed separately. This record evaluates only the validation library.
+This ADR applies to **Suite only** (`@suite-common/*`, `@trezor/network-*`, `@suite/*`,
+`@suite-native/*`, `@suite-app/*`, `@suite-native-app/*`) and evaluates only the validation library.
+**Trezor Connect** (which uses TypeBox via `@sinclair/typebox` and `@trezor/schema-utils`) and form
+state management (such as React Hook Form versus alternatives) are intentionally out of scope and
+left to separate decisions.
 
 ### Problems with the current Yup and Zod setup, and why wrappers cannot fix them
 
@@ -88,23 +91,23 @@ The table below maps the Zod features currently used in `trezor-suite` onto `@ev
 
 ## Honest comparison
 
-| Capability                                      | Yup (1.7)                                  | Zod (4.x via `@trezor/zod`)                                                | Evolu `Type` (8.30)                                                                         |
-| ----------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Compile-time typed error unions (`InferErrors`) | No (`ValidationError`, string messages)    | No (`ZodIssue`, `message: string`)                                         | Yes — every check's error `type` and payload are in the TS type                             |
-| Decoupled UI / component error rendering        | No — messages/keys coupled via `setLocale` | Manual string-code conventions + casts                                     | Yes — exhaustive per-error renderers checked by compiler (plus `localizeTypes` for strings) |
-| Automatic compositional branded outputs         | No                                         | Opt-in (`.brand()`, manual per schema)                                     | Yes — every refinement automatically brands `Output`                                        |
-| Type-guard narrowing with sibling errors        | No                                         | Requires custom `.transform` + `z.NEVER` (`narrowString`)                  | Built in (`createType` + `{ errors: 'all' }`)                                               |
-| Error-as-value (`Result`) without throwing      | No (throws)                                | `safeParse` returns `{ success, data \| error }` with untyped `ZodIssue[]` | Yes — `Result<Output, TypedError>` by default (`orThrow` opt-in)                            |
-| Bidirectional codecs (`decode` + `encode`)      | No                                         | `z.codec` (v4) plus one-way `.transform`                                   | Yes — `transform` enforces total encoding; no one-way lossy transforms                      |
-| Object unknown-key behavior                     | Strips or preserves depending on options   | Strips by default (`z.object`); `z.strictObject` / `z.looseObject` opt-in  | Strict/closed by default; open via explicit rest `record`                                   |
-| CSP safety (no `eval` / `new Function`)         | Yes                                        | Requires `config({ jitless: true })` wrapper + ESLint ban                  | Yes — never uses `eval` or `new Function`                                                   |
-| Sensitive value redaction in errors             | No                                         | No                                                                         | Built in (`redacted(T)` with compile-time check)                                            |
-| Standard Schema V1                              | No                                         | Yes                                                                        | Yes (`~standard`)                                                                           |
-| JSON Schema generation & `.describe()` metadata | No                                         | Yes (`z.toJSONSchema`, `.describe`, `.meta`)                               | No                                                                                          |
-| Async schema refinements                        | Yes                                        | Yes (`safeParseAsync`)                                                     | No (sync only; async checks stay explicit functions)                                        |
-| Silent fallback on malformed input (`.catch`)   | No                                         | Yes                                                                        | No (explicit `Result` handling)                                                             |
-| Already a Suite production dependency           | Yes (8 packages)                           | Yes (29 packages)                                                          | Yes (`@evolu/common` via Suite Sync)                                                        |
-| Standalone package & ecosystem familiarity      | Standalone, widely known                   | Standalone, industry default, large docs/ecosystem                         | Bundled in `@evolu/common`, smaller community, newer API                                    |
+| Capability                                      | Zod (4.x via `@trezor/zod`)                                                | Evolu `Type` (8.30)                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Compile-time typed error unions (`InferErrors`) | No (`ZodIssue`, `message: string`)                                         | Yes — every check's error `type` and payload are in the TS type                             |
+| Decoupled UI / component error rendering        | Manual string-code conventions + casts                                     | Yes — exhaustive per-error renderers checked by compiler (plus `localizeTypes` for strings) |
+| Automatic compositional branded outputs         | Opt-in (`.brand()`, manual per schema)                                     | Yes — every refinement automatically brands `Output`                                        |
+| Type-guard narrowing with sibling errors        | Requires custom `.transform` + `z.NEVER` (`narrowString`)                  | Built in (`createType` + `{ errors: 'all' }`)                                               |
+| Error-as-value (`Result`) without throwing      | `safeParse` returns `{ success, data \| error }` with untyped `ZodIssue[]` | Yes — `Result<Output, TypedError>` by default (`orThrow` opt-in)                            |
+| Bidirectional codecs (`decode` + `encode`)      | `z.codec` (v4) plus one-way `.transform`                                   | Yes — `transform` enforces total encoding; no one-way lossy transforms                      |
+| Object unknown-key behavior                     | Strips by default (`z.object`); `z.strictObject` / `z.looseObject` opt-in  | Strict/closed by default; open via explicit rest `record`                                   |
+| CSP safety (no `eval` / `new Function`)         | Requires `config({ jitless: true })` wrapper + ESLint ban                  | Yes — never uses `eval` or `new Function`                                                   |
+| Sensitive value redaction in errors             | No                                                                         | Built in (`redacted(T)` with compile-time check)                                            |
+| Standard Schema V1                              | Yes                                                                        | Yes (`~standard`)                                                                           |
+| JSON Schema generation & `.describe()` metadata | Yes (`z.toJSONSchema`, `.describe`, `.meta`)                               | No                                                                                          |
+| Async schema refinements                        | Yes (`safeParseAsync`)                                                     | No (sync only; async checks stay explicit functions)                                        |
+| Silent fallback on malformed input (`.catch`)   | Yes                                                                        | No (explicit `Result` handling)                                                             |
+| Already a Suite production dependency           | Yes (29 packages)                                                          | Yes (`@evolu/common` via Suite Sync)                                                        |
+| Standalone package & ecosystem familiarity      | Standalone, industry default, large docs/ecosystem                         | Bundled in `@evolu/common`, smaller community, newer API                                    |
 
 ## Decision
 
@@ -122,8 +125,8 @@ domain types, form validation schemas, and runtime data decoders across Suite (`
 - **External API responses:** when decoding third-party REST payloads that may add unknown fields
   over time, use explicit rest records (`object(props, record(String, Unknown))`) or project only
   the needed fields rather than assuming strict closed objects will remain compatible.
-- **Form state management is out of scope** for this ADR and remains unchanged until decided
-  separately.
+- **Out of scope:** Trezor Connect (and its TypeBox usage) and form state management are
+  intentionally excluded from this ADR and remain unchanged unless addressed by separate decisions.
 
 ## Rejected alternatives
 
