@@ -53,6 +53,7 @@ export enum Enum_FailureType {
     Failure_ThpUnallocatedSession = 16,
     Failure_InvalidProtocol = 17,
     Failure_InProgress = 19,
+    Failure_AppError = 20,
     Failure_FirmwareError = 99,
 }
 
