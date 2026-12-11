@@ -136,6 +136,7 @@ const build = (
     const ascending = trie.links.toSorted((a, b) => a.toCounter - b.toCounter || byRank(a, b));
     const builtBy = new Map<string, Link>();
     const reachable = new Set<string>([GENESIS]);
+    const startsReachable = new Set<Link>();
     for (const link of ascending) {
         const into = stateKey(link.toCounter, link.toRoot);
         if (
@@ -143,6 +144,7 @@ const build = (
             reachable.has(stateKey(link.fromCounter, link.fromRoot))
         ) {
             reachable.add(into);
+            startsReachable.add(link);
         }
         const from = replayFrom(link, stored.get(link)!);
         if (!from || builtBy.has(into)) continue;
@@ -152,14 +154,17 @@ const build = (
 
     // Serving a device's walk back prefers a link whose own history reaches genesis, then the
     // rank: one the device has not refused, then the content order.
-    trie.choose = candidates =>
-        candidates.toSorted((a, b) => {
-            const reachesA = reachable.has(stateKey(a.fromCounter, a.fromRoot));
-            const reachesB = reachable.has(stateKey(b.fromCounter, b.fromRoot));
-            if (reachesA !== reachesB) return reachesA ? -1 : 1;
+    const isPreferred = (a: Link, b: Link) => {
+        const reachesA = startsReachable.has(a);
+        if (reachesA !== startsReachable.has(b)) return reachesA;
 
-            return byRank(a, b);
-        })[0];
+        return byRank(a, b) < 0;
+    };
+    trie.choose = candidates =>
+        candidates.reduce<Link | undefined>(
+            (best, link) => (!best || isPreferred(link, best) ? link : best),
+            undefined,
+        );
 
     const chainTo = (head: Head): Link[] | null => {
         const back: Link[] = [];
