@@ -15,11 +15,6 @@ import {
     selectDeviceFirmwareVersion,
     selectDeviceUnavailableCapabilities,
 } from '@suite-common/device';
-import {
-    Feature,
-    type MessageSystemRootState,
-    selectIsFeatureEnabled,
-} from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
 import {
@@ -1367,9 +1362,6 @@ export const selectTradingBuyTransactionId = (state: TradingRootState) =>
 
 export const selectTradingVerifiedAddress = (state: TradingRootState) =>
     state.wallet.trading.verifiedAddress;
-
-export const selectIsSlip24EnabledByMessageSystem = (state: MessageSystemRootState) =>
-    selectIsFeatureEnabled(state, Feature.trading.slip24, true);
 
 export const selectTradingIsSlip24Allowed = createMemoizedDeviceSelector(
     [

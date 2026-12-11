@@ -9,7 +9,6 @@ import {
     type SellFiatTrade,
 } from 'invity-api';
 
-import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { getTxExplorerUrl } from '@suite-common/wallet-config';
@@ -35,7 +34,6 @@ import {
     selectGroupedExchangeQuotes,
     selectGroupedTradingExchangeQuotes,
     selectHasTradingBuyProviders,
-    selectIsSlip24EnabledByMessageSystem,
     selectIsTradingBuyAvailableForNetworkSymbol,
     selectIsTradingBuyFullyLoaded,
     selectIsTradingExchangeFullyLoaded,
@@ -3149,16 +3147,4 @@ describe('exchange allowance selectors', () => {
             ).toBeUndefined();
         },
     );
-});
-
-describe('selectIsSlip24EnabledByMessageSystem', () => {
-    it.each([
-        { flags: {}, expected: true },
-        { flags: { 'trading.slip24': true }, expected: true },
-        { flags: { 'trading.slip24': false }, expected: false },
-    ])('returns $expected for flags $flags', ({ flags, expected }) => {
-        const state = { messageSystem: mockMessageSystemStateWithFeatureFlags(flags) };
-
-        expect(selectIsSlip24EnabledByMessageSystem(state)).toBe(expected);
-    });
 });

@@ -39,6 +39,7 @@ export type TouchableSwitchRowProps = {
     isChecked: boolean;
     isDisabled?: boolean;
     onChange: (value: boolean) => void;
+    onDisabledPress?: () => void;
     onLearnMorePress?: () => void;
     testID?: string;
 };
@@ -52,10 +53,17 @@ export const TouchableSwitchRow = ({
     isChecked,
     isDisabled = false,
     onChange,
+    onDisabledPress,
     onLearnMorePress,
     testID,
 }: TouchableSwitchRowProps) => {
     const handleChange = () => {
+        if (isDisabled) {
+            onDisabledPress?.();
+
+            return;
+        }
+
         onChange(!isChecked);
     };
 

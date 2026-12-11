@@ -9,7 +9,11 @@ import { feedbackRequested } from '@suite/feature-feedback';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { selectExperimentalFeatures, suiteSettingsActions } from '@suite/settings';
-import { selectIsSlip24EnabledByMessageSystem } from '@suite-common/trading';
+import {
+    Feature,
+    type MessageSystemRootState,
+    selectIsFeatureEnabled,
+} from '@suite-common/message-system';
 import { Banner, Checkbox, Column, Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { WarningIcon } from '@trezor/icons';
@@ -32,7 +36,9 @@ type FeatureLineProps = {
 const FeatureLine = ({ feature, enabledFeatures }: FeatureLineProps) => {
     const services = useServices(injectDesktopApi, injectDispatch);
     const { dispatch } = services;
-    const isSlip24EnabledByMessageSystem = useSelector(selectIsSlip24EnabledByMessageSystem);
+    const isSlip24EnabledByMessageSystem = useSelector((state: MessageSystemRootState) =>
+        selectIsFeatureEnabled(state, Feature.trading.slip24, true),
+    );
     const isUnavailable = feature === 'slip24' && !isSlip24EnabledByMessageSystem;
     const checked = !isUnavailable && enabledFeatures.includes(feature);
 
