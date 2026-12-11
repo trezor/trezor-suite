@@ -32,7 +32,6 @@ import {
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
     getExternalComposeOutput,
-    getTxStakeNameByDataHex,
     prepareEthereumTransaction,
     subunitsToUnits,
     tryGetAccountIdentity,
@@ -45,6 +44,7 @@ import {
     STAKE_GAS_LIMIT_RESERVE,
     fromGwei,
     fromWei,
+    getTxStakeNameByDataHex,
     isEip1559,
     isEvmApprovalTx,
 } from '@trezor/network-ethereum-suite-common';

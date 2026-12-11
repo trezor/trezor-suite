@@ -16,11 +16,11 @@ import {
     getContractAddressForNetworkSymbol,
     getFiatRateKey,
     getTxOperation,
-    isStakeTypeTx,
     isTxFeePaid,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import { Table, Text } from '@trezor/components';
+import { isStakeTypeTx } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 

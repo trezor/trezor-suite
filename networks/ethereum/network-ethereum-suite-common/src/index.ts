@@ -135,8 +135,15 @@ export {
     UNSTAKE_INTERCHANGES,
 } from './staking/ethereumStakingConstants';
 export {
+    getSignatureByEthereumDataHex,
+    getTxStakeNameByDataHex,
     getUnstakeAmountByEthereumDataHex,
+    isClaimTx,
+    isStakeTx,
+    isStakeTypeTx,
     isSupportedEthStakingNetworkSymbol,
+    isUnstakeTx,
+    signatureToStakeTypeMap,
 } from './staking/ethereumStakingUtils';
 export type {
     EthNetwork,

@@ -7,9 +7,11 @@ import {
     getTxStakeType,
 } from '@suite-common/wallet-core';
 import { type TransactionType } from '@suite-common/wallet-types';
-import { getTxStakeNameByDataHex } from '@suite-common/wallet-utils';
 import { type EnhancedVinVout, type Target } from '@trezor/blockchain-link-types';
-import { getUnstakeAmountByEthereumDataHex } from '@trezor/network-ethereum-suite-common';
+import {
+    getTxStakeNameByDataHex,
+    getUnstakeAmountByEthereumDataHex,
+} from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber, isNotNullOrUndefined } from '@trezor/utils';
 
