@@ -231,6 +231,52 @@ describe('stakingProductDescriptorSchema', () => {
         expect(result.error?.issues[0]?.path).toEqual(['limits', 'registrationDeposit']);
     });
 
+    it('reports an operation under another flow where the product says so', () => {
+        const descriptor = mockStakingProductDescriptor({
+            operations: ['stake', 'unstake', 'claim', 'vote', 'redelegate'],
+            transactionFlows: { redelegate: 'vote' },
+        });
+
+        expect(stakingProductDescriptorSchema.parse(descriptor)).toEqual(descriptor);
+    });
+
+    it('parses a product whose operations report under their own names', () => {
+        const descriptor = mockStakingProductDescriptor({ transactionFlows: {} });
+
+        expect(stakingProductDescriptorSchema.parse(descriptor)).toEqual(descriptor);
+    });
+
+    it('rejects a transaction flow for an operation the product does not offer', () => {
+        const result = stakingProductDescriptorSchema.safeParse(
+            mockStakingProductDescriptor({
+                operations: ['stake', 'unstake'],
+                transactionFlows: { withdraw: 'claim' },
+            }),
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['transactionFlows']);
+    });
+
+    it('rejects a flow the broadcast events do not know', () => {
+        const result = stakingProductDescriptorSchema.safeParse({
+            ...mockStakingProductDescriptor(),
+            transactionFlows: { withdraw: 'redelegate' },
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['transactionFlows', 'withdraw']);
+    });
+
+    it('requires every product to list its transaction flows', () => {
+        const { transactionFlows, ...withoutFlows } = mockStakingProductDescriptor();
+        const result = stakingProductDescriptorSchema.safeParse(withoutFlows);
+
+        expect(transactionFlows).toEqual({ withdraw: 'claim' });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['transactionFlows']);
+    });
+
     it('parses a minimum firmware for an operation the product offers', () => {
         const descriptor = mockStakingProductDescriptor({ minFirmware: { withdraw: '2.12.2' } });
 

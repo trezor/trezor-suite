@@ -2,14 +2,19 @@ import {
     composedStakingStepSchema,
     signedStakingStepSchema,
     stakingBroadcastResultSchema,
+    stakingPendingTransactionSchema,
     stakingPlanSchema,
 } from './stakingPlan';
+import { stakingProviderIdSchema } from './stakingProvider';
 import {
     mockComposedStakingStep,
     mockSignedStakingStep,
+    mockStakingPendingTransaction,
     mockStakingPlan,
     mockStakingStep,
 } from '../mocks';
+
+const everstake = stakingProviderIdSchema.parse('everstake');
 
 describe('stakingPlanSchema', () => {
     it('parses a plan unchanged', () => {
@@ -70,6 +75,58 @@ describe('stakingPlanSchema', () => {
 
         expect(result.success).toBe(false);
     });
+
+    it('accepts an allocation of amounts by address, as the tron votes are', () => {
+        const plan = mockStakingPlan({
+            operation: 'vote',
+            amount: null,
+            options: { votes: { TLuganodes: '3000000', TP2P: '2000000' } as never },
+        });
+
+        expect(stakingPlanSchema.parse(plan)).toEqual(plan);
+    });
+
+    it('rejects an allocation whose values are not amounts', () => {
+        const result = stakingPlanSchema.safeParse({
+            ...mockStakingPlan(),
+            options: { votes: { TLuganodes: 3 } },
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['options', 'votes']);
+    });
+
+    it('names the targets the plan delegates to', () => {
+        const plan = mockStakingPlan({
+            targets: [{ address: 'pool1everstake', providerId: everstake }],
+        });
+
+        expect(stakingPlanSchema.parse(plan)).toEqual(plan);
+    });
+
+    it('requires the targets, empty for an operation without one', () => {
+        const { targets, ...withoutTargets } = mockStakingPlan();
+        const result = stakingPlanSchema.safeParse(withoutTargets);
+
+        expect(targets).toEqual([]);
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['targets']);
+    });
+
+    it('rejects a target without an address or a provider', () => {
+        const withoutAddress = stakingPlanSchema.safeParse(
+            mockStakingPlan({ targets: [{ address: '', providerId: everstake }] }),
+        );
+        const withoutProvider = stakingPlanSchema.safeParse({
+            ...mockStakingPlan(),
+            targets: [{ address: 'pool1everstake' }],
+        });
+
+        expect(withoutAddress.success).toBe(false);
+        expect(withoutAddress.error?.issues[0]?.path).toEqual(['targets', 0, 'address']);
+        expect(withoutProvider.success).toBe(false);
+        expect(withoutProvider.error?.issues[0]?.path).toEqual(['targets', 0, 'providerId']);
+    });
 });
 
 describe('composedStakingStepSchema', () => {
@@ -120,25 +177,102 @@ describe('composedStakingStepSchema', () => {
 });
 
 describe('signedStakingStepSchema', () => {
-    it('parses a signed step unchanged', () => {
+    it('parses a signed step without details unchanged', () => {
         const signedStep = mockSignedStakingStep();
 
         expect(signedStakingStepSchema.parse(signedStep)).toEqual(signedStep);
     });
 
+    it('carries the nonce an ethereum transaction was signed with', () => {
+        const signedStep = mockSignedStakingStep({ details: { kind: 'ethereum', nonce: '12' } });
+
+        expect(signedStakingStepSchema.parse(signedStep)).toEqual(signedStep);
+    });
+
+    it('carries the txid derived from a signed tron transaction', () => {
+        const signedStep = mockSignedStakingStep({ details: { kind: 'tron', txid: 'a1b2' } });
+
+        expect(signedStakingStepSchema.parse(signedStep)).toEqual(signedStep);
+    });
+
+    it('requires the details, null when the kit has none', () => {
+        const { details, ...withoutDetails } = mockSignedStakingStep();
+        const result = signedStakingStepSchema.safeParse(withoutDetails);
+
+        expect(details).toBeNull();
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['details']);
+    });
+
+    it('rejects details of an unknown kind or with a nonce that is not a number', () => {
+        expect(
+            signedStakingStepSchema.safeParse(
+                mockSignedStakingStep({ details: { kind: 'solana', slot: 1 } as never }),
+            ).success,
+        ).toBe(false);
+        expect(
+            signedStakingStepSchema.safeParse(
+                mockSignedStakingStep({ details: { kind: 'ethereum', nonce: '0x0c' } }),
+            ).success,
+        ).toBe(false);
+    });
+
     it('rejects an empty serialized transaction', () => {
-        expect(signedStakingStepSchema.safeParse({ serializedTx: '' }).success).toBe(false);
+        expect(
+            signedStakingStepSchema.safeParse(mockSignedStakingStep({ serializedTx: '' })).success,
+        ).toBe(false);
+    });
+});
+
+describe('stakingPendingTransactionSchema', () => {
+    it('keeps a pending transaction as it came, with its network specifics', () => {
+        const pendingTransaction = mockStakingPendingTransaction({
+            ethereumSpecific: {
+                status: -1,
+                nonce: 12,
+                gasLimit: 220_000,
+                gasUsed: 0,
+                gasPrice: '1',
+            },
+        });
+
+        expect(stakingPendingTransactionSchema.parse(pendingTransaction)).toBe(pendingTransaction);
+    });
+
+    it.each([
+        { name: 'no amount', value: { ...mockStakingPendingTransaction(), amount: 1 } },
+        { name: 'no targets', value: { ...mockStakingPendingTransaction(), targets: undefined } },
+        { name: 'no details', value: { ...mockStakingPendingTransaction(), details: null } },
+        { name: 'a string', value: 'tx1' },
+    ])('rejects a value with $name', ({ value }) => {
+        expect(stakingPendingTransactionSchema.safeParse(value).success).toBe(false);
     });
 });
 
 describe('stakingBroadcastResultSchema', () => {
-    it('takes the txid and strips any other key', () => {
-        expect(stakingBroadcastResultSchema.parse({ txid: 'tx1', nonce: 5 })).toEqual({
-            txid: 'tx1',
-        });
+    it('takes the txid and the pending transaction and strips any other key', () => {
+        const pendingTransaction = mockStakingPendingTransaction();
+
+        expect(
+            stakingBroadcastResultSchema.parse({ txid: 'tx1', pendingTransaction, nonce: 5 }),
+        ).toEqual({ txid: 'tx1', pendingTransaction });
     });
 
-    it.each([undefined, null, {}, { txid: '' }, { txid: 5 }])('rejects %p', result => {
+    it('accepts a result without a placeholder', () => {
+        expect(
+            stakingBroadcastResultSchema.parse({ txid: 'tx1', pendingTransaction: null }),
+        ).toEqual({ txid: 'tx1', pendingTransaction: null });
+    });
+
+    it.each([
+        undefined,
+        null,
+        {},
+        { txid: 'tx1' },
+        { txid: '', pendingTransaction: null },
+        { txid: 5, pendingTransaction: null },
+        { txid: 'tx1', pendingTransaction: 'tx1' },
+    ])('rejects %p', result => {
         expect(stakingBroadcastResultSchema.safeParse(result).success).toBe(false);
     });
 });

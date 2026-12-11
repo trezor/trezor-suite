@@ -57,6 +57,7 @@ export const createTronNativeProductDescriptor = ({
         },
         messageSystemFeatures,
         minFirmware,
+        transactionFlows: {},
         isCountedInAccountTotals: true,
     });
 };

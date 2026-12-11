@@ -55,6 +55,8 @@ describe('staking assertions', () => {
     });
 
     it('names the empty serialized transaction of a signed step', () => {
-        expect(() => assertSignedStakingStep({ serializedTx: '' })).toThrow(/serializedTx/);
+        expect(() => assertSignedStakingStep(mockSignedStakingStep({ serializedTx: '' }))).toThrow(
+            /serializedTx/,
+        );
     });
 });

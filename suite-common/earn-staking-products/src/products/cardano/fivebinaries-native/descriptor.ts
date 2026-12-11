@@ -44,6 +44,7 @@ export const createCardanoFivebinariesNativeProductDescriptor = ({
         },
         messageSystemFeatures,
         minFirmware: {},
+        transactionFlows: {},
         isCountedInAccountTotals: true,
     });
 };

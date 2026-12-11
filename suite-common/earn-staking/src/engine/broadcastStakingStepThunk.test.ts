@@ -83,7 +83,7 @@ const signedState = (
     ].reduce(stakingReducer, mockStakingState({ descriptors: [eth], sessions: [sessionToSign] }));
 
 const initStore = ({
-    broadcastStep = mock(() => Promise.resolve({ txid: 'tx1' })),
+    broadcastStep = mock(() => Promise.resolve({ txid: 'tx1', pendingTransaction: null })),
     staking = signedState(),
     middleware = [],
 }: InitStoreParams = {}) => {
@@ -284,7 +284,7 @@ describe('broadcastStakingStepThunk', () => {
 
                 return pushes === 1
                     ? Promise.reject(new StakingAdapterError('push-timeout'))
-                    : Promise.resolve({ txid: 'tx1' });
+                    : Promise.resolve({ txid: 'tx1', pendingTransaction: null });
             }),
         });
 

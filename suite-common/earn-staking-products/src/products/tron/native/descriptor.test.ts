@@ -46,6 +46,7 @@ describe('createTronNativeProductDescriptor', () => {
                 claim: '2.12.2',
                 vote: '2.12.2',
             },
+            transactionFlows: {},
             isCountedInAccountTotals: true,
         });
     });

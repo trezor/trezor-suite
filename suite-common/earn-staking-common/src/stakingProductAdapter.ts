@@ -1,6 +1,8 @@
+import type { DeviceState, DeviceUniquePath } from '@trezor/connect-common';
+
 import type { StakingAccount } from './stakingAccount';
 import type { StakingAmount } from './stakingAmount';
-import type { StakingCustomFee, StakingFeeLevelLabel } from './stakingFeeLevels';
+import type { StakingCustomFee, StakingFeeInfo, StakingFeeLevelLabel } from './stakingFeeLevels';
 import type { StakingOperation, StakingOperationOptions } from './stakingOperation';
 import type {
     ComposedStakingStep,
@@ -53,23 +55,39 @@ export type PlanOperationParams = GetAmountBoundsParams & {
     amount: StakingAmount | null;
 };
 
+/** The device params of a Connect signing call; the app's acquired device is assignable. */
+export type StakingSigningDevice = {
+    path: DeviceUniquePath;
+    instance?: number;
+    state?: DeviceState;
+    useEmptyPassphrase?: boolean;
+};
+
 export type StakingStepParams = {
     account: StakingAccount;
     plan: StakingPlan;
     step: StakingStep;
+    transactions: readonly StakingTransaction[];
+    productInfo: StakingProductInfo | null;
 };
 
 export type ComposeStepParams = StakingStepParams & {
     customFee: StakingCustomFee | null;
+    /** The network's fee levels; only the EVM kit reads them. */
+    feeInfo: StakingFeeInfo;
+    options: StakingOperationOptions;
 };
 
 export type SignStepParams = StakingStepParams & {
     composedStep: ComposedStakingStep;
     feeLevel: StakingFeeLevelLabel;
+    device: StakingSigningDevice;
+    chunkify: boolean;
 };
 
 export type BroadcastStepParams = StakingStepParams & {
     signedStep: SignedStakingStep;
+    isMevProtectionEnabled: boolean;
 };
 
 /** @serviceContract */

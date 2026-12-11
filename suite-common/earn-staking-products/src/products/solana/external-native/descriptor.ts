@@ -36,6 +36,7 @@ export const createSolanaExternalNativeProductDescriptor = (
         },
         messageSystemFeatures: {},
         minFirmware: {},
+        transactionFlows: {},
         // Suite shows stake delegated to other validators only as a notice, never in balances.
         isCountedInAccountTotals: false,
     });

@@ -40,6 +40,7 @@ describe('createSolanaExternalDelegationDescriptor', () => {
             },
             messageSystemFeatures: {},
             minFirmware: {},
+            transactionFlows: {},
             isCountedInAccountTotals: false,
         });
     });

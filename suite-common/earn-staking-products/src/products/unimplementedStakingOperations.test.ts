@@ -6,15 +6,21 @@ import {
     mockComposedStakingStep,
     mockSignedStakingStep,
     mockStakingAccount,
+    mockStakingFeeInfo,
     mockStakingPlan,
+    mockStakingSigningDevice,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
 
 import { createUnimplementedStakingOperations } from './unimplementedStakingOperations';
 
-const account = mockStakingAccount();
-const plan = mockStakingPlan();
-const step = mockStakingStep();
+const stepParams = {
+    account: mockStakingAccount(),
+    plan: mockStakingPlan(),
+    step: mockStakingStep(),
+    transactions: [],
+    productInfo: null,
+};
 
 describe('createUnimplementedStakingOperations', () => {
     const operations = createUnimplementedStakingOperations();
@@ -24,7 +30,7 @@ describe('createUnimplementedStakingOperations', () => {
             name: 'planOperation',
             call: () =>
                 operations.planOperation({
-                    account,
+                    account: stepParams.account,
                     position: null,
                     operation: 'stake',
                     options: {},
@@ -33,27 +39,32 @@ describe('createUnimplementedStakingOperations', () => {
         },
         {
             name: 'composeStep',
-            call: () => operations.composeStep({ account, plan, step, customFee: null }),
+            call: () =>
+                operations.composeStep({
+                    ...stepParams,
+                    customFee: null,
+                    feeInfo: mockStakingFeeInfo(),
+                    options: {},
+                }),
         },
         {
             name: 'signStep',
             call: () =>
                 operations.signStep({
-                    account,
-                    plan,
-                    step,
+                    ...stepParams,
                     composedStep: mockComposedStakingStep(),
                     feeLevel: 'normal',
+                    device: mockStakingSigningDevice(),
+                    chunkify: false,
                 }),
         },
         {
             name: 'broadcastStep',
             call: () =>
                 operations.broadcastStep({
-                    account,
-                    plan,
-                    step,
+                    ...stepParams,
                     signedStep: mockSignedStakingStep(),
+                    isMevProtectionEnabled: false,
                 }),
         },
     ])('rejects $name with the not-implemented code', async ({ call }) => {

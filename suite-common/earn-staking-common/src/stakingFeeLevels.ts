@@ -83,3 +83,22 @@ export const stakingCustomFeeSchema = z
     });
 
 export type StakingCustomFee = z.infer<typeof stakingCustomFeeSchema>;
+
+export const stakingNetworkFeeLevelSchema = z.strictObject({
+    label: stakingFeeLevelLabelSchema,
+    feePerUnit: stakingFeeRateSchema,
+    feeLimit: stakingFeeLimitSchema.optional(),
+    maxFeePerGas: stakingFeeRateSchema.optional(),
+    maxPriorityFeePerGas: stakingFeeRateSchema.optional(),
+    blocks: z.number().int(),
+});
+
+export type StakingNetworkFeeLevel = z.infer<typeof stakingNetworkFeeLevelSchema>;
+
+export const stakingFeeInfoSchema = z.strictObject({
+    blockHeight: z.number().int().nonnegative(),
+    blockTime: z.number().nonnegative(),
+    levels: z.array(stakingNetworkFeeLevelSchema).readonly(),
+});
+
+export type StakingFeeInfo = z.infer<typeof stakingFeeInfoSchema>;
