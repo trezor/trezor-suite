@@ -297,10 +297,13 @@ const ETH_NETWORK_BY_SYMBOL: PartialRecord<EthereumNetworkSymbol, EthNetwork> = 
     eth: 'mainnet',
 };
 
+const getEthNetwork = (symbol: EthereumNetworkSymbol): EthNetwork | null =>
+    ETH_NETWORK_BY_SYMBOL[symbol] ?? null;
+
 export const getEthNetworkForWalletSdk = (
     symbol: NetworkSymbol | 'unknown' | undefined,
 ): EthNetwork | null =>
-    symbol && isSupportedEthereumNetwork(symbol) ? (ETH_NETWORK_BY_SYMBOL[symbol] ?? null) : null;
+    symbol && isSupportedEthereumNetwork(symbol) ? getEthNetwork(symbol) : null;
 
 const getEthNetworkAddresses = (symbol: NetworkSymbol): EthNetworkAddresses | null => {
     const ethNetwork = getEthNetworkForWalletSdk(symbol);

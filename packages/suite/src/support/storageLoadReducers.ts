@@ -45,7 +45,7 @@ export const storageLoadReducers = {
     storageLoadExplorer: (state: ExplorerConfig, { payload }: StorageLoadAction) => {
         payload.explorer.forEach(({ symbol, explorer }) => {
             // An explorer config can outlive its network; a throw here would cost the store.
-            const config = state[symbol as keyof typeof state];
+            const config = state[symbol];
 
             if (!config) return;
 
