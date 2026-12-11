@@ -1,6 +1,6 @@
 import { type IconName } from '@suite-native/icons';
 import { type TxKeyPath } from '@suite-native/intl';
-import { type ExperimentalFeature } from '@suite-native/settings';
+import { type ExperimentalFeature, type FeedbackFeatureName } from '@suite-native/settings';
 
 export type ExperimentalFeatureConfig = {
     icon: IconName;
@@ -8,7 +8,6 @@ export type ExperimentalFeatureConfig = {
     descriptionKey: TxKeyPath;
 };
 
-/** Settings toggles for experimental features (Suite Sync is controlled via the message system). */
 export const EXPERIMENTAL_FEATURES: Partial<
     Record<ExperimentalFeature, ExperimentalFeatureConfig>
 > = {
@@ -20,9 +19,9 @@ export const EXPERIMENTAL_FEATURES: Partial<
 };
 
 /** Titles for post-usage feedback (e.g. after Suite Sync labeling actions). */
-export const FEEDBACK_FEATURE_CONFIGS: Record<ExperimentalFeature, { titleKey: TxKeyPath }> = {
+export const FEEDBACK_FEATURE_CONFIGS: Record<FeedbackFeatureName, { titleKey: TxKeyPath }> = {
     'suite-sync': {
-        titleKey: 'moduleSettings.advanced.experimentalFeatures.suiteSync.title',
+        titleKey: 'moduleSettings.items.features.suiteSync.title',
     },
     slip24: {
         titleKey: 'moduleSettings.experimental.slip24.title',
