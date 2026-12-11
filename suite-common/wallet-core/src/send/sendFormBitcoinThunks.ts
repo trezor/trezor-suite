@@ -331,7 +331,7 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
             isRbfBumpFeeTransaction(precomposedTransaction) &&
             precomposedTransaction.useNativeRbf
         ) {
-            const { txid, utxo, outputs } = formState.rbfParams;
+            const { txid, utxo, outputs, changeAddress } = formState.rbfParams;
 
             // add orig transaction into ref transactions
             refTxids.push(txid);
@@ -357,6 +357,7 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
                 precomposedTransaction.outputs,
                 outputs,
                 txid,
+                changeAddress,
             );
         }
 
