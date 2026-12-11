@@ -9,6 +9,9 @@ export const markStartupJsBundleEvaluated = () => {
     jsBundleEvaluatedAtMs = performance.now();
 };
 
+export const getAppUptimeMs = () =>
+    jsBundleEvaluatedAtMs === undefined ? undefined : performance.now() - jsBundleEvaluatedAtMs;
+
 export const reportStartupAppLoaded = () => {
     if (hasReportedAppLoad) return;
 

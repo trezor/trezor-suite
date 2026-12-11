@@ -1,6 +1,8 @@
 import { type TransactionEvent } from '@sentry/core';
 import * as Sentry from '@sentry/react-native';
 
+import { getMemoryMeasurements } from './memoryMetrics';
+
 const allowedNavigationMeasurementNames = new Set([
     'frames_frozen',
     'frames_slow',
@@ -50,11 +52,14 @@ export const sanitizeNavigationPerformanceTransaction = (
             data: {},
         },
     };
-    event.measurements = Object.fromEntries(
-        Object.entries(event.measurements ?? {}).filter(([name]) =>
-            allowedNavigationMeasurementNames.has(name),
+    event.measurements = {
+        ...Object.fromEntries(
+            Object.entries(event.measurements ?? {}).filter(([name]) =>
+                allowedNavigationMeasurementNames.has(name),
+            ),
         ),
-    );
+        ...getMemoryMeasurements(),
+    };
 
     return event;
 };
