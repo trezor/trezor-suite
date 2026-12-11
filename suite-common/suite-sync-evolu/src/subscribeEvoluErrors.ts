@@ -8,6 +8,8 @@ import {
 import { asSuiteSyncOwnerId } from '@suite-common/suite-sync-storage';
 import { type Errors, type SuiteSyncInternalErrorHandler } from '@suite-common/suite-sync-types';
 
+import { isSuiteSyncDatabaseName } from './createEvoluInstance';
+
 export type SubscribeEvoluErrorsDeps = {
     evoluError: ReadonlyStore<EvoluError | null>;
     syncState: ReadonlyStore<SyncState | null>;
@@ -23,6 +25,10 @@ const mapSyncRouteErrorToSuiteSyncError = (error: SyncRouteError): Errors =>
  * owner's sync status, where it stays across sync rounds, so each one is reported once. Evolu
  * retries a failed route once on its own, and the retry fails again with a newer error while
  * the first one is still being handled, so an owner's errors are not reported during handling.
+ *
+ * Only Suite Sync's databases are reported. Other databases on the same Evolu deps, such as
+ * WARD's, sync owners Suite Sync does not fund, and their quota errors must not draw on a
+ * device's Suite Sync quota. App errors carry no database, so they are all reported.
  */
 export const subscribeEvoluErrors = (
     { evoluError, syncState }: SubscribeEvoluErrorsDeps,
@@ -43,7 +49,7 @@ export const subscribeEvoluErrors = (
         const state = syncState.get();
 
         state?.tenants.forEach(tenant => {
-            if (tenant.type !== 'Active') return;
+            if (tenant.type !== 'Active' || !isSuiteSyncDatabaseName(tenant.name)) return;
 
             tenant.owners.forEach(owner => {
                 if (owner.type !== 'Writable') return;

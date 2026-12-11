@@ -1,10 +1,10 @@
 import {
     type EvoluError,
     Millis,
+    Name,
     createId,
     createStore,
     testCreateDeps,
-    testName,
 } from '@evolu/common';
 import { RelayUrl, type SyncState, testAppOwner } from '@evolu/common/local-first';
 
@@ -12,7 +12,10 @@ import { asSuiteSyncOwnerId } from '@suite-common/suite-sync-storage';
 import { type SuiteSyncInternalErrorHandler } from '@suite-common/suite-sync-types';
 import { createDeferred } from '@trezor/utils';
 
+import { SUITE_SYNC_APP_NAME } from './createEvoluInstance';
 import { subscribeEvoluErrors } from './subscribeEvoluErrors';
+
+const suiteSyncDatabaseName = Name.orThrow(`${SUITE_SYNC_APP_NAME}-database`);
 
 const transportId = createId<'SyncTransport'>(testCreateDeps());
 
@@ -28,7 +31,7 @@ const createQuotaErrorState = (at: number): SyncState => ({
     tenants: [
         {
             type: 'Active',
-            name: testName,
+            name: suiteSyncDatabaseName,
             owners: [
                 {
                     type: 'Writable',
