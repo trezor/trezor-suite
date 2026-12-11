@@ -12933,7 +12933,6 @@ __metadata:
   resolution: "@suite-common/networks@workspace:suite-common/networks"
   dependencies:
     "@reduxjs/toolkit": "npm:2.13.0"
-    "@suite-common/legacy-network-config": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-assets-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
@@ -13551,7 +13550,6 @@ __metadata:
   dependencies:
     "@suite-common/earn-stablecoin-defs": "workspace:*"
     "@suite-common/legacy-network-config": "workspace:*"
-    "@suite-common/networks": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/network-solana": "workspace:*"
@@ -13583,7 +13581,6 @@ __metadata:
     "@suite-common/earn-staking-api": "workspace:*"
     "@suite-common/fiat-services": "workspace:*"
     "@suite-common/firmware": "workspace:*"
-    "@suite-common/legacy-network-config": "workspace:*"
     "@suite-common/metadata-types": "workspace:*"
     "@suite-common/networks": "workspace:*"
     "@suite-common/persistent-device-data": "workspace:*"
@@ -15141,7 +15138,6 @@ __metadata:
     "@suite-common/extra-dependencies": "workspace:*"
     "@suite-common/firmware": "workspace:*"
     "@suite-common/geolocation": "workspace:*"
-    "@suite-common/legacy-network-config": "workspace:*"
     "@suite-common/logger": "workspace:*"
     "@suite-common/message-system": "workspace:*"
     "@suite-common/networks": "workspace:*"

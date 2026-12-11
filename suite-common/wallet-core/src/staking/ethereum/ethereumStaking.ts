@@ -1,6 +1,5 @@
 import { decodeFunctionResult } from 'viem';
 
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { type StakeType } from '@suite-common/wallet-types';
@@ -288,14 +287,12 @@ export const verifyEthereumStakingLiveState = async ({
 export const getEthNetworkForWalletSdk = (
     symbol: NetworkSymbol | 'unknown' | undefined,
 ): EthNetwork | null => {
-    const ethNetworks: PartialRecord<LegacyNetworkSymbol, EthNetwork> = {
+    const ethNetworks: PartialRecord<string, EthNetwork> = {
         thod: 'hoodi',
         eth: 'mainnet',
     };
 
-    return (
-        (symbol && symbol !== 'unknown' ? ethNetworks[symbol as LegacyNetworkSymbol] : null) ?? null
-    );
+    return (symbol && symbol !== 'unknown' ? ethNetworks[symbol] : null) ?? null;
 };
 
 const getEthNetworkAddresses = (symbol: NetworkSymbol): EthNetworkAddresses | null => {

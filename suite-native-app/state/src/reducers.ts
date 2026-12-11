@@ -8,7 +8,6 @@ import { discreetModeReducer } from '@suite-common/discreet-mode';
 import { stakingReducer } from '@suite-common/earn-staking';
 import { prepareFirmwareReducer } from '@suite-common/firmware';
 import { geolocationReducer } from '@suite-common/geolocation';
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { logsSlice } from '@suite-common/logger';
 import {
     messageSystemPersistedWhitelist,
@@ -153,7 +152,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         // TODO: BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
         // initialization. Rework persistence to hydrate newly activated networks before saving
         // and preserve data for inactive networks before modules can change at runtime.
-        persistedKeys: deps.getSupportedNetworks() as readonly LegacyNetworkSymbol[],
+        persistedKeys: deps.getSupportedNetworks(),
         key: 'explorer',
         version: 1,
         transforms: [explorerPersistTransform],

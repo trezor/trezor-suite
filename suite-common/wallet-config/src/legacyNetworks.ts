@@ -1,4 +1,4 @@
-import { getLegacyNetworkConfigs } from '@suite-common/networks';
+import { networks as legacyNetworks } from '@suite-common/legacy-network-config';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectEntries } from '@trezor/utils';
 
@@ -8,7 +8,7 @@ import { type NetworkFeature } from './networkTypes';
  * @deprecated TODO: Replace with a networks store selector or a DI service
  * when network configurations are modularized.
  */
-export const networks = getLegacyNetworkConfigs();
+export const networks = legacyNetworks;
 
 type NetworksConfigs = typeof networks;
 
