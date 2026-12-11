@@ -50,6 +50,7 @@ export const stakingErrorFeeLevelSchema = z.strictObject({
             values: z.record(z.string(), z.string()).optional(),
         })
         .nullable(),
+    isAccountStale: z.literal(true).optional(),
 });
 
 export type StakingErrorFeeLevel = z.infer<typeof stakingErrorFeeLevelSchema>;
@@ -83,3 +84,28 @@ export const stakingCustomFeeSchema = z
     });
 
 export type StakingCustomFee = z.infer<typeof stakingCustomFeeSchema>;
+
+// The custom level is the user's input, which compose takes apart as the custom fee.
+export const STAKING_NETWORK_FEE_LEVEL_LABELS = [
+    'low',
+    'normal',
+    'high',
+] as const satisfies readonly StakingFeeLevelLabel[];
+
+// The rates of a level of the converted fee info the send form reads: the EVM rates in gwei,
+// converted from the backend's wei, and every other network's rates as its backend reports them.
+// The custom fee is given in the same units. A kit estimates its own limit.
+export const stakingNetworkFeeLevelSchema = z.strictObject({
+    label: z.enum(STAKING_NETWORK_FEE_LEVEL_LABELS),
+    feePerUnit: stakingFeeRateSchema,
+    maxFeePerGas: stakingFeeRateSchema.optional(),
+    maxPriorityFeePerGas: stakingFeeRateSchema.optional(),
+});
+
+export type StakingNetworkFeeLevel = z.infer<typeof stakingNetworkFeeLevelSchema>;
+
+export const stakingFeeInfoSchema = z.strictObject({
+    levels: z.array(stakingNetworkFeeLevelSchema).readonly(),
+});
+
+export type StakingFeeInfo = z.infer<typeof stakingFeeInfoSchema>;

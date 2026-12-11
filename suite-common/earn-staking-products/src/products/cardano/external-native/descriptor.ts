@@ -42,6 +42,7 @@ export const createCardanoExternalNativeProductDescriptor = ({
         },
         messageSystemFeatures,
         minFirmware: {},
+        transactionFlows: {},
         isCountedInAccountTotals: true,
     });
 };

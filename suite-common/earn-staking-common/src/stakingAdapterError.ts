@@ -1,12 +1,18 @@
 import { type ERRORS } from '@trezor/connect-common';
 
+type StakingAdapterErrorOptions = {
+    isAccountStale?: boolean;
+};
+
 export class StakingAdapterError extends Error {
     readonly code: string;
+    readonly isAccountStale: boolean;
 
-    constructor(code: string) {
+    constructor(code: string, { isAccountStale = false }: StakingAdapterErrorOptions = {}) {
         super(code);
         this.name = 'StakingAdapterError';
         this.code = code;
+        this.isAccountStale = isAccountStale;
     }
 }
 

@@ -1,3 +1,5 @@
+import type { DeviceState, DeviceUniquePath } from '@trezor/connect-common';
+
 import type { StakingAccount } from './stakingAccount';
 import type { StakingAmount } from './stakingAmount';
 import type { StakingCustomFee, StakingFeeLevelLabel } from './stakingFeeLevels';
@@ -51,6 +53,14 @@ export type GetAmountBoundsParams = {
 
 export type PlanOperationParams = GetAmountBoundsParams & {
     amount: StakingAmount | null;
+};
+
+/** The device params of a Connect signing call; the app's acquired device is assignable. */
+export type StakingSigningDevice = {
+    path: DeviceUniquePath;
+    instance?: number;
+    state?: DeviceState;
+    useEmptyPassphrase?: boolean;
 };
 
 export type StakingStepParams = {

@@ -2,12 +2,20 @@ import type { FeeLevel } from '@trezor/connect-common';
 
 import {
     STAKING_FEE_LEVEL_LABELS,
+    STAKING_NETWORK_FEE_LEVEL_LABELS,
     type StakingFeeLevelLabel,
     stakingCustomFeeSchema,
+    stakingFeeInfoSchema,
     stakingFeeLevelSchema,
     stakingFeeLevelsSchema,
 } from './stakingFeeLevels';
-import { mockStakingErrorFeeLevel, mockStakingFeeLevels, mockStakingFinalFeeLevel } from '../mocks';
+import {
+    mockStakingErrorFeeLevel,
+    mockStakingFeeInfo,
+    mockStakingFeeLevels,
+    mockStakingFinalFeeLevel,
+    mockStakingNetworkFeeLevel,
+} from '../mocks';
 
 describe('stakingFeeLevelSchema', () => {
     it('parses an ethereum level with its EIP-1559 extras', () => {
@@ -115,6 +123,25 @@ describe('stakingFeeLevelSchema', () => {
     });
 });
 
+describe('a stale error level', () => {
+    const staleLevel = {
+        type: 'error',
+        error: 'INSUFFICIENT_ACTIVE_STAKE',
+        errorMessage: null,
+        isAccountStale: true,
+    };
+
+    it('accepts an error level the chain refused on an unsynced account state', () => {
+        expect(stakingFeeLevelSchema.parse(staleLevel)).toEqual(staleLevel);
+    });
+
+    it('rejects a stale flag that is not true', () => {
+        expect(
+            stakingFeeLevelSchema.safeParse({ ...staleLevel, isAccountStale: false }).success,
+        ).toBe(false);
+    });
+});
+
 describe('stakingFeeLevelsSchema', () => {
     it('parses every level a compose can return', () => {
         const feeLevels = mockStakingFeeLevels({ custom: mockStakingErrorFeeLevel() });
@@ -148,6 +175,7 @@ describe('stakingFeeLevelsSchema', () => {
         const stakingLabel: StakingFeeLevelLabel = 'low';
 
         expect(labels).toEqual(['low', 'normal', 'high', 'custom']);
+        expect(STAKING_NETWORK_FEE_LEVEL_LABELS).toEqual(['low', 'normal', 'high']);
         expect(stakingLabel).toBe('low');
         expect(
             stakingFeeLevelsSchema.safeParse({ economy: mockStakingFinalFeeLevel() }).success,
@@ -185,5 +213,64 @@ describe('stakingCustomFeeSchema', () => {
             stakingCustomFeeSchema.safeParse({ feePerUnit: '5', maxPriorityFeePerGas: '1' })
                 .success,
         ).toBe(false);
+    });
+});
+
+describe('stakingFeeInfoSchema', () => {
+    it('parses the converted fee info of a network', () => {
+        const feeInfo = mockStakingFeeInfo();
+
+        expect(stakingFeeInfoSchema.parse(feeInfo)).toEqual(feeInfo);
+    });
+
+    it('accepts a level with the rate alone, as solana and cardano report', () => {
+        const feeInfo = mockStakingFeeInfo({
+            levels: [{ label: 'normal', feePerUnit: '5000' }],
+        });
+
+        expect(stakingFeeInfoSchema.parse(feeInfo)).toEqual(feeInfo);
+    });
+
+    it.each([
+        { field: 'the gas limit of an empty transfer', value: { feeLimit: '21000' } },
+        { field: 'the block target', value: { blocks: 3 } },
+        { field: 'the base fee', value: { baseFeePerGas: '1' } },
+        { field: 'the fee per transaction', value: { feePerTx: '21000' } },
+    ])('rejects $field, which no kit reads', ({ value }) => {
+        const result = stakingFeeInfoSchema.safeParse({
+            levels: [{ ...mockStakingNetworkFeeLevel(), ...value }],
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['levels', 0]);
+    });
+
+    it('rejects the block info, which no kit reads', () => {
+        const result = stakingFeeInfoSchema.safeParse({
+            ...mockStakingFeeInfo(),
+            blockHeight: 21_000_000,
+        });
+
+        expect(result.success).toBe(false);
+    });
+
+    it.each(['economy', 'custom'])('rejects the %s label, which is no network level', label => {
+        const result = stakingFeeInfoSchema.safeParse(
+            mockStakingFeeInfo({
+                levels: [mockStakingNetworkFeeLevel({ label: label as never })],
+            }),
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['levels', 0, 'label']);
+    });
+
+    it('rejects a rate that is not a number', () => {
+        const result = stakingFeeInfoSchema.safeParse(
+            mockStakingFeeInfo({ levels: [mockStakingNetworkFeeLevel({ feePerUnit: '' })] }),
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['levels', 0, 'feePerUnit']);
     });
 });

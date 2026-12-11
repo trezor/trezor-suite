@@ -50,6 +50,7 @@ const defaults: Omit<StakingProductDescriptor, 'id'> = {
         withdraw: 'eth.staking.claim',
     },
     minFirmware: {},
+    transactionFlows: {},
     isCountedInAccountTotals: true,
 };
 

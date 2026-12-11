@@ -151,8 +151,12 @@ const createAdapter = (overrides: AdapterOverrides = {}) =>
         composeStep: mock(({ step }) =>
             Promise.resolve(mockComposedStakingStep({ unsignedTx: { step: step.id } })),
         ),
-        signStep: mock(({ step }) => Promise.resolve({ serializedTx: `signed-${step.id}` })),
-        broadcastStep: mock(({ step }) => Promise.resolve({ txid: `tx-${step.id}` })),
+        signStep: mock(({ step }) =>
+            Promise.resolve({ serializedTx: `signed-${step.id}`, details: null }),
+        ),
+        broadcastStep: mock(({ step }) =>
+            Promise.resolve({ txid: `tx-${step.id}`, pendingTransaction: null }),
+        ),
         ...overrides,
     });
 
@@ -536,7 +540,7 @@ describe('staking engine', () => {
 
                     return pushes === 1
                         ? Promise.reject(new StakingAdapterError('push-timeout'))
-                        : Promise.resolve({ txid: `tx-${step.id}` });
+                        : Promise.resolve({ txid: `tx-${step.id}`, pendingTransaction: null });
                 }),
             },
         });
@@ -550,7 +554,7 @@ describe('staking engine', () => {
         );
         expect(getStep(store, 'freeze')).toMatchObject({
             status: 'signed',
-            signed: { serializedTx: 'signed-freeze' },
+            signed: { serializedTx: 'signed-freeze', details: null },
             error: { kind: 'broadcast-failed', code: 'push-timeout' },
         });
         expect(selectStakingReview(store.getState())?.step.id).toBe('freeze');
@@ -567,7 +571,9 @@ describe('staking engine', () => {
         });
         expect(adapter.signStep).toHaveBeenCalledTimes(1);
         expect(adapter.broadcastStep).toHaveBeenLastCalledWith(
-            expect.objectContaining({ signedStep: { serializedTx: 'signed-freeze' } }),
+            expect.objectContaining({
+                signedStep: { serializedTx: 'signed-freeze', details: null },
+            }),
         );
     });
 
@@ -654,7 +660,8 @@ describe('staking engine', () => {
                 signStep: mock<StakingProductAdapter['signStep']>(
                     () =>
                         new Promise(resolve => {
-                            releaseDevice = () => resolve({ serializedTx: 'signed-freeze' });
+                            releaseDevice = () =>
+                                resolve({ serializedTx: 'signed-freeze', details: null });
                         }),
                 ),
             },
@@ -723,7 +730,8 @@ describe('staking engine', () => {
                 broadcastStep: mock<StakingProductAdapter['broadcastStep']>(
                     () =>
                         new Promise(resolve => {
-                            finishBroadcast = () => resolve({ txid: 'tx-freeze' });
+                            finishBroadcast = () =>
+                                resolve({ txid: 'tx-freeze', pendingTransaction: null });
                         }),
                 ),
             },
