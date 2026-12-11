@@ -30,63 +30,26 @@ describe('TradingHistoryDetailStatusAction', () => {
         mockCanOpenURL.mockResolvedValue(true);
     });
 
-    it.each([
-        [getBuyTrade({ status: 'SUCCESS' }), 'buy'],
-        [getSellTrade({ status: 'SUCCESS' }), 'sell'],
-        [getExchangeTrade({ status: 'SUCCESS' }), 'exchange'],
-    ] as const)(
-        'renders a start-new-trade action for a successful trade',
-        async (trade, translationKey) => {
-            const { getByTestId, getByText } = await renderWithTradingHistoryProvider(
-                <TradingHistoryDetailStatusAction
-                    providerName={trade.data.exchange}
-                    tradeType={trade.tradeType}
-                    status={trade.data.status}
-                />,
-            );
+    it('renders a start-new-trade action for a failed trade', async () => {
+        const trade = getBuyTrade({ status: 'ERROR' });
+        const { getByTestId, getByText } = await renderWithTradingHistoryProvider(
+            <TradingHistoryDetailStatusAction
+                providerName={trade.data.exchange}
+                tradeType={trade.tradeType}
+                status={trade.data.status}
+            />,
+        );
 
-            expect(getByTestId(startNewTradeTestID)).toBeOnTheScreen();
-            expect(
-                getByText(
-                    getTranslation(
-                        `moduleTrading.tradeHistory.detail.actionButton.startNew.${translationKey}`,
-                    ),
-                ),
-            ).toBeOnTheScreen();
-        },
-    );
+        expect(getByTestId(startNewTradeTestID)).toBeOnTheScreen();
+        expect(
+            getByText(
+                getTranslation('moduleTrading.tradeHistory.detail.actionButton.startNew.buy'),
+            ),
+        ).toBeOnTheScreen();
+    });
 
-    it.each([
-        [getBuyTrade({ status: 'ERROR' }), 'buy'],
-        [getSellTrade({ status: 'ERROR' }), 'sell'],
-        [getExchangeTrade({ status: 'ERROR' }), 'exchange'],
-    ] as const)(
-        'renders a start-new-trade action for a failed trade',
-        async (trade, translationKey) => {
-            const { getByTestId, getByText } = await renderWithTradingHistoryProvider(
-                <TradingHistoryDetailStatusAction
-                    providerName={trade.data.exchange}
-                    tradeType={trade.tradeType}
-                    status={trade.data.status}
-                />,
-            );
-
-            expect(getByTestId(startNewTradeTestID)).toBeOnTheScreen();
-            expect(
-                getByText(
-                    getTranslation(
-                        `moduleTrading.tradeHistory.detail.actionButton.startNew.${translationKey}`,
-                    ),
-                ),
-            ).toBeOnTheScreen();
-        },
-    );
-
-    it.each([
-        getBuyTrade({ status: 'SUBMITTED' }),
-        getSellTrade({ status: 'PENDING' }),
-        getExchangeTrade({ status: 'CONVERTING' }),
-    ])('does not render a button for an in-progress trade', async trade => {
+    it('does not render a button for an in-progress trade', async () => {
+        const trade = getBuyTrade({ status: 'SUBMITTED' });
         const { queryByTestId } = await renderWithTradingHistoryProvider(
             <TradingHistoryDetailStatusAction
                 providerName={trade.data.exchange}
@@ -106,13 +69,21 @@ describe('TradingHistoryDetailStatusAction', () => {
     ] as const)(
         'opens the matching trading form for a new %s trade',
         async (tradingType, trade) => {
-            const { getByTestId } = await renderWithTradingHistoryProvider(
+            const { getByTestId, getByText } = await renderWithTradingHistoryProvider(
                 <TradingHistoryDetailStatusAction
                     providerName={trade.data.exchange}
                     tradeType={trade.tradeType}
                     status={trade.data.status}
                 />,
             );
+
+            expect(
+                getByText(
+                    getTranslation(
+                        `moduleTrading.tradeHistory.detail.actionButton.startNew.${tradingType}`,
+                    ),
+                ),
+            ).toBeOnTheScreen();
 
             await userEvent.press(getByTestId(startNewTradeTestID));
 

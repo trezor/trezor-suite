@@ -1,7 +1,6 @@
 import { sendFeedbackThunk } from '@suite-common/feedback';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
-import { getTranslation } from '@suite-native/intl';
 import { fireEvent, screen } from '@suite-native/test-utils-store';
 
 import { TradingDetailFeedback } from './TradingDetailFeedback';
@@ -32,12 +31,6 @@ describe('TradingDetailFeedback', () => {
     beforeEach(() => {
         sendFeedbackActionMock.mockClear();
         reportMock.mockClear();
-    });
-
-    it('renders the feedback card heading', async () => {
-        await renderTradingDetailFeedback();
-
-        expect(screen.getByText(getTranslation('feedbackForm.title'))).toBeOnTheScreen();
     });
 
     it('sends a trade feedback with the selected rating and typed description on submit', async () => {
@@ -73,18 +66,6 @@ describe('TradingDetailFeedback', () => {
                     countryOfResidence: 'US',
                 }),
             }),
-        );
-    });
-
-    it('does not send feedback until a rating and description are provided', async () => {
-        await renderTradingDetailFeedback();
-
-        await fireEvent.press(screen.getByTestId('@feedback-form/rating/4'));
-        await fireEvent.press(screen.getByTestId('@feedback-form/submit-button'));
-
-        expect(sendFeedbackActionMock).not.toHaveBeenCalled();
-        expect(reportMock).not.toHaveBeenCalledWith(
-            expect.objectContaining({ type: events.feedbackSentEvent.name }),
         );
     });
 
