@@ -60,21 +60,63 @@ export type { TypedCallProvider } from '../types/typed-call-provider';
 /** What `relayCall` hands back to the relay instead of handling: the WARD conversation's pulls. */
 const RELAY_PASS_THROUGH = ['WardEntryRequest', 'WardChainRequest'];
 
-/**
- * The only messages a relay may put on the device: wardd's sync, catch-up and flush conversation.
- * Anything else -- GetPublicKey, a silent GetAddress, SignTx -- is refused here without reaching
- * the device, so whatever answers on wardd's socket cannot drive the wallet. Keep in step with the
- * Python and Rust relay bindings.
- */
-export const RELAY_DEVICE_CALLS: readonly string[] = [
+const RELAY_SYNC = [
     'WardSync',
     'WardVerifyChain',
-    'WardCatchUp',
     'WardRollForward',
-    'WardFlushQueue',
-    'WardEntryAck',
+    'WardCatchUp',
     'WardChainLinkAck',
-];
+] as const;
+
+/**
+ * What a relay may put on the device during each wardd method: the messages wardd's conversation
+ * for that method sends (`packages/wardd/src/host.ts`), the answers to the device's pulls
+ * (`WardChainLinkAck`, `WardEntryAck`) included. Anything else -- another method's message,
+ * GetPublicKey, a silent GetAddress, SignTx -- is refused here without reaching the device, so
+ * whatever answers on wardd's socket can neither drive the wallet nor make one method do another's
+ * work. Every method that syncs lists `WardCatchUp`: a wardd without a WM (the MVP) syncs through
+ * it. A REJOIN is further limited by its field: see `relayRefusal`.
+ *
+ * Keep in step with the Python and Rust relay bindings (`trezorlib.ward_relay.DEVICE_CALLS`,
+ * `ward_relay::DEVICE_CALLS`); each pins the table in a test.
+ */
+export const RELAY_DEVICE_CALLS: Readonly<Record<string, readonly string[]>> = {
+    // without a wardId, the wallet is the device's own
+    openStore: ['WardSync'],
+    sync: RELAY_SYNC,
+    catchUp: ['WardCatchUp', 'WardChainLinkAck'],
+    // a sync before and after every transition published
+    flush: [...RELAY_SYNC, 'WardFlushQueue', 'WardEntryAck'],
+    // with `sync`: the sync that adopts the result published
+    applyResult: RELAY_SYNC,
+    // a revert needs the WM, so its closing sync never catches up
+    revert: ['WardSync', 'WardRollback', 'WardChainLinkAck', 'WardVerifyChain', 'WardRollForward'],
+    // a wardd started with --adversarial-tests only; nothing `catchUp` may not send
+    adversarialCatchUpToOlderHead: ['WardCatchUp', 'WardChainLinkAck'],
+};
+
+/** The wardd call a relayed message belongs to: its method, and the params the relay sent it. */
+export type RelayContext = { method: string; params: Record<string, unknown> };
+
+/**
+ * Why a relay may not put `type` on the device during `relay`'s call, or `undefined` when it may.
+ * Beyond `RELAY_DEVICE_CALLS`: a `WardVerifyChain` with `fork_counter` is a REJOIN, which discards
+ * the device's changes above the fork, and only a `sync` the caller asked to rejoin
+ * (`rejoin: true`) may send one.
+ */
+export const relayRefusal = (
+    { method, params }: RelayContext,
+    type: string,
+    msg: Record<string, unknown>,
+): string | undefined => {
+    const allowed = Object.entries(RELAY_DEVICE_CALLS).find(([m]) => m === method)?.[1] ?? [];
+    if (!allowed.includes(type)) return `a relay may not send ${type} during ${method}`;
+    const rejoin =
+        type === 'WardVerifyChain' && msg.fork_counter !== undefined && msg.fork_counter !== null;
+    if (rejoin && !(method === 'sync' && params.rejoin === true)) {
+        return `a relay may not send a rejoin during ${method} without rejoin: true`;
+    }
+};
 
 export class DeviceCurrentSession implements TypedCallProvider {
     private readonly device: IDevice;
@@ -186,11 +228,10 @@ export class DeviceCurrentSession implements TypedCallProvider {
      * Everything the user is involved in -- button requests, PIN, passphrase -- is handled exactly
      * as for any other call. A `Failure` throws, as from `typedCall`.
      */
-    relayCall(type: string, msg: Record<string, unknown> = {}) {
-        if (!RELAY_DEVICE_CALLS.includes(type)) {
-            return Promise.reject(
-                ERRORS.TypedError('Method_InvalidParameter', `a relay may not send ${type}`),
-            );
+    relayCall(type: string, msg: Record<string, unknown>, relay: RelayContext) {
+        const refusal = relayRefusal(relay, type, msg);
+        if (refusal) {
+            return Promise.reject(ERRORS.TypedError('Method_InvalidParameter', refusal));
         }
         const schema = Messages.MessageType.properties[type as Messages.MessageKey];
         if (!schema) {

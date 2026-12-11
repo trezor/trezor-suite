@@ -6,6 +6,7 @@ import { Assert } from '@trezor/schema-utils';
 import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
 import type { DeviceCommands } from '../../device/DeviceCommands';
+import type { RelayContext } from '../../device/DeviceCurrentSession';
 import { deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
 import { WarddClient, WarddError, type WarddMessage, stripAbsent } from '../../ward/warddClient';
 
@@ -59,10 +60,14 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
 
         // A device reply in the relay's shape. A device `Failure` throws from the session; it is
         // the conversation's to see, so it goes back to wardd as a Failure rather than ending the
-        // call here, and wardd reports it as `device_failure`.
-        const device = async ({ name, message }: WarddMessage): Promise<WarddMessage> => {
+        // call here, and wardd reports it as `device_failure`. So does the session's refusal of a
+        // message the wardd call `relay` may not send (`RELAY_DEVICE_CALLS`).
+        const device = async (
+            relay: RelayContext,
+            { name, message }: WarddMessage,
+        ): Promise<WarddMessage> => {
             try {
-                const res = await cmd.relayCall(name, stripAbsent(message));
+                const res = await cmd.relayCall(name, stripAbsent(message), relay);
 
                 // the relay's form, not the decoder's: see `stripAbsent`
                 return { name: res.type, message: stripAbsent(res.message) };
@@ -79,17 +84,18 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
 
         let client: WarddClient | undefined;
         try {
-            client = await WarddClient.connect({ socket, token });
+            const wardd = await WarddClient.connect({ socket, token });
+            client = wardd;
+            // one wardd call, the device lent to it for the messages that call may send
+            const relayed = (method: string, params: Record<string, unknown>) =>
+                wardd.call(method, params, message => device({ method, params }, message));
             // every op names its wallet -- `status` included, or wardd has no store to report on
-            await this.openStore(client, cmd, device);
-            if (op === 'sync')
-                return await client.call('sync', { rejoin: !!this.params.rejoin }, device);
-            if (op === 'flush') {
-                return await client.call('flush', { maxBatch: this.params.maxBatch }, device);
-            }
-            if (op === 'catchUp') return await client.call('catchUp', {}, device);
+            await this.openStore(cmd, relayed);
+            if (op === 'sync') return await relayed('sync', { rejoin: !!this.params.rejoin });
+            if (op === 'flush') return await relayed('flush', { maxBatch: this.params.maxBatch });
+            if (op === 'catchUp') return await relayed('catchUp', {});
 
-            return await client.call('status');
+            return await wardd.call('status');
         } catch (error) {
             if (error instanceof WarddError)
                 throw ERRORS.TypedError('Runtime', `wardd ${error.message}`);
@@ -101,12 +107,14 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
 
     /**
      * Select the wallet: by the id given, or the device's own -- which wardd asks the device for,
-     * through `device`, like every other device message. Owned by its Evolu node's child.
+     * through the relayed call, like every other device message. Owned by its Evolu node's child.
      */
     private async openStore(
-        client: WarddClient,
         cmd: ReturnType<typeof DeviceCommands>,
-        device: (message: WarddMessage) => Promise<WarddMessage>,
+        relayed: (
+            method: string,
+            params: Record<string, unknown>,
+        ) => Promise<Record<string, unknown>>,
     ) {
         const { wardId } = this.params;
         let { evoluNode } = this.params;
@@ -116,13 +124,9 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
             });
             evoluNode = node.message.data;
         }
-        await client.call(
-            'openStore',
-            {
-                ...(wardId ? { wardId } : {}),
-                ...(evoluNode ? { wardOwnerSecret: deriveWardOwnerSecret(evoluNode) } : {}),
-            },
-            device,
-        );
+        await relayed('openStore', {
+            ...(wardId ? { wardId } : {}),
+            ...(evoluNode ? { wardOwnerSecret: deriveWardOwnerSecret(evoluNode) } : {}),
+        });
     }
 }
