@@ -2,13 +2,7 @@ import { type TranslationId } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type GetTokensOutputType, getTokens } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type BaseCurrencyAmount,
-    type Rate,
-    type RatesByKey,
-    asBaseCurrencyAmount,
-} from '@suite-common/wallet-types';
+import { type Account, type Rate, type RatesByKey } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TokenInfo } from '@trezor/connect';
@@ -18,15 +12,29 @@ import { BigNumber } from '@trezor/utils';
 export { getTokens, type GetTokensOutputType };
 
 export interface TokensWithRates extends TokenInfo {
-    fiatValue: BigNumber;
+    // `null` when the token has no fiat rate, so an unknown value is never shown as zero.
+    fiatValue: BigNumber | null;
     fiatRate?: Rate;
 }
+
+const compareFiatValues = (a: BigNumber | null, b: BigNumber | null) => {
+    if (a && b) return b.minus(a).toNumber();
+
+    return Number(b !== null) - Number(a !== null);
+};
+
+// Sums only the known values; `null` when none is known.
+export const sumFiatValues = (values: (BigNumber | null)[]) =>
+    values.reduce<BigNumber | null>(
+        (total, value) => (value === null ? total : (total ?? new BigNumber(0)).plus(value)),
+        null,
+    );
 
 // sort by 1. total fiat, 2. token price, 3. symbol length, 4. alphabetically
 export const sortTokensWithRates = (a: TokensWithRates, b: TokensWithRates) => {
     const balanceSort =
-        // Sort by balance multiplied by USD rate
-        b.fiatValue.minus(a.fiatValue).toNumber() ||
+        // Sort by balance multiplied by USD rate, tokens without a rate last
+        compareFiatValues(a.fiatValue, b.fiatValue) ||
         // If balance is equal, sort by USD rate
         (b.fiatRate?.rate || -1) - (a.fiatRate?.rate || -1) ||
         // If USD rate is equal or missing, sort by symbol length
@@ -53,7 +61,10 @@ export const enhanceTokensWithRates = (
         );
         const fiatRate = rates?.[tokenFiatRateKey];
 
-        const fiatValue = new BigNumber(token.balance || 0).multipliedBy(fiatRate?.rate || 0);
+        const fiatValue =
+            fiatRate?.rate === undefined
+                ? null
+                : new BigNumber(token.balance || 0).multipliedBy(fiatRate.rate);
 
         return {
             ...token,
@@ -66,11 +77,6 @@ export const enhanceTokensWithRates = (
 };
 
 export type EnahncedTokenInfoWithFiat = ReturnType<typeof enhanceTokensWithRates>[number];
-
-export const getTokenFiatAmount = (token: TokensWithRates): BaseCurrencyAmount | null =>
-    token.fiatRate?.rate && token.fiatRate.rate > 0 && !token.fiatValue.isNaN()
-        ? asBaseCurrencyAmount(token.fiatValue)
-        : null;
 
 export const getTokenAddressTranslationId = (networkType: NetworkType): TranslationId => {
     switch (networkType) {

@@ -202,7 +202,7 @@ export const AssetCard = ({
                 {(shouldRenderStakingRow || shouldRenderTokenRow) && (
                     <AssetCardTokensAndStakingInfo
                         symbol={symbol}
-                        tokensFiatBalance={tokensFiatBalance.toString()}
+                        tokensFiatBalance={tokensFiatBalance?.toString() ?? null}
                         assetStakingBalance={assetStakingBalance}
                         shouldRenderStaking={shouldRenderStakingRow}
                         shouldRenderTokens={shouldRenderTokenRow}
