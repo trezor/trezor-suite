@@ -238,6 +238,56 @@ describe('H3: choosing among several rows into one state', () => {
     });
 });
 
+describe('H3: the head chosen when none is asked for', () => {
+    const revertTo = (target: StoredLink, from: { counter: number; root: string | null }) =>
+        ({
+            operation: 'revert',
+            recoveredCounter: target.toCounter,
+            fromCounter: from.counter,
+            fromRoot: from.root,
+            toCounter: from.counter + 1,
+            toRoot: target.toRoot,
+            authCommit: hex(32),
+            wmSig: null,
+            changes: [],
+        }) satisfies StoredLink;
+
+    it('is never a revert whose predecessor nobody holds', () => {
+        const genuine = historyOf(steps(3));
+        const forged = revertTo(genuine[1]!, { counter: 0xfffffffe, root: hex(32) });
+
+        expect(outcome([...genuine, forged])).toMatchObject({
+            counter: 3,
+            root: genuine[2]!.toRoot,
+            behind: false,
+        });
+    });
+
+    it('builds that revert all the same when it is the head asked for', () => {
+        // A WM head after data loss: the records the revert discarded are gone, and its target
+        // still builds the tree.
+        const genuine = historyOf(steps(3));
+        const revert = revertTo(genuine[1]!, { counter: 3, root: hex(32) });
+
+        expect(outcome([...genuine, revert], headOf(revert))).toMatchObject({
+            counter: 4,
+            root: genuine[1]!.toRoot,
+            behind: false,
+        });
+    });
+
+    it('is a revert made from the head the history reaches', () => {
+        const genuine = historyOf(steps(3));
+        const revert = revertTo(genuine[0]!, { counter: 3, root: genuine[2]!.toRoot });
+
+        expect(outcome([...genuine, revert])).toMatchObject({
+            counter: 4,
+            root: genuine[0]!.toRoot,
+            leaves: 1,
+        });
+    });
+});
+
 describe('H3: rows that do not lower the counter', () => {
     const loopsAt = (row: StoredLink): StoredLink[] => [
         // A self-loop at the state, and a row that climbs back down into it from above.

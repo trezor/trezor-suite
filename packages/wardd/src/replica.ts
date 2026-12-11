@@ -186,9 +186,14 @@ const build = (
     if (want && chain) {
         head = want;
     } else {
-        // The highest buildable state; at one counter, the one built by the best-ranked link.
+        // The highest state that builds AND whose own history reaches genesis; at one counter,
+        // the one built by the best-ranked link. A revert builds from its target alone -- so a
+        // host that lost the records it discarded can still build a head it is asked for -- but
+        // nothing vouches for one chosen here: a revert whose predecessor nobody holds would
+        // otherwise make any counter, up to 0xffffffff, the head.
         let best: Link | undefined;
         for (const link of builtBy.values()) {
+            if (!reachable.has(stateKey(link.toCounter, link.toRoot))) continue;
             if (
                 !best ||
                 link.toCounter > best.toCounter ||
@@ -202,7 +207,7 @@ const build = (
     }
 
     if (log) {
-        let source = ' (no WM head; highest buildable)';
+        let source = ' (no WM head; highest buildable from genesis)';
         if (want)
             source = behind ? ' (the WM head cannot be built: rows missing)' : ' (the WM head)';
         log(
@@ -255,7 +260,8 @@ const build = (
 
 /**
  * Build the replica at `want` (normally the WM's head). Without one, or when `want` cannot be
- * built, the highest head the log can build is used and `behind` says so.
+ * built, the highest head the log can build and whose history reaches genesis is used, and
+ * `behind` says so.
  *
  * SEVERAL ROWS CAN END AT ONE STATE: forks, two reverts to one tree, or a copy of a genuine row
  * stored by a peer. Each is kept, and the walk back from the head goes through one that reaches
