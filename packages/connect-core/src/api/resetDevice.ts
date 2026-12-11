@@ -15,9 +15,6 @@ import { calculateXPubHashes } from './firmware/calculateXPubHash';
 type XPubsPerBip43Path = Record<string, string>; // used only internally, not exported
 
 export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.ResetDevice> {
-    // Whether params.entropy_check was explicitly requested (it defaults to true)
-    private readonly isEntropyCheckRequested: boolean;
-
     constructor(message: MethodMessage<'resetDevice'>) {
         const { payload } = message;
         // validate bundle type
@@ -34,12 +31,10 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
             no_backup: payload.no_backup,
             backup_type: payload.backup_type,
             backup_method: payload.backup_method,
-            entropy_check:
-                typeof payload.entropy_check === 'boolean' ? payload.entropy_check : true,
+            entropy_check: payload.entropy_check,
         };
 
         super(message, params);
-        this.isEntropyCheckRequested = payload.entropy_check === true;
         this.allowDeviceMode = [UI_EVENTS.DEVICE_NOT_INITIALIZED, UI_EVENTS.DEVICE_SEEDLESS];
         this.useDeviceState = false;
         this.skipFinalReload = false;
@@ -136,16 +131,20 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
     }
 
     async run({ sendCoreMessage }: MethodContext) {
-        if (this.params.entropy_check && this.getDevice().unavailableCapabilities['entropyCheck']) {
-            if (this.isEntropyCheckRequested) {
-                throw ERRORS.TypedError(
-                    'Device_MissingCapability',
-                    'Entropy check is not supported by the device firmware',
-                );
-            }
-            // the default true value is dropped when the firmware does not support entropy check
-            this.params.entropy_check = false;
+        const isEntropyCheckUnavailable = this.getDevice().unavailableCapabilities['entropyCheck'];
+
+        // Entropy check is enabled by default.
+        // If explictly requested, it is forced → throw before creating wallet if the device doesn't support it.
+        // Only when Entropy check is NOT requested, it may be silently skipped for an unsupporting device.
+        if (this.params.entropy_check && isEntropyCheckUnavailable) {
+            throw ERRORS.TypedError(
+                'Device_MissingCapability',
+                'Entropy check is not supported by the device firmware',
+            );
         }
+
+        this.params.entropy_check =
+            this.params.entropy_check !== false && !isEntropyCheckUnavailable;
 
         if (this.params.entropy_check) {
             await this.entropyCheckWorkflow(sendCoreMessage);
