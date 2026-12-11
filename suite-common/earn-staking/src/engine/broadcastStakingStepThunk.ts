@@ -5,11 +5,16 @@ import {
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import type { QueryClientDep } from '@suite-common/react-query';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type BlockchainRootState,
+    type FeesRootState,
     type WalletSettingsRootState,
     fetchAndUpdateAccountThunk,
     notifyEarnTransactionBroadcastThunk,
+    selectBlockchainHeightBySymbol,
     selectIsMevProtectionEnabled,
+    selectRawNetworkFeeInfo,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -20,6 +25,7 @@ import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
 import { getEarnTransactionFlow } from './getEarnTransactionFlow';
 import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
+import { toPendingAccountTransaction } from './toPendingAccountTransaction';
 import {
     type TrackStakingStepConfirmationThunkDeps,
     type TrackStakingStepConfirmationThunkState,
@@ -39,6 +45,8 @@ type BroadcastStakingStepParams = {
 };
 
 export type BroadcastStakingStepThunkState = TrackStakingStepConfirmationThunkState &
+    BlockchainRootState &
+    FeesRootState &
     WalletSettingsRootState &
     MevProtectionRootState;
 
@@ -87,7 +95,7 @@ export const broadcastStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
-        const flow = getEarnTransactionFlow(session.plan.operation);
+        const flow = getEarnTransactionFlow(adapter.descriptor, session.plan.operation);
 
         const isMevProtectionEnabled =
             selectIsMevProtectionEnabled(getState()) &&
@@ -117,14 +125,41 @@ export const broadcastStakingStepThunk = createThunk<
                 transactionsActions.transactionBroadcastStatus({ account, flow, status: 'error' }),
             );
 
+            dispatch(
+                notificationsActions.addToast({
+                    type: 'broadcast-tx-error',
+                    error: broadcast.code ?? 'unknown',
+                }),
+            );
+
             dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
 
             return rejectWithValue('adapter-failed');
         }
 
-        const { txid } = broadcast.payload;
+        const { txid, pendingTransaction } = broadcast.payload;
 
         dispatch(stakingActions.stepBroadcast({ ...attempt, txid }));
+
+        // The placeholder shows the operation until the backend reports the transaction;
+        // the transactions reducer deduplicates by txid and drops it at its deadline.
+        if (pendingTransaction !== null) {
+            dispatch(
+                transactionsActions.addTransaction({
+                    account,
+                    transactions: [
+                        toPendingAccountTransaction({
+                            pendingTransaction,
+                            txid,
+                            blockHeight: selectBlockchainHeightBySymbol(getState(), account.symbol),
+                            blockTime:
+                                selectRawNetworkFeeInfo(getState(), account.symbol)?.blockTime ?? 0,
+                            now: Date.now(),
+                        }),
+                    ],
+                }),
+            );
+        }
 
         await dispatch(
             notifyEarnTransactionBroadcastThunk({

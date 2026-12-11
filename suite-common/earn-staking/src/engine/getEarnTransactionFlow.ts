@@ -1,4 +1,4 @@
-import type { StakingOperation } from '@suite-common/earn-staking-common';
+import type { StakingOperation, StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import type { EarnTransactionFlow } from '@suite-common/wallet-core';
 
 const EARN_TRANSACTION_FLOWS: Record<StakingOperation, EarnTransactionFlow> = {
@@ -10,5 +10,10 @@ const EARN_TRANSACTION_FLOWS: Record<StakingOperation, EarnTransactionFlow> = {
     redelegate: 'vote',
 };
 
-export const getEarnTransactionFlow = (operation: StakingOperation): EarnTransactionFlow =>
-    EARN_TRANSACTION_FLOWS[operation];
+type EarnTransactionFlowDescriptor = Pick<StakingProductDescriptor, 'transactionFlows'>;
+
+export const getEarnTransactionFlow = (
+    descriptor: EarnTransactionFlowDescriptor,
+    operation: StakingOperation,
+): EarnTransactionFlow =>
+    descriptor.transactionFlows[operation] ?? EARN_TRANSACTION_FLOWS[operation];

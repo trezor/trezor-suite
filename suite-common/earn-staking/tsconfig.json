@@ -9,6 +9,7 @@
         { "path": "../mev" },
         { "path": "../networks" },
         { "path": "../react-query" },
+        { "path": "../toast-notifications" },
         { "path": "../wallet-config" },
         { "path": "../wallet-core" },
         { "path": "../wallet-types" },

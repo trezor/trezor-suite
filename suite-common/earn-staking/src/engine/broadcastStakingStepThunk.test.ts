@@ -12,6 +12,7 @@ import {
 import {
     mockComposedStakingStep,
     mockSignedStakingStep,
+    mockStakingPendingTransaction,
     mockStakingPlan,
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
@@ -19,16 +20,19 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type BlockchainState,
+    DEFAULT_BLOCKCHAIN,
     type WalletSettingsState,
     blockchainInitialState,
-    feesInitialState,
     fetchAndUpdateAccountThunk,
     initialWalletSettingsState,
     stellarContractTokensInitialState,
     transactionsActions,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
+import type { FeesState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -66,6 +70,24 @@ const { key: sessionKey } = session;
 const stake = { sessionKey, stepId: 'stake' };
 const composed = mockComposedStakingStep();
 const signed = mockSignedStakingStep();
+const pendingTransaction = mockStakingPendingTransaction();
+const blockchain: BlockchainState = {
+    ...blockchainInitialState,
+    [account.symbol]: { ...DEFAULT_BLOCKCHAIN, blockHeight: 21_000_000 },
+};
+const fees: FeesState = {
+    [account.symbol]: {
+        status: 'loaded',
+        data: {
+            blockHeight: 21_000_000,
+            blockTime: 12,
+            minFee: 1,
+            maxFee: 100,
+            minPriorityFee: 1,
+            levels: [{ label: 'normal', feePerUnit: '2100000000', blocks: 3 }],
+        },
+    },
+};
 
 type InitStoreParams = {
     broadcastStep?: StakingProductAdapter['broadcastStep'];
@@ -117,11 +139,11 @@ const initStore = ({
             earn: combineReducers({ staking: stakingReducer }),
             wallet: combineReducers({
                 accounts: (state = [account]) => state,
-                blockchain: (state = blockchainInitialState) => state,
+                blockchain: (state = blockchain) => state,
                 stellarContractTokens: (state = stellarContractTokensInitialState) => state,
                 transactions: (state = transactionsInitialState) => state,
                 settings: (state = settings) => state,
-                fees: (state = feesInitialState) => state,
+                fees: (state = fees) => state,
             }),
             device: (state = deviceInitialState) => state,
             notifications: (state = []) => state,
@@ -185,6 +207,82 @@ describe('broadcastStakingStepThunk', () => {
             stepId: 'stake',
         });
         expect(fetchAndUpdateAccountThunk).not.toHaveBeenCalled();
+    });
+
+    it('adds the placeholder the adapter returned, stamped for the transactions reducer', async () => {
+        const { store, actions } = initStore({
+            broadcastStep: mock(() => Promise.resolve({ txid: 'tx1', pendingTransaction })),
+        });
+
+        await broadcast(store);
+
+        const added = actions.filter(transactionsActions.addTransaction.match);
+
+        expect(added).toHaveLength(1);
+        expect(added[0]?.payload).toMatchObject({
+            account,
+            transactions: [
+                {
+                    ...pendingTransaction,
+                    txid: 'tx1',
+                    blockHeight: undefined,
+                    blockTime: expect.any(Number) as number,
+                    deadline: 21_000_075,
+                    descriptor: account.descriptor,
+                    symbol: account.symbol,
+                },
+            ],
+        });
+        expect(store.getState().wallet.transactions.transactions).toEqual({});
+    });
+
+    it('adds no placeholder when the adapter returns none', async () => {
+        const { store, actions } = initStore();
+
+        await broadcast(store);
+
+        expect(actions.filter(transactionsActions.addTransaction.match)).toEqual([]);
+    });
+
+    it('reports the flow the product names for the operation', async () => {
+        const withdrawPlan = mockStakingPlan({
+            operation: 'withdraw',
+            amount: null,
+            steps: [mockStakingStep({ id: 'withdraw', kind: 'withdraw' })],
+        });
+        const withdrawSession = mockStakingSession({ accountKey: account.key, plan: withdrawPlan });
+        const { store, actions } = initStore({
+            staking: [
+                stakingActions.stepComposed({
+                    sessionKey: withdrawSession.key,
+                    stepId: 'withdraw',
+                    attemptId,
+                    composed,
+                }),
+                stakingActions.stepSigning({
+                    sessionKey: withdrawSession.key,
+                    stepId: 'withdraw',
+                    attemptId,
+                    feeLevel: 'normal',
+                    signingStartedAt: Date.now(),
+                }),
+                stakingActions.stepSigned({
+                    sessionKey: withdrawSession.key,
+                    stepId: 'withdraw',
+                    attemptId,
+                    signed,
+                }),
+            ].reduce(
+                stakingReducer,
+                mockStakingState({ descriptors: [eth], sessions: [withdrawSession] }),
+            ),
+        });
+
+        await store.dispatch(broadcastStakingStepThunk({ sessionKey: withdrawSession.key }));
+
+        expect(broadcastStatuses(actions)).toEqual([
+            expect.objectContaining({ account, txid: 'tx1', flow: 'claim', status: 'success' }),
+        ]);
     });
 
     it('resolves the MEV protection flag from the wallet setting', async () => {
@@ -266,6 +364,14 @@ describe('broadcastStakingStepThunk', () => {
         });
         expect(broadcastStatuses(actions)).toEqual([
             expect.objectContaining({ account, flow: 'stake', status: 'error' }),
+        ]);
+        expect(actions.filter(notificationsActions.addToast.match)).toEqual([
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    type: 'broadcast-tx-error',
+                    error: 'report-failed',
+                }),
+            }),
         ]);
         expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({ accountKey: account.key });
         expect(trackStakingStepConfirmationThunk).not.toHaveBeenCalled();
