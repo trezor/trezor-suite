@@ -60,6 +60,7 @@ import {
     selectHasActiveTransport,
     selectShouldShowNoDeviceEshopSettingsBanner,
     useIsContentBelowBreakpoint,
+    useIsNoDeviceEshopBannerDelayOver,
     useSelector,
 } from '@trezor/suite';
 import { breakpoints } from '@trezor/theme';
@@ -87,7 +88,9 @@ export const SettingsDevicePage = () => {
     const isNormalMode = !bootloaderMode && !initializeMode;
     const deviceRemembered = getIsDeviceRemembered(device) && !device?.connected;
     const bitcoinOnlyDevice = isBitcoinOnlyDevice(device);
-    const shouldShowNoDeviceEshopBanner = useSelector(selectShouldShowNoDeviceEshopSettingsBanner);
+    const isNoDeviceEshopBannerDelayOver = useIsNoDeviceEshopBannerDelayOver();
+    const shouldShowNoDeviceEshopBanner =
+        useSelector(selectShouldShowNoDeviceEshopSettingsBanner) && isNoDeviceEshopBannerDelayOver;
     const supportsDeviceAuthentication = useSelector(selectIsDeviceAuthenticityCheckSupported);
 
     if (noTransportAvailable || deviceSettingsUnavailable(device)) {
