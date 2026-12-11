@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation, type TranslationKey } from '@suite/intl';
@@ -25,6 +26,7 @@ import {
     type StakingProductInfo,
     type StakingProductType,
     type StakingRewardsKind,
+    hasUnvaluedLiquidStakingBalance,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
@@ -126,6 +128,7 @@ export const StakingPositionDetailInfoCard = () => {
     const [isVoteAllocationModalOpen, setIsVoteAllocationModalOpen] = useState(false);
 
     const tronStakingDetails = getStakingPositionDetails(position, 'tron-staking');
+    const isLido = descriptor.providerId === 'lido';
 
     const isCardano = descriptor.networkType === 'cardano';
 
@@ -336,6 +339,55 @@ export const StakingPositionDetailInfoCard = () => {
                                 amount={totalRewardsAmount}
                                 isLoading={isTotalRewardsLoading}
                                 data-testid="@earn/staking-position/total-rewards"
+                            />
+                        ),
+                    },
+                    {
+                        key: 'reward-accrual',
+                        isHidden: !isLido,
+                        label: (
+                            <Tooltip
+                                hasIcon
+                                content={
+                                    <Translation id="TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL_TOOLTIP" />
+                                }
+                            >
+                                <Translation id="TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL" />
+                            </Tooltip>
+                        ),
+                        value: <Translation id="TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL_VALUE" />,
+                    },
+                    {
+                        key: 'liquid-token-value',
+                        isHidden:
+                            !isLido ||
+                            position === null ||
+                            hasUnvaluedLiquidStakingBalance(position),
+                        label: (
+                            <Tooltip
+                                hasIcon
+                                content={
+                                    <Translation
+                                        id="TR_EARN_LIDO_REPRESENTS_TOOLTIP"
+                                        values={{
+                                            displaySymbol: (
+                                                <AssetSymbol networkSymbol={account.symbol} />
+                                            ),
+                                        }}
+                                    />
+                                }
+                            >
+                                <Translation id="TR_EARN_LIDO_DETAIL_REPRESENTS" />
+                            </Tooltip>
+                        ),
+                        value: position !== null && (
+                            <FormattedCryptoAmount
+                                value={formatStakingAmount({
+                                    amount: position.balances.staked,
+                                    networkSymbol: account.symbol,
+                                })}
+                                networkSymbol={account.symbol}
+                                isCompact
                             />
                         ),
                     },

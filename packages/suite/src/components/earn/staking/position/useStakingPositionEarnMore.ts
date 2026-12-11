@@ -30,9 +30,10 @@ export type StakingPositionEarnMore = {
 
 // The offer to stake what the account still holds. It is made only when a stake can start: the
 // product takes new stake (an outdated firmware only asks for the update first) and the position
-// does not stake the balance itself already, as a Cardano delegation does. A balance that reaches
-// the product's minimum for staking with its fees is offered what it would earn; a lower one is
-// told the minimum, so the account knows what it is short of.
+// does not stake the balance itself already, as a Cardano delegation does; a liquid staking token
+// is held next to the balance, which stays free to stake. A balance that reaches the product's
+// minimum for staking with its fees is offered what it would earn; a lower one is told the
+// minimum, so the account knows what it is short of.
 export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
     const { account, descriptor, position } = useStakingPositionDetail();
     const { hasStakeElsewhere } = useStakedElsewhere();
@@ -64,7 +65,8 @@ export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
         operation: 'stake',
     }).isDisabled;
 
-    const isBalanceStaked = position?.lockup === 'liquid';
+    const isBalanceStaked =
+        position?.lockup === 'liquid' && position.details?.kind !== 'liquid-token';
     const hasEnoughBalance = hasEnoughBalanceForStaking({ availableBalance, limits });
 
     const hasStaked =
