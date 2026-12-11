@@ -3,4 +3,5 @@ export * from './replica';
 export * from './host';
 export * from './service';
 export * from './server';
+export * from './rowBackend';
 export { lockDataDir, prepareDataDir } from './dataDir';
