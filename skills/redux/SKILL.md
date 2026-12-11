@@ -191,12 +191,8 @@ const account = useSelector(selectAccountByKey(key));
 
 ## Thunks
 
-Do not write new thunks. New orchestration logic is a service with explicit dependencies, wired in a
-composition root, as decided in
-[ADR-005](../../docs/adr/005-dependency-injection.md) and described in the
-[Dependency injection](../dependency-injection/SKILL.md) skill. Services dispatch plain actions and
-read state through getters. Existing thunks move to services feature by feature; until then, new
-logic for a remaining thunk goes into a service that the thunk calls through `extra.services`.
+Do not write new thunks; read the [Dependency injection](../dependency-injection/SKILL.md) skill for
+all new orchestration logic ([ADR-005](../../docs/adr/005-dependency-injection.md)).
 
 ### Legacy thunks
 
