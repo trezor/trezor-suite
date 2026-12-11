@@ -10,7 +10,6 @@ import {
 } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
@@ -26,6 +25,7 @@ import {
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, isChanged, throwError } from '@trezor/utils';
 

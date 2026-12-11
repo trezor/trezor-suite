@@ -8,17 +8,17 @@ import {
 } from '@suite-common/wallet-types';
 import { getAccountIdentity, getFormDraftKey } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
-import { fromEther } from '@trezor/network-ethereum-suite-common';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
-import { BigNumber } from '@trezor/utils';
-
 import {
+    fromEther,
     getEthereumStakingLiveStateErrorMessage,
     getUnstakeAmountFromCalldata,
     transformTx,
     verifyEthereumStakingCalldata,
     verifyEthereumStakingLiveState,
-} from './ethereumStaking';
+} from '@trezor/network-ethereum-suite-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { BigNumber } from '@trezor/utils';
+
 import { type AccountsRootState } from '../../accounts/accountsReducer';
 import { selectAccountByKey } from '../../accounts/accountsSelectors';
 import { type FormDraftRootState } from '../../formDrafts/formDraftSlice';

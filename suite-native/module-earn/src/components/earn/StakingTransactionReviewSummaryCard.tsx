@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import {
     type AccountsRootState,
-    isSupportedEthStakingNetworkSymbol,
     isSupportedSolStakingNetworkSymbol,
     selectAccountNetworkSymbol,
 } from '@suite-common/wallet-core';
@@ -14,6 +13,7 @@ import {
     TransactionReviewOutputCard,
     TransactionReviewOutputItemValues,
 } from '@suite-native/transaction-review';
+import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-suite-common';
 
 import { type EarnFormDraftPrefix } from '../../types';
 

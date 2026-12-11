@@ -56,7 +56,6 @@
         "@trezor/network-cardano": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
-        "@trezor/network-ethereum-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/network-ripple": "workspace:*",
@@ -74,8 +73,7 @@
         "lodash": "^4.18.1",
         "react": "19.3.0",
         "react-hook-form": "^7.91.0",
-        "react-redux": "9.3.1",
-        "viem": "^2.57.16"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

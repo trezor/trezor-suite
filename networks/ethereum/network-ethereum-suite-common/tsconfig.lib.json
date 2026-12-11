@@ -7,6 +7,12 @@
             "path": "../../../suite-common/tokens"
         },
         {
+            "path": "../../../suite-common/wallet-constants"
+        },
+        {
+            "path": "../../../suite-common/wallet-types"
+        },
+        {
             "path": "../../../packages/blockchain-core"
         },
         {

@@ -1,11 +1,9 @@
 import { Translation } from '@suite/intl';
 import { type PhishingDetectorId } from '@suite-common/token-definitions';
-import {
-    isSupportedEthStakingNetworkSymbol,
-    selectIsSuspiciousTransactionsBlurringEnabled,
-} from '@suite-common/wallet-core';
+import { selectIsSuspiciousTransactionsBlurringEnabled } from '@suite-common/wallet-core';
 import { getTxHeaderSymbol } from '@suite-common/wallet-utils';
 import { BlurWrapper, Row, TextButton, Tooltip } from '@trezor/components';
+import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { HELP_CENTER_ZERO_VALUE_ATTACKS } from '@trezor/urls';
 

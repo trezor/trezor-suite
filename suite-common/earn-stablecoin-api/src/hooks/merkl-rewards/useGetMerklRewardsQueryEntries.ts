@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
-import { getNetwork, isEarnYieldClaimSupported } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
+import { isEarnYieldClaimSupported } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { unique } from '@trezor/utils';
 

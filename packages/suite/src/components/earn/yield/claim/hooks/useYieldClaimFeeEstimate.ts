@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { buildClaimCalldata } from '@suite-common/earn-stablecoin';
 import { type YieldAccountRewards } from '@suite-common/earn-stablecoin-api';
-import { getEarnYieldClaimContractAddress } from '@suite-common/wallet-config';
 import {
     type YieldEstimatedFeeLevel,
     estimateYieldFeeLevel,
     selectRawNetworkFeeInfo,
 } from '@suite-common/wallet-core';
 import { calculateTotalGasCost, formatNetworkAmount } from '@suite-common/wallet-utils';
+import { getEarnYieldClaimContractAddress } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

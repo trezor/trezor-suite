@@ -7,7 +7,7 @@ import {
     buildUnsignedClaimTransaction,
 } from '@suite-common/earn-stablecoin';
 import { type YieldAccountsRewards } from '@suite-common/earn-stablecoin-api';
-import { getEarnYieldClaimContractAddress, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type EthereumGetCurrentNonceThunkState,
     YIELD_PREFIX,
@@ -20,6 +20,7 @@ import {
 } from '@suite-common/wallet-core';
 import { ethereumGetCurrentNonceThunk } from '@suite-common/wallet-core/src/send/sendFormEthereumThunks';
 import { type Account } from '@suite-common/wallet-types';
+import { getEarnYieldClaimContractAddress } from '@trezor/network-ethereum-suite-common';
 import { createThunk } from '@trezor/redux-utils';
 
 import {

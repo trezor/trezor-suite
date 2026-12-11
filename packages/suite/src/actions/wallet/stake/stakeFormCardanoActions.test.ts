@@ -13,7 +13,6 @@ import {
 import {
     type AccountVotingDelegation,
     type VotingDelegationOption,
-    getStakeFormsDefaultValues,
     poolBech32ToHex,
 } from '@suite-common/wallet-core';
 import {
@@ -30,6 +29,7 @@ import {
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
 import TrezorConnect, { type CardanoCertificate, PROTO } from '@trezor/connect';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {

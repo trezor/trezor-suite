@@ -7,9 +7,8 @@ import { type StakingDep, stakingActions, stakingReducer } from '@suite-common/e
 import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { simulateUnstake } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { fromEther } from '@trezor/network-ethereum-suite-common';
+import { fromEther, simulateUnstake } from '@trezor/network-ethereum-suite-common';
 import { createDeferred } from '@trezor/utils';
 
 import {
@@ -40,8 +39,8 @@ jest.mock('#src/hooks/wallet/form/useStakeCompose', () => ({
 jest.mock('#src/hooks/wallet/form/useFees', () => ({
     useFees: () => ({ changeFeeLevel: jest.fn(), selectedFee: 'normal' }),
 }));
-jest.mock('@suite-common/wallet-core', () => ({
-    ...jest.requireActual('@suite-common/wallet-core'),
+jest.mock('@trezor/network-ethereum-suite-common', () => ({
+    ...jest.requireActual('@trezor/network-ethereum-suite-common'),
     simulateUnstake: jest.fn().mockResolvedValue(null),
 }));
 

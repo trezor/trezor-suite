@@ -3,7 +3,6 @@ import { useMemo, useRef, useState } from 'react';
 import { Translation } from '@suite/intl';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
-    getInstantStakeType,
     selectAccountByKey,
     selectAllPendingTransactions,
     selectTransactionByAccountKeyAndTxid,
@@ -19,6 +18,7 @@ import {
     isTransactionCancellable,
 } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
+import { getInstantStakeType } from '@trezor/network-ethereum-suite-common';
 import {
     type WalletAccountTransaction,
     type WalletAccountTransactionWithRequiredRbfParams,

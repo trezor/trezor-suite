@@ -2,7 +2,6 @@ import { createContext, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
 import {
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
     selectBaseCurrency,
     selectRawNetworkFeeInfo,
@@ -11,6 +10,7 @@ import {
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

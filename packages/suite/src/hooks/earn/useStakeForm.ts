@@ -7,7 +7,6 @@ import { selectIsStakingOperationPending } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     getMaxStakeAmount,
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
     getStakingLimitsByNetworkSymbol,
     selectBaseCurrency,
@@ -24,7 +23,7 @@ import {
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
-import { fromWei } from '@trezor/network-ethereum-suite-common';
+import { fromWei, getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { isChanged, throwError } from '@trezor/utils';

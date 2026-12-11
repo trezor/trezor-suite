@@ -1,6 +1,6 @@
 import { EVM_SPENDER_LABELS } from '@suite-common/suite-constants';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { EARN_YIELD_CLAIM_PROVIDER, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { WRAPPED_NATIVE_MIN_FIRMWARE } from '@suite-common/wallet-constants';
 import {
     type Account,
@@ -16,6 +16,7 @@ import { getFirmwareVersion, getFirmwareVersionArray } from '@trezor/device-util
 import {
     Calldata,
     type ClearSigningCoverage,
+    EARN_YIELD_CLAIM_PROVIDER,
     fromGwei,
     fromWei,
     getEvmClearSignedSwapCoverage,

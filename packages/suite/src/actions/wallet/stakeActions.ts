@@ -36,7 +36,6 @@ import {
     addFakePendingSolanaStakeTxThunk,
     isEarnSigningCancelled,
     isSupportedAdaStakingNetworkSymbol,
-    isSupportedEthStakingNetworkSymbol,
     isSupportedSolStakingNetworkSymbol,
     notifyEarnTransactionBroadcastThunk,
     replaceTransactionThunk,
@@ -64,6 +63,7 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransactionFinal,
     type WalletAccountTransaction,

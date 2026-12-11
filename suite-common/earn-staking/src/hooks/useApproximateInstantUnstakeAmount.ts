@@ -1,11 +1,11 @@
 import { SILENT_QUERY_META, skipToken, useQuery } from '@suite-common/react-query';
-import {
-    WALLET_SDK_SOURCE,
-    isSupportedEthStakingNetworkSymbol,
-    simulateUnstake,
-} from '@suite-common/wallet-core';
+import { WALLET_SDK_SOURCE } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
+import {
+    isSupportedEthStakingNetworkSymbol,
+    simulateUnstake,
+} from '@trezor/network-ethereum-suite-common';
 import { resolveAfter } from '@trezor/utils';
 
 const DEBOUNCE_MS = 300;
