@@ -28,17 +28,33 @@ import { type MockSuiteState } from '../../../../../mocks/mockInitialAppState';
 import {
     ADA,
     ETH,
+    SOL,
     adaProduct,
     amount,
     createEarnStakingTableState,
     ethProduct,
     mockAccount,
     mockStakedPosition,
+    solProduct,
 } from '../../dashboard/staking/earnStakingTableTestState';
 
 const EARN_MORE = '@earn/staking-position/earn-more';
 
 const ONE_ETH = '1000000000000000000';
+
+// A message as the app shows it, so the assertions follow the copy when it changes.
+const getMessage = (
+    message: { defaultMessage: string },
+    values: Record<string, string> = {},
+): string =>
+    Object.entries(values).reduce(
+        (text, [key, value]) => text.replace(`{${key}}`, value),
+        message.defaultMessage,
+    );
+
+const MINIMUM_BALANCE_TITLE = messages.TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE;
+const MINIMUM_BALANCE_MORE_TITLE = messages.TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_MORE_TITLE;
+const MINIMUM_BALANCE_BREAKDOWN = messages.TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_BREAKDOWN;
 
 // The mocked product needs 0.11 ETH to stake with its fees.
 const ethAccount = mockAccount({ symbol: ETH, descriptor: 'ETH', availableBalance: ONE_ETH });
@@ -150,7 +166,7 @@ describe('StakingPositionDetailBalanceCard', () => {
             expect(earnMore).toHaveTextContent(/\+\$120(\.00)? a year/);
         });
 
-        it('names the minimum stake and the fee to an account short of it', () => {
+        it('names the balance a stake needs and what it is made of to an account short of it', () => {
             renderBalanceCard({
                 account: mockAccount({
                     symbol: ETH,
@@ -162,16 +178,49 @@ describe('StakingPositionDetailBalanceCard', () => {
 
             const earnMore = screen.getByTestId(EARN_MORE);
             expect(earnMore).toHaveTextContent(
-                messages.TR_EARN_STAKING_DETAIL_EARN_TITLE.defaultMessage,
+                getMessage(MINIMUM_BALANCE_TITLE, { amount: '0.11 ETH' }),
+            );
+            expect(earnMore).not.toHaveTextContent(
+                getMessage(MINIMUM_BALANCE_MORE_TITLE, { amount: '0.11 ETH' }),
             );
             expect(earnMore).toHaveTextContent(
-                messages.TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_APPLIES.defaultMessage,
-            );
-            expect(earnMore).toHaveTextContent(/0\.1 ETH/);
-            expect(earnMore).toHaveTextContent(
-                messages.TR_EARN_STAKING_DETAIL_EARN_MINIMUM_STAKE.defaultMessage,
+                getMessage(MINIMUM_BALANCE_BREAKDOWN, {
+                    minimumStake: '0.1 ETH',
+                    feeReserve: '0.01 ETH',
+                }),
             );
             expect(earnMore).not.toHaveTextContent('a year');
+        });
+
+        it('asks a staking account short of the balance for it to stake more', () => {
+            renderBalanceCard({
+                account: mockAccount({
+                    symbol: ETH,
+                    descriptor: 'ETH',
+                    availableBalance: '50000000000000000',
+                }),
+            });
+
+            expect(screen.getByTestId(EARN_MORE)).toHaveTextContent(
+                getMessage(MINIMUM_BALANCE_MORE_TITLE, { amount: '0.11 ETH' }),
+            );
+        });
+
+        it('names only the minimum stake where the product keeps nothing for fees', () => {
+            renderBalanceCard({
+                account: mockAccount({
+                    symbol: SOL,
+                    descriptor: 'SOL',
+                    availableBalance: '500000000',
+                }),
+                descriptor: solProduct,
+                position: null,
+            });
+
+            // The formatter puts a non-breaking space between the amount and its symbol.
+            expect(screen.getByTestId(EARN_MORE).textContent?.replace(/\s+/g, ' ')).toBe(
+                getMessage(MINIMUM_BALANCE_TITLE, { amount: '1.00 SOL' }),
+            );
         });
 
         it('makes no offer on a delegation that stakes the whole balance already', () => {

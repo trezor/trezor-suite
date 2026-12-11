@@ -11550,18 +11550,21 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR',
         defaultMessage: '{amount} a year',
     },
-    TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_APPLIES: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_APPLIES',
-        defaultMessage: 'Network fee applies',
+    TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE',
+        defaultMessage: 'You need at least {amount} to stake',
+        description: 'The account does not stake yet. {amount} is a crypto amount with its symbol.',
     },
-    TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_MAY_APPLY: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_MAY_APPLY',
-        defaultMessage: 'Network fee may apply',
-        description: 'Tron can pay the fee with free Bandwidth instead of TRX',
+    TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_MORE_TITLE: {
+        id: 'TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_MORE_TITLE',
+        defaultMessage: 'You need at least {amount} to stake more',
+        description: 'The account stakes already. {amount} is a crypto amount with its symbol.',
     },
-    TR_EARN_STAKING_DETAIL_EARN_MINIMUM_STAKE: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_MINIMUM_STAKE',
-        defaultMessage: 'Minimum stake',
+    TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_BREAKDOWN: {
+        id: 'TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_BREAKDOWN',
+        defaultMessage: '{minimumStake} minimum + {feeReserve} for network fees',
+        description:
+            'What the amount in the title is made of: the minimum stake and what stays on the account to pay the network fees of later unstaking and withdrawal. Both are crypto amounts with their symbol.',
     },
     TR_EARN_DEFI_YIELD: {
         id: 'TR_EARN_DEFI_YIELD',

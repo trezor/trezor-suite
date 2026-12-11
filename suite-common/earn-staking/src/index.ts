@@ -258,6 +258,11 @@ export {
 } from './utils/getStakingPositionYearlyRewards';
 export { getStakeableBalance, type GetStakeableBalanceParams } from './utils/getStakeableBalance';
 export {
+    getStakingMinimumBalance,
+    type GetStakingMinimumBalanceParams,
+    type StakingMinimumBalance,
+} from './utils/getStakingMinimumBalance';
+export {
     hasEnoughBalanceForStaking,
     type HasEnoughBalanceForStakingParams,
 } from './utils/hasEnoughBalanceForStaking';
