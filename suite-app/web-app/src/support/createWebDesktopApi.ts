@@ -60,6 +60,8 @@ export const createWebDesktopApi = (): DesktopApi => ({
     connectPopupSetEnabled: unavailableAsync('connectPopupSetEnabled'),
     connectPopupReady: unavailableAsync('connectPopupReady'),
     connectPopupResponse: unavailableAsync('connectPopupResponse'),
+    wardStorageReady: unavailableAsync('wardStorageReady'),
+    wardStorageResponse: unavailableAsync('wardStorageResponse'),
     openSystemSettings: unavailableAsync('openSystemSettings'),
     setBioAuthSettings: unavailableAsync('setBioAuthSettings'),
     getBioAuthSettings: unavailableAsync('getBioAuthSettings'),

@@ -25,6 +25,8 @@ import {
     type TraySettings,
     type UpdateInfo,
     type UpdateProgress,
+    type WardStorageRequest,
+    type WardStorageResponse,
 } from './messages';
 import { type InvokeMethod, type ListenerMethod, type SendMethod } from './methods';
 
@@ -99,6 +101,9 @@ export interface RendererChannels {
     'connect-popup/call': ConnectPopupCall;
     'connect-popup/cancel': ConnectPopupCancel;
 
+    // wardd's store requests, relayed from its utility process
+    'ward-storage/request': WardStorageRequest;
+
     'app/auto-start/popup-request': void;
 
     'power-monitor/suspend': void;
@@ -153,6 +158,8 @@ export interface InvokeChannels {
     'connect-popup/set-enabled': (enabled: boolean) => void;
     'connect-popup/ready': () => void;
     'connect-popup/response': (response: ConnectPopupResponse) => void;
+    'ward-storage/ready': () => void;
+    'ward-storage/response': (response: WardStorageResponse) => void;
     'system/open-settings': (settings: 'bluetooth' | 'bluetooth-permissions') => InvokeResult;
     'bio-auth/set-bio-auth-settings': (settings: BioAuthSettings) => void;
     'bio-auth/get-bio-auth-settings': () => BioAuthSettings;
@@ -266,6 +273,9 @@ export type DesktopApi = {
     connectPopupSetEnabled: DesktopApiInvoke<'connect-popup/set-enabled'>;
     connectPopupReady: DesktopApiInvoke<'connect-popup/ready'>;
     connectPopupResponse: DesktopApiInvoke<'connect-popup/response'>;
+    // WARD storage
+    wardStorageReady: DesktopApiInvoke<'ward-storage/ready'>;
+    wardStorageResponse: DesktopApiInvoke<'ward-storage/response'>;
     //system
     openSystemSettings: DesktopApiInvoke<'system/open-settings'>;
     // bioAuth

@@ -45,6 +45,7 @@ const validChannels: Array<keyof RendererChannels> = [
     'tray/settings',
     'connect-popup/call',
     'connect-popup/cancel',
+    'ward-storage/request',
     'app/auto-start/popup-request',
     'power-monitor/suspend',
     'guide/open',

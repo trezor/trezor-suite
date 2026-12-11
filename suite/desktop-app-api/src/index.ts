@@ -20,7 +20,20 @@ export type {
     InAppBrowserBounds,
     InAppBrowserHostEvent,
     InAppBrowserOpenPayload,
+    WardStorageErrorCode,
+    WardStorageHistoryEntry,
+    WardStorageOp,
+    WardStoragePersistence,
+    WardStorageRequest,
+    WardStorageResponse,
+    WardStorageResult,
+    WardStorageTable,
 } from './messages';
-export { inAppBrowserBounds, inAppBrowserOpenPayload } from './messages';
+export {
+    inAppBrowserBounds,
+    inAppBrowserOpenPayload,
+    wardStorageOp,
+    wardStorageResponse,
+} from './messages';
 
 export { type DesktopApiDep, injectDesktopApi } from './desktopApiDependency';

@@ -204,6 +204,10 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     connectPopupReady: () => ipcRenderer.invoke('connect-popup/ready'),
     connectPopupResponse: response => ipcRenderer.invoke('connect-popup/response', response),
 
+    // WARD storage
+    wardStorageReady: () => ipcRenderer.invoke('ward-storage/ready'),
+    wardStorageResponse: response => ipcRenderer.invoke('ward-storage/response', response),
+
     openSystemSettings: settings => ipcRenderer.invoke('system/open-settings', settings),
 
     // bioAuth
