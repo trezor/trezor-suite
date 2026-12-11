@@ -1,8 +1,10 @@
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import { type GetTrezorConnectDep, asCoinSymbol } from '@trezor/connect-common';
-import type {
-    GetIsAddressChunkifiedDep,
-    SignTransaction,
+import {
+    type GetIsAddressChunkifiedDep,
+    type SignTransaction,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import * as tronUtils from '@trezor/network-tron/utils';
 import type { TronNetworkSymbol } from '@trezor/network-tron-types';
@@ -22,7 +24,7 @@ export type TronSignTransaction = SignTransaction<TronNetworkSymbol>;
 export const createTronSignTransaction =
     (deps: TronSignTransactionDeps): TronSignTransaction =>
     async (symbol, { formState, precomposedTransaction, selectedAccount, device }) => {
-        if (selectedAccount.networkType !== 'tron' || 'unsignedTx' in precomposedTransaction) {
+        if ('unsignedTx' in precomposedTransaction) {
             return err({
                 error: 'sign-transaction-failed',
                 message: 'Invalid network type.',
@@ -118,12 +120,7 @@ export const createTronSignTransaction =
         const { ref_block_bytes, ref_block_hash, expiration, timestamp } = composed.payload;
 
         const signed = await deps.getTrezorConnect().tronSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             path: selectedAccount.path,
             ref_block_bytes,
             ref_block_hash,
@@ -136,10 +133,7 @@ export const createTronSignTransaction =
         });
 
         if (!signed.success) {
-            return err({
-                error: 'sign-transaction-failed',
-                message: signed.error.message,
-            });
+            return err(connectErrorToSignError(signed.error));
         }
 
         if (!signed.payload.serializedTx) {

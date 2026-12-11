@@ -9,12 +9,14 @@ import {
     getPreviousTxids,
 } from '@trezor/connect-common';
 import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
-import type {
-    GetAccountTransactionsDep,
-    GetBitcoinAmountUnitDep,
-    GetConsensusBranchIdDep,
-    GetIsAddressChunkifiedDep,
-    SignTransaction,
+import {
+    type GetAccountTransactionsDep,
+    type GetBitcoinAmountUnitDep,
+    type GetConsensusBranchIdDep,
+    type GetIsAddressChunkifiedDep,
+    type SignTransaction,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import { err, ok } from '@trezor/type-utils';
 import { BigNumber, isArrayMember } from '@trezor/utils';
@@ -144,12 +146,7 @@ export const createBitcoinSignTransaction =
         }
 
         const signPayload: Params<ConnectSignTransaction> = {
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             inputs: precomposedTransaction.inputs,
             outputs: precomposedTransaction.outputs,
             account: {
@@ -164,11 +161,7 @@ export const createBitcoinSignTransaction =
 
         const response = await deps.getTrezorConnect().signTransaction(signPayload);
         if (!response.success) {
-            return err({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
+            return err(connectErrorToSignError(response.error));
         }
 
         return ok(response.payload);

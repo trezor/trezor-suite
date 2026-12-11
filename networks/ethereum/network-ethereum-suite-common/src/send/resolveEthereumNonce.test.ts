@@ -18,7 +18,6 @@ const eth = asNetworkSymbol('eth');
 
 const ethAccount: SignTransactionAccount = {
     symbol: eth,
-    networkType: 'ethereum',
     accountType: 'normal',
     deviceState: 'state@x:0',
     descriptor: asAccountDescriptor('0x1111111111111111111111111111111111111111'),

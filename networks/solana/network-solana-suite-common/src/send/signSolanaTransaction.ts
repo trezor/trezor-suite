@@ -6,10 +6,12 @@ import {
     type SolanaComposeTransaction,
     asCoinSymbol,
 } from '@trezor/connect-common';
-import type {
-    GetIsAddressChunkifiedDep,
-    SignTransaction,
-    SignTransactionAccount,
+import {
+    type GetIsAddressChunkifiedDep,
+    type SignTransaction,
+    type SignTransactionAccount,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import type { SolanaNetworkSymbol } from '@trezor/network-solana-types';
 import { err, ok } from '@trezor/type-utils';
@@ -86,13 +88,6 @@ export const createSolanaSignTransaction =
             });
         }
 
-        if (selectedAccount.networkType !== 'solana') {
-            return err({
-                error: 'sign-transaction-failed',
-                message: 'Invalid network type.',
-            });
-        }
-
         const { token } = precomposedTransaction;
 
         const blockchainInfo = await deps.getTrezorBlockchain().getInfo({
@@ -154,12 +149,7 @@ export const createSolanaSignTransaction =
         const payment_req = paymentRequests?.[0];
 
         const response = await deps.getTrezorConnect().solanaSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             path: selectedAccount.path,
             serializedTx: transaction.payload.serializedTx,
             payment_req,
@@ -173,11 +163,7 @@ export const createSolanaSignTransaction =
         });
 
         if (!response.success) {
-            return err({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
+            return err(connectErrorToSignError(response.error));
         }
 
         return ok({ serializedTx: response.payload.serializedTx! });

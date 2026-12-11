@@ -11,10 +11,7 @@ import { getEvmNonceInfo, getEvmNonceInfoFromConfirmedNonce } from './evmNonce';
 export type ResolveEthereumNonceDeps = GetTrezorBlockchainDep<'getAccountInfo'>;
 
 export type ResolveEthereumNonceParams = {
-    selectedAccount: Pick<
-        SignTransactionAccount,
-        'symbol' | 'networkType' | 'descriptor' | 'deviceState' | 'misc'
-    >;
+    selectedAccount: Pick<SignTransactionAccount, 'symbol' | 'descriptor' | 'deviceState' | 'misc'>;
     rbfParams?: RbfTransactionParams;
     accountTransactions: readonly WalletAccountTransaction[];
     // Required (yet optional for types to match) on purpose: every caller must consciously decide whether to pay for
@@ -55,10 +52,7 @@ export const createResolveEthereumNonce =
                 const accountInfoResponse = await deps.getTrezorBlockchain().getAccountInfo({
                     coin: asCoinSymbol(selectedAccount.symbol),
                     descriptor: selectedAccount.descriptor,
-                    identity:
-                        selectedAccount.networkType === 'ethereum'
-                            ? selectedAccount.deviceState
-                            : undefined,
+                    identity: selectedAccount.deviceState,
                     details: 'basic',
                     confirmedNonce: true,
                 });
