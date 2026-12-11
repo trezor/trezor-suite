@@ -18,13 +18,13 @@ import {
 } from '@trezor/connect-common';
 import { HD_HARDENED_PATH_PART } from '@trezor/crypto-utils';
 import { arrayPartition, getSynchronize, versionUtils } from '@trezor/utils';
-import { deriveEthereumAddressFromXpub } from '@trezor/utxo-lib';
 
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getCoinInfoOrThrow } from '../data/coinInfo';
 import { ENTROPY_CHECK_ETHEREUM_XPUB_PATH } from '../data/config';
 import type { AccountDescriptor } from '../device/DeviceCommands';
+import { deriveEthereumAddressFromXpub } from '../utils/ethereumAddressUtils';
 import { validatePath } from '../utils/pathUtils';
 import { getFirmwareRange, validateParams } from './common/paramsValidator';
 import { checkXPubWithHashes } from './firmware/calculateXPubHash';
