@@ -33,16 +33,39 @@ const sameRoot = (a: Uint8Array | null, b: Uint8Array | null) =>
 export const stateKey = (counter: number, root: Uint8Array | null): string =>
     `${counter}/${toHex(root ?? EMPTY_ROOT)}`;
 
+const addIncoming = (incoming: Map<string, Link[]>, link: Link) => {
+    if (link.fromCounter >= link.toCounter) return;
+    const key = stateKey(link.toCounter, link.toRoot);
+    const into = incoming.get(key);
+    if (into) {
+        into.push(link);
+    } else {
+        incoming.set(key, [link]);
+    }
+};
+
 export class TransitionLog {
-    links: Link[] = [];
+    private entries: Link[] = [];
     /** counter -> the device's `wm_sig` for the transition that reached it */
     wmSigs = new Map<number, Uint8Array>();
+
+    /** Every recorded link, oldest first. Only `record` adds to it. */
+    get links(): readonly Link[] {
+        return this.entries;
+    }
+
+    /** Replaces the log with a copy of `links`. */
+    set links(links: readonly Link[]) {
+        this.entries = [...links];
+        this.incoming = undefined;
+    }
 
     record(link: Link, wmSig?: Uint8Array): Link {
         if (link.operation !== OP_COMMIT && link.operation !== OP_REVERT) {
             throw new Error(`unknown link operation: ${link.operation}`);
         }
-        this.links.push(link);
+        this.entries.push(link);
+        if (this.incoming) addIncoming(this.incoming, link);
         if (wmSig) this.wmSigs.set(link.toCounter, wmSig);
 
         return link;
@@ -56,26 +79,35 @@ export class TransitionLog {
      */
     choose?: (candidates: readonly Link[]) => Link | undefined;
 
+    // The links that lower the counter, by the state they end at: built on the first walk, then
+    // kept up to date by `record`, and dropped when `links` is replaced.
+    private incoming: Map<string, Link[]> | undefined;
+
+    private incomingIndex(): ReadonlyMap<string, readonly Link[]> {
+        if (!this.incoming) {
+            const incoming = new Map<string, Link[]>();
+            for (const link of this.entries) addIncoming(incoming, link);
+            this.incoming = incoming;
+        }
+
+        return this.incoming;
+    }
+
     /**
      * The predecessors of a state, walking BACK from it -- the device's backward walk. Only links
      * that LOWER the counter count, as the device accepts no other, so every walk ends.
      */
     linksEndingAt(toCounter: number, toRoot: Uint8Array | null, limit = 64): Link[] {
         const out: Link[] = [];
-        const incoming = new Map<string, Link[]>();
-        for (const link of this.links) {
-            if (link.fromCounter >= link.toCounter) continue;
-            const key = stateKey(link.toCounter, link.toRoot);
-            const into = incoming.get(key);
-            if (into) into.push(link);
-            else incoming.set(key, [link]);
-        }
+        const incoming = this.incomingIndex();
         let counter = toCounter;
         let root = toRoot;
         while (out.length < limit) {
             const candidates = incoming.get(stateKey(counter, root)) ?? [];
-            const found = this.choose ? this.choose(candidates) : candidates.at(-1);
-            if (!found) break;
+            // The chooser gets its own copy: sorting it must not reorder the index.
+            const found = this.choose ? this.choose([...candidates]) : candidates.at(-1);
+            // A chooser that returns anything but a candidate could lead the walk anywhere.
+            if (!found || !candidates.includes(found)) break;
             out.push(found);
             counter = found.fromCounter;
             root = found.fromRoot;
