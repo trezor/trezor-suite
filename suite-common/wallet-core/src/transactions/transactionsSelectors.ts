@@ -25,11 +25,10 @@ import {
     isDirectRpcHistoryUnscanned,
     isNftTokenTransfer,
     isPending,
-    isStakeTypeTx,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import { isYieldVaultTx } from '@trezor/network-ethereum-suite-common';
+import { isStakeTypeTx, isYieldVaultTx } from '@trezor/network-ethereum-suite-common';
 import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';

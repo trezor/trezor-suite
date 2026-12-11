@@ -1,11 +1,7 @@
 import { type NetworkType } from '@suite-common/wallet-config';
 import { MIN_ETH_BALANCE_FOR_FEE_BUFFER } from '@suite-common/wallet-constants';
 import { type Account, type StakeType, type StakingLimits } from '@suite-common/wallet-types';
-import {
-    isStakeTypeTx,
-    isStakingSymbol,
-    signatureToStakeTypeMap,
-} from '@suite-common/wallet-utils';
+import { isStakingSymbol } from '@suite-common/wallet-utils';
 import {
     MAX_ETH_AMOUNT_FOR_STAKING,
     MIN_ETH_AMOUNT_FOR_STAKING,
@@ -14,6 +10,8 @@ import {
     MIN_THOD_AMOUNT_FOR_STAKING,
     MIN_THOD_BALANCE_FOR_STAKING,
     getEthereumStakingAddressByType,
+    isStakeTypeTx,
+    signatureToStakeTypeMap,
 } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedLevels,

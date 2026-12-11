@@ -17,10 +17,10 @@ import {
     findTransaction,
     getAccountTransactions,
     getConfirmations,
-    isStakeTypeTx,
 } from '@suite-common/wallet-utils';
 import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { isStakeTypeTx } from '@trezor/network-ethereum-suite-common';
 import {
     TransactionNotification,
     type TransactionNotificationType,
