@@ -26,6 +26,7 @@ import {
     DebugDevkit,
     DebugEarnStakingApi,
     DebugEarnYieldApi,
+    DebugFirmwareExperimentalFeatures,
     DebugFirmwareUpdateEnvironmentSelect,
     DebugFlags,
     DebugForgetAllDevicesButton,
@@ -121,6 +122,7 @@ export const SettingsDebugPage = () => {
                 <DebugClearDevicePersistentData />
                 <DebugN4w1Backup />
                 <DebugPingDevice />
+                <DebugFirmwareExperimentalFeatures />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Testing">
                 <DebugThrowTestingError />
