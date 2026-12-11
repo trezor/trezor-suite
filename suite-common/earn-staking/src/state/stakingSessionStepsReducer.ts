@@ -61,6 +61,7 @@ const stakingSessionStepsSlice = createSlice({
                 type: 'composed',
                 attemptId: payload.attemptId,
                 composed: payload.composed,
+                options: payload.options,
             });
         },
         stepComposeFailed(

@@ -5,6 +5,7 @@ import {
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingAccount,
+    mockStakingFeeInfo,
     mockStakingPlan,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
@@ -150,7 +151,11 @@ describe('createSolanaEverstakeNativeProduct', () => {
                 account: mockStakingAccount({ symbol: asNetworkSymbol('sol') }),
                 plan: mockStakingPlan(),
                 step: mockStakingStep(),
+                transactions: [],
+                productInfo: null,
                 customFee: null,
+                feeInfo: mockStakingFeeInfo(),
+                options: {},
             }),
         ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });

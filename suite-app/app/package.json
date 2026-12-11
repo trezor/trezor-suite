@@ -21,6 +21,7 @@
     },
     "dependencies": {
         "@reduxjs/toolkit": "2.13.0",
+        "@sentry/core": "10.75.2",
         "@suite-app/app-modal": "workspace:*",
         "@suite-app/apps-embedding-demo": "workspace:*",
         "@suite-app/module-onboarding": "workspace:*",
@@ -34,6 +35,7 @@
         "@suite-common/device": "workspace:*",
         "@suite-common/discreet-mode": "workspace:*",
         "@suite-common/earn-staking": "workspace:*",
+        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/earn-staking-products": "workspace:*",
         "@suite-common/extra-dependencies": "workspace:*",
         "@suite-common/feedback": "workspace:*",

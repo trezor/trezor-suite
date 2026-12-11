@@ -4,6 +4,7 @@ import {
     earnStakingWorkerBaseUrl,
 } from '@suite-common/earn-staking-api';
 import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import { mockStakingErrorReporter } from '@suite-common/earn-staking-common/mocks';
 import { createQueryClient } from '@suite-common/react-query';
 import {
     type CardanoStakingScenario,
@@ -11,9 +12,16 @@ import {
     mockSolanaStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { createStakingProductsCompositionRoot } from './createStakingProductsCompositionRoot';
+import {
+    type StakingProductsCompositionRootDeps,
+    createStakingProductsCompositionRoot,
+} from './createStakingProductsCompositionRoot';
 import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/solana/everstake-native/messageSystemFeatures';
 import {
     type SolanaEverstakeNativeProductDeps,
@@ -22,8 +30,17 @@ import {
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
 import { everstakeProvider } from './providers/everstake';
 
-const createAdapters = (queryClient = createQueryClient({ shouldRefetchOnEvents: false })) =>
-    createStakingProductsCompositionRoot({ queryClient });
+const createAdapters = (queryClient = createQueryClient({ shouldRefetchOnEvents: false })) => {
+    const deps: StakingProductsCompositionRootDeps = {
+        queryClient,
+        getTrezorConnect: mockGetTrezorConnect,
+        getTrezorBlockchain: mockGetTrezorBlockchain,
+        sdkSource: '1',
+        errorReporter: mockStakingErrorReporter(),
+    };
+
+    return createStakingProductsCompositionRoot(deps);
+};
 
 describe('createStakingProductsCompositionRoot', () => {
     const adapters = createAdapters();

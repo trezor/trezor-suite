@@ -47,6 +47,7 @@ describe('createCardanoFivebinariesNativeProductDescriptor', () => {
                 vote: 'ada.staking.vote',
             },
             minFirmware: {},
+            transactionFlows: {},
             isCountedInAccountTotals: true,
         });
     });

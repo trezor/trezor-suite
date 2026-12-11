@@ -1,16 +1,27 @@
 import {
     type ComposedStakingStep,
     type StakingCustomFee,
+    type StakingOperationOptions,
     assertComposedStakingStep,
     stakingCustomFeeSchema,
+    stakingOperationOptionsSchema,
 } from '@suite-common/earn-staking-common';
-import type { AccountsRootState } from '@suite-common/wallet-core';
+import type { QueryClientDep } from '@suite-common/react-query';
+import {
+    type AccountsRootState,
+    type GetOrFetchRawFeeInfoThunkState,
+    type TransactionsRootState,
+    getOrFetchRawFeeInfoThunk,
+} from '@suite-common/wallet-core';
+import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import type { StakingDep } from '../stakingServices';
 import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdapter';
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
+import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
+import { toStakingFeeInfo } from '../fees/toStakingFeeInfo';
 import { type StakingRootState, stakingActions } from '../state/stakingReducer';
 import type { StakingSessionKey } from '../state/stakingSessionKey';
 import {
@@ -23,11 +34,15 @@ import { transitionStakingStep } from '../state/stakingStepTransition';
 type ComposeStakingStepParams = {
     sessionKey: StakingSessionKey;
     customFee?: StakingCustomFee;
+    options?: StakingOperationOptions;
 };
 
-export type ComposeStakingStepThunkState = StakingRootState & AccountsRootState;
+export type ComposeStakingStepThunkState = StakingRootState &
+    AccountsRootState &
+    TransactionsRootState &
+    GetOrFetchRawFeeInfoThunkState;
 
-export type ComposeStakingStepThunkDeps = WithServices<StakingDep>;
+export type ComposeStakingStepThunkDeps = WithServices<StakingDep & QueryClientDep>;
 
 export const composeStakingStepThunk = createThunk<
     ComposedStakingStep,
@@ -40,7 +55,7 @@ export const composeStakingStepThunk = createThunk<
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/composeStakingStep`,
     async (
-        { sessionKey, customFee },
+        { sessionKey, customFee, options },
         { dispatch, getState, extra, rejectWithValue, requestId: attemptId },
     ) => {
         const parsedCustomFee =
@@ -50,13 +65,19 @@ export const composeStakingStepThunk = createThunk<
             return rejectWithValue('invalid-custom-fee');
         }
 
+        const parsedOptions = stakingOperationOptionsSchema.safeParse(options ?? {});
+
+        if (!parsedOptions.success) {
+            return rejectWithValue('invalid-step-options');
+        }
+
         const stepContext = selectStakingStepContext(getState(), sessionKey);
 
         if (!stepContext.success) {
             return rejectWithValue(stepContext.rejection);
         }
 
-        const { session, step, planStep, account } = stepContext.context;
+        const { session, step, account } = stepContext.context;
         const adapter = extra.services.staking.stakingProductRepository.get(session.plan.productId);
 
         if (transitionStakingStep(step, { type: 'composing', attemptId }) === null) {
@@ -80,12 +101,28 @@ export const composeStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
+        const rawFeeInfo = await dispatch(
+            getOrFetchRawFeeInfoThunk({ networkSymbol: account.symbol }),
+        ).unwrap();
+
+        const feeInfo = toStakingFeeInfo(
+            getConvertedOrDefaultFeeInfo({ networkType: account.networkType, feeInfo: rawFeeInfo }),
+        );
+
+        if (!isAttemptComposing()) {
+            return rejectWithValue('attempt-superseded');
+        }
+
         const composed = await callStakingAdapter(() =>
             adapter.composeStep({
-                account,
-                plan: session.plan,
-                step: planStep,
+                ...getStakingStepParams({
+                    state: getState(),
+                    context: stepContext.context,
+                    queryClient: extra.services.queryClient,
+                }),
                 customFee: parsedCustomFee === null ? null : parsedCustomFee.data,
+                feeInfo,
+                options: parsedOptions.data,
             }),
         );
 
@@ -112,7 +149,13 @@ export const composeStakingStepThunk = createThunk<
 
         assertComposedStakingStep(composed.payload);
 
-        dispatch(stakingActions.stepComposed({ ...attempt, composed: composed.payload }));
+        dispatch(
+            stakingActions.stepComposed({
+                ...attempt,
+                composed: composed.payload,
+                options: parsedOptions.data,
+            }),
+        );
 
         return composed.payload;
     },

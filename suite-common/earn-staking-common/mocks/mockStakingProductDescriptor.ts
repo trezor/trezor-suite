@@ -50,16 +50,26 @@ const defaults: Omit<StakingProductDescriptor, 'id'> = {
         withdraw: 'eth.staking.claim',
     },
     minFirmware: {},
+    transactionFlows: {},
     isCountedInAccountTotals: true,
 };
+
+// The flows follow the operations, as the ethereum and solana products report the principal
+// withdrawal as a claim, so a fixture that narrows the operations stays valid.
+const getDefaultTransactionFlows = (
+    operations: StakingProductDescriptor['operations'],
+): StakingProductDescriptor['transactionFlows'] =>
+    operations.includes('withdraw') ? { withdraw: 'claim' } : {};
 
 export const mockStakingProductDescriptor = (
     overrides: Partial<StakingProductDescriptor> = {},
 ): StakingProductDescriptor => {
     const networkSymbol = overrides.networkSymbol ?? defaults.networkSymbol;
+    const operations = overrides.operations ?? defaults.operations;
     const descriptor = {
         ...defaults,
         networkType: NETWORK_TYPE_BY_SYMBOL[networkSymbol] ?? defaults.networkType,
+        transactionFlows: getDefaultTransactionFlows(operations),
         ...overrides,
     };
 

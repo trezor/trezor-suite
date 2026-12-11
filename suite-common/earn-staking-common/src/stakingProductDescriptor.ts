@@ -54,6 +54,17 @@ export const stakingRewardsKindSchema = z.enum(STAKING_REWARDS_KINDS);
 
 export type StakingRewardsKind = z.infer<typeof stakingRewardsKindSchema>;
 
+/**
+ * The flow a broadcast event and its toast report. An operation reports its own name unless the
+ * product says otherwise: Ethereum and Solana report the principal withdrawal as `claim`, Cardano
+ * a change of delegate as `vote`.
+ */
+export const STAKING_TRANSACTION_FLOWS = ['stake', 'unstake', 'claim', 'withdraw', 'vote'] as const;
+
+export const stakingTransactionFlowSchema = z.enum(STAKING_TRANSACTION_FLOWS);
+
+export type StakingTransactionFlow = z.infer<typeof stakingTransactionFlowSchema>;
+
 export const stakingProductDescriptorObjectSchema = z.strictObject({
     id: stakingProductIdSchema,
     name: z.string(),
@@ -72,6 +83,7 @@ export const stakingProductDescriptorObjectSchema = z.strictObject({
     platforms: stakingProductPlatformsSchema,
     messageSystemFeatures: z.partialRecord(stakingOperationSchema, z.string()),
     minFirmware: z.partialRecord(stakingOperationSchema, firmwareVersionSchema),
+    transactionFlows: z.partialRecord(stakingOperationSchema, stakingTransactionFlowSchema),
     isCountedInAccountTotals: z.boolean(),
 });
 
@@ -112,6 +124,14 @@ export const stakingProductDescriptorSchema = stakingProductDescriptorObjectSche
         {
             error: 'Expected a minimum firmware only for operations the product offers',
             path: ['minFirmware'],
+        },
+    )
+    .refine(
+        ({ operations, transactionFlows }) =>
+            typedObjectKeys(transactionFlows).every(operation => operations.includes(operation)),
+        {
+            error: 'Expected a transaction flow only for operations the product offers',
+            path: ['transactionFlows'],
         },
     );
 

@@ -1,4 +1,9 @@
-export { createStakingProductsCompositionRoot } from './createStakingProductsCompositionRoot';
+export {
+    createStakingProductsCompositionRoot,
+    type StakingProductsBlockchainMethod,
+    type StakingProductsCompositionRootDeps,
+    type StakingProductsConnectMethod,
+} from './createStakingProductsCompositionRoot';
 export {
     createCardanoEverstakeNativeProduct,
     type CardanoEverstakeNativeProductDeps,

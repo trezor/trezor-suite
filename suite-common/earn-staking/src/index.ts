@@ -50,6 +50,7 @@ export {
     type TrackStakingStepConfirmationThunkState,
 } from './engine/trackStakingStepConfirmationThunk';
 export { toPrecomposedLevels } from './fees/toPrecomposedLevels';
+export { toStakingFeeInfo } from './fees/toStakingFeeInfo';
 export { useApproximateInstantUnstakeAmount } from './hooks/useApproximateInstantUnstakeAmount';
 export { useNetworkStakingPeriods } from './hooks/useNetworkStakingPeriods';
 export {
@@ -62,11 +63,21 @@ export {
 } from './hooks/useRefreshStakingProductInfo';
 export { useStakingAccess } from './hooks/useStakingAccess';
 export {
+    useStakingAmountBounds,
+    type UseStakingAmountBoundsParams,
+} from './hooks/useStakingAmountBounds';
+export {
     useStakingAccountPosition,
     type StakingAccountPosition,
     type StakingAccountPositionRootState,
 } from './hooks/useStakingAccountPosition';
 export { useStakingDaysUntil } from './hooks/useStakingDaysUntil';
+export {
+    STAKING_COMPOSE_DEBOUNCE_MS,
+    useStakingOperation,
+    type StakingOperationViewModel,
+    type UseStakingOperationParams,
+} from './hooks/useStakingOperation';
 export { useStakingPeriods, type StakingPeriods } from './hooks/useStakingPeriods';
 export {
     useStakingProductInfo,

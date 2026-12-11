@@ -1,5 +1,7 @@
 import { z } from '@trezor/zod';
 
+import { stakingAmountSchema } from './stakingAmount';
+
 export const STAKING_OPERATIONS = [
     'stake',
     'unstake',
@@ -28,11 +30,14 @@ export const stakingStepKindSchema = z.enum(STAKING_STEP_KINDS);
 
 export type StakingStepKind = z.infer<typeof stakingStepKindSchema>;
 
+// The record is the `allocation` option kind: an address
+// to an amount in base units, as the Tron votes are.
 export const stakingOptionValueSchema = z.union([
     z.boolean(),
     z.number(),
     z.string(),
     z.array(z.string()).readonly(),
+    z.record(z.string(), stakingAmountSchema),
 ]);
 
 export type StakingOptionValue = z.infer<typeof stakingOptionValueSchema>;

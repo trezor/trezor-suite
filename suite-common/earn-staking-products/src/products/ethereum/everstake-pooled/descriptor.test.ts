@@ -44,6 +44,7 @@ describe('createEthereumEverstakePooledProductDescriptor', () => {
                 mobile: { access: 'manage' },
             },
             minFirmware: {},
+            transactionFlows: { withdraw: 'claim' },
             isCountedInAccountTotals: true,
         });
     });
