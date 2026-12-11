@@ -7,6 +7,8 @@ type TransactionsPageQueryKeyParams = {
     perPage: number;
 };
 
+const lidoWithdrawalRequestsKey = (accountKey: string) => ['lido-withdrawal-requests', accountKey];
+
 export const commonQueryKeys = {
     rankedTokenDefinitions: () => ['ranked-token-definitions'],
     networkTxSimulation: (input?: any) => ['network-tx-simulation', input],
@@ -40,6 +42,15 @@ export const commonQueryKeys = {
         params?.offset ?? null,
     ],
     stakingProductInfo: (productId: string) => ['staking-product-info', productId],
+    lidoWithdrawalRequests: lidoWithdrawalRequestsKey,
+    lidoWithdrawalClaims: (accountKey: string, requests: readonly { id: string }[]) => [
+        ...lidoWithdrawalRequestsKey(accountKey),
+        'claims',
+        requests,
+    ],
+    lidoWithdrawalAllowance: (accountKey: string) => ['lido-withdrawal-allowance', accountKey],
+    lidoStakeLimit: (accountKey: string) => ['lido-stake-limit', accountKey],
+    lidoWithdrawalQueueState: (accountKey: string) => ['lido-withdrawal-queue-state', accountKey],
     yieldOpportunity: (vaultId: string | undefined) => ['yield-opportunities', 'single', vaultId],
     yieldOpportunitiesList: (params: { limit: number }) => ['yield-opportunities', 'list', params],
     yieldOpportunitiesByAddress: (params: { outputToken?: string; network?: string }) => [
