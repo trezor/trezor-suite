@@ -2,7 +2,11 @@ import { StyleSheet } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
-import { selectDeviceInternalModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceInternalModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Box, Button, HStack, IconButton, Image, Text, VStack } from '@suite-native/atoms';
 import { setIsOnboardingFeedbackBannerEnabled } from '@suite-native/banners';
@@ -31,7 +35,10 @@ export const OnboardingFeedbackBanner = () => {
     const { applyStyle } = useNativeStyles();
     const openLink = useOpenLink();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const deviceModel = useSelector(selectDeviceInternalModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceInternalModel(state, selectedDeviceKey),
+    );
 
     const handleBannerAction = (action: 'open' | 'close') => {
         analytics.report({

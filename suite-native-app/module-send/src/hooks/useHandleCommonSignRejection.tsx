@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceRemembered } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceRemembered,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type SignTransactionError,
@@ -40,7 +44,10 @@ export const useHandleCommonSignRejection = ({
     tokenContract,
 }: UseHandleCommonSignRejectionArgs) => {
     const navigation = useNavigation<NavigationProps>();
-    const isViewOnlyDevice = useSelector(selectIsDeviceRemembered);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isViewOnlyDevice = useSelector((state: DeviceRootState) =>
+        selectIsDeviceRemembered(state, selectedDeviceKey),
+    );
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedAlert();
 
     return useCallback(

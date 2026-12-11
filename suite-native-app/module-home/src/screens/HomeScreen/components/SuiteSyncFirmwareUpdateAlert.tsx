@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -18,7 +22,10 @@ export const SuiteSyncFirmwareUpdateAlert = () => {
     const shouldDisplaySuiteSyncFirmwareUpdateAlert = useSelector(
         selectShouldDisplaySuiteSyncFirmwareUpdateAlert,
     );
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
 

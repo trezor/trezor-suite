@@ -23,7 +23,9 @@ type RediscoveryNeededWarningProps = {
 
 export const AccountsRediscoveryNeededWarning = (props: RediscoveryNeededWarningProps) => {
     const device = useSelector(selectSelectedDevice);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, device?.key),
+    );
 
     const deviceModel = useSelector((state: DeviceRootState) =>
         selectDeviceModelById(state, device?.id),
@@ -33,7 +35,9 @@ export const AccountsRediscoveryNeededWarning = (props: RediscoveryNeededWarning
         (state: WalletCoreCompoundRootState) => device && selectShouldRediscover(state, device),
     );
 
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, device?.key),
+    );
 
     const shouldUserBePromptedToReconnectDevice = !shouldRediscover;
 

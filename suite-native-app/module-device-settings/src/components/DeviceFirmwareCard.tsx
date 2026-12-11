@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import {
+    type DeviceRootState,
     selectDeviceModel,
     selectFirmwareReleaseConfig,
     selectIsDeviceBackedUp,
@@ -31,11 +32,19 @@ type NavigationProps = StackNavigationProps<
 
 export const DeviceFirmwareCard = () => {
     const device = useSelector(selectSelectedDevice);
-    const deviceModel = useSelector(selectDeviceModel);
-    const deviceReleaseInfo = useSelector(selectFirmwareReleaseConfig);
-    const isDeviceBackedUp = useSelector(selectIsDeviceBackedUp);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, device?.key),
+    );
+    const deviceReleaseInfo = useSelector((state: DeviceRootState) =>
+        selectFirmwareReleaseConfig(state, device?.key),
+    );
+    const isDeviceBackedUp = useSelector((state: DeviceRootState) =>
+        selectIsDeviceBackedUp(state, device?.key),
+    );
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const isFirmwareUpgradable = useSelector(selectIsFirmwareUpgradable);
+    const isFirmwareUpgradable = useSelector((state: DeviceRootState) =>
+        selectIsFirmwareUpgradable(state, device?.key),
+    );
     const { showToast } = useToast();
 
     const navigation = useNavigation<NavigationProps>();

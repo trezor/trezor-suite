@@ -4,7 +4,11 @@ import { useSelector, useStore } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
-import { type DeviceRootState, selectIsDeviceInViewOnlyMode } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInViewOnlyMode,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type AccountsRootState,
     type YieldPromoListItem,
@@ -36,7 +40,10 @@ export const useYieldPromoNavigation = () => {
     const store = useStore<AccountsRootState & DeviceRootState>();
     const navigation = useNavigation<NavigationProp>();
     const { analytics } = useServices(injectNativeAnalytics);
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+    );
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
     const { isPortfolioTrackerDevice, openPortfolioTrackerSheet } = useEarnPortfolioTrackerGuard();
     const { isFirmwareSupported, showFirmwareUpdateAlert } =

@@ -40,7 +40,7 @@ export const SecurityStep = () => {
     const { dispatch } = useServices(injectDispatch);
     const backup = useSelector(selectBackup);
     const isDeviceLocked = isLocked();
-    const isBackupRequired = useSelector(selectIsDeviceBackupRequired);
+    const isBackupRequired = useSelector(state => selectIsDeviceBackupRequired(state, device?.key));
     const isNfcBackup = backupMedium === 'nfc';
 
     const getResetDeviceParams = useCallback(

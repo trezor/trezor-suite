@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceInternalModel, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceInternalModel,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { submitPassphraseThunk } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Button } from '@suite-native/atoms';
@@ -13,7 +17,9 @@ import { injectDispatch } from '@trezor/redux-utils';
 export const EnterPassphraseOnTrezorButton = () => {
     const device = useSelector(selectSelectedDevice);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const deviceModel = useSelector(selectDeviceInternalModel);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceInternalModel(state, device?.key),
+    );
     const requestId = useSelector(selectPassphraseRequestId);
 
     const handleSubmitOnDevice = () => {

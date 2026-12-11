@@ -3,7 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceStaticSessionId, selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStaticSessionId,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { injectEnsureWalletSuiteSyncOn } from '@suite-common/suite-sync-types';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -28,9 +33,14 @@ type NavigationProp = StackToStackCompositeNavigationProps<
 export const SuiteSyncKeysAlert = () => {
     const { ensureWalletSuiteSyncOn } = useServices(injectEnsureWalletSuiteSyncOn);
 
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const shouldDisplaySuiteSyncAlert = useSelector(selectShouldDisplaySuiteSyncAlert);
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
+        selectDeviceStaticSessionId(state, selectedDeviceKey),
+    );
     const { handleSuiteSyncError } = useSuiteSyncErrorHandler();
 
     const navigation = useNavigation<NavigationProp>();

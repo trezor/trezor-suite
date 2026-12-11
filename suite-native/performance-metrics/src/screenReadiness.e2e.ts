@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
 import {
     type AccountsRootState,
@@ -15,7 +19,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 export const useIsHomeScreenReady = () =>
     useSelector(
         (state: DiscoveryRootState & DeviceRootState) =>
-            selectIsPortfolioTrackerDevice(state) ||
+            selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)) ||
             selectDiscoveryForSelectedDevice(state)?.status === 'complete',
     );
 

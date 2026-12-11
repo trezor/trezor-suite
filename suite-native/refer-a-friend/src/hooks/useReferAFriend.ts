@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceId, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -17,8 +22,13 @@ export const useReferAFriend = () => {
     const isReferAFriendFeatureEnabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureEnabled(state, Feature.referAFriend),
     );
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
-    const deviceId = useSelector(selectDeviceId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
 
     const isReferAFriendFeatureAvailable =
         isReferAFriendFeatureEnabled && !isPortfolioTrackerDevice;

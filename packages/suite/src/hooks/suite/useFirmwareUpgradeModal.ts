@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 
 import { selectIsConnectionModalOpen, setConnectionModal, setConnectionMode } from '@suite/device';
 import { gotoThunk } from '@suite/router';
-import { selectIsDeviceApiTypeBluetooth, selectIsDeviceConnected } from '@suite-common/device';
+import {
+    selectIsDeviceApiTypeBluetooth,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -10,8 +14,13 @@ import { useSelector } from './useSelector';
 
 export const useFirmwareUpgradeModal = () => {
     const { dispatch } = useServices(injectDispatch);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
-    const isDeviceApiTypeBluetooth = useSelector(selectIsDeviceApiTypeBluetooth);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector(state =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
+    const isDeviceApiTypeBluetooth = useSelector(state =>
+        selectIsDeviceApiTypeBluetooth(state, selectedDeviceKey),
+    );
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
     const [isFirmwareModalOpen, setIsFirmwareModalOpen] = useState(false);
     const [isAwaitingConnectionForFwUpdate, setIsAwaitingConnectionForFwUpdate] = useState(false);

@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceThpLocked } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceThpLocked,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectThpAutoconnectStep, selectThpStep } from '@suite-common/thp';
 import { Box } from '@suite-native/atoms';
 import { ContinueOnTrezorScreenContent } from '@suite-native/device';
@@ -33,7 +37,10 @@ export const ThpConfirmationScreen = () => {
 
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceThpLocked = useSelector((state: DeviceRootState) =>
+        selectIsDeviceThpLocked(state, selectedDeviceKey),
+    );
 
     useInterceptNativeNavigation();
 

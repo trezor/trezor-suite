@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
 
 import {
+    type DeviceRootState,
     selectHasDeviceFirmwareInstalled,
     selectIsDeviceInitialized,
     selectSelectedDevice,
@@ -35,9 +36,15 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 export const useNavigateAfterDeviceVisualCheck = () => {
     const navigation = useNavigation<NavigationProps>();
     const device = useSelector(selectSelectedDevice);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
-    const shouldOfferUpdateFirmware = useSelector(selectShouldOfferUpdateFirmware);
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, device?.key),
+    );
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, device?.key),
+    );
+    const shouldOfferUpdateFirmware = useSelector((state: DeviceRootState) =>
+        selectShouldOfferUpdateFirmware(state, device?.key),
+    );
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
         selectIsDeviceAuthenticityCheckRequired(state, device, deviceAuthenticityCheckSettings),

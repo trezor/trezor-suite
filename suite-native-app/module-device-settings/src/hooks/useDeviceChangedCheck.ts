@@ -3,7 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceId, selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     AppTabsRoutes,
     type DeviceSettingsStackParamList,
@@ -24,8 +29,13 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 // When user accesses device settings in remember mode and tries to modify the device,
 // he will be prompted to connect Trezor. This hook prevents usage of incorrect device.
 export const useDeviceChangedCheck = () => {
-    const deviceId = useSelector(selectDeviceId);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const navigation = useNavigation<NavigationProps>();
     const initialDeviceIdRef = useRef<string | null>(null);
     // Important for device wipe. Device ID changes for wiped device, but if it was connected,

@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectHasDeviceFirmwareInstalled } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasDeviceFirmwareInstalled,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -17,7 +21,10 @@ export const FirmwareInfoScreenFooter = ({
     onCancel,
 }: FirmwareInfoScreenFooterProps) => {
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
+    );
     const isFirmwareUpdateEnabled = useSelector(selectIsFirmwareUpdateFeatureEnabled);
 
     const confirmButtonTranslationId = hasDeviceFirmwareInstalled

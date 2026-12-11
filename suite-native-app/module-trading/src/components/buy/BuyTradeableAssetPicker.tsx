@@ -2,7 +2,11 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react';
 import { type TextInputInstance } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { HStack } from '@suite-native/atoms';
 import { selectBuyTradeableAssets } from '@suite-native/trading-state';
 import { type TradeableAsset } from '@suite-native/trading-types';
@@ -25,7 +29,10 @@ export const BuyTradeableAssetPicker = () => {
     const form = useBuyFormContext();
     const { requestInputFocus, focusRequestedInput } = useAssetSelectInputFocus();
     const { selectedAsset: selectedValue, changeAsset } = useBuyReceiveAssetChange(form);
-    const hasBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
     const assets = useSelector(selectBuyTradeableAssets);
 
     const btcAsset = useMemo(() => assets.find(asset => asset.cryptoId === 'bitcoin'), [assets]);

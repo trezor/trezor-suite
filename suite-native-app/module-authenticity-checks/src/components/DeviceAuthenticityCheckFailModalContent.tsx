@@ -2,7 +2,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { deviceActions, selectIsDeviceConnected, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    deviceActions,
+    selectIsDeviceConnected,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -42,7 +47,9 @@ export const DeviceAuthenticityCheckFailModalContent = () => {
     const navigation = useNavigation<NavigationProps>();
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const selectedDevice = useSelector(selectSelectedDevice);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDevice?.key),
+    );
     const { dispatch } = useServices(injectDispatch);
 
     const handleClose = () => {

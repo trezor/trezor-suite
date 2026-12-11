@@ -55,14 +55,20 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     const bannerMessage = useSelector(selectBannerMessage);
     const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
     const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
-    const isDeviceBackupUnfinished = useSelector(selectIsDeviceBackupUnfinished);
-    const isDeviceBackupRequired = useSelector(selectIsDeviceBackupRequired);
+    const isDeviceBackupUnfinished = useSelector(state =>
+        selectIsDeviceBackupUnfinished(state, device?.key),
+    );
+    const isDeviceBackupRequired = useSelector(state =>
+        selectIsDeviceBackupRequired(state, device?.key),
+    );
     const transport = useSelector(selectSuiteTransport);
     const isCardanoOutdatedStakingBannerShown = useSelector(
         selectIsCardanoOutdatedStakingBannerShown,
     );
     const { localNetworkAccessPermission } = useLocalNetworkAccessPermission();
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const deviceStaticSessionId = useSelector(state =>
+        selectDeviceStaticSessionId(state, device?.key),
+    );
     const isSuiteSyncBannerVisible = useSelector(state =>
         selectIsSuiteSyncBannerVisible(state, deviceStaticSessionId),
     );

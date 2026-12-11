@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceProtectedByPin } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceProtectedByPin,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Card, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
@@ -51,7 +55,10 @@ const DisableOrChangePinCard = () => (
 );
 
 export const PinProtectionScreen = () => {
-    const isDeviceProtectedByPin = useSelector(selectIsDeviceProtectedByPin);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceProtectedByPin = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPin(state, selectedDeviceKey),
+    );
 
     return (
         <Screen

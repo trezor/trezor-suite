@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceInitialized } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInitialized,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { HStack, IconButton, Text, VStack } from '@suite-native/atoms';
 import { DeviceImage } from '@suite-native/device';
@@ -35,7 +39,10 @@ export const DeviceInfo = ({ deviceModel, deviceName }: DeviceInfoProps) => {
     const navigation = useNavigation<NavigationProp>();
     const { applyStyle } = useNativeStyles();
     const { onTextLayout, isMultiline } = useIsMultiline();
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, selectedDeviceKey),
+    );
 
     const navigateToDeviceNameStack = () => {
         navigation.navigate(DeviceSettingsStackRoutes.DeviceNameStack);

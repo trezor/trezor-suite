@@ -64,8 +64,8 @@ export const createAndBackupWalletThunk = createThunk<
     `${NATIVE_DEVICE_MODULE_PREFIX}/createAndBackupWalletThunk`,
     async ({ walletBackupType }, { getState, dispatch, fulfillWithValue, rejectWithValue }) => {
         const device = selectSelectedDevice(getState());
-        const devicePath = selectDevicePath(getState());
-        const isDeviceInitialized = selectIsDeviceInitialized(getState());
+        const devicePath = selectDevicePath(getState(), device?.key);
+        const isDeviceInitialized = selectIsDeviceInitialized(getState(), device?.key);
         const isEntropyCheckEnabled = selectIsFeatureEnabled(
             getState(),
             Feature.entropyCheckMobile,
@@ -129,7 +129,7 @@ export const recoverWalletThunk = createThunk<
     { state: RecoverWalletThunkState }
 >(`${NATIVE_DEVICE_MODULE_PREFIX}/recoverWalletThunk`, async (_, { getState, dispatch }) => {
     const device = selectSelectedDevice(getState());
-    const devicePath = selectDevicePath(getState());
+    const devicePath = selectDevicePath(getState(), device?.key);
 
     const deviceResponse = await requestPrioritizedDeviceAccess(() =>
         TrezorConnect.recoveryDevice({ device: { path: devicePath } }),

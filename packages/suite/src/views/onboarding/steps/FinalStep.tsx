@@ -1,6 +1,6 @@
 import { Translation } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDeviceName } from '@suite-common/device';
+import { selectDeviceName, selectSelectedDeviceKey } from '@suite-common/device';
 import { CheckIcon } from '@trezor/icons';
 
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
@@ -8,7 +8,8 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const FinalStep = () => {
     const { goToSuite } = useOnboarding();
-    const deviceName = useSelector(selectDeviceName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceName = useSelector(state => selectDeviceName(state, selectedDeviceKey));
 
     return (
         <OnboardingCard

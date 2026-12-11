@@ -1,5 +1,9 @@
 import { Translation } from '@suite/intl';
-import { getPassphraseMaxLength, selectDeviceModel } from '@suite-common/device';
+import {
+    getPassphraseMaxLength,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { selectDiscoveryByDevicePath } from '@suite-common/wallet-core';
 import { Banner, Column, H3 } from '@trezor/components';
@@ -28,7 +32,8 @@ export const PassphraseWalletConfirmation = ({
     device,
     isExistingWallet,
 }: PassphraseWalletConfirmationProps) => {
-    const deviceModel = useSelector(selectDeviceModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector(state => selectDeviceModel(state, selectedDeviceKey));
     const discovery = useSelector(state => selectDiscoveryByDevicePath(state, device.path));
 
     // Scoped add-wallet flow: REQUEST_PASSPHRASE is kept out of the global modal, so the device is

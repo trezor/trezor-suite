@@ -2,7 +2,11 @@ import { useState } from 'react';
 
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { getPassphraseMaxLength, selectDeviceModel } from '@suite-common/device';
+import {
+    getPassphraseMaxLength,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { selectDiscoveryByDevicePath } from '@suite-common/wallet-core';
 import { Card, Collapsible, Column, H3, H4, Icon, Paragraph, Row, Text } from '@trezor/components';
@@ -36,7 +40,8 @@ export const EnterPassphrase = ({
     onSubmit,
 }: EnterPassphraseProps) => {
     const [value, setValue] = useState('');
-    const deviceModel = useSelector(selectDeviceModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector(state => selectDeviceModel(state, selectedDeviceKey));
     const discovery = useSelector(state => selectDiscoveryByDevicePath(state, device.path));
     const isUsingNonAsciiCharacters = getNonAsciiChars(value) !== null;
 

@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { selectDevicePath } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDevicePath,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
@@ -48,7 +52,10 @@ type PinActionProps = {
 export const usePinAction = ({ type, onSuccess, onError }: PinActionProps) => {
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
 
-    const devicePath = useSelector(selectDevicePath);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const devicePath = useSelector((state: DeviceRootState) =>
+        selectDevicePath(state, selectedDeviceKey),
+    );
     const navigation = useNavigation();
     const { showToast } = useToast();
     const { showAlert } = useAlert();

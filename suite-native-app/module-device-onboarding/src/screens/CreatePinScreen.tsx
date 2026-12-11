@@ -2,7 +2,11 @@ import { useCallback } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { useAlert } from '@suite-native/alerts';
 import { Box, TitleHeader, VStack } from '@suite-native/atoms';
 import { ConnectorImage } from '@suite-native/device';
@@ -19,7 +23,10 @@ const DEVICE_IMAGE_MAX_HEIGHT_RATIO = 0.42;
 const CONNECTOR_IMAGE_MAX_HEIGHT_RATIO = 0.18;
 
 export const CreatePinScreen = () => {
-    const deviceModel = useSelector(selectDeviceModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    );
     const { height: windowHeight } = useWindowDimensions();
 
     const reportOnboardingSuccessAnalytics = useReportOnboardingSuccessAnalytics();

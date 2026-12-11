@@ -2,7 +2,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
-import { selectIsDeviceProtectedByWipeCode } from '@suite-common/device';
+import { selectIsDeviceProtectedByWipeCode, selectSelectedDeviceKey } from '@suite-common/device';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -17,7 +17,10 @@ interface Props {
 
 export const WipeCode = ({ isDeviceLocked }: Props) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const isDeviceProtectedByWipeCode = useSelector(selectIsDeviceProtectedByWipeCode);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceProtectedByWipeCode = useSelector(state =>
+        selectIsDeviceProtectedByWipeCode(state, selectedDeviceKey),
+    );
 
     const enableWipeCode = () => {
         dispatch(changeWipeCodeThunk({ remove: false }));

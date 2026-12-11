@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectSelectedDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
@@ -111,7 +115,8 @@ const selectSelectedDeviceAccounts = (
 export const selectDiscoveryOverallStatus = createMemoizedSelector(
     [
         selectSelectedDevice,
-        selectDeviceSupportedNetworks,
+        (state: DeviceRootState & NetworksRootState) =>
+            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
         selectSelectedDeviceAccounts,
         selectDiscoveryForSelectedDevice,
         selectWalletSettings,

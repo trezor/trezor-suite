@@ -249,40 +249,37 @@ describe(selectEnabledSupportedNetworks.name, () => {
     const networks = [btcSymbol, ethSymbol, solSymbol];
 
     it('keeps the enabled networks a universal device supports', () => {
+        const device = mockDeviceWithPathAndState({ firmwareType: FirmwareType.Universal });
+
         expect(
             selectEnabledSupportedNetworks(
-                getState({
-                    device: mockDeviceWithPathAndState({ firmwareType: FirmwareType.Universal }),
-                    enabledNetworks: [ethSymbol, btcSymbol],
-                    networks,
-                }),
+                getState({ device, enabledNetworks: [ethSymbol, btcSymbol], networks }),
+                device.key,
             ),
         ).toEqual([ethSymbol, btcSymbol]);
     });
 
     it('drops an enabled network a bitcoin-only device cannot use', () => {
+        const device = mockDeviceWithPathAndState({ firmwareType: FirmwareType.BitcoinOnly });
+
         expect(
             selectEnabledSupportedNetworks(
-                getState({
-                    device: mockDeviceWithPathAndState({ firmwareType: FirmwareType.BitcoinOnly }),
-                    enabledNetworks: [ethSymbol, btcSymbol],
-                    networks,
-                }),
+                getState({ device, enabledNetworks: [ethSymbol, btcSymbol], networks }),
+                device.key,
             ),
         ).toEqual([btcSymbol]);
     });
 
     it('drops an enabled network the firmware reports no capability for', () => {
+        const device = mockDeviceWithPathAndState({
+            firmwareType: FirmwareType.Universal,
+            unavailableCapabilities: { sol: 'no-capability' },
+        });
+
         expect(
             selectEnabledSupportedNetworks(
-                getState({
-                    device: mockDeviceWithPathAndState({
-                        firmwareType: FirmwareType.Universal,
-                        unavailableCapabilities: { sol: 'no-capability' },
-                    }),
-                    enabledNetworks: [solSymbol, btcSymbol],
-                    networks,
-                }),
+                getState({ device, enabledNetworks: [solSymbol, btcSymbol], networks }),
+                device.key,
             ),
         ).toEqual([btcSymbol]);
     });

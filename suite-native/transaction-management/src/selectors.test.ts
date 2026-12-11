@@ -322,6 +322,7 @@ describe('transaction-management selectors', () => {
 
     describe('selectTransactionReviewOutputs', () => {
         const precomposedForm = { outputs: [] } as unknown as FormState;
+        const DEVICE_KEY = 'device-key';
         const DEVICE_PATH = 'device-path';
 
         const buildState = (buttonRequests: { code: string }[]): TransactionReviewOutputsState =>
@@ -334,7 +335,7 @@ describe('transaction-management selectors', () => {
                     },
                 },
                 device: {
-                    selectedDevice: { path: DEVICE_PATH },
+                    selectedDevice: { key: DEVICE_KEY, path: DEVICE_PATH },
                     buttonRequestsByPath: { [DEVICE_PATH]: buttonRequests },
                 },
             }) as unknown as TransactionReviewOutputsState;
@@ -390,7 +391,7 @@ describe('transaction-management selectors', () => {
             const nextState = {
                 ...state,
                 device: {
-                    selectedDevice: { path: DEVICE_PATH },
+                    selectedDevice: { key: DEVICE_KEY, path: DEVICE_PATH },
                     buttonRequestsByPath: {
                         [DEVICE_PATH]: [
                             { code: 'ButtonRequest_ConfirmOutput' },
@@ -407,6 +408,7 @@ describe('transaction-management selectors', () => {
     });
 
     describe('precomposed form review selectors', () => {
+        const DEVICE_KEY = 'device-key';
         const DEVICE_PATH = 'device-path';
         const draftForm: FormState = {
             ...getDefaultValues({ value: 'usd', label: 'USD' }),
@@ -431,7 +433,7 @@ describe('transaction-management selectors', () => {
                     formDrafts: { 'trading-exchange/': draftForm },
                 },
                 device: {
-                    selectedDevice: { path: DEVICE_PATH },
+                    selectedDevice: { key: DEVICE_KEY, path: DEVICE_PATH },
                     buttonRequestsByPath: { [DEVICE_PATH]: [] },
                 },
             }) as unknown as TransactionReviewOutputsState;
