@@ -18,13 +18,12 @@
         "@suite-common/sign-verify": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@suite-native/sign-verify": "workspace:*",
-        "@trezor/form-validation": "workspace:*",
+        "@trezor/form-tanstack": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",
         "@trezor/network-cardano-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-suite-native-types": "workspace:*",
         "react": "19.3.0",
-        "react-hook-form": "^7.91.0",
         "react-redux": "9.3.1"
     },
     "devDependencies": {

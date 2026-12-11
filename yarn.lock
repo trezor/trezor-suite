@@ -19289,6 +19289,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tanstack/devtools-event-client@npm:^0.4.1":
+  version: 0.4.4
+  resolution: "@tanstack/devtools-event-client@npm:0.4.4"
+  bin:
+    intent: ./bin/intent.js
+  checksum: 10/69e0e2d63d5d0d2b1466be0368452e3c76d7d5bcf06b086521124ecbeeac27b57c7a7cbb0f9498eab3152d5dd2a3397bc7d756d7d2728747aab84157d5e5f490
+  languageName: node
+  linkType: hard
+
 "@tanstack/eslint-plugin-query@npm:5.105.0":
   version: 5.105.0
   resolution: "@tanstack/eslint-plugin-query@npm:5.105.0"
@@ -19304,12 +19313,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tanstack/form-core@npm:1.33.5":
+  version: 1.33.5
+  resolution: "@tanstack/form-core@npm:1.33.5"
+  dependencies:
+    "@tanstack/devtools-event-client": "npm:^0.4.1"
+    "@tanstack/pacer-lite": "npm:^0.1.1"
+    "@tanstack/store": "npm:^0.11.0"
+  checksum: 10/0f59fa03a00a0fbdc58e86805681d641c38cb9a5f11db9ea4b9f1fdaa949c15068aa598a296d42f0a5f2c7bcd098bf28c36f2e66d15a12b2fde92dcee775c474
+  languageName: node
+  linkType: hard
+
 "@tanstack/match-sorter-utils@npm:^9.1.2":
   version: 9.2.6
   resolution: "@tanstack/match-sorter-utils@npm:9.2.6"
   dependencies:
     remove-accents: "npm:0.5.0"
   checksum: 10/22949a1bf43e90f420c59c2ccf4b146ea7e725fc5d6ac35c8636fcf3f8519f2c89b0a5f9b0a9a1e55dad2792a51db2f059060790769c8d1ac9b6c1ae6cbc407c
+  languageName: node
+  linkType: hard
+
+"@tanstack/pacer-lite@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@tanstack/pacer-lite@npm:0.1.1"
+  checksum: 10/aaf70171b50dba883dd3c72654c7aff86f5a22efe62c06e40e563c356e522767a106b27ac0fb3d973fc457c6c7984408ee3576d56734846bb20b3f06abfe28fa
   languageName: node
   linkType: hard
 
@@ -19336,6 +19363,21 @@ __metadata:
     solid-transition-group: "npm:^0.2.3"
     superjson: "npm:^2.2.6"
   checksum: 10/521d4b792b850cfe1b80d5e342efa253cce57154f3bb549ba81eda2471253c70598bd14b73c81392cb037a7b9e8aed0799c645fd814ad0d75c41e3cc234b8122
+  languageName: node
+  linkType: hard
+
+"@tanstack/react-form@npm:1.33.5":
+  version: 1.33.5
+  resolution: "@tanstack/react-form@npm:1.33.5"
+  dependencies:
+    "@tanstack/form-core": "npm:1.33.5"
+    "@tanstack/react-store": "npm:^0.11.0"
+  peerDependencies:
+    react: ^17.0.0 || ^18.0.0 || ^19.0.0
+  peerDependenciesMeta:
+    "@tanstack/react-start":
+      optional: true
+  checksum: 10/99b1d9f0663c7a1331c6a6dbea3149ef0cfc417cd176f77639d1d3ffb6f51104de42a92d13087ad1117c484086af85ad073d47d7d8cf740097bb53cb42f4a996
   languageName: node
   linkType: hard
 
@@ -19370,6 +19412,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tanstack/react-store@npm:^0.11.0":
+  version: 0.11.4
+  resolution: "@tanstack/react-store@npm:0.11.4"
+  dependencies:
+    "@tanstack/store": "npm:0.11.3"
+    use-sync-external-store: "npm:^1.6.0"
+  peerDependencies:
+    "@types/react": "*"
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10/5ce0ab002c95eeaa8f62b1a32095d678cdba203dac0cbe51763ec213607ba76fe790ed0b7b3cc05be9798c1c654ab9dfc10340d13d4f098486239bed15172ff0
+  languageName: node
+  linkType: hard
+
 "@tanstack/react-table@npm:^8.21.3":
   version: 8.21.3
   resolution: "@tanstack/react-table@npm:8.21.3"
@@ -19391,6 +19450,13 @@ __metadata:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
   checksum: 10/0f680fc22bb864b64d308e1a16ed27103bf00549196ad0d3775fcd5d0369083321a2d8d97e5c6480c1e2923170e13d8629188e4c4ab6381631db4d90639d9385
+  languageName: node
+  linkType: hard
+
+"@tanstack/store@npm:0.11.3, @tanstack/store@npm:^0.11.0":
+  version: 0.11.3
+  resolution: "@tanstack/store@npm:0.11.3"
+  checksum: 10/fc9a7a0d2824cf56f0bbfcc15168f86e69505b4ef7f50b80a8fdd39b5ee23ef522dff9c9244fa6169f84ea3c3f9ad1466c7887df442dd3c44dbf5806ff945243
   languageName: node
   linkType: hard
 
@@ -20263,12 +20329,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@trezor/form-validation@workspace:*, @trezor/form-validation@workspace:packages/form-validation":
+"@trezor/form-tanstack@workspace:*, @trezor/form-tanstack@workspace:packages/form-tanstack":
   version: 0.0.0-use.local
-  resolution: "@trezor/form-validation@workspace:packages/form-validation"
+  resolution: "@trezor/form-tanstack@workspace:packages/form-tanstack"
   dependencies:
     "@evolu/common": "npm:8.30.0"
-    react-hook-form: "npm:^7.91.0"
+    "@tanstack/react-form": "npm:1.33.5"
+    "@testing-library/react": "npm:^16.3.3"
+    "@types/react": "npm:19.3.0"
+    react: "npm:19.3.0"
   languageName: unknown
   linkType: soft
 
@@ -20361,14 +20430,13 @@ __metadata:
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
-    "@trezor/form-validation": "workspace:*"
+    "@trezor/form-tanstack": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
-    react-hook-form: "npm:^7.91.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
@@ -20381,13 +20449,12 @@ __metadata:
     "@suite-common/sign-verify": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/sign-verify": "workspace:*"
-    "@trezor/form-validation": "workspace:*"
+    "@trezor/form-tanstack": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
-    react-hook-form: "npm:^7.91.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
@@ -20449,14 +20516,13 @@ __metadata:
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/intl": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
-    "@trezor/form-validation": "workspace:*"
+    "@trezor/form-tanstack": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
-    react-hook-form: "npm:^7.91.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
@@ -20469,13 +20535,12 @@ __metadata:
     "@suite-common/sign-verify": "workspace:*"
     "@suite/intl": "workspace:*"
     "@suite/sign-verify": "workspace:*"
-    "@trezor/form-validation": "workspace:*"
+    "@trezor/form-tanstack": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-cardano-types": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
-    react-hook-form: "npm:^7.91.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
@@ -20537,14 +20602,13 @@ __metadata:
     "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite-native/sign-verify": "workspace:*"
-    "@trezor/form-validation": "workspace:*"
+    "@trezor/form-tanstack": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
-    react-hook-form: "npm:^7.91.0"
   languageName: unknown
   linkType: soft
 
@@ -20555,13 +20619,12 @@ __metadata:
     "@evolu/common": "npm:8.30.0"
     "@suite-common/sign-verify": "workspace:*"
     "@suite/sign-verify": "workspace:*"
-    "@trezor/form-validation": "workspace:*"
+    "@trezor/form-tanstack": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
-    react-hook-form: "npm:^7.91.0"
   languageName: unknown
   linkType: soft
 

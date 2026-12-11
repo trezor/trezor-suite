@@ -56,7 +56,7 @@
 !/packages/e2e-utils
 !/packages/env-utils
 !/packages/eslint
-!/packages/form-validation
+!/packages/form-tanstack
 !/packages/icons
 !/packages/ipc-proxy
 !/packages/jsonl
