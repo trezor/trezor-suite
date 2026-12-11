@@ -23,6 +23,7 @@ import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/se
 import { type SendContextValues } from '#src/types/wallet/sendForm';
 
 const DEFAULT_FIELD = 'outputs.0.amount';
+const COMPOSE_FAILED = 'compose-failed';
 
 interface Props<TFieldValues extends FormState> extends UseFormReturn<TFieldValues> {
     state: ComposeActionContext | undefined;
@@ -40,6 +41,7 @@ export const useCompose = <TFieldValues extends FormState>({
     ...props
 }: Props<TFieldValues>) => {
     const [isLoading, setLoading] = useState(false);
+    const [hasComposeFailed, setHasComposeFailed] = useState(false);
     const composeRequestIDRef = useRef(0);
     const prevFeeInfoRef = useRef(state?.feeInfo);
     const defaultFieldRef = useRef(defaultField || DEFAULT_FIELD);
@@ -100,7 +102,7 @@ export const useCompose = <TFieldValues extends FormState>({
                         formState,
                         composeContext: state,
                     }),
-                ).then(res => (isFulfilled(res) ? res.payload : undefined));
+                ).then(res => (isFulfilled(res) ? res.payload : COMPOSE_FAILED));
             });
 
             // RACE-CONDITION NOTE:
@@ -108,7 +110,9 @@ export const useCompose = <TFieldValues extends FormState>({
             // therefore another debounce process was not called yet to interrupt current one
             // unexpected result: `updateComposedValues` is trying to work with updated/newer FormState
             if (resultID === composeRequestIDRef.current) {
-                if (result) {
+                setHasComposeFailed(result === COMPOSE_FAILED);
+
+                if (result && result !== COMPOSE_FAILED) {
                     // set new composed transactions
                     setComposedLevels(result);
                 } else {
@@ -291,6 +295,7 @@ export const useCompose = <TFieldValues extends FormState>({
 
     return {
         isLoading,
+        hasComposeFailed,
         composeRequest,
         composedLevels,
         onFeeLevelChange,

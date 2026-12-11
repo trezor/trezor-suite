@@ -39,6 +39,7 @@ import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTra
 import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { type TradingExchangeProvidersInfoProps } from '#src/types/trading/trading';
 import { tradingGetAmountLabels } from '#src/utils/wallet/trading/tradingUtils';
+import { TradingFormOfferFeeEstimateError } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferFeeEstimateError';
 
 import { TradingOfferExchangeDetails } from './TradingOfferExchangeDetails';
 import { TradingOfferExchangeIssueBanner } from './TradingOfferExchangeIssueBanner';
@@ -75,6 +76,8 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
         applySelectedFee,
         composableFeeLevels,
         isNetworkFeeLoading,
+        hasNetworkFeeFailed,
+        retryNetworkFee,
     } = useTradingExchangeConfirmFees(sendAccount);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 
@@ -118,6 +121,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
         !selectedQuote ||
         !sendAccount ||
         isSimulationLoading ||
+        isNetworkFeeLoading ||
         isProviderTransactionExpired;
 
     if (!selectedTrade) {
@@ -235,6 +239,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                     <TradingOfferExchangeDetails
                         isLoading={isLoading}
                         isNetworkFeeLoading={isNetworkFeeLoading}
+                        hasNetworkFeeFailed={hasNetworkFeeFailed}
                         account={sendAccount}
                         exchangeQuote={selectedTrade}
                         receiveAmount={receiveAmount}
@@ -242,6 +247,10 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                         exchange={exchange}
                         networkFeeEdit={networkFeeEdit}
                     />
+                )}
+
+                {hasNetworkFeeFailed && (
+                    <TradingFormOfferFeeEstimateError onRetry={retryNetworkFee} />
                 )}
 
                 {!isSelectedFeeAffordable && sendAccount && (
