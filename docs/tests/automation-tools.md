@@ -30,7 +30,8 @@ One runtime switch turns them on:
 An ungated page never requests the chunk and registers no listener at all:
 the MCP's listener check finds nothing and nothing runs.
 Unit tests hold this for codesigned builds at each step:
-the gate, the loader, the listener registration and the early perf hook.
+the gate, the loader, the listener registration, the early perf hook
+and the store's middleware slot the action log joins.
 With the gate on, the tools give full, unredacted state and dispatch,
 as `window.store` and `window.TrezorConnect` already do for e2e tests.
 They are not a public API.
@@ -63,7 +64,7 @@ tools['suite.ready'].execute({}); // { ready, marks, route }
 await tools['suite.goto'].execute({ routeName: 'settings-index' });
 ```
 
-## Tools (v1)
+## Tools (v2)
 
 Every tool takes one object argument that its zod schema parses first.
 A key the schema does not know is refused.
@@ -71,20 +72,21 @@ A malformed call throws naming the tool, the key and the problem,
 and the MCP reports that as the tool's error.
 "sync" tools return a value, never a promise, so synchronous in-page code can poll them.
 
-| Tool                    | Input                                                 | Returns                                                                         | sync |
-| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- | ---- |
-| `suite.ready`           | `{}`                                                  | `{ ready, marks, route }`                                                       | yes  |
-| `suite.build`           | `{}`                                                  | `{ commit, version, suiteType, codesign, toolsVersion }`                        | yes  |
-| `suite.goto`            | `{ routeName, params?, preserveParams? }`             | `{ route, pathname }`, or `{ route, locked: true }` when navigation is locked   | no   |
-| `suite.thunk`           | `{ typePrefix, arg? }`                                | the resolved action of the thunk registered under `typePrefix`                  | no   |
-| `suite.dispatch`        | `{ action: { type, payload?, meta?, ... } }`          | `{ ok: true }`; plain actions only, thunks go through `suite.thunk`             | yes  |
-| `suite.state`           | `{ path, maxChars? }`                                 | `{ value }` at the dotted path; throws above `maxChars` (default 65536) of JSON | yes  |
-| `suite.services`        | `{ name: store \| connect \| desktopApi \| history }` | the live object, for in-page composition                                        | yes  |
-| `suite.storageDefaults` | `{}`                                                  | the `@storage/load` payload of an empty database, every key present             | yes  |
-| `suite.seed`            | `{ storage, selectedDevice? }`                        | `{ accounts, devices, selectedDevice, filledKeys, unknownKeys }`                | no   |
-| `suite.perf`            | `{ action: read \| reset, from?, to? }`               | `{ installed, wrapped, renderers, commits, longTasks }`                         | yes  |
-| `suite.testIds`         | `{ prefix?, limit? }`                                 | `{ testIds, total }`                                                            | yes  |
-| `suite.find`            | `{ testId, nth? }`                                    | `{ element, count }`                                                            | yes  |
+| Tool                    | Input                                                         | Returns                                                                         | sync |
+| ----------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---- |
+| `suite.ready`           | `{}`                                                          | `{ ready, marks, route }`                                                       | yes  |
+| `suite.build`           | `{}`                                                          | `{ commit, version, suiteType, codesign, toolsVersion }`                        | yes  |
+| `suite.goto`            | `{ routeName, params?, preserveParams? }`                     | `{ route, pathname }`, or `{ route, locked: true }` when navigation is locked   | no   |
+| `suite.thunk`           | `{ typePrefix, arg? }`                                        | the resolved action of the thunk registered under `typePrefix`                  | no   |
+| `suite.dispatch`        | `{ action: { type, payload?, meta?, ... } }`                  | `{ ok: true }`; plain actions only, thunks go through `suite.thunk`             | yes  |
+| `suite.state`           | `{ path, maxChars? }`                                         | `{ value }` at the dotted path; throws above `maxChars` (default 65536) of JSON | yes  |
+| `suite.actions`         | `{ action: read \| count \| reset, prefix?, since?, limit? }` | `{ entries, total, dropped, capacity, startedAt, … }`; `count`: `{ counts, … }` | yes  |
+| `suite.services`        | `{ name: store \| connect \| desktopApi \| history }`         | the live object, for in-page composition                                        | yes  |
+| `suite.storageDefaults` | `{}`                                                          | the `@storage/load` payload of an empty database, every key present             | yes  |
+| `suite.seed`            | `{ storage, selectedDevice? }`                                | `{ accounts, devices, selectedDevice, filledKeys, unknownKeys }`                | no   |
+| `suite.perf`            | `{ action: read \| reset, from?, to? }`                       | `{ installed, wrapped, renderers, commits, longTasks }`                         | yes  |
+| `suite.testIds`         | `{ prefix?, limit? }`                                         | `{ testIds, total }`                                                            | yes  |
+| `suite.find`            | `{ testId, nth? }`                                            | `{ element, count }`                                                            | yes  |
 
 Notes:
 
@@ -104,6 +106,19 @@ Notes:
   The store was already hydrated from the real database, so seed a fresh profile:
   `@storage/load` replaces some slices (devices, accounts) but merges others
   (transactions, send form drafts), and it keeps the selected device.
+- `suite.actions` reads a ring of the last 5000 Redux actions the store dispatched:
+  each entry is the action's `type` and its time in `performance.now()` milliseconds.
+  It records the type only, never the payload or meta, which carry addresses, amounts and labels.
+  A thunk shows as its `pending`, `fulfilled` or `rejected` actions.
+  Non-codesigned stores keep an empty middleware slot after the app's middleware,
+  and the recorder joins it when the tools' chunk has loaded.
+  Actions dispatched before that are not recorded;
+  `startedAt` says when recording started, or when it was last reset.
+  `read` lists the entries whose type starts with `prefix` and whose time is at or after `since`, oldest first.
+  It answers the newest `limit` of them (default 500): `matched` counts them all, `truncated` says some were left out.
+  `count` tallies the same entries by type.
+  `total` counts the actions recorded since the last reset, `dropped` the ones the ring overwrote.
+  To count the account syncs after a backend reconnect, `reset`, reconnect, then `count` with the thunk's prefix.
 - `suite.perf` reads the early perf hook:
   `earlyPerfHook.ts` is the first item of both webpack `main` entries.
   With the gate on it installs a minimal React DevTools hook before react-dom evaluates.
