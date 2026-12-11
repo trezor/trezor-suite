@@ -1,6 +1,7 @@
-import { type Middleware, configureStore } from '@reduxjs/toolkit';
+import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/toolkit';
 
 import { getNetwork } from '@suite-common/wallet-config';
+import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 
 import { getCachedBuyFormAsset } from './buyFormCatalogs';
 import { type BuyFormBuyInfo } from './buyFormSelectors';
@@ -12,10 +13,12 @@ import { buyThunks } from '../../thunks/buy';
 import { type TradingAssetOption } from '../../types';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
+type ListenerTestState = BuyFormRootState & { rate: number };
+
 jest.mock('./buyFormSelectors', () => {
-    const selectBuyFormIsOpen = (state: BuyFormRootState) => state.tradingForms.buy.isOpen;
+    const selectBuyFormIsOpen = (state: ListenerTestState) => state.tradingForms.buy.isOpen;
     const selectBuyFormQuotesDraft = (
-        state: BuyFormRootState,
+        state: ListenerTestState,
         buyInfo: BuyFormBuyInfo | undefined,
     ) =>
         selectBuyFormIsOpen(state) && state.tradingForms.buy.amount
@@ -26,9 +29,9 @@ jest.mock('./buyFormSelectors', () => {
         selectBuyFormIsOpen,
         selectBuyFormQuotesDraft,
         selectBuyFormQuotesRequestKey: (
-            state: BuyFormRootState,
+            state: ListenerTestState,
             buyInfo: BuyFormBuyInfo | undefined,
-        ) => JSON.stringify(selectBuyFormQuotesDraft(state, buyInfo)),
+        ) => `${JSON.stringify(selectBuyFormQuotesDraft(state, buyInfo))}|${state.rate}`,
     };
 });
 
@@ -64,7 +67,11 @@ const createStore = (queryClient = mockTradingQueryClient()) => {
     }));
 
     return configureStore({
-        reducer: { tradingForms: tradingFormsReducer },
+        reducer: {
+            tradingForms: tradingFormsReducer,
+            rate: (rate: number = 1, action: UnknownAction) =>
+                updateFiatRatesThunk.fulfilled.match(action) ? rate + 1 : rate,
+        },
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({ serializableCheck: false }).prepend(quotesListenerMiddleware),
     });
@@ -128,4 +135,31 @@ it('does not fetch quotes without the asset in the query cache', async () => {
     await jest.advanceTimersByTimeAsync(300);
 
     expect(buyThunks.handleRequestThunk).not.toHaveBeenCalled();
+});
+
+it('debounces quotes after a fiat rate update', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'baseCurrency' }));
+    await jest.advanceTimersByTimeAsync(300);
+    store.dispatch({ type: updateFiatRatesThunk.fulfilled.type });
+    store.dispatch({ type: updateFiatRatesThunk.fulfilled.type });
+    await jest.advanceTimersByTimeAsync(299);
+
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
+
+    await jest.advanceTimersByTimeAsync(1);
+
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(2);
+});
+
+it('fetches quotes right away when the form opens', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    store.dispatch(buyFormActions.opened());
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
 });

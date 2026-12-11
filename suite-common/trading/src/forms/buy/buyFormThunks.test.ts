@@ -1,6 +1,9 @@
+import { type CryptoId } from 'invity-api';
+
 import { type AccountKey } from '@suite-common/wallet-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { getCachedBuyFormAssetDecimals } from './buyFormCatalogs';
 import {
     selectBuyFormCanUseExternalAddress,
     selectBuyFormNetworkSymbol,
@@ -8,11 +11,14 @@ import {
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import {
+    type ChangeBuyFormAssetThunkDeps,
     type OpenBuyFormThunkDeps,
     type RestoreBuyFormReceiveAddressThunkState,
+    changeBuyFormAssetThunk,
     openBuyFormThunk,
     restoreBuyFormReceiveAddressThunk,
 } from './buyFormThunks';
+import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import {
     selectTradingBuyExtraField,
     selectTradingBuyReceiveAccountKey,
@@ -26,6 +32,10 @@ jest.mock('../../selectors/tradingSelectors', () => ({
     selectTradingBuyReceiveAddress: jest.fn(),
 }));
 
+jest.mock('./buyFormCatalogs', () => ({
+    getCachedBuyFormAssetDecimals: jest.fn(),
+}));
+
 jest.mock('./buyFormSelectors', () => ({
     selectBuyFormCanUseExternalAddress: jest.fn(),
     selectBuyFormNetworkSymbol: jest.fn(),
@@ -37,6 +47,28 @@ const persistedAddress = 'rPersistedAddress';
 
 afterEach(() => {
     jest.clearAllMocks();
+});
+
+describe(changeBuyFormAssetThunk.typePrefix, () => {
+    it('changes the asset with the decimals the form validates against', async () => {
+        const cryptoId = 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as CryptoId;
+        const queryClient = mockTradingQueryClient();
+        const deps: ChangeBuyFormAssetThunkDeps = { services: { queryClient } };
+        jest.mocked(getCachedBuyFormAssetDecimals).mockReturnValue(18);
+        const dispatch = jest.fn();
+        const getState = jest.fn();
+
+        await changeBuyFormAssetThunk(cryptoId)(dispatch, getState, deps);
+
+        expect(getCachedBuyFormAssetDecimals).toHaveBeenCalledWith(
+            queryClient,
+            getState(),
+            cryptoId,
+        );
+        expect(dispatch).toHaveBeenCalledWith(
+            buyFormActions.assetChanged({ cryptoId, cryptoDecimals: 18 }),
+        );
+    });
 });
 
 describe(openBuyFormThunk.typePrefix, () => {

@@ -24,8 +24,45 @@ it('keeps the address after an amount edit but clears it on an asset switch', ()
     const edited = reduce(selected, actions.amountChanged(amount));
     expect(edited).toMatchObject({ ...amount, receive: { type: 'account', ...destination } });
 
-    const switched = reduce(edited, actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId }));
+    const switched = reduce(
+        edited,
+        actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
+    );
     expect(switched).toMatchObject({ cryptoId: 'bitcoin', receive: undefined });
+});
+
+it('rounds the crypto amount down to the decimals of the new asset', () => {
+    const amount = reduce(
+        undefined,
+        actions.amountChanged({ amount: '1.123456789', amountInput: 'crypto' }),
+    );
+    expect(
+        reduce(
+            amount,
+            actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }),
+        ),
+    ).toMatchObject({ amount: '1.123456', amountInput: 'crypto' });
+});
+
+it.each(['fiat', 'baseCurrency'] as const)(
+    'keeps the %s amount when the asset changes',
+    amountInput => {
+        const amount = reduce(undefined, actions.amountChanged({ amount: '1.123', amountInput }));
+        expect(
+            reduce(
+                amount,
+                actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }),
+            ).amount,
+        ).toBe('1.123');
+    },
+);
+
+it('keeps an empty crypto amount when the asset changes', () => {
+    const amount = reduce(undefined, actions.amountChanged({ amount: '', amountInput: 'crypto' }));
+    expect(
+        reduce(amount, actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }))
+            .amount,
+    ).toBe('');
 });
 
 it('clears the pending quote request when the form closes', () => {
@@ -49,7 +86,10 @@ it('prefills the asset and receive account from the account the trade starts fro
 });
 
 it('prefills only the receive account when the prefill has no asset', () => {
-    const asset = reduce(undefined, actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId }));
+    const asset = reduce(
+        undefined,
+        actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
+    );
     const prefill = { key: accountKey, cryptoId: undefined };
     expect(reduce(asset, tradingActions.setTradingFromPrefilledAccount(prefill))).toMatchObject({
         cryptoId: 'bitcoin',
@@ -58,7 +98,10 @@ it('prefills only the receive account when the prefill has no asset', () => {
 });
 
 it('ignores a prefill without an account', () => {
-    const asset = reduce(undefined, actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId }));
+    const asset = reduce(
+        undefined,
+        actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
+    );
     const prefill = { key: undefined, cryptoId: 'ethereum' as CryptoId };
     expect(reduce(asset, tradingActions.setTradingFromPrefilledAccount(prefill))).toBe(asset);
 });

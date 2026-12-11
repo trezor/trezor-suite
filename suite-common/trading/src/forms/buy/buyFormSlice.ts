@@ -2,6 +2,7 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
+import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
@@ -33,6 +34,7 @@ export type BuyFormAmountChange = Pick<BuyFormState, 'amount' | 'amountInput'>;
 
 export type BuyFormAssetChange = {
     cryptoId: CryptoId;
+    cryptoDecimals: number;
 };
 
 export type BuyFormReceiveAccountChange = {
@@ -92,6 +94,15 @@ const buyFormSlice = createSlice({
         assetChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormAssetChange>) {
             state.cryptoId = payload.cryptoId;
             state.receive = undefined;
+
+            const cryptoAmount = new BigNumber(state.amount);
+
+            if (state.amountInput === 'crypto' && !cryptoAmount.isNaN()) {
+                // TODO(#36170): follow the sats unit
+                state.amount = cryptoAmount
+                    .decimalPlaces(payload.cryptoDecimals, BigNumber.ROUND_DOWN)
+                    .toFixed();
+            }
         },
         receiveAccountChanged(
             state: BuyFormState,

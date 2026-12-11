@@ -10,6 +10,7 @@ import {
     getCachedTradingInfoCatalog,
 } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { type TradingAssetOption } from '../../types';
+import { getNetworkDecimalsWithFallback } from '../../utils';
 import { createAssetOption } from '../../utils/createAssetOption';
 
 export const getBuyFormAsset = (
@@ -41,6 +42,19 @@ export const getCachedBuyFormAsset = (
         selectBuyFormCryptoId(state),
         queryClient ? getCachedTradingInfoCatalog(queryClient) : undefined,
         selectNetworkConfigs(state),
+    );
+
+export const getCachedBuyFormAssetDecimals = (
+    queryClient: QueryClient,
+    state: BuyFormSelectorState,
+    cryptoId: CryptoId,
+) =>
+    getNetworkDecimalsWithFallback(
+        getBuyFormAsset(
+            cryptoId,
+            getCachedTradingInfoCatalog(queryClient),
+            selectNetworkConfigs(state),
+        )?.networkSymbol,
     );
 
 export const getCachedBuyFormBuyInfo = (queryClient: QueryClient | undefined) =>
