@@ -1,13 +1,27 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type EvmTransactionPurpose } from '@suite-common/wallet-types';
 import { type EthereumSpecific, type TokenInfo } from '@trezor/blockchain-link-types';
-import { Calldata, isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransactionFinal,
     type WalletAccountTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
+
+import { Calldata } from './calldata/calldata';
+import { isWrappedNativeToken } from './wrappedNativeToken';
+
+export type EvmTransactionPurpose =
+    | 'transfer'
+    | 'approve'
+    | 'revoke'
+    | 'unknown'
+    | 'deposit'
+    | 'withdraw'
+    | 'redeem'
+    | 'claim'
+    | 'wrap'
+    | 'unwrap'
+    | '';
 
 export const isEip1559 = (
     tx: Record<string, any> | null | undefined,

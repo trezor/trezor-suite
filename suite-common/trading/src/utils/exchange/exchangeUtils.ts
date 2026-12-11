@@ -12,7 +12,6 @@ import { type Account } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
     buildApprovalTransactionData,
-    getErc20ApproveSpender,
     getProviderTransactionValidityMs,
     getUnusedChangeAddress,
     tokenSupportsIncreasingAllowance,
@@ -20,6 +19,7 @@ import {
 } from '@suite-common/wallet-utils';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { getErc20ApproveSpender } from '@trezor/network-ethereum-suite-common';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 

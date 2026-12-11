@@ -25,6 +25,9 @@
         { "path": "../../packages/crypto-utils" },
         { "path": "../../packages/env-utils" },
         {
+            "path": "../../networks/ethereum/network-ethereum-suite-common"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         {

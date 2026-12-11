@@ -1,4 +1,4 @@
-import { fromGwei } from '@suite-common/wallet-utils';
+import { fromGwei } from '@trezor/network-ethereum-suite-common';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 type YieldClaimFee = {

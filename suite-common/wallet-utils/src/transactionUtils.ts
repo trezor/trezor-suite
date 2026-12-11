@@ -20,7 +20,12 @@ import {
     type TokenInfo,
     type TokenTransfer,
 } from '@trezor/connect';
-import { Calldata } from '@trezor/network-ethereum-suite-common';
+import {
+    Calldata,
+    fromGwei,
+    fromWei,
+    getEvmTransactionTextSignature,
+} from '@trezor/network-ethereum-suite-common';
 import {
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedTransactionFinal,
@@ -35,8 +40,6 @@ import { type Branded } from '@trezor/type-utils';
 import { BigNumber, arrayPartition, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from './amountUtils';
-import { fromGwei, fromWei } from './ethConverter';
-import { getEvmTransactionTextSignature } from './ethUtils';
 import { toFiatCurrency } from './fiatConverterUtils';
 import { getFiatRateKey, roundTimestampToNearestPastHour } from './fiatRatesUtils';
 import { getMyInputsFromTransaction } from './getMyInputsFromTransaction';

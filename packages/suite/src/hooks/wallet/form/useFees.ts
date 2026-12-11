@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react';
 import { type FieldPath, type UseFormReturn } from 'react-hook-form';
 
 import { type FeeInfo, type FormState } from '@suite-common/wallet-types';
-import { isEip1559 } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,

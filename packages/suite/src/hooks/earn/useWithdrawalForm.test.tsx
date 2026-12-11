@@ -9,7 +9,7 @@ import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { simulateUnstake } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { fromEther } from '@suite-common/wallet-utils';
+import { fromEther } from '@trezor/network-ethereum-suite-common';
 import { createDeferred } from '@trezor/utils';
 
 import {

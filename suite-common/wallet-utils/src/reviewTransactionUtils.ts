@@ -16,9 +16,16 @@ import { getFirmwareVersion, getFirmwareVersionArray } from '@trezor/device-util
 import {
     Calldata,
     type ClearSigningCoverage,
+    fromGwei,
+    fromWei,
     getEvmClearSignedSwapCoverage,
+    getEvmTransactionPurpose,
     getWrappedNativeSymbol,
+    isEvmApprovalTx,
     isEvmClearSigningTx,
+    isEvmYieldTxByTextSignature,
+    isUnwrapNativeTx,
+    isWrapNativeTx,
 } from '@trezor/network-ethereum-suite-common';
 import {
     type GeneralPrecomposedTransaction,
@@ -32,14 +39,6 @@ import {
     isApprovalFlowSupported as isApprovalSupported,
     isEvmClearSigningSupported as isEvmClearSigningSupportedByDevice,
 } from './deviceUtils';
-import { fromGwei, fromWei } from './ethConverter';
-import {
-    getEvmTransactionPurpose,
-    isEvmApprovalTx,
-    isEvmYieldTxByTextSignature,
-    isUnwrapNativeTx,
-    isWrapNativeTx,
-} from './ethUtils';
 import { isCompleteTradingForm, isExchangeTradingForm } from './sendFormUtils';
 import { getStakeType } from './stakingUtils';
 import { isRbfBumpFeeTransaction } from './transactionUtils';

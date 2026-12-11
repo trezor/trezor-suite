@@ -1,8 +1,9 @@
 import { Translation } from '@suite/intl';
 import { type FeeInfo } from '@suite-common/wallet-types';
-import { getBaseFeePerGasFromLevels, isEip1559 } from '@suite-common/wallet-utils';
+import { getBaseFeePerGasFromLevels } from '@suite-common/wallet-utils';
 import { Icon, Row, Text } from '@trezor/components';
 import { GasPumpIcon, ReceiptIcon } from '@trezor/icons';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 
 import { FeeRate } from '../../FeeRate';
 import { useFeesContext } from '../../context/FeesContext';

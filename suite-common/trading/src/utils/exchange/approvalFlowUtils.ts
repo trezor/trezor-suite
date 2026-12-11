@@ -8,11 +8,10 @@ import {
 } from '@suite-common/wallet-types';
 import {
     APPROVAL_TYPE_BY_LIMIT_TYPE,
-    getErc20ApproveSpender,
-    isEvmApprovalTx,
     isPending,
     tokenSupportsIncreasingAllowance,
 } from '@suite-common/wallet-utils';
+import { getErc20ApproveSpender, isEvmApprovalTx } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { hasExistingAllowance } from './exchangeAllowanceUtils';

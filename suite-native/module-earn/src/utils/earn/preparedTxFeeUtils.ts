@@ -2,7 +2,8 @@ import { buildStablecoinYieldTransactionReview } from '@suite-common/earn-stable
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
 import { buildEvmFeeFields, buildEvmSelectedFee } from '@suite-common/wallet-core';
 import { type FeeInfo, type FeeLevelLabel, type FormState } from '@suite-common/wallet-types';
-import { calculateTotalGasCost, fromHex, isEip1559 } from '@suite-common/wallet-utils';
+import { calculateTotalGasCost } from '@suite-common/wallet-utils';
+import { fromHex, isEip1559 } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,

@@ -1,8 +1,8 @@
 import { decodeFunctionData, formatUnits, isHex, parseAbi, slice, toFunctionSelector } from 'viem';
 
 import { formatSlippagePercent, getCryptoId } from '@suite-common/trading';
-import { fromGwei } from '@suite-common/wallet-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { fromGwei } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 

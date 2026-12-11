@@ -10,7 +10,11 @@ import {
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { CardanoOutput, TokenInfo } from '@trezor/connect';
-import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import {
+    Calldata,
+    asEvmAddress,
+    getPrecomposedTxWithAccountToken,
+} from '@trezor/network-ethereum-suite-common';
 import {
     type GeneralPrecomposedTransaction,
     type GeneralPrecomposedTransactionFinal,
@@ -20,7 +24,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { buildApprovalTransactionData } from './allowanceUtils';
-import { getPrecomposedTxWithAccountToken } from './ethUtils';
 import {
     constructTransactionReviewOutputs,
     getIsClearSignedEvmClaimFlow,

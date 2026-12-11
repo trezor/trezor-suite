@@ -9,13 +9,10 @@ import {
     isSupportedSolStakingNetworkSymbol,
 } from '@suite-common/wallet-core';
 import { type StakeType } from '@suite-common/wallet-types';
-import {
-    getNativeWrapTxKind,
-    getTxHeaderSymbol,
-    hasValueMovement,
-} from '@suite-common/wallet-utils';
+import { getTxHeaderSymbol, hasValueMovement } from '@suite-common/wallet-utils';
 import { BlurUrls } from '@trezor/components';
 import { type AccountTransaction } from '@trezor/connect';
+import { getNativeWrapTxKind } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
     type StellarOperationLabel,

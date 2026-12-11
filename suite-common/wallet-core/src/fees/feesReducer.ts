@@ -8,8 +8,9 @@ import {
     type FeesState,
     type FeesStatus,
 } from '@suite-common/wallet-types';
-import { getConvertedOrDefaultFeeInfo, isEip1559 } from '@suite-common/wallet-utils';
+import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 

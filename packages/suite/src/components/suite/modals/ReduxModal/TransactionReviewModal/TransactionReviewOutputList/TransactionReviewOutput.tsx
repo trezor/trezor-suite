@@ -15,23 +15,25 @@ import { BTC_LOCKTIME_VALUE } from '@suite-common/wallet-constants';
 import { selectAccounts } from '@suite-common/wallet-core';
 import {
     type Account,
-    type EvmTransactionPurpose,
     type StakeType,
     type TransactionReviewOutput as TransactionReviewOutputType,
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
 import {
-    type EvmApprovalPurpose,
     findAccountsByAddress,
     getCardanoFingerprint,
     getIsClearSignedEvmClaimFlow,
     getIsUpdatedSendFlow,
     isAllowanceUnlimited,
-    isEvmApprovalTxByTextSignature,
     isTestnet,
 } from '@suite-common/wallet-utils';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
-import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
+import {
+    type EvmApprovalPurpose,
+    type EvmTransactionPurpose,
+    getWrappedNativeSymbol,
+    isEvmApprovalTxByTextSignature,
+} from '@trezor/network-ethereum-suite-common';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 

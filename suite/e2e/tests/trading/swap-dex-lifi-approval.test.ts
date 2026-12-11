@@ -1,7 +1,7 @@
 import { AddressFormatter } from '@suite-common/formatters';
 import { getCryptoId } from '@suite-common/trading';
-import { getErc20ApproveSpender } from '@suite-common/wallet-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { getErc20ApproveSpender } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';

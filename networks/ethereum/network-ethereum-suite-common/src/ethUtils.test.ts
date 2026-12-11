@@ -1,7 +1,5 @@
-import { testMocks } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
-import { mockAccountToken } from '@suite-common/wallet-types/mocks';
-import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import { type TokenInfo } from '@trezor/blockchain-link-types';
 import {
     type PrecomposedTransactionFinal,
     type WalletAccountTransaction,
@@ -9,6 +7,8 @@ import {
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
+import { Calldata } from './calldata/calldata';
+import { asEvmAddress } from './calldata/types/evm';
 import {
     getEffectiveGasPrice,
     getEvmTransactionPurpose,
@@ -380,7 +380,7 @@ describe('eth utils', () => {
         };
 
         const vaultTx = ({ callTarget, data, shareTokenContract }: VaultTxParams) =>
-            testMocks.getWalletTransaction({
+            ({
                 symbol: ethSymbol,
                 ethereumSpecific: { status: 1, nonce: 0, gasLimit: 200000, data },
                 details: {
@@ -402,7 +402,7 @@ describe('eth utils', () => {
                           },
                       ]
                     : [],
-            });
+            }) as unknown as WalletAccountTransaction;
 
         it('detects deposit/withdraw/redeem calls to the vault', () => {
             const callTarget = VAULT.toLowerCase();
@@ -497,12 +497,14 @@ describe('eth utils', () => {
         )
             .toString(16)
             .padStart(64, '0')}`;
-        const accountToken = mockAccountToken({
+        const accountToken: TokenInfo = {
+            standard: 'ERC20',
+            name: 'TKN',
             contract: TOKEN_CONTRACT.toLowerCase(),
             symbol: 'TKN',
             decimals: 6,
             balance: '5000000',
-        });
+        };
 
         // The shape connect returns for a transfer of a token without a firmware definition:
         // the contract stands in for the recipient and no value moves.

@@ -4,7 +4,13 @@
     "include": ["./src"],
     "references": [
         {
+            "path": "../../../suite-common/tokens"
+        },
+        {
             "path": "../../../packages/blockchain-core"
+        },
+        {
+            "path": "../../../packages/blockchain-link-types"
         },
         { "path": "../../../packages/calldata" },
         {

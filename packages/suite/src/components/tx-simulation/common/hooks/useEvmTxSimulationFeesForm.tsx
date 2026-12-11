@@ -7,11 +7,8 @@ import { type NetworkType } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
 import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
 import { type EvmSelectedFee, type FeeLevelLabel } from '@suite-common/wallet-types';
-import {
-    fromGwei,
-    fromIntegerString,
-    getConvertedOrDefaultFeeInfo,
-} from '@suite-common/wallet-utils';
+import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
+import { fromGwei, fromIntegerString } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

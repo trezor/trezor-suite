@@ -16,15 +16,11 @@ import {
     selectIsMevProtectionEnabled,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import {
-    fromIntegerString,
-    getAccountIdentity,
-    getGasLimitWithBuffer,
-    sanitizeHex,
-} from '@suite-common/wallet-utils';
+import { getAccountIdentity, getGasLimitWithBuffer } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type EthereumSignTypedData, type EthereumSignTypedDataTypes } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { fromIntegerString, sanitizeHex } from '@trezor/network-ethereum-suite-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { isAscii, isHex, throwError } from '@trezor/utils';
 

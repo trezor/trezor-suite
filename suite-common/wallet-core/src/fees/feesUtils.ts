@@ -1,9 +1,9 @@
 import { type Network, getNetwork } from '@suite-common/wallet-config';
-import { isEip1559 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type BlockchainEstimatedFeeLevel } from '@trezor/blockchain-core';
 import { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 

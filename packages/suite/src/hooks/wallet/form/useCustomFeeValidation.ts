@@ -5,7 +5,7 @@ import { type CustomFeeRules, getCustomFeeEthereumRules, getCustomFeeRuleError }
 import { useTranslation } from '@suite/intl';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
-import { isEip1559 } from '@suite-common/wallet-utils';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 
 import { type FeesFormValues } from './useFees';
 

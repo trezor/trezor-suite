@@ -8,18 +8,13 @@ import {
 import {
     calculateTronFeeBreakdown,
     enhanceTransaction,
-    ensureHexPrefix,
     findAccountsByAddress,
     findTransactions,
-    fromGwei,
     getAccountAddresses,
-    getEvmTransactionTextSignature,
     getPendingAccount,
     getRbfParams,
     getTronResources,
     getUtxoOutpoint,
-    isEip1559,
-    isEvmYieldTxByTextSignature,
     isRbfBumpFeeTransaction,
     isTrezorConnectBackendType,
     replaceEthereumSpecific,
@@ -31,6 +26,13 @@ import { blockbookUtils } from '@trezor/blockchain-link-utils';
 import { type AccountInfo, type AccountTransaction, type TokenTransfer } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { LOVELACE_UNIT } from '@trezor/network-cardano/constants';
+import {
+    ensureHexPrefix,
+    fromGwei,
+    getEvmTransactionTextSignature,
+    isEip1559,
+    isEvmYieldTxByTextSignature,
+} from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransactionCardanoFinal,
     type PrecomposedTransactionFinal,

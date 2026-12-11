@@ -8,13 +8,13 @@ import {
 import {
     convertAmountUnitsToSubunits,
     formatNetworkAmount,
-    fromGwei,
     networkAmountToSmallestUnit,
 } from '@suite-common/wallet-utils';
 import { parseAsset } from '@trezor/blockchain-link-utils/src/blockfrost';
 import { type DeviceState, FirmwareType } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { isDesktop } from '@trezor/env-utils';
+import { fromGwei } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import type { OnUpgradeFunc } from '@trezor/suite-storage';
 import { BigNumber } from '@trezor/utils';

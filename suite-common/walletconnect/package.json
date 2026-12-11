@@ -32,6 +32,7 @@
         "@trezor/connect-common": "workspace:*",
         "@trezor/crypto-utils": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/redux-utils": "workspace:*",

@@ -9,8 +9,9 @@ import { selectLanguage } from '@suite/settings';
 import { formatDurationStrict } from '@suite-common/suite-utils';
 import { type FeesRootState, selectAreFeesLoading } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
-import { getFeeUnits, isEip1559 } from '@suite-common/wallet-utils';
+import { getFeeUnits } from '@suite-common/wallet-utils';
 import { Grid, Row, Text } from '@trezor/components';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 
 import { FeeCard, type FeeCardAppearance } from './FeeCard';
 import { FeeCardsWrapper } from './StandardFee.styles';

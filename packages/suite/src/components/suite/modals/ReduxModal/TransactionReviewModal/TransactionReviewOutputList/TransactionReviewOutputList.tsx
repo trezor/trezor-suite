@@ -13,14 +13,14 @@ import type {
     StakeType,
     TransactionReviewOutput as TransactionReviewOutputType,
 } from '@suite-common/wallet-types';
+import { findAccountsByAddress } from '@suite-common/wallet-utils';
+import { Column, H4 } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
 import {
-    findAccountsByAddress,
     getEvmTransactionPurpose,
     isEvmApprovalTx,
     isEvmYieldTxByTextSignature,
-} from '@suite-common/wallet-utils';
-import { Column, H4 } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
+} from '@trezor/network-ethereum-suite-common';
 import type { GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

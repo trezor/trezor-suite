@@ -1,12 +1,6 @@
-import type {
-    DecimalString,
-    Ether,
-    Gwei,
-    HexString,
-    IntegerString,
-    Wei,
-} from '@suite-common/wallet-types';
 import { BigNumber } from '@trezor/utils';
+
+import type { DecimalString, Ether, Gwei, HexString, IntegerString, Wei } from './ethereumUnits';
 
 interface EthValue {
     toWei(format: 'hex'): Wei & HexString;

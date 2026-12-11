@@ -42,6 +42,16 @@ import {
     type PROTO,
     type TokenInfo,
 } from '@trezor/connect';
+import {
+    fromEther,
+    fromGwei,
+    fromIntegerString,
+    fromWei,
+    isEip1559,
+    isEvmApprovalTx,
+    sanitizeHex,
+    strip,
+} from '@trezor/network-ethereum-suite-common';
 import type {
     BaseCurrencyOption,
     GeneralPrecomposedTransactionFinal,
@@ -57,8 +67,6 @@ import {
     networkAmountToSmallestUnit,
 } from './amountUtils';
 import { isBaseCurrencyWithSats } from './baseCurrency';
-import { fromEther, fromGwei, fromIntegerString, fromWei } from './ethConverter';
-import { isEip1559, isEvmApprovalTx, sanitizeHex, strip } from './ethUtils';
 
 export const calculateTotal = (amount: string, fee: string): string => {
     try {

@@ -15,7 +15,7 @@ import {
     selectConvertedNetworkFeeLevelTimeEstimate,
     selectNetworkFeeLevel,
 } from '@suite-common/wallet-core';
-import { getFeeUnits, isEip1559 } from '@suite-common/wallet-utils';
+import { getFeeUnits } from '@suite-common/wallet-utils';
 import { AnimatedView, Box, HStack, Radio, Text, VStack } from '@suite-native/atoms';
 import {
     CryptoToFiatAmountFormatter,
@@ -24,6 +24,7 @@ import {
 } from '@suite-native/formatters';
 import { FormContext, useWatch } from '@suite-native/forms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import type {
     GeneralPrecomposedTransaction,

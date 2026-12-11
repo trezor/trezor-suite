@@ -2,9 +2,11 @@ import { AssetSymbol } from '@suite/assets';
 import { type ExtendedMessageDescriptor } from '@suite/intl';
 import { toTokenAddress } from '@suite-common/tokens';
 import { type FormState, type StakeFormState } from '@suite-common/wallet-types';
-import { getEvmTransactionPurpose } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
-import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
+import {
+    getEvmTransactionPurpose,
+    getWrappedNativeSymbol,
+} from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type GetTransactionReviewModalActionTranslationParams = {

@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 
 import { getNetwork } from '@suite-common/wallet-config';
-import { fromWei, getEffectiveGasPrice, getFeeRate, getFeeUnits } from '@suite-common/wallet-utils';
+import { getFeeRate, getFeeUnits } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
+import { fromWei, getEffectiveGasPrice } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 type FeeFormatterProps = {
