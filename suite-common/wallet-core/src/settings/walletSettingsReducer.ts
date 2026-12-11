@@ -1,6 +1,10 @@
 import { A } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     AddressDisplayOptions,
@@ -230,7 +234,7 @@ export const selectIsMevProtectionEnabled = (state: WalletSettingsRootState) =>
     state.wallet.settings.mevProtection;
 
 export const selectIsNetworkReserveSettingsVisible = (state: DeviceRootState) =>
-    !selectHasBitcoinOnlyFirmware(state);
+    !selectHasBitcoinOnlyFirmware(state, selectSelectedDeviceKey(state));
 
 export const selectAddressDisplayType = (state: WalletSettingsRootState) =>
     state.wallet.settings.addressDisplayType;

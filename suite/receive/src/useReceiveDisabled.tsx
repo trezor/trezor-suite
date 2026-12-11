@@ -6,15 +6,16 @@ import {
     selectIsFirmwareAuthenticityCheckEnabledAndHardFailed,
 } from '@suite/authenticity-checks';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceBackupUnfinished } from '@suite-common/device';
+import { selectIsDeviceBackupUnfinished, selectSelectedDeviceKey } from '@suite-common/device';
 import { Tooltip } from '@trezor/components';
 
 export const useReceiveDisabled = () => {
     const isAuthenticityCheckFailed = useSelector((state: AuthenticityChecksRootState) =>
         selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(state),
     );
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceBackupUnfinished = useSelector((state: AuthenticityChecksRootState) =>
-        selectIsDeviceBackupUnfinished(state),
+        selectIsDeviceBackupUnfinished(state, selectedDeviceKey),
     );
 
     const isReceiveDisabled: boolean = isAuthenticityCheckFailed || isDeviceBackupUnfinished;

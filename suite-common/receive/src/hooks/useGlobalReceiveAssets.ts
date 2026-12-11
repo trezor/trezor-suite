@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
+import { type NetworksRootState } from '@suite-common/networks';
 import { type TradingAssetOption, selectTradeableAssetBalances } from '@suite-common/trading';
 import { getMainnets } from '@suite-common/wallet-config';
 import {
@@ -52,8 +57,13 @@ export const useGlobalReceiveAssets = ({
     networkSymbols,
     otherAssetsLimit,
 }: UseGlobalReceiveAssetsParams): UseGlobalReceiveAssetsReturn => {
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
-    const supportedNetworkSymbols = useSelector(selectDeviceSupportedNetworks);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
+    const supportedNetworkSymbols = useSelector((state: DeviceRootState & NetworksRootState) =>
+        selectDeviceSupportedNetworks(state, selectedDeviceKey),
+    );
     const balances = useSelector(selectTradeableAssetBalances);
     const accounts = useSelector(selectAllAccountsToList);
     const transactions = useSelector(selectTransactions);

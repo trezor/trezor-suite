@@ -49,7 +49,9 @@ export const DeviceCompromisedContent = () => {
     const isDiscoveryEntropyCheckFailed = useSelector(
         selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed,
     );
-    const wasHashCheckOtherErrorLastTime = useSelector(selectWasFwHashCheckOtherErrorLastTime);
+    const wasHashCheckOtherErrorLastTime = useSelector(state =>
+        selectWasFwHashCheckOtherErrorLastTime(state, device?.key),
+    );
 
     // TODO this ifs are crazy, difficult to ensure the same logic that drives rendering of DeviceCompromisedScreen is reflected in this branching.
     // → instead, pass parameter from Preloader, like it is on mobile.

@@ -167,7 +167,7 @@ const renderStakingBanner = async ({
     const store = createStoreFromPreloadedState({
         networks: mockNetworksState([account.symbol]),
         discreetMode: { isActive: isDiscreetMode },
-        device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+        device: { selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } } },
         earn: {
             staking: mockStakingState({
                 platform: 'mobile',

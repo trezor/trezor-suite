@@ -1,6 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceName, selectIsDeviceInitialized } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceName,
+    selectIsDeviceInitialized,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Button, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -18,10 +23,15 @@ export const DeviceAuthenticitySuccessScreen = ({
     DeviceOnboardingStackParamList,
     DeviceOnboardingStackRoutes.DeviceAuthenticitySuccess
 >) => {
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, selectedDeviceKey),
+    );
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
-    const deviceName = useSelector(selectDeviceName);
+    const deviceName = useSelector((state: DeviceRootState) =>
+        selectDeviceName(state, selectedDeviceKey),
+    );
 
     const handleContinueButtonPress = () => {
         if (isDeviceInitialized) {

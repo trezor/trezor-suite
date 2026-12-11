@@ -19,6 +19,7 @@ import {
     selectIsPortfolioTrackerDevice,
     selectIsUnacquiredDevice,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type StakingRootState,
@@ -88,9 +89,13 @@ export type NativeDeviceRootState = DeviceRootState &
 const createMemoizedSelector = createWeakMapSelector.withTypes<NativeDeviceRootState>();
 
 export const selectIsFirmwareUpdateRequiredInApp = (state: DeviceRootState) => {
-    const deviceFwVersion = selectDeviceFirmwareVersionArray(state);
-    const deviceModel = selectDeviceModel(state);
-    const isFirmwareUpdateRequiredByConnect = selectIsFirmwareUpdateRequired(state);
+    const selectedDeviceKey = selectSelectedDeviceKey(state);
+    const deviceFwVersion = selectDeviceFirmwareVersionArray(state, selectedDeviceKey);
+    const deviceModel = selectDeviceModel(state, selectedDeviceKey);
+    const isFirmwareUpdateRequiredByConnect = selectIsFirmwareUpdateRequired(
+        state,
+        selectedDeviceKey,
+    );
     const isFirmwareVersionSupportedByApp = getIsFirmwareVersionSupportedByApp(
         deviceFwVersion,
         deviceModel,
@@ -103,9 +108,10 @@ export const selectIsFirmwareUpdateRequiredInApp = (state: DeviceRootState) => {
 export const selectIsDeviceReadyToUse = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
 ) => {
-    const isUnacquiredDevice = selectIsUnacquiredDevice(state);
+    const selectedDeviceKey = selectSelectedDeviceKey(state);
+    const isUnacquiredDevice = selectIsUnacquiredDevice(state, selectedDeviceKey);
     const isFirmwareUpdateRequired = selectIsFirmwareUpdateRequiredInApp(state);
-    const isDeviceUninitialized = selectIsConnectedDeviceUninitialized(state);
+    const isDeviceUninitialized = selectIsConnectedDeviceUninitialized(state, selectedDeviceKey);
 
     return !isUnacquiredDevice && !isDeviceUninitialized && !isFirmwareUpdateRequired;
 };
@@ -114,7 +120,10 @@ export const selectIsDeviceReadyToUseAndAuthorized = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
 ) => {
     const isDeviceReadyToUse = selectIsDeviceReadyToUse(state);
-    const isDeviceConnectedAndAuthorized = selectIsDeviceConnectedAndAuthorized(state);
+    const isDeviceConnectedAndAuthorized = selectIsDeviceConnectedAndAuthorized(
+        state,
+        selectSelectedDeviceKey(state),
+    );
     const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state);
 
     return isDeviceReadyToUse && isDeviceConnectedAndAuthorized && !isDiscoveredDeviceAccountless;
@@ -122,10 +131,16 @@ export const selectIsDeviceReadyToUseAndAuthorized = (
 
 export const selectIsAppConnectionAvailable = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
-) => !selectIsPortfolioTrackerDevice(state) && selectIsDeviceReadyToUseAndAuthorized(state);
+) =>
+    !selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)) &&
+    selectIsDeviceReadyToUseAndAuthorized(state);
 
 export const selectIsDeviceConnectedAndThpUnlocked = createMemoizedSelector(
-    [selectIsDeviceConnected, selectIsDeviceThpLocked, selectThpAutoconnectStep],
+    [
+        (state: DeviceRootState) => selectIsDeviceConnected(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) => selectIsDeviceThpLocked(state, selectSelectedDeviceKey(state)),
+        selectThpAutoconnectStep,
+    ],
     (isDeviceConnected, isDeviceThpLocked, thpAutoconnectStep) =>
         isDeviceConnected && !isDeviceThpLocked && thpAutoconnectStep === null,
 );
@@ -183,7 +198,7 @@ export const selectDeviceTotalFiatBalanceByDeviceState = createMemoizedSelector(
 );
 
 export const selectHasNoDeviceWithEmptyPassphrase = createMemoizedSelector(
-    [selectDeviceInstances],
+    [(state: DeviceRootState) => selectDeviceInstances(state, selectSelectedDeviceKey(state))],
     deviceInstances => A.isEmpty(deviceInstances.filter(d => d.useEmptyPassphrase)),
 );
 
@@ -295,18 +310,23 @@ export const selectIsDeviceAuthenticityCheckFailed = createMemoizedSelector(
 );
 
 export const selectIsDeviceSetupSupported = createMemoizedSelector(
-    [selectDeviceModel],
+    [(state: DeviceRootState) => selectDeviceModel(state, selectSelectedDeviceKey(state))],
     model => isNotNullOrUndefined(model) && getIsDeviceSetupSupported(model),
 );
 
 export const selectIsDeviceFirmwareUpdateRequiredAndAvailable = (state: NativeDeviceRootState) =>
-    selectIsDeviceConnected(state) &&
+    selectIsDeviceConnected(state, selectSelectedDeviceKey(state)) &&
     selectIsDeviceSetupSupported(state) &&
-    selectIsDeviceInitialized(state) &&
+    selectIsDeviceInitialized(state, selectSelectedDeviceKey(state)) &&
     selectIsFirmwareUpdateRequiredInApp(state);
 
 export const selectShouldFactoryResetBeVisible = createMemoizedSelector(
-    [selectIsDeviceInBootloader, selectHasDeviceFirmwareInstalled],
+    [
+        (state: DeviceRootState) =>
+            selectIsDeviceInBootloader(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectHasDeviceFirmwareInstalled(state, selectSelectedDeviceKey(state)),
+    ],
     (isDeviceInBootloader, hasDeviceFirmwareInstalled) =>
         isDeviceInBootloader && hasDeviceFirmwareInstalled,
 );

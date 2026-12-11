@@ -1,6 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceInViewOnlyMode, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInViewOnlyMode,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import { Box, Button, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -36,8 +41,13 @@ const NoAccountDescription = ({
 };
 
 export const NoAccountsComponent = ({ symbol, onActivateAccount }: NoAccountsComponentProps) => {
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+    );
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
 
     const isActivationAvailable = !isDeviceInViewOnlyMode && !isPortfolioTrackerDevice;
 

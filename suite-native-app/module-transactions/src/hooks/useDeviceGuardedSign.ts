@@ -9,6 +9,7 @@ import {
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { useMutation } from '@suite-common/react-query';
 import {
@@ -37,11 +38,12 @@ export const useDeviceGuardedSign = ({
     cancelNavigationTarget,
 }: UseDeviceGuardedSignParams) => {
     const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedAndAuthorized(state),
+        selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
     );
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state, selectDevicePath(state)),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, selectedDeviceKey)),
     );
 
     const pendingSignRef = useRef(false);

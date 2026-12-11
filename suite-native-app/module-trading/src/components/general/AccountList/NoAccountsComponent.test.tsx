@@ -23,6 +23,7 @@ describe('NoAccountsComponent', () => {
                 preloadedState: {
                     device: {
                         selectedDevice: {
+                            key: 'device-key',
                             remember: true,
                             connected: isConnected,
                             id,

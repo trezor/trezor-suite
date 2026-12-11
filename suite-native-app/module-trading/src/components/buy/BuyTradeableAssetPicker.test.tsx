@@ -3,6 +3,7 @@ import { type Store } from '@reduxjs/toolkit';
 import { type DeviceRootState } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { tradingBuyActions } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -75,7 +76,7 @@ describe('BuyTradeableAssetPicker', () => {
         createTradingTestStore({
             tradeType: 'buy',
             overrides: {
-                device: { selectedDevice: { firmwareType } },
+                device: { selectedDevice: { key: asDeviceKey('device-key'), firmwareType } },
             },
         });
 
@@ -87,6 +88,7 @@ describe('BuyTradeableAssetPicker', () => {
             overrides: {
                 device: {
                     selectedDevice: {
+                        key: asDeviceKey('device-key'),
                         firmwareType: FirmwareType.Universal,
                         state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
                     },

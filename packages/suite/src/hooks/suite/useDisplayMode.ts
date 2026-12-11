@@ -1,5 +1,5 @@
 import { selectSelectedAccount } from '@suite/account';
-import { selectDeviceUnavailableCapabilities } from '@suite-common/device';
+import { selectDeviceUnavailableCapabilities, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectAddressDisplayType } from '@suite-common/wallet-core';
 import {
     AddressDisplayOptions,
@@ -18,7 +18,10 @@ type UseDisplayModeProps = {
 
 export const useDisplayMode = ({ type, stakeType }: UseDisplayModeProps) => {
     const account = useSelector(selectSelectedAccount);
-    const unavailableCapabilities = useSelector(selectDeviceUnavailableCapabilities);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const unavailableCapabilities = useSelector(state =>
+        selectDeviceUnavailableCapabilities(state, selectedDeviceKey),
+    );
     const addressDisplayType = useSelector(selectAddressDisplayType);
 
     if (stakeType || ['data', 'opreturn'].includes(type)) {

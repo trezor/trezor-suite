@@ -7,7 +7,11 @@ import {
     type ReceiveEntryInteractionAction,
     events as sharedEvents,
 } from '@suite-common/analytics';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type GlobalReceiveAssetCatalogStatus,
     type GlobalReceiveAssetSections,
@@ -58,7 +62,10 @@ export const GlobalReceiveSearchStep = ({
     onRetry,
     onTabChange,
 }: GlobalReceiveSearchStepProps) => {
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const listRef = useRef<HTMLDivElement>(null);

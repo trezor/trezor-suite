@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectHasOnlyPortfolioDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasOnlyPortfolioDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -60,7 +64,11 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<WalletCoreCompoun
  * Edge cases: accounts failed to be discovered, or remembered accounts no longer supported by the device.
  */
 export const selectAllAccountsToList = createMemoizedSelector(
-    [selectVisibleDeviceAccounts, selectEnabledSupportedNetworks],
+    [
+        selectVisibleDeviceAccounts,
+        (state: DeviceRootState & NetworksRootState & WalletSettingsRootState) =>
+            selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state)),
+    ],
     (accounts, enabledSupportedNetworks) => {
         const filteredAccounts = accounts.filter(({ symbol }) =>
             enabledSupportedNetworks.includes(symbol),
@@ -85,7 +93,7 @@ const getDeviceAccountsPerEnabledNetwork = (
     state: WalletCoreCompoundRootState,
     deviceState: StaticSessionId,
 ): { symbol: NetworkSymbol; accounts: Account[] | undefined }[] => {
-    const symbols = selectEnabledSupportedNetworks(state);
+    const symbols = selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state));
     const knownAccounts = selectAccountsByDeviceState(state, deviceState);
     const discoverableAccounts = knownAccounts.filter(isAccountDiscoverable);
     const symbolMap = arrayToDictionary(discoverableAccounts, acc => acc.symbol, true);
@@ -152,7 +160,7 @@ export const selectShowRediscoverButton = (
 
     if (selectHasRunningDiscovery(state)) return false;
 
-    const symbols = selectEnabledSupportedNetworks(state);
+    const symbols = selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state));
     const accounts = selectAccountsByDeviceState(state, staticSessionId);
     const discoveredNetworks = new Set(accounts.map(account => account.symbol));
 

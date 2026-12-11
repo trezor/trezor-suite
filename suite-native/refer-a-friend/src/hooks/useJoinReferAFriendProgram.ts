@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { joinReferralProgramThunk } from '@suite-common/refer-a-friend';
 import { useDeviceReadyEvents } from '@suite-native/device-authorization';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
@@ -22,7 +26,10 @@ export const useJoinReferAFriendProgram = () => {
     const { waitForDevice } = useDeviceReadyEvents();
     const { dispatch } = useServices(injectDispatch);
 
-    const deviceId = useSelector(selectDeviceId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
 
     return async () => {
         if (!deviceId) {

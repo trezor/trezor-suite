@@ -64,7 +64,7 @@ const renderReview = (params: HookParams, { isDeviceConnected = true } = {}) =>
     renderHookWithStoreProvider((props: HookParams) => useEarnTransactionReview(props), {
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
-            device: { selectedDevice: { connected: isDeviceConnected } },
+            device: { selectedDevice: { key: 'device-key', connected: isDeviceConnected } },
         },
         initialProps: params,
     });

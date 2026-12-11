@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectFirmwareChangelog } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectFirmwareChangelog,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { BottomSheetModal, type BottomSheetModalRef, Button, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -27,7 +31,10 @@ const ChangelogSectionTitle = ({ children }: { children: React.ReactNode }) => {
 };
 
 export const FirmwareChangelog = ({ ref, onClose }: FirmwareChangelogProps) => {
-    const firmwareChangelog = useSelector(selectFirmwareChangelog);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const firmwareChangelog = useSelector((state: DeviceRootState) =>
+        selectFirmwareChangelog(state, selectedDeviceKey),
+    );
     const { applyStyle } = useNativeStyles();
 
     const formattedChangelog = useMemo(() => {

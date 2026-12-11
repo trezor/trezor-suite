@@ -6,7 +6,11 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { isFulfilled, isRejected } from '@reduxjs/toolkit';
 
-import { selectIsDeviceRemembered } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceRemembered,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { injectAddressValidator, injectGetNamedAddressSupport } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getExcludedUtxos } from '@suite-common/transaction-search';
@@ -470,7 +474,10 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const destinationTag = useSelector((state: NativeSendRootState) =>
         selectDestinationTagFromDraft(state, accountKey, tokenContract),
     );
-    const isViewOnlyDevice = useSelector(selectIsDeviceRemembered);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isViewOnlyDevice = useSelector((state: DeviceRootState) =>
+        selectIsDeviceRemembered(state, selectedDeviceKey),
+    );
     const { showAlert } = useAlert();
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedAlert();
 

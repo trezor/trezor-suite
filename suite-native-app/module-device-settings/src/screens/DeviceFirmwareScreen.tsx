@@ -1,7 +1,12 @@
 import React, { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceBackupRequired, selectIsFirmwareUpgradable } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceBackupRequired,
+    selectIsFirmwareUpgradable,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { Button, VStack, useBottomSheetModal } from '@suite-native/atoms';
@@ -39,8 +44,13 @@ export const DeviceFirmwareScreen = ({
     const { navigateToCheckBackup } = useNavigateToCheckBackup();
     const { changeFirmwareLanguage } = useFirmwareLanguage();
 
-    const isFirmwareUpgradable = useSelector(selectIsFirmwareUpgradable);
-    const isDeviceBackupRequired = useSelector(selectIsDeviceBackupRequired);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isFirmwareUpgradable = useSelector((state: DeviceRootState) =>
+        selectIsFirmwareUpgradable(state, selectedDeviceKey),
+    );
+    const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
+        selectIsDeviceBackupRequired(state, selectedDeviceKey),
+    );
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const isFirmwareUpdateEnabled = useSelector(selectIsFirmwareUpdateFeatureEnabled);
 

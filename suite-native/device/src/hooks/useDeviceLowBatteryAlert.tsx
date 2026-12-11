@@ -3,14 +3,17 @@ import { useSelector } from 'react-redux';
 
 import {
     DEVICE_LOW_BATTERY_PERCENTAGE_THRESHOLD,
+    type DeviceRootState,
     selectIsDeviceConnectedViaBluetoothLowOnBattery,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 
 export const useDeviceLowBatteryAlert = () => {
-    const isDeviceConnectedViaBluetoothLowOnBattery = useSelector(
-        selectIsDeviceConnectedViaBluetoothLowOnBattery,
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnectedViaBluetoothLowOnBattery = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnectedViaBluetoothLowOnBattery(state, selectedDeviceKey),
     );
     const { showAlert } = useAlert();
 

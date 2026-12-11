@@ -1,6 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceModel, selectDeviceName } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectDeviceName,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, HStack, Text } from '@suite-native/atoms';
 import { useNativeStyles } from '@trezor/styles-native';
 
@@ -16,8 +21,13 @@ import { headerStyle } from './DeviceItem/SimpleDeviceItemContent';
 export const BootloaderModeItemContent = () => {
     const { applyStyle } = useNativeStyles();
 
-    const deviceModel = useSelector(selectDeviceModel);
-    const deviceName = useSelector(selectDeviceName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    );
+    const deviceName = useSelector((state: DeviceRootState) =>
+        selectDeviceName(state, selectedDeviceKey),
+    );
 
     if (!deviceModel) return null;
 

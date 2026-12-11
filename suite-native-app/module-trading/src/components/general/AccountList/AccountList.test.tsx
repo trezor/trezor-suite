@@ -1,6 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { getTranslation } from '@suite-native/intl';
 import { TradingStackRoutes } from '@suite-native/navigation';
 import { fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
@@ -34,6 +35,7 @@ const defaultOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
     device: {
         devices: [],
         selectedDevice: {
+            key: asDeviceKey('device-key'),
             state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
             connected: true,
             available: true,

@@ -6,10 +6,12 @@ import { useNavigation } from '@react-navigation/native';
 
 import { bluetoothActions } from '@suite-common/bluetooth';
 import {
+    type DeviceRootState,
     acquireDeviceThunk,
     selectIsAnyPhysicalDeviceConnectedViaUsb,
     selectIsDeviceAuthorized,
     selectIsDeviceThpLocked,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     AuthorizeDeviceStackRoutes,
@@ -32,8 +34,13 @@ export const useConnectDeviceHandler = () => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
 
-    const isDeviceAuthorized = useSelector(selectIsDeviceAuthorized);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceAuthorized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceAuthorized(state, selectedDeviceKey),
+    );
+    const isDeviceThpLocked = useSelector((state: DeviceRootState) =>
+        selectIsDeviceThpLocked(state, selectedDeviceKey),
+    );
     const isAnyPhysicalDeviceConnectedViaUsb = useSelector(
         selectIsAnyPhysicalDeviceConnectedViaUsb,
     );

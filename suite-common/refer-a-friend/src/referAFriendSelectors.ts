@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectStandardWalletDescriptor } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectSelectedDeviceKey,
+    selectStandardWalletDescriptor,
+} from '@suite-common/device';
 import { type WalletDescriptor } from '@trezor/device-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { isNotNull } from '@trezor/utils';
@@ -99,7 +103,11 @@ export const selectReferralWalletRecordByWalletDescriptor = createMemoizedSelect
 );
 
 export const selectReferralWalletRecord = createMemoizedSelectorWithDevice(
-    [selectReferAFriendWallets, selectStandardWalletDescriptor],
+    [
+        selectReferAFriendWallets,
+        (state: DeviceRootState) =>
+            selectStandardWalletDescriptor(state, selectSelectedDeviceKey(state)),
+    ],
     getWalletRecord,
 );
 
@@ -128,7 +136,11 @@ export const selectReferralAccountStateByWalletDescriptor = createMemoizedSelect
 );
 
 export const selectReferralAccountState = createMemoizedSelectorWithDevice(
-    [selectReferAFriendAccounts, selectStandardWalletDescriptor],
+    [
+        selectReferAFriendAccounts,
+        (state: DeviceRootState) =>
+            selectStandardWalletDescriptor(state, selectSelectedDeviceKey(state)),
+    ],
     getAccountState,
 );
 
@@ -143,7 +155,11 @@ export const selectActiveReferralAccount = createMemoizedSelectorWithDevice(
  * False when the standard wallet descriptor is not available, since the comparison is not possible.
  */
 export const selectDoesReferralExistOnlyForOtherWallets = createMemoizedSelectorWithDevice(
-    [selectReferAFriendWallets, selectStandardWalletDescriptor],
+    [
+        selectReferAFriendWallets,
+        (state: DeviceRootState) =>
+            selectStandardWalletDescriptor(state, selectSelectedDeviceKey(state)),
+    ],
     (wallets, standardWalletDescriptor) =>
         standardWalletDescriptor !== null &&
         !wallets[standardWalletDescriptor]?.shareUrl &&
@@ -185,4 +201,4 @@ export const selectReferAFriendApiUrl = (state: ReferAFriendRootState, isTorEnab
 
 // This could be in suite-common/device, but the selector name and location intentionally carries semantics for Refer a Friend.
 export const selectIsReferralWalletDescriptorAvailable = (state: DeviceRootState): boolean =>
-    selectStandardWalletDescriptor(state) !== null;
+    selectStandardWalletDescriptor(state, selectSelectedDeviceKey(state)) !== null;

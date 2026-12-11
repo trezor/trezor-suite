@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceInViewOnlyMode, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInViewOnlyMode,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -66,7 +70,9 @@ export const XpubQRCodeBottomSheet = ({
         selectAccountByKey(state, accountKey),
     );
     const device = useSelector(selectSelectedDevice);
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, device?.key),
+    );
     const deviceAuthorizationStep = useSelector(selectDeviceAuthorizationStep);
 
     const isImported = account?.imported ?? false;

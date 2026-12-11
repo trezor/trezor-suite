@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
 
 import {
+    type DeviceRootState,
     selectHasDeviceFirmwareInstalled,
     selectIsDeviceInitialized,
     selectIsFirmwareUpdateAvailableInSuiteNative,
@@ -35,10 +36,16 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 export const useNavigateAfterDeviceVisualCheck = () => {
     const navigation = useNavigation<NavigationProps>();
     const device = useSelector(selectSelectedDevice);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, device?.key),
+    );
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, device?.key),
+    );
     // Onboarding offers the latest firmware regardless of its staged rollout, same as on desktop.
-    const isFirmwareUpdateAvailable = useSelector(selectIsFirmwareUpdateAvailableInSuiteNative);
+    const isFirmwareUpdateAvailable = useSelector((state: DeviceRootState) =>
+        selectIsFirmwareUpdateAvailableInSuiteNative(state, device?.key),
+    );
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
         selectIsDeviceAuthenticityCheckRequired(state, device, deviceAuthenticityCheckSettings),

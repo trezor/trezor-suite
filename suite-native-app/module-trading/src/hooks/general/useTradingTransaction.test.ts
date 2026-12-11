@@ -148,6 +148,7 @@ describe('useTradingTransaction', () => {
                           appSettings: { experimentalFeatures: ['slip24' as const] },
                           device: {
                               selectedDevice: {
+                                  key: 'device-key',
                                   features: {
                                       major_version: 2,
                                       minor_version: 12,

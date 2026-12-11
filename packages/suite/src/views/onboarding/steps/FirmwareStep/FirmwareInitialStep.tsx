@@ -15,6 +15,7 @@ import {
     selectDevices,
     selectIsDeviceEntropyCheckSupported,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type AcquiredDevice } from '@suite-common/suite-types';
 import { type ButtonProps, Card, Column, Link, Note, Row, Tooltip } from '@trezor/components';
@@ -102,11 +103,13 @@ const selectCanSkipFirmwareUpdate = (state: DeviceRootState & DebugRootState) =>
     // Even stricter for T1B1 – always has to be upgraded to help detect counterfeit devices (reruns FW revision check).
     // See: https://github.com/trezor/trezor-suite/issues/19157
     // Note: not relevant on mobile (T1B1 initialization is not supported there)
-    if (selectDeviceModel(state) === DeviceModelInternal.T1B1) return false;
+    if (selectDeviceModel(state, selectSelectedDeviceKey(state)) === DeviceModelInternal.T1B1) {
+        return false;
+    }
 
     // Wallet creation runs the entropy check, so firmware which doesn't support it has to be updated first.
     // Creation would fail otherwise, see `resetDeviceWithEntropyCheckThunk`.
-    return selectIsDeviceEntropyCheckSupported(state);
+    return selectIsDeviceEntropyCheckSupported(state, selectSelectedDeviceKey(state));
 };
 
 type FirmwareInitialStepProps = {

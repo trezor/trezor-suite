@@ -22,7 +22,9 @@ const canChooseBackupType = (device: DeviceModelInternal) => device !== DeviceMo
 export const BackupTypeStep = () => {
     const { isLocked } = useDevice();
     const device = useSelector(selectSelectedDevice);
-    const deviceDefaultBackupType = useSelector(selectDeviceDefaultBackupType);
+    const deviceDefaultBackupType = useSelector(state =>
+        selectDeviceDefaultBackupType(state, device?.key),
+    );
     const isN4w1BackupEnabled = useSelector(selectIsN4w1BackupEnabled);
 
     const deviceModel = device?.features?.internal_model;

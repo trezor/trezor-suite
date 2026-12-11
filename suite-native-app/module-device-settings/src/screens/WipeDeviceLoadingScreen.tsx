@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceInBootloader } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInBootloader,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Translation } from '@suite-native/intl';
 import {
     AppTabsRoutes,
@@ -23,7 +27,10 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 export const WipeDeviceLoadingScreen = () => {
     const navigation = useNavigation<NavigationProps>();
-    const isDeviceInBootloader = useSelector(selectIsDeviceInBootloader);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInBootloader = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInBootloader(state, selectedDeviceKey),
+    );
 
     const handleFinish = () => {
         navigation.popTo(RootStackRoutes.AppTabs, {

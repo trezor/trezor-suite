@@ -4,9 +4,11 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 
 import {
+    type DeviceRootState,
     selectIsBluetoothSupportedByDevice,
     selectIsDeviceAuthorized,
     selectIsDeviceConnected,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectBluetoothPermissionStatus } from '@suite-native/bluetooth';
 import {
@@ -30,10 +32,17 @@ export const DeviceConnectionGuardScreen = ({
     AuthorizeDeviceStackRoutes.DeviceConnectionGuard,
     RootStackParamList
 >) => {
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
-    const isDeviceAuthorized = useSelector(selectIsDeviceAuthorized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
+    const isDeviceAuthorized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceAuthorized(state, selectedDeviceKey),
+    );
     const bluetoothPermissionStatus = useSelector(selectBluetoothPermissionStatus);
-    const isBluetoothSupportedByDevice = useSelector(selectIsBluetoothSupportedByDevice);
+    const isBluetoothSupportedByDevice = useSelector((state: DeviceRootState) =>
+        selectIsBluetoothSupportedByDevice(state, selectedDeviceKey),
+    );
 
     const isBluetoothVariantVisible =
         bluetoothPermissionStatus === 'granted' && isBluetoothSupportedByDevice;

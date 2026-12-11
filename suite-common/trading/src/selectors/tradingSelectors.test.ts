@@ -385,6 +385,7 @@ describe('tradingSelectors', () => {
             },
             device: {
                 selectedDevice: {
+                    key: 'device-key',
                     state: {
                         staticSessionId:
                             'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@448CCE89D32A733A1632F345:0' as StaticSessionId,

@@ -1,10 +1,12 @@
 import { useSelector } from 'react-redux';
 
 import {
+    type DeviceRootState,
     selectDeviceLabel,
     selectDeviceModel,
     selectDeviceName,
     selectIsDeviceInitialized,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { SUPPORTS_DEVICE_AUTHENTICITY_CHECK } from '@suite-common/device-authenticity';
 import { TitledSection, VStack } from '@suite-native/atoms';
@@ -25,10 +27,19 @@ export const DeviceSettingsScreen = () => {
 
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
-    const deviceModel = useSelector(selectDeviceModel);
-    const deviceName = useSelector(selectDeviceName);
-    const deviceLabel = useSelector(selectDeviceLabel);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    );
+    const deviceName = useSelector((state: DeviceRootState) =>
+        selectDeviceName(state, selectedDeviceKey),
+    );
+    const deviceLabel = useSelector((state: DeviceRootState) =>
+        selectDeviceLabel(state, selectedDeviceKey),
+    );
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, selectedDeviceKey),
+    );
 
     if (!deviceModel || !deviceName) {
         return null;

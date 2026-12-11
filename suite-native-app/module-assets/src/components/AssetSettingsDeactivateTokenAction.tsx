@@ -6,7 +6,11 @@ import {
     selectAssetTokenInfo,
     selectWalletAssetCandidateAccounts,
 } from '@suite-common/assets';
-import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { isStellarContractToken } from '@suite-common/wallet-utils';
@@ -35,7 +39,10 @@ export const AssetSettingsDeactivateTokenAction = ({
     const tokenInfo = useSelector((state: AssetsRootState) =>
         selectAssetTokenInfo(state, networkSymbol, tokenContract),
     );
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
     const { startDeactivation } = useStartStellarTokenDeactivation();
 
     if (

@@ -2,7 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events as commonEvents } from '@suite-common/analytics';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type GlobalReceiveAssetListItem } from '@suite-common/receive';
 import {
     AccountsList,
@@ -45,7 +49,10 @@ export const ReceiveCrossroadsScreen = () => {
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
-    const hasBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
 
     const [searchValue, setSearchValue] = useState('');
     const [filteredNetworks, setFilteredNetworks] = useState<NetworkSymbol[]>([]);

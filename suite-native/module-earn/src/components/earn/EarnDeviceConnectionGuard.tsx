@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { DeviceConnectionGuardScreen } from '@suite-native/device-authorization';
 
 type EarnDeviceConnectionGuardProps = {
@@ -13,7 +17,10 @@ type EarnDeviceConnectionGuardProps = {
 export const EarnDeviceConnectionGuard = ({ children }: EarnDeviceConnectionGuardProps) => {
     const navigation = useNavigation();
 
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
 
     if (!isDeviceConnected) {
         return <DeviceConnectionGuardScreen onCancel={navigation.goBack} />;

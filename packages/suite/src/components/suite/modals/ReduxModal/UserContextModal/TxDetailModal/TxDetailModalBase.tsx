@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceRemembered } from '@suite-common/device';
+import { selectIsDeviceRemembered, selectSelectedDeviceKey } from '@suite-common/device';
 import { TransactionTokenMetadataProvider } from '@suite-common/token';
 import { type PhishingDetectorId } from '@suite-common/token-definitions';
 import { type Explorer, getNetwork } from '@suite-common/wallet-config';
@@ -82,7 +82,10 @@ export const TxDetailModalBase = ({
     const account = useSelector(state => selectAccountByKey(state, accountKey)) as Account;
     const network = getNetwork(account.symbol);
     const explorer = useSelector(state => selectExplorer(state, account.symbol)) as Explorer;
-    const isDeviceRemembered = useSelector(selectIsDeviceRemembered);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceRemembered = useSelector(state =>
+        selectIsDeviceRemembered(state, selectedDeviceKey),
+    );
 
     const { isPhishing: isPhishingTransaction, detectorId: phishingDetectorId } = useSelector(
         state => selectIsPhishingTransaction(state, tx.txid, accountKey),

@@ -2,8 +2,10 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
+    type DeviceRootState,
     selectDeviceLanguage,
     selectIsDeviceLanguageConfigurable,
+    selectSelectedDeviceKey,
     selectSupportedDeviceLanguages,
 } from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
@@ -20,9 +22,16 @@ const BetaBadge = () => (
 );
 
 export const FirmwareLanguageCard = ({ onChange }: FirmwareLanguageCardProps) => {
-    const isDeviceLanguageConfigurable = useSelector(selectIsDeviceLanguageConfigurable);
-    const supportedDeviceLanguages = useSelector(selectSupportedDeviceLanguages);
-    const deviceLanguage = useSelector(selectDeviceLanguage);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceLanguageConfigurable = useSelector((state: DeviceRootState) =>
+        selectIsDeviceLanguageConfigurable(state, selectedDeviceKey),
+    );
+    const supportedDeviceLanguages = useSelector((state: DeviceRootState) =>
+        selectSupportedDeviceLanguages(state, selectedDeviceKey),
+    );
+    const deviceLanguage = useSelector((state: DeviceRootState) =>
+        selectDeviceLanguage(state, selectedDeviceKey),
+    );
 
     const deviceLanguageItems = useMemo(
         () =>

@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type FirmwareRootState, selectFirmware } from '@suite-common/firmware';
 
 import { type OnboardingRootState } from '#src/reducers/onboarding/onboardingState';
@@ -23,5 +27,8 @@ export const selectIsOnboardingDeviceDisconnected = (
     const { status } = selectFirmware(state);
     const isFirmwareInstallationRunning = status === 'started' || status === 'thp-pairing';
 
-    return !selectIsDeviceConnected(state) && !isFirmwareInstallationRunning;
+    return (
+        !selectIsDeviceConnected(state, selectSelectedDeviceKey(state)) &&
+        !isFirmwareInstallationRunning
+    );
 };

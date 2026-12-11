@@ -1,6 +1,7 @@
 import { type RouteProp } from '@react-navigation/native';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { getTranslation } from '@suite-native/intl';
 import { type TradingStackParamList, type TradingStackRoutes } from '@suite-native/navigation';
@@ -38,6 +39,7 @@ const overridesWithAccounts = (
     device: {
         devices: [],
         selectedDevice: {
+            key: asDeviceKey('device-key'),
             state: {
                 staticSessionId: '1@2:3',
             },

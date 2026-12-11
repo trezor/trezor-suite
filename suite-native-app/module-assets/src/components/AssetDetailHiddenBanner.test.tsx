@@ -52,7 +52,7 @@ const createPreloadedState = ({
     knownContracts: TokenAddress[] | undefined;
     hiddenContracts?: TokenAddress[];
 }) => ({
-    device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+    device: { selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } } },
     wallet: { accounts: [ethereumAccount] },
     tokenDefinitions: {
         [ETH]: { coin: { data: knownContracts, hide: hiddenContracts, show: [] } },

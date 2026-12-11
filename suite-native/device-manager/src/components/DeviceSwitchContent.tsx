@@ -1,7 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsAnyDeviceSelected, selectNumberOfDeviceInstances } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsAnyDeviceSelected,
+    selectNumberOfDeviceInstances,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectHasOnlyEmptyPortfolioTracker } from '@suite-common/wallet-core';
 import { HStack, Text } from '@suite-native/atoms';
 import { selectShouldFactoryResetBeVisible } from '@suite-native/device';
@@ -13,9 +18,12 @@ import { DeviceItemIcon } from './DeviceItem/DeviceItemIcon';
 
 export const DeviceSwitchContent = () => {
     const isAnyDeviceSelected = useSelector(selectIsAnyDeviceSelected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const hasOnlyEmptyPortfolioTracker = useSelector(selectHasOnlyEmptyPortfolioTracker);
     const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
-    const numberOfDeviceInstances = useSelector(selectNumberOfDeviceInstances);
+    const numberOfDeviceInstances = useSelector((state: DeviceRootState) =>
+        selectNumberOfDeviceInstances(state, selectedDeviceKey),
+    );
 
     // Portfolio tracker device is not selected until Connect is initialized.
     if (!isAnyDeviceSelected || hasOnlyEmptyPortfolioTracker) {

@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
 
-import { selectHasDeviceFirmwareInstalled } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasDeviceFirmwareInstalled,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { useDeviceLowBatteryAlert } from '@suite-native/device';
 import { FirmwareInfoScreenContent, FirmwareInfoScreenFooter } from '@suite-native/firmware';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
@@ -26,7 +30,10 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 export const FirmwareInfoScreen = () => {
     const navigation = useNavigation<NavigationProps>();
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
+    );
     const { showLowBatteryAlertIfNecessary } = useDeviceLowBatteryAlert();
     const { handleExitButtonPress } = useExitAlert();
 

@@ -1,7 +1,11 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceBackupRequired, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceBackupRequired,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getFirmwareDescriptor } from '@suite-common/wallet-utils';
@@ -36,8 +40,10 @@ export const AccountSettingsShowXpubButton = ({ accountKey }: { accountKey: Acco
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
 
-    const isDeviceBackupRequired = useSelector(selectIsDeviceBackupRequired);
     const device = useSelector(selectSelectedDevice);
+    const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
+        selectIsDeviceBackupRequired(state, device?.key),
+    );
 
     const showXpub = useCallback(() => {
         if (!device || !account) return;

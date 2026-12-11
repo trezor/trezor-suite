@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { selectDeviceModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     DeviceAuthorizationStep,
     PinOnKeypad,
@@ -29,7 +33,10 @@ export const PinScreen = () => {
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const deviceAuthorizationStep = useSelector(selectDeviceAuthorizationStep);
     const navigation = useNavigation<NavigationProp>();
-    const deviceModel = useSelector(selectDeviceModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    );
 
     const onSuccess = useCallback(() => {
         navigateToInitialScreen();

@@ -3,7 +3,12 @@ import { useSelector, useStore } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceInViewOnlyMode, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInViewOnlyMode,
+    selectSelectedDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type StakingAccessRootState,
     selectIsStakingAccountActive,
@@ -43,7 +48,10 @@ type NavigationProp = StackNavigationProps<RootStackParamList, RootStackRoutes.S
 export const useStakingPromoNavigation = () => {
     const store = useStore<AccountsRootState & StakingAccessRootState>();
     const navigation = useNavigation<NavigationProp>();
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+    );
     const { showAlert, hideAlert } = useAlert();
     const { translate } = useTranslate();
     const { isPortfolioTrackerDevice, openPortfolioTrackerSheet } = useEarnPortfolioTrackerGuard();

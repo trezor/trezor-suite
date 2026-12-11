@@ -7,7 +7,11 @@ import {
     selectKnownDevices,
     selectNearbyDevices,
 } from '@suite-common/bluetooth';
-import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { type NativeBluetoothRootState } from './bluetoothSlice';
@@ -77,7 +81,7 @@ export const selectIsBluetoothDeviceOsUnpairingRequired = (state: NativeBluetoot
     Boolean(selectIsDeviceOsUnpairingRequired(state)?.isRequired);
 
 export const selectIsKnownBluetoothDevice = createMemoizedSelector(
-    [selectKnownBluetoothDevices, selectDeviceId],
+    [selectKnownBluetoothDevices, state => selectDeviceId(state, selectSelectedDeviceKey(state))],
     (knownBluetoothDevices, deviceId) =>
         knownBluetoothDevices.some(knownDevice => knownDevice.deviceId === deviceId),
 );

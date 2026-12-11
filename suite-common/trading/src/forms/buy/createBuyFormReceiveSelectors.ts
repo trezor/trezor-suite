@@ -1,4 +1,8 @@
-import { selectDeviceStaticSessionId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStaticSessionId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { selectAccounts } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -41,7 +45,8 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
         [
             selectAccounts,
             selectSupportedNetworkSymbols,
-            selectDeviceStaticSessionId,
+            (state: DeviceRootState) =>
+                selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
             deps.selectIsDebugModeActive,
             selectBuyFormNetworkSymbol,
         ],

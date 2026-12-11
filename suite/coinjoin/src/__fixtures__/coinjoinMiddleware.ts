@@ -15,6 +15,7 @@ type FixtureDevice = {
     available: boolean;
     connected: boolean;
     id: string;
+    key: string;
     remember: boolean;
     state: {
         staticSessionId: string;
@@ -60,6 +61,7 @@ const DEVICE_A = {
     available: true,
     connected: true,
     id: 'device-A-id',
+    key: 'device-A-key',
     remember: true,
     state: { staticSessionId: '1stTestnet@device_A_id:0' },
     type: 'acquired',
@@ -67,6 +69,7 @@ const DEVICE_A = {
 const DEVICE_B = {
     ...DEVICE_A,
     id: 'device-B-id',
+    key: 'device-B-key',
     state: { staticSessionId: '1stTestnet@device_B_id:0' },
 };
 

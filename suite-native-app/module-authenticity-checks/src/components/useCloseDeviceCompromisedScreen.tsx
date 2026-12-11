@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceInitialized, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInitialized,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
@@ -32,10 +36,12 @@ export const useCloseDeviceCompromisedScreen = () => {
     const navigation = useNavigation<NavigationProps>();
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const device = useSelector(selectSelectedDevice);
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, device?.key),
+    );
     const isDeviceSetupSupported = useSelector(selectIsDeviceSetupSupported);
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
-    const device = useSelector(selectSelectedDevice);
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const doesDeviceNeedInteractiveDeviceChecks = useSelector(
         (state: PersistentDeviceDataRootState) =>

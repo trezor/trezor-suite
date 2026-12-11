@@ -8,7 +8,7 @@ import { useExternalLink } from '@suite/external-links';
 import { setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { selectDeviceInternalModel } from '@suite-common/device';
+import { selectDeviceInternalModel, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Box,
     Button,
@@ -83,7 +83,8 @@ export const ForceDarkTheme = ({ children, isActive }: ForceDarkThemeProps) =>
 type CTAButtonProps = { onClick: () => void };
 
 const CTAButton = ({ onClick }: CTAButtonProps) => {
-    const deviceModel = useSelector(selectDeviceInternalModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector(state => selectDeviceInternalModel(state, selectedDeviceKey));
     const href = useExternalLink(
         getOnboardingSurveyUrl({
             platform: isDesktop() ? 'desktop' : 'web',

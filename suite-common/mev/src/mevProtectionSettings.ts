@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -16,6 +20,10 @@ export const selectIsMevProtectionFeatureEnabled = (state: MevProtectionRootStat
     selectIsFeatureEnabled(state, Feature.mevProtection, true);
 
 export const selectIsMevProtectionSettingsVisible = createMemoizedSelector(
-    [selectIsMevProtectionFeatureEnabled, selectHasBitcoinOnlyFirmware],
+    [
+        selectIsMevProtectionFeatureEnabled,
+        (state: DeviceRootState) =>
+            selectHasBitcoinOnlyFirmware(state, selectSelectedDeviceKey(state)),
+    ],
     (isFeatureEnabled, hasBitcoinOnlyFirmware) => isFeatureEnabled && !hasBitcoinOnlyFirmware,
 );

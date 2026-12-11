@@ -4,7 +4,11 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 
-import { selectIsDeviceInViewOnlyMode } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceInViewOnlyMode,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TradingType } from '@suite-common/trading';
 import { Divider } from '@suite-native/atoms';
 import { TradingStackRoutes } from '@suite-native/navigation';
@@ -47,7 +51,10 @@ export const AccountList = ({ data, symbol, onAddAccountTap, tradingType }: Acco
     const navigation = useNavigation<NavigationProp>();
     const { applyStyle } = useNativeStyles();
     const { bottom: insetBottom } = useSafeAreaInsets();
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+    );
     const selectReceiveAccount = useTradingReceiveAccountSelection(tradingType);
     const closeTradingFlow = useCloseTradingFlow();
 

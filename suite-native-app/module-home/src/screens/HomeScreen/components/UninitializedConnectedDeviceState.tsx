@@ -2,7 +2,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceModel, selectIsDeviceInitialized } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectIsDeviceInitialized,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Button, Card, CenteredTitleHeader, VStack } from '@suite-native/atoms';
 import { ConfirmOnTrezorAnimation } from '@suite-native/confirm-on-trezor';
 import { Translation } from '@suite-native/intl';
@@ -35,8 +40,13 @@ export const UninitializedConnectedDeviceState = () => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
 
-    const deviceModel = useSelector(selectDeviceModel);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    );
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, selectedDeviceKey),
+    );
 
     const navigateToDeviceOnboarding = () => {
         navigation.navigate(RootStackRoutes.DeviceOnboardingStack, {
