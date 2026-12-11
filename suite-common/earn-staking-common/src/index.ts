@@ -5,6 +5,7 @@ export {
     type FirmwareVersion,
 } from './primitiveSchemas';
 export type { StakingAccount } from './stakingAccount';
+export { stakingAccountDataSchema, type StakingAccountData } from './stakingAccountData';
 export {
     getStakingSigningErrorCode,
     isStakingAdapterError,
@@ -161,6 +162,7 @@ export { isStakingProductOf, type StakingProductCriteria } from './utils/staking
 export type {
     BroadcastStepParams,
     ComposeStepParams,
+    FetchAccountDataParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,

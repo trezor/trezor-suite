@@ -18,6 +18,7 @@ import {
     selectStakingSessionsByAccount,
 } from './stakingSessionSelectors';
 import {
+    clearStakingPositionsSync,
     refreshStakingProductInfoThunk,
     syncAllStakingPositionsThunk,
     syncStakingPositionsThunk,
@@ -53,6 +54,16 @@ export const prepareStakingMiddleware = createMiddlewareWithExtraDeps<
 
     if (accountsActions.createAccountFromAccountInfo.match(action)) {
         syncAccount(action.payload);
+    }
+
+    if (accountsActions.addAccountTokens.match(action)) {
+        dispatch(syncStakingPositionsThunk({ accountKey: action.payload.accountKey }));
+    }
+
+    if (accountsActions.removeAccount.match(action)) {
+        action.payload.forEach(({ key }) =>
+            clearStakingPositionsSync(extra.services.queryClient, key),
+        );
     }
 
     if (changeNetworks.match(action)) {
