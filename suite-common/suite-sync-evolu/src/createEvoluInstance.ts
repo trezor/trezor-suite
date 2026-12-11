@@ -11,6 +11,14 @@ import { Schema } from './schema';
 // See: https://www.evolu.dev/docs/faq#how-to-delete-opfs-sqlite-in-browser
 const VERSION = 9;
 
+/**
+ * Suite Sync's Evolu app name. Evolu names each database `${appName}-<id>`, so the name tells
+ * Suite Sync's databases from other databases on the same Evolu deps, such as WARD's.
+ */
+export const SUITE_SYNC_APP_NAME = `trezor-suite-v${VERSION}`;
+
+export const isSuiteSyncDatabaseName = (name: string) => name.startsWith(`${SUITE_SYNC_APP_NAME}-`);
+
 type CreateEvoluInstanceFactoryDeps = {
     run: Run<EvoluDeps>;
 };
@@ -34,7 +42,7 @@ export const createEvoluInstanceFactory =
             throw owner.error;
         }
 
-        const appName = AppName.fromUnknown(`trezor-suite-v${VERSION}`);
+        const appName = AppName.fromUnknown(SUITE_SYNC_APP_NAME);
 
         if (!appName.ok) {
             console.error(appName.error);
