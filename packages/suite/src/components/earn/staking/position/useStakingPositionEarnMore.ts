@@ -20,19 +20,12 @@ export type StakingPositionEarnMore = {
     isEarningMore: boolean;
     /** The balance reaches the product's minimum for staking with its fees. */
     hasEnoughBalance: boolean;
-    /** The least the product takes at a stake, in the network's units. */
-    minStakeAmount: string;
     /** What the account could stake today, in the network's units. */
     stakeableBalance: string;
     /** What a year at the product rate would add on it, in the network's units. */
     yearlyRewards: string;
 };
 
-// The offer to stake what the account still holds. It is made only when a stake can start: the
-// product takes new stake (an outdated firmware only asks for the update first) and the position
-// does not stake the balance itself already, as a Cardano delegation does. A balance that reaches
-// the product's minimum for staking with its fees is offered what it would earn; a lower one is
-// told the minimum, so the account knows what it is short of.
 export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
     const { account, descriptor, position } = useStakingPositionDetail();
     const { hasStakeElsewhere } = useStakedElsewhere();
@@ -42,11 +35,6 @@ export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
 
     const { availableBalance, symbol } = account;
     const { limits } = descriptor;
-
-    const minStakeAmount = formatStakingAmount({
-        amount: limits.minStakeAmount,
-        networkSymbol: symbol,
-    });
 
     const stakeableBalance = formatStakingAmount({
         amount: getStakeableBalance({ availableBalance, limits }),
@@ -80,7 +68,6 @@ export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
         isShown,
         isEarningMore,
         hasEnoughBalance,
-        minStakeAmount,
         stakeableBalance,
         yearlyRewards,
     };
