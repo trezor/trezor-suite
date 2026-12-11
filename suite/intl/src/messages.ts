@@ -6563,6 +6563,10 @@ export const messages = defineMessages({
         defaultMessage:
             'View transaction details on your Trezor in a human-readable format before confirming.',
     },
+    TR_EXPERIMENTAL_SLIP24_UNAVAILABLE: {
+        id: 'TR_EXPERIMENTAL_SLIP24_UNAVAILABLE',
+        defaultMessage: 'SLIP-24 is temporarily unavailable.',
+    },
     TR_EARLY_ACCESS: {
         id: 'TR_EARLY_ACCESS',
         defaultMessage: 'Early Access Program',

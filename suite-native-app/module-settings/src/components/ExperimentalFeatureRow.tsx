@@ -1,5 +1,7 @@
 import { useSelector } from 'react-redux';
 
+import { selectIsSlip24EnabledByMessageSystem } from '@suite-common/trading';
+import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { TouchableSwitchRow } from '@suite-native/atoms';
 import { EXPERIMENTAL_FEATURES } from '@suite-native/experimental-features';
@@ -20,9 +22,12 @@ type ExperimentalFeatureRowProps = {
 
 export const ExperimentalFeatureRow = ({ feature }: ExperimentalFeatureRowProps) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
+    const { showAlert } = useAlert();
     const isFeatureEnabled = useSelector((state: SettingsSliceRootState) =>
         selectIsExperimentalFeatureEnabled(state, feature),
     );
+    const isSlip24EnabledByMessageSystem = useSelector(selectIsSlip24EnabledByMessageSystem);
+    const isUnavailable = feature === 'slip24' && !isSlip24EnabledByMessageSystem;
 
     const config = EXPERIMENTAL_FEATURES[feature];
 
@@ -31,6 +36,17 @@ export const ExperimentalFeatureRow = ({ feature }: ExperimentalFeatureRowProps)
     }
 
     const handleToggle = (value: boolean) => {
+        if (isUnavailable) {
+            showAlert({
+                title: (
+                    <Translation id="moduleSettings.experimental.slip24.unavailableAlert.title" />
+                ),
+                primaryButtonTitle: <Translation id="generic.buttons.gotIt" />,
+            });
+
+            return;
+        }
+
         dispatch(toggleExperimentalFeature(feature));
 
         if (!value) {
@@ -46,7 +62,8 @@ export const ExperimentalFeatureRow = ({ feature }: ExperimentalFeatureRowProps)
     return (
         <TouchableSwitchRow
             icon={config.icon}
-            isChecked={isFeatureEnabled}
+            isChecked={!isUnavailable && isFeatureEnabled}
+            isDisabled={isUnavailable}
             onChange={handleToggle}
             text={<Translation id={config.titleKey} />}
             description={<Translation id={config.descriptionKey} />}
