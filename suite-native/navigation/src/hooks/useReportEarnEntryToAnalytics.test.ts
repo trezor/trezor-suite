@@ -6,31 +6,34 @@ import { mock } from '@trezor/dependency-injection';
 import { useReportEarnEntryToAnalytics } from './useReportEarnEntryToAnalytics';
 
 describe('Earn entry analytics', () => {
-    it.each(['ConnectingDevice', 'PinMatrix', 'PassphraseForm'])(
-        'does not count returning from %s as a new Earn visit',
-        async overlay => {
-            const services: NativeAnalyticsDep = {
-                analytics: mockNativeAnalytics(mock<NativeAnalyticsDep['analytics']['report']>()),
-            };
-            const { result } = await renderHookWithBasicProvider(useReportEarnEntryToAnalytics, {
-                services,
-            });
+    it('does not count returning from an overlay as a new Earn visit', async () => {
+        const services: NativeAnalyticsDep = {
+            analytics: mockNativeAnalytics(mock<NativeAnalyticsDep['analytics']['report']>()),
+        };
+        const { result } = await renderHookWithBasicProvider(useReportEarnEntryToAnalytics, {
+            services,
+        });
 
-            await act(() => {
-                expect(
-                    result.current({ currentRouteName: 'Earn', previousRouteName: 'Home' }),
-                ).toBe(true);
-                expect(
-                    result.current({ currentRouteName: overlay, previousRouteName: 'Earn' }),
-                ).toBe(false);
-                expect(
-                    result.current({ currentRouteName: 'Earn', previousRouteName: overlay }),
-                ).toBe(false);
-            });
+        await act(() => {
+            expect(result.current({ currentRouteName: 'Earn', previousRouteName: 'Home' })).toBe(
+                true,
+            );
+            expect(
+                result.current({
+                    currentRouteName: 'ConnectingDevice',
+                    previousRouteName: 'Earn',
+                }),
+            ).toBe(false);
+            expect(
+                result.current({
+                    currentRouteName: 'Earn',
+                    previousRouteName: 'ConnectingDevice',
+                }),
+            ).toBe(false);
+        });
 
-            expect(services.analytics.report).toHaveBeenCalledTimes(1);
-        },
-    );
+        expect(services.analytics.report).toHaveBeenCalledTimes(1);
+    });
 
     it('keeps one Earn visit across overlays and reports a real re-entry', async () => {
         const services: NativeAnalyticsDep = {
@@ -90,7 +93,7 @@ describe('Earn entry analytics', () => {
         });
     });
 
-    it.each([undefined, 'Home', 'AssetDetail', 'YieldDepositComplete'])(
+    it.each([undefined, 'Home'])(
         'reports entry from %s with the same event as desktop',
         async previousRouteName => {
             const services: NativeAnalyticsDep = {

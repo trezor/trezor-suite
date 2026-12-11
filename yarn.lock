@@ -16072,7 +16072,6 @@ __metadata:
     "@suite-native/config": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
-    react-native: "npm:0.88.1"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
