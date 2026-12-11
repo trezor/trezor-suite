@@ -19,9 +19,9 @@ import { fetchStoreText } from './storeReader';
  * The half of publishing that every platform shares: who the run is, reading back the rolling index,
  * and writing the bundle to disk for `aws s3 cp --recursive` to upload.
  *
- * A platform supplies only its own mapping — shard artifacts in, `PerfRun[]` out. Mobile maps a
- * Detox report, the web and desktop e2e map their scenario comparisons, and a Lighthouse run maps
- * its flow results; none of them need to know the key scheme.
+ * A platform supplies only its own mapping — shard artifacts in, `PerfRun[]` out. The web and
+ * desktop e2e map their scenario comparisons, and a Lighthouse run maps its flow results; none of
+ * them need to know the key scheme.
  *
  * Publishing is a side effect of a run, never a precondition: every failure ends in a printed
  * status rather than an exception.
