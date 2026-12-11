@@ -7,7 +7,7 @@ import { getFiatRateKey, getTokenFiatBalance } from '@suite-common/wallet-utils'
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TokenInfo } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
+import type { BigNumber } from '@trezor/utils';
 
 export { getTokens, type GetTokensOutputType };
 
