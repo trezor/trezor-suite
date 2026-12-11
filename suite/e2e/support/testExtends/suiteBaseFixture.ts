@@ -25,6 +25,8 @@ type SuiteBaseFixture = {
     electronConf: ElectronConf;
     /** Installs the performance instrumentation `perf.measure` reads, on desktop and web alike. */
     measurePerf: boolean;
+    /** Turns the automation tools' gate on, which `suiteTools` needs, on desktop and web alike. */
+    enableAutomationTools: boolean;
     ignoreJSExceptions: Array<string>;
     ignoreToastErrors: string[];
     device: DeviceFixture;
@@ -157,6 +159,7 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
     ],
     electronConf: {},
     measurePerf: false,
+    enableAutomationTools: false,
     ignoreJSExceptions: [],
     ignoreToastErrors: [],
 
@@ -165,18 +168,15 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
     },
 
     electronApp: async (
-        { target, locale, colorScheme, electronConf, measurePerf },
+        { target, locale, colorScheme, electronConf, measurePerf, enableAutomationTools },
         use,
         testInfo,
     ) => {
         if (isDesktopProject(target)) {
-            const suite = await electronSetup(
-                testInfo,
-                locale,
-                colorScheme,
-                electronConf,
+            const suite = await electronSetup(testInfo, locale, colorScheme, electronConf, {
                 measurePerf,
-            );
+                enableAutomationTools,
+            });
             await use(suite.electronApp);
             await electronTeardown(suite, testInfo, electronConf);
         } else {
@@ -184,13 +184,20 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
         }
     },
 
-    page: async ({ target, context, electronApp, webClipboardRead, measurePerf }, use) => {
+    page: async (
+        { target, context, electronApp, webClipboardRead, measurePerf, enableAutomationTools },
+        use,
+    ) => {
         if (isDesktopProject(target)) {
             const window = await electronApp!.firstWindow();
             enhancePage(window);
             await use(window);
         } else {
-            const page = await webSetup(context, { webClipboardRead, measurePerf });
+            const page = await webSetup(context, {
+                webClipboardRead,
+                measurePerf,
+                enableAutomationTools,
+            });
             enhancePage(page);
             await use(page);
         }
