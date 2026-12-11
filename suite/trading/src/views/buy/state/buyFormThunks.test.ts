@@ -66,7 +66,6 @@ describe(openBuyFormThunk.typePrefix, () => {
                 },
             },
             queryClient: {} as OpenBuyFormThunkDeps['services']['queryClient'],
-            getTradingEnvironment: jest.fn(),
             getSelectedAccount: jest.fn(),
         },
     };
