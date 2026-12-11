@@ -20,8 +20,7 @@ export type ExchangeFlowStepCards = {
 
 type ExchangeFlowSteps = [ExchangeFlowStep, ...ExchangeFlowStep[]];
 
-// A standalone revoke only removes the approval, so it is the only step of its flow.
-export type ExchangeFlowStatus = ExchangeFlowApprovalStatus | 'revoke_only';
+export type ExchangeFlowStatus = ExchangeFlowApprovalStatus | 'revoke_only' | undefined;
 
 type GetExchangeFlowStepCardsParams = {
     approvalStatus: ExchangeFlowStatus;
@@ -30,6 +29,8 @@ type GetExchangeFlowStepCardsParams = {
 
 export const getExchangeFlowSteps = (approvalStatus: ExchangeFlowStatus): ExchangeFlowSteps => {
     switch (approvalStatus) {
+        case undefined:
+            return ['preview'];
         case 'revoke_only':
             return ['revoke'];
         case 'needs_revoke':

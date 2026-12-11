@@ -8,6 +8,7 @@ import {
 
 describe('getExchangeFlowSteps', () => {
     it.each([
+        [undefined, ['preview']],
         ['revoke_only', ['revoke']],
         ['needs_revoke', ['revoke', 'approval', 'preview']],
         ['needs_increase', ['approval', 'preview']],
@@ -111,6 +112,18 @@ describe('getExchangeFlowStepCards', () => {
         ).toEqual({
             lastFinishedStep: undefined,
             currentStep: 'revoke',
+            currentStepNumber: 1,
+            stepCount: 1,
+            nextSteps: [],
+        });
+    });
+
+    it('returns the swap as the only step without an approval', () => {
+        expect(
+            getExchangeFlowStepCards({ approvalStatus: undefined, currentStep: 'preview' }),
+        ).toEqual({
+            lastFinishedStep: undefined,
+            currentStep: 'preview',
             currentStepNumber: 1,
             stepCount: 1,
             nextSteps: [],
