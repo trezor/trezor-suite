@@ -56,6 +56,13 @@ const SIGN_TX_CONNECT_METHODS = [
     'stellarSignTransaction',
 ] as const;
 
+// The Trezor's WARD screens (queue, set and delete an entry, the conflicts of a flush) and the label
+// screen of DisplayAddress mostly come as ButtonRequest_ConfirmOutput, which opens the transaction
+// review. None of them belongs to a transaction, so whatever their code, they get the plain device
+// confirmation. A prefix also catches WARD screens added later.
+const isWardConfirmation = (name: string | undefined) =>
+    name !== undefined && (name.startsWith('ward_') || name === 'display_address_label');
+
 const getAccountForButtonRequest = (state: ButtonRequestMiddlewareState) => {
     const account = selectSelectedAccount(state);
     if (account) return account;
@@ -77,6 +84,9 @@ const shouldRemapToSignTx = (
     name: string | undefined,
     state: ButtonRequestMiddlewareState,
 ): boolean => {
+    // Signing syncs WARD inside the call, and a WARD screen on the send route is no signing screen.
+    if (isWardConfirmation(name)) return false;
+
     if (
         name === 'confirm_ethereum_approve' &&
         (code === 'ButtonRequest_Other' || code === 'ButtonRequest_Warning')
@@ -116,6 +126,18 @@ const buttonRequest =
         // ugly hack to make Ethereum staking and bump fee review modal on specific devices work
         // root cause of this bug is wrong button request ButtonRequest_Other from CardanoSignTx - should be ButtonRequest_SignTx
         if (isUiEventOfType(action, UI_EVENTS.BUTTON_REQUEST)) {
+            if (
+                isWardConfirmation(action.payload.name) &&
+                action.payload.code !== 'ButtonRequest_Other'
+            ) {
+                api.dispatch({
+                    ...action,
+                    payload: { ...action.payload, code: 'ButtonRequest_Other' },
+                });
+
+                return action;
+            }
+
             if (shouldRemapToSignTx(action.payload.code, action.payload.name, api.getState())) {
                 api.dispatch({
                     ...action,

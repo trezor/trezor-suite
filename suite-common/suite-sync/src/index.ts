@@ -80,6 +80,10 @@ export {
     selectSuiteSyncAddressLabels,
 } from './data/address/suiteSyncAddressSelectors';
 export {
+    selectSuiteSyncContactAddresses,
+    selectSuiteSyncContacts,
+} from './data/contact/suiteSyncContactSelectors';
+export {
     selectSuiteSyncOutputLabelsByAccount,
     selectSuiteSyncOutputLabel,
     selectSuiteSyncOutputLabels,
@@ -108,3 +112,4 @@ export type {
     SuiteSyncUncontrolledError,
     SuiteSyncUncontrolledErrorHandlerDep,
 } from './suiteSyncUncontrolledErrorHandler';
+export { createLoadSuiteSyncOwnerFromState } from './owner/createLoadSuiteSyncOwnerFromState';
