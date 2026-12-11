@@ -35,6 +35,7 @@ import { type ReadDevicePresenceSignalsDep } from '@suite-common/geolocation';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
+import { createTaggedSentryReporter } from '@suite-common/sentry';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import {
     createSuiteSyncWriteLabels,
@@ -55,6 +56,7 @@ import {
     selectAccountsTransactions,
     selectWalletSettings,
 } from '@suite-common/wallet-core';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
@@ -166,7 +168,13 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
 
     const staking = createStakingCompositionRoot({
         platform: 'desktop',
-        adapters: createStakingProductsCompositionRoot({ queryClient }),
+        adapters: createStakingProductsCompositionRoot({
+            queryClient,
+            getTrezorConnect: deps.getTrezorConnect,
+            getTrezorBlockchain: () => TrezorBlockchain,
+            platform: 'desktop',
+            errorReporter: createTaggedSentryReporter(),
+        }),
         providers: stakingProviders,
         deviceAccess: createStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,

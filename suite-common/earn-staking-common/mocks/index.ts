@@ -1,5 +1,6 @@
 export { mockComposedStakingStep, mockSignedStakingStep } from './mockComposedStakingStep';
 export { mockStakingAccount } from './mockStakingAccount';
+export { mockStakingErrorReporter } from './mockStakingErrorReporter';
 export { mockStakingFeeInfo, mockStakingNetworkFeeLevel } from './mockStakingFeeInfo';
 export {
     mockStakingErrorFeeLevel,
@@ -13,6 +14,11 @@ export { mockStakingProductAdapter } from './mockStakingProductAdapter';
 export { mockStakingProductDescriptor } from './mockStakingProductDescriptor';
 export { mockStakingProductInfo } from './mockStakingProductInfo';
 export { mockStakingProvider } from './mockStakingProvider';
-export { mockStakingSigningDevice } from './mockStakingSigningDevice';
+export {
+    MOCK_STAKING_CALL_ID,
+    mockStakingDeviceCall,
+    mockStakingRunOnDevice,
+    mockStakingSigningDevice,
+} from './mockStakingSigningDevice';
 export { mockStakingTransaction } from './mockStakingTransaction';
 export { mockStakingVoteAllocation } from './mockStakingVoteAllocation';
