@@ -20,6 +20,31 @@ describe('composeStablecoinYieldTxSimulationAction', () => {
         consoleErrorSpy.mockRestore();
     });
 
+    it('keeps the transaction value and the gas limit estimated by the staking engine', () => {
+        const unsignedTx = {
+            from: account.descriptor,
+            to: '0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae',
+            data: '0x946fe3e8',
+            chainId: 1,
+            value: '0x1234',
+            gasLimit: '0x30d40',
+            maxFeePerGas: '0x77359400',
+            maxPriorityFeePerGas: '0x3b9aca00',
+            nonce: 7,
+        };
+        const result = composeStablecoinYieldTxSimulationAction(
+            { flow: 'staking', account, unsignedTx: JSON.stringify(unsignedTx) },
+            sourceOrigin,
+        );
+
+        expect(result?.isGasLimitFinal).toBe(true);
+        expect(result?.action.payload.transaction).toMatchObject({
+            value: unsignedTx.value,
+            gasLimit: unsignedTx.gasLimit,
+            data: unsignedTx.data,
+        });
+    });
+
     it('keeps EIP-1559 fee fields for claim simulation transactions', () => {
         const result = composeStablecoinYieldTxSimulationAction(
             {

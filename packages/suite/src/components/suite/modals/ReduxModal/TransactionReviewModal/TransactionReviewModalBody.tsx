@@ -47,12 +47,13 @@ export const TransactionReviewModalBody = ({
     isRbfConfirmedError,
 }: TransactionReviewModalBodyProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const account = useSelector(selectAccountIncludingChosenInTrading);
+    const selectedAccount = useSelector(selectAccountIncludingChosenInTrading);
+    const account = review.source === 'lido' ? review.txInfoState.account : selectedAccount;
     const device = useSelector(selectSelectedDevice);
     const yieldTxReview = useSelector(selectYieldTxReview);
     const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
 
-    const isYield = Boolean(yieldTxReview);
+    const isYield = review.source === 'yield';
     const vaultName = useYieldVaultName({ enabled: isYield, account, precomposedForm });
     const availableRewards = isYield ? yieldTxReview.availableRewards : undefined;
     const [isSending, setIsSending] = useState(false);

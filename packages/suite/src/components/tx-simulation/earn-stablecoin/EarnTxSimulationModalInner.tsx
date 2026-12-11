@@ -31,6 +31,7 @@ import { useEvmTxSimulationFeesForm } from '../common/hooks/useEvmTxSimulationFe
 
 interface EarnTxSimulationModalInnerProps {
     action: TxSimulationAction;
+    isGasLimitFinal: boolean;
     account: Account;
     decision: UserContextModalType<'earn-tx-simulation'>['decision'];
     closeModal: () => void;
@@ -38,6 +39,7 @@ interface EarnTxSimulationModalInnerProps {
 
 export function EarnTxSimulationModalInner({
     action,
+    isGasLimitFinal,
     account,
     decision,
     closeModal,
@@ -63,12 +65,14 @@ export function EarnTxSimulationModalInner({
             ? action.payload.transaction.gasLimit
             : undefined,
         accountBalance: account.availableBalance,
+        isGasLimitFinal,
         // A wrap is payable, so its value competes with the fee for the same native balance.
         txValue: areTxSimulationMethods(TX_METHODS_WITH_FEES, action)
             ? new BigNumber(action.payload.transaction.value || 0).toFixed(0)
             : undefined,
     });
 
+    const [cancellation] = useState(() => new AbortController());
     const [confirming, setConfirming] = useState<boolean>(false);
 
     const simulation = useTxSimulation(action, {
@@ -102,6 +106,7 @@ export function EarnTxSimulationModalInner({
     }
 
     function cancel() {
+        cancellation.abort();
         closeModal();
         decision.resolve({
             value: false,
@@ -121,6 +126,7 @@ export function EarnTxSimulationModalInner({
             decision.resolve({
                 value: true,
                 selectedFee,
+                signal: cancellation.signal,
                 selectedFeeLevel: form.getValues('selectedFee') ?? 'normal',
                 resolve,
             });
