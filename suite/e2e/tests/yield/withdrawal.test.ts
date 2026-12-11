@@ -199,7 +199,7 @@ test.describe('stablecoin yield withdrawal', { tag: ['@webOnly', '@T3W1', '@T3T1
                     'TR_EARN_YIELD_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteStatus).toHaveTranslation(
-                    'TR_EARN_YIELD_COMPLETED',
+                    'TR_EARN_COMPLETED',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
                     `${WITHDRAW_AMOUNT} USDC`,

@@ -259,7 +259,7 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                     timeout: CONFIRMATION_TIMEOUT,
                 });
                 await expect(yieldFlowSection.flowCompleteStatus).toHaveTranslation(
-                    'TR_EARN_YIELD_COMPLETED',
+                    'TR_EARN_COMPLETED',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
                     `${depositAmount} USDC`,

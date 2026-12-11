@@ -431,7 +431,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     'TR_EARN_YIELD_DEPOSIT_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteStatus).toHaveTranslation(
-                    'TR_EARN_YIELD_COMPLETED',
+                    'TR_EARN_COMPLETED',
                 );
                 await expect(yieldFlowSection.flowCompleteApy).toHaveText(usdcPrime.apy);
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(

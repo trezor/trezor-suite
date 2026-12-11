@@ -30,6 +30,7 @@ import { useNow } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { openStakingFlowThunk } from '#src/actions/wallet/stake/openStakingFlowThunk';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
@@ -210,17 +211,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
             return;
         }
 
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-staking-position',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                    productId,
-                },
-            }),
-        );
+        dispatch(goToStakingPositionThunk({ accountKey: account.key }));
 
         analytics.report({
             type: events.stakingNavigateEvent.name,

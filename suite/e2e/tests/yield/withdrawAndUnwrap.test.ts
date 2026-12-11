@@ -335,7 +335,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                     'TR_EARN_YIELD_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteStatus).toHaveTranslation(
-                    'TR_EARN_YIELD_COMPLETED',
+                    'TR_EARN_COMPLETED',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
                     '4.00 trSHWETHp',
