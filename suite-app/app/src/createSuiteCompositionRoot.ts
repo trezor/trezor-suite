@@ -157,6 +157,10 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         dispatch: deps.dispatch,
         getState: deps.getState,
         getTrezorConnect: deps.getTrezorConnect,
+        getDefinitionsChannel: toGetter(
+            deps.getState,
+            (state: AppState) => selectDebugSettings(state).definitionsChannel,
+        ),
         analytics,
     });
 

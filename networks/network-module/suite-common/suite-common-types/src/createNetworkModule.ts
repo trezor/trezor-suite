@@ -7,6 +7,7 @@ import type { SuiteCommonNetworkModule } from './SuiteCommonNetworkModule';
 import type { AddressValidator } from './addressValidator/AddressValidator';
 import type { NamedAddressResolver } from './namedAddressResolver/NamedAddressResolver';
 import { createNamedAddressResolver } from './namedAddressResolver/createNamedAddressResolver';
+import type { EnhancePrecomposedTransaction } from './send/EnhancePrecomposedTransaction';
 import type { SignTransaction } from './send/SignTransaction';
 
 /**
@@ -27,6 +28,8 @@ export type NetworkModuleDefinition<TNetworkSymbol extends string> = {
 
     getAccountSyncInterval: (networkSymbol: TNetworkSymbol) => number;
 
+    enhancePrecomposedTransaction?: EnhancePrecomposedTransaction<TNetworkSymbol>;
+
     signTransaction: SignTransaction<TNetworkSymbol>;
 };
 
@@ -46,7 +49,8 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
     const narrow = createNarrow(supportedNetworks);
     const narrowAsync = createNarrowAsync(supportedNetworks);
 
-    const { isWrappedNativeToken, namedAddressResolver } = definition;
+    const { enhancePrecomposedTransaction, isWrappedNativeToken, namedAddressResolver } =
+        definition;
     const { autocorrectAddress } = definition.addressValidator;
 
     return {
@@ -63,6 +67,8 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
         getSupportedNetworks: () => asNetworkSymbols(supportedNetworks),
         getNetworkConfig: narrow(definition.getNetworkConfig),
         getAccountSyncInterval: narrow(definition.getAccountSyncInterval),
+        enhancePrecomposedTransaction:
+            enhancePrecomposedTransaction && narrowAsync(enhancePrecomposedTransaction),
         signTransaction: narrowAsync(definition.signTransaction),
     };
 };

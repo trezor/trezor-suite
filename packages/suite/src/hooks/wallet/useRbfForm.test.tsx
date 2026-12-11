@@ -7,7 +7,9 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import {
+    type EnhancePrecomposedTransactionDep,
     type SignTransactionDep,
+    createEnhancePrecomposedTransaction,
     createNetworkModuleRepository,
     createSignTransaction,
 } from '@suite-common/networks';
@@ -157,7 +159,10 @@ describe('useRbfForm hook', () => {
             const rootReducer = fixtures.getRootReducer(f.store.selectedAccount, f.store.fees);
             const { services } = createTestCompositionRoot<
                 WithServices<
-                    DesktopAnalyticsDep & SuiteRouterHistoryDep & { networks: SignTransactionDep }
+                    DesktopAnalyticsDep &
+                        SuiteRouterHistoryDep & {
+                            networks: EnhancePrecomposedTransactionDep & SignTransactionDep;
+                        }
                 >,
                 MockSuiteState
             >({
@@ -184,6 +189,9 @@ describe('useRbfForm hook', () => {
                         analytics: mockDesktopAnalytics(),
                         suiteRouterHistory: { ...mockSuiteRouterHistory(), navigate: jest.fn() },
                         networks: {
+                            enhancePrecomposedTransaction: createEnhancePrecomposedTransaction({
+                                networkModuleRepository,
+                            }),
                             signTransaction: createSignTransaction({ networkModuleRepository }),
                         },
                     };

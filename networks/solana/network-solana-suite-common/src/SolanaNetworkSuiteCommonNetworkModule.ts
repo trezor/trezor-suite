@@ -8,11 +8,16 @@ import { supportedSolanaNetworks } from '@trezor/network-solana-types';
 import { solanaValidator } from './addressValidator/solanaAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
 import {
+    type SolanaEnhancePrecomposedTransactionDeps,
+    createSolanaEnhancePrecomposedTransaction,
+} from './send/enhanceSolanaPrecomposedTransaction';
+import {
     type SolanaSignTransactionDeps,
     createSolanaSignTransaction,
 } from './send/signSolanaTransaction';
 
-export type SolanaSuiteCommonNetworkModuleDeps = SolanaSignTransactionDeps;
+export type SolanaSuiteCommonNetworkModuleDeps = SolanaSignTransactionDeps &
+    SolanaEnhancePrecomposedTransactionDeps;
 
 export type SolanaSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
@@ -24,5 +29,6 @@ export const createSolanaSuiteCommonNetworkModule = (
         addressValidator: solanaValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        enhancePrecomposedTransaction: createSolanaEnhancePrecomposedTransaction(deps),
         signTransaction: createSolanaSignTransaction(deps),
     });

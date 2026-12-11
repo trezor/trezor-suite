@@ -29,6 +29,14 @@ export type { Network } from './Network';
 export type { NetworkSuiteCommonModuleApi } from './NetworkSuiteCommonModuleApi';
 export { asProtocol } from './Protocol';
 export type { Protocol } from './Protocol';
+export type {
+    EnhancePrecomposedTransaction,
+    EnhancePrecomposedTransactionFormState,
+    EnhancePrecomposedTransactionParams,
+    EnhancePrecomposedTransactionResult,
+    GetDefinitionsChannel,
+    GetDefinitionsChannelDep,
+} from './send/EnhancePrecomposedTransaction';
 export {
     connectErrorToSignError,
     toConnectDevice,

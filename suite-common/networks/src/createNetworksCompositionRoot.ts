@@ -3,6 +3,7 @@ import type { Dispatch } from '@reduxjs/toolkit';
 import type { NetworkModuleRepositoryDep } from './NetworkModuleRepository';
 import type { NetworksServices } from './NetworksServices';
 import { createAddressValidator } from './createAddressValidator';
+import { createEnhancePrecomposedTransaction } from './createEnhancePrecomposedTransaction';
 import { createGetAccountSyncInterval } from './createGetAccountSyncInterval';
 import { createGetIconPaths } from './createGetIconPaths';
 import { createGetNamedAddressSupport } from './createGetNamedAddressSupport';
@@ -42,6 +43,9 @@ export const createNetworksCompositionRoot = (
         loadNetworkModules: createLoadNetworkModules({
             dispatch: deps.dispatch,
             getNetworkConfigs,
+        }),
+        enhancePrecomposedTransaction: createEnhancePrecomposedTransaction({
+            networkModuleRepository,
         }),
         signTransaction: createSignTransaction({ networkModuleRepository }),
     };

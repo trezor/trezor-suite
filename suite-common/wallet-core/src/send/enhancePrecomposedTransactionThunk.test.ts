@@ -1,103 +1,90 @@
+import type { EnhancePrecomposedTransaction } from '@suite-common/networks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account, type FormState } from '@suite-common/wallet-types';
-import { type DefinitionsChannel } from '@trezor/connect-common';
-import { asGetter } from '@trezor/dependency-injection';
+import { mock } from '@trezor/dependency-injection';
+import type { PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { sendFormActions } from './sendFormActions';
 import {
     type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     enhancePrecomposedTransactionThunk,
 } from './sendFormThunks';
 
-const TOKEN_CONTRACT = '0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
-const TOKEN_FILE = 'chain-id/1/token-a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.dat';
-
+const ethSymbol = asNetworkSymbol('eth');
 const account = {
-    symbol: 'eth',
+    symbol: ethSymbol,
     networkType: 'ethereum',
     key: 'eth-account',
 } as unknown as Account;
 const formState = { outputs: [] } as unknown as FormState;
 const precomposedTransaction = {
     type: 'final',
-    token: { contract: TOKEN_CONTRACT },
     outputs: [],
-} as any;
-
-const enhance = (
-    definitionsChannel: DefinitionsChannel | undefined,
-    firmwareVersion: [number, number, number],
-) => {
-    const [major_version, minor_version, patch_version] = firmwareVersion;
-    const { store } = createTestCompositionRoot<
-        EnhancePrecomposedTransactionThunkDeps,
-        EnhancePrecomposedTransactionThunkState
-    >({
-        preloadedState: {
-            device: {
-                selectedDevice: mockSuiteDevice(undefined, {
-                    major_version,
-                    minor_version,
-                    patch_version,
-                }),
-            },
-        } as EnhancePrecomposedTransactionThunkState,
-        services: () => ({ getDebugSettings: asGetter(() => ({ definitionsChannel })) }),
-    }).services;
-
-    return store
-        .dispatch(
-            enhancePrecomposedTransactionThunk({
-                transactionFormValues: formState,
-                precomposedTransaction,
-                selectedAccount: account,
-            }),
-        )
-        .unwrap();
-};
+} as unknown as PrecomposedTransactionFinal;
 
 describe('enhancePrecomposedTransactionThunk', () => {
-    let fetchMock: jest.SpyInstance;
+    it('delegates to networks.enhancePrecomposedTransaction and stores the enhanced transaction', async () => {
+        const device = mockSuiteDevice(undefined, {
+            major_version: 2,
+            minor_version: 13,
+            patch_version: 0,
+        });
+        const enhancedTransaction = {
+            ...precomposedTransaction,
+            fee: '100',
+        } as PrecomposedTransactionFinal;
+        const enhancePrecomposedTransaction = mock<EnhancePrecomposedTransaction>(() =>
+            Promise.resolve({
+                precomposedTransaction: enhancedTransaction,
+                isTokenKnown: true,
+            }),
+        );
+        const { store } = createTestCompositionRoot<
+            EnhancePrecomposedTransactionThunkDeps,
+            EnhancePrecomposedTransactionThunkState
+        >({
+            preloadedState: {
+                device: { selectedDevice: device },
+            } as EnhancePrecomposedTransactionThunkState,
+            services: () => ({
+                networks: { enhancePrecomposedTransaction },
+            }),
+        }).services;
 
-    beforeEach(() => {
-        fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true } as Response);
+        const result = await store
+            .dispatch(
+                enhancePrecomposedTransactionThunk({
+                    transactionFormValues: formState,
+                    precomposedTransaction,
+                    selectedAccount: account,
+                }),
+            )
+            .unwrap();
+
+        expect(enhancePrecomposedTransaction).toHaveBeenCalledWith(ethSymbol, {
+            formState,
+            precomposedTransaction,
+            device,
+        });
+        expect(result).toBe(enhancedTransaction);
+        expect(store.getActions()).toContainEqual(
+            sendFormActions.storePrecomposedTransaction({
+                formState,
+                precomposedTransaction: {
+                    ...enhancedTransaction,
+                    createdTimestamp: expect.any(Number),
+                    isTokenKnown: true,
+                },
+                accountKey: account.key,
+            }),
+        );
     });
 
-    afterEach(() => jest.restoreAllMocks());
-
-    it.each<[DefinitionsChannel | undefined, [number, number, number], string]>([
-        [undefined, [2, 12, 0], `https://data.trezor.io/firmware/definitions/eth/${TOKEN_FILE}`],
-        [
-            'production',
-            [2, 13, 0],
-            `https://data.trezor.io/firmware/definitions/v2/eth/${TOKEN_FILE}`,
-        ],
-        [
-            'development',
-            [2, 13, 0],
-            `https://dev.firmware.sldev.cz/unsigned/v2/definitions/eth/${TOKEN_FILE}`,
-        ],
-        [
-            'development',
-            [1, 14, 1],
-            `https://dev.firmware.sldev.cz/unsigned/v1/definitions/eth/${TOKEN_FILE}`,
-        ],
-        [
-            'signed',
-            [2, 13, 0],
-            `https://dev.firmware.sldev.cz/signed/v2/definitions/eth/${TOKEN_FILE}`,
-        ],
-    ])(
-        'checks the token definition on the %s channel for firmware %j',
-        async (channel, firmwareVersion, url) => {
-            await enhance(channel, firmwareVersion);
-
-            expect(fetchMock).toHaveBeenCalledWith(url, { method: 'HEAD' });
-        },
-    );
-
     it('rejects with a typed send form error when no device is selected', async () => {
+        const enhancePrecomposedTransaction = mock<EnhancePrecomposedTransaction>();
         const { store } = createTestCompositionRoot<
             EnhancePrecomposedTransactionThunkDeps,
             EnhancePrecomposedTransactionThunkState
@@ -105,7 +92,9 @@ describe('enhancePrecomposedTransactionThunk', () => {
             preloadedState: {
                 device: { selectedDevice: undefined },
             } as EnhancePrecomposedTransactionThunkState,
-            services: () => ({ getDebugSettings: asGetter(() => ({})) }),
+            services: () => ({
+                networks: { enhancePrecomposedTransaction },
+            }),
         }).services;
 
         await expect(
@@ -119,5 +108,6 @@ describe('enhancePrecomposedTransactionThunk', () => {
                 )
                 .unwrap(),
         ).rejects.toEqual({ error: 'enhance-transaction-failed', message: 'Device not found' });
+        expect(enhancePrecomposedTransaction).not.toHaveBeenCalled();
     });
 });

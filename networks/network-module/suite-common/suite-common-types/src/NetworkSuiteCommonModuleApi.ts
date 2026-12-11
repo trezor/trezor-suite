@@ -1,6 +1,8 @@
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
+import type { FetchDep } from '@trezor/type-utils';
 
+import type { GetDefinitionsChannelDep } from './send/EnhancePrecomposedTransaction';
 import type {
     GetAccountTransactionsDep,
     GetBitcoinAmountUnitDep,
@@ -29,4 +31,6 @@ export type NetworkSuiteCommonModuleApi = GetTrezorBlockchainDep<
     GetConsensusBranchIdDep &
     GetAccountTransactionsDep &
     GetBlockchainUrlDep &
-    StoreResolvedEthereumNonceDep;
+    StoreResolvedEthereumNonceDep &
+    GetDefinitionsChannelDep &
+    FetchDep;

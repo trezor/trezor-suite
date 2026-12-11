@@ -7,6 +7,7 @@ import {
 
 import { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
+import { enhanceBitcoinPrecomposedTransaction } from './send/enhanceBitcoinPrecomposedTransaction';
 import {
     type BitcoinSignTransactionDeps,
     createBitcoinSignTransaction,
@@ -24,5 +25,6 @@ export const createBitcoinSuiteCommonNetworkModule = (
         addressValidator: bitcoinValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        enhancePrecomposedTransaction: enhanceBitcoinPrecomposedTransaction,
         signTransaction: createBitcoinSignTransaction(deps),
     });
