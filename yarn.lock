@@ -13614,6 +13614,7 @@ __metadata:
     "@trezor/device-utils": "workspace:*"
     "@trezor/env-utils": "workspace:*"
     "@trezor/eslint": "workspace:*"
+    "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-cardano": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
@@ -19887,6 +19888,7 @@ __metadata:
     "@trezor/device-utils": "workspace:*"
     "@trezor/eslint": "workspace:*"
     "@trezor/logger": "workspace:*"
+    "@trezor/network-bitcoin": "workspace:*"
     "@trezor/network-cardano": "workspace:*"
     "@trezor/network-solana": "workspace:*"
     "@trezor/network-stellar": "workspace:*"
@@ -20365,6 +20367,7 @@ __metadata:
     "@trezor/network-bitcoin-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
@@ -20415,6 +20418,15 @@ __metadata:
   dependencies:
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
+"@trezor/network-bitcoin@workspace:*, @trezor/network-bitcoin@workspace:networks/bitcoin/network-bitcoin":
+  version: 0.0.0-use.local
+  resolution: "@trezor/network-bitcoin@workspace:networks/bitcoin/network-bitcoin"
+  dependencies:
+    "@trezor/crypto-utils": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
   languageName: unknown
   linkType: soft
 

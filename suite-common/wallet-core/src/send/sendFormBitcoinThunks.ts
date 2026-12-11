@@ -10,7 +10,6 @@ import {
     getUtxoOutpoint,
     hasNetworkFeatures,
     isRbfBumpFeeTransaction,
-    restoreOrigOutputsOrder,
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, {
@@ -22,6 +21,7 @@ import TrezorConnect, {
     type SignedTransaction,
 } from '@trezor/connect';
 import { type RawTransaction, asCoinSymbol, getPreviousTxids } from '@trezor/connect-common';
+import { restoreOrigOutputsOrder } from '@trezor/network-bitcoin-suite-common';
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,

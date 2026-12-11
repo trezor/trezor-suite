@@ -29,6 +29,7 @@
         "@trezor/device-utils",
         "@trezor/env-utils",
         "@trezor/logger",
+        "@trezor/network-bitcoin",
         "@trezor/network-cardano",
         "@trezor/network-cardano-coin-selection",
         "@trezor/network-solana",

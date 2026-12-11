@@ -5,13 +5,14 @@ import type {
     ComposePsbtResult,
 } from '@trezor/connect-common';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { bufferUtils } from '@trezor/utils';
 import { Psbt } from '@trezor/utxo-lib';
 
 import { parseOutputScript } from './outputs';
 import { summarizeTransaction } from './summarizeTransaction';
-import { getHDPath, getOutputScriptType, getScriptType } from '../../utils/pathUtils';
+import { getHDPath } from '../../utils/pathUtils';
 
 type ParsePsbtParams = {
     psbtTransactionData: string;

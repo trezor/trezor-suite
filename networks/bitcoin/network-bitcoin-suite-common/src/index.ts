@@ -36,3 +36,4 @@ export {
     type BitcoinVerifyResult,
 } from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
+export { restoreOrigOutputsOrder } from './send/restoreOrigOutputsOrder';

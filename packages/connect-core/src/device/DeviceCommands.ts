@@ -7,6 +7,7 @@ import type {
     CoinInfo,
     Network,
 } from '@trezor/connect-common/src/types/coinInfo';
+import { getScriptType, isTaprootPath } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as Messages } from '@trezor/protobuf';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
@@ -15,7 +16,7 @@ import { resolveDescriptorForTaproot } from '../device/resolveDescriptorForTapro
 import type { TypedCallProvider } from '../types/typed-call-provider';
 import { buildOutputDescriptor } from '../utils/buildOutputDescriptor';
 import * as hdnodeUtils from '../utils/hdnodeUtils';
-import { getScriptType, getSerializedPath, isTaprootPath } from '../utils/pathUtils';
+import { getSerializedPath } from '../utils/pathUtils';
 
 type TypedCall = Messages.TypedCall;
 

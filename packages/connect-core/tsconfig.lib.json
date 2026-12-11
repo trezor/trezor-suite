@@ -16,6 +16,9 @@
         { "path": "../device-utils" },
         { "path": "../logger" },
         {
+            "path": "../../networks/bitcoin/network-bitcoin"
+        },
+        {
             "path": "../../networks/cardano/network-cardano"
         },
         {
