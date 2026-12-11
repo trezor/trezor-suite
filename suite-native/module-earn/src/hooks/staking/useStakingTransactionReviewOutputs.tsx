@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { isSupportedEthStakingNetworkSymbol } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Text } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-suite-common';
 
 import { type EarnFormDraftPrefix } from '../../types';
 

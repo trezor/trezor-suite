@@ -5,9 +5,6 @@
         { "path": "../earn-stablecoin-defs" },
         { "path": "../legacy-network-config" },
         {
-            "path": "../../networks/ethereum/network-ethereum-types"
-        },
-        {
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         {

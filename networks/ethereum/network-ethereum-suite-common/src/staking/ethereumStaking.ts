@@ -1,28 +1,15 @@
 import { decodeFunctionResult } from 'viem';
 
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { type StakeType } from '@suite-common/wallet-types';
-import { getEthereumEstimateFeeParams, isPending } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type BlockchainEstimatedFee } from '@trezor/blockchain-core';
+import { type InternalTransfer } from '@trezor/blockchain-link-types';
 import {
     type EthereumTransaction,
     type EthereumTransactionEIP1559,
-    type InternalTransfer,
-} from '@trezor/connect';
-import { asCoinSymbol } from '@trezor/connect-common';
-import {
-    Calldata,
-    EVM_ABI,
-    Verifier,
-    type VerifyIssue,
-    fromEther,
-    fromGwei,
-    fromIntegerString,
-    fromWei,
-    sanitizeHex,
-} from '@trezor/network-ethereum-suite-common';
+    asCoinSymbol,
+} from '@trezor/connect-common';
 import {
     type EthereumNetworkSymbol,
     isSupportedEthereumNetwork,
@@ -52,7 +39,24 @@ import {
     type StakeTxBaseArgs,
     type VerifyEthereumStakingLiveStateParams,
 } from './types';
-import { WALLET_SDK_SOURCE } from '../shared/stakingConstants';
+import { Calldata } from '../calldata/calldata';
+import { EVM_ABI } from '../calldata/constants/evm';
+import { type VerifyIssue } from '../calldata/types/verifier';
+import { Verifier } from '../calldata/verifier';
+import { fromEther, fromGwei, fromIntegerString, fromWei } from '../ethConverter';
+import { sanitizeHex } from '../ethUtils';
+import { getNetworkConfig } from '../networkConfig';
+
+const WALLET_SDK_SOURCE = '1';
+
+const getEstimateFeeParams = (to: string, amount: string, data: string) => ({
+    to,
+    value: amount ? fromEther(amount).toWei('hex') : '0x00',
+    data: data || '',
+});
+
+const isPending = (tx: Pick<WalletAccountTransaction, 'blockHeight'>) =>
+    !!tx && (!tx.blockHeight || tx.blockHeight < 0);
 
 const encodeCalldata = <D extends string>(
     label: string,
@@ -322,9 +326,10 @@ export const stake = async ({
     const amountWei = fromEther(amount).toWei();
 
     if (new BigNumber(amount).lt(MIN_ETH_AMOUNT_FOR_STAKING)) {
-        throw new Error(
-            `Min amount ${MIN_ETH_AMOUNT_FOR_STAKING} ${getNetworkDisplaySymbol(symbol)}`,
-        );
+        const displaySymbol = isSupportedEthereumNetwork(symbol)
+            ? getNetworkConfig(symbol).displaySymbol
+            : symbol;
+        throw new Error(`Min amount ${MIN_ETH_AMOUNT_FOR_STAKING} ${displaySymbol}`);
     }
 
     try {
@@ -342,7 +347,7 @@ export const stake = async ({
                 blocks: [2],
                 specific: {
                     from,
-                    ...getEthereumEstimateFeeParams(addressContractPool, amount, undefined, data),
+                    ...getEstimateFeeParams(addressContractPool, amount, data),
                 },
             },
         });
@@ -414,7 +419,7 @@ export const unstake = async ({
                 blocks: [2],
                 specific: {
                     from,
-                    ...getEthereumEstimateFeeParams(addressContractPool, '0', undefined, data),
+                    ...getEstimateFeeParams(addressContractPool, '0', data),
                 },
             },
         });
@@ -473,12 +478,7 @@ export const claimWithdrawRequest = async ({
                 blocks: [2],
                 specific: {
                     from,
-                    ...getEthereumEstimateFeeParams(
-                        addressContractAccounting,
-                        '0',
-                        undefined,
-                        data,
-                    ),
+                    ...getEstimateFeeParams(addressContractAccounting, '0', data),
                 },
             },
         });

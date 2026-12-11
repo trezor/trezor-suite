@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 
 import { getNetwork } from '@suite-common/wallet-config';
 import {
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
     selectBaseCurrency,
     selectRawNetworkFeeInfo,
@@ -11,6 +10,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { signTransactionThunk } from '#src/actions/wallet/stakeActions';

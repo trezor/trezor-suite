@@ -6,14 +6,16 @@ import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     WALLET_SDK_SOURCE_MOBILE,
-    buildStakeData,
-    getEthereumStakingAddressByType,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
+import {
+    buildStakeData,
+    getEthereumStakingAddressByType,
+} from '@trezor/network-ethereum-suite-common';
 
 import { type EarnFormValues, earnFormValidationSchema } from '../../utils/earn/earnFormSchema';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';

@@ -8,7 +8,6 @@ import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
-    getStakeFormsDefaultValues,
     initialWalletSettingsState,
     prepareStakeReducer,
     selectStake,
@@ -22,6 +21,7 @@ import { type Account, type StakeFormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asGetter } from '@trezor/dependency-injection';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransactionFinal,
     asAccountDescriptor,

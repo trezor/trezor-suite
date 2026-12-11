@@ -6,9 +6,9 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { getEthereumStakingAddressByType } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { getEthereumStakingAddressByType } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { StakeState } from '@trezor/network-solana/constants';
 import { BigNumber } from '@trezor/utils';

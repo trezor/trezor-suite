@@ -6,17 +6,14 @@ import {
     buildUnsignedClaimTransaction,
 } from '@suite-common/earn-stablecoin';
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
-import {
-    getEarnYieldClaimContractAddress,
-    getNetwork,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type ComposeYieldEvmTransactionErrorReason,
     type StablecoinYieldAccountRewards,
     composeYieldEvmTransactionThunk,
 } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
+import { getEarnYieldClaimContractAddress } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { getYieldClaimFormDraftKey } from '../../thunks/yield/yieldClaimThunks';

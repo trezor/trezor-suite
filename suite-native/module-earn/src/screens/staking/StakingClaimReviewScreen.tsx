@@ -10,7 +10,6 @@ import {
 } from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
-    buildClaimWithdrawRequestData,
     getStakingContractAddress,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
@@ -27,6 +26,7 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { buildClaimWithdrawRequestData } from '@trezor/network-ethereum-suite-common';
 import { MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT } from '@trezor/network-solana/constants';
 
 import { EarnAmountCard } from '../../components/earn/EarnAmountCard';
