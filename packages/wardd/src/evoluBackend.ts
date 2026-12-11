@@ -57,6 +57,7 @@ import { WebSocket } from 'ws';
 import { askOwnerStorage, toBytes, toHex } from '@trezor/ward-core';
 
 import {
+    type OpenWardBackend,
     type StoredAttestation,
     type StoredLink,
     type WardBackend,
@@ -665,6 +666,14 @@ export class RecoveringWardBackend implements WardBackend {
         await (await this.current).close();
     }
 }
+
+/** Each wallet's store in Evolu, recovering from failed writes: the CLI's `openBackend`. */
+export const evoluStores =
+    (
+        opts: Pick<EvoluBackendOptions, 'dataDir' | 'relayUrl' | 'quotaManagerUrl'>,
+    ): OpenWardBackend =>
+    ({ wardId, wardOwnerSecret }) =>
+        RecoveringWardBackend.openEvolu({ ...opts, wardId, wardOwnerSecret });
 
 /**
  * Whether `error` is SQLite failing under Evolu, e.g. a locked or full disk. Evolu's database

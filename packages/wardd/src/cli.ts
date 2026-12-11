@@ -30,7 +30,7 @@ import path from 'path';
 import { HttpWm, SUITE_SYNC_ENDPOINTS, type SuiteSyncEnvironment } from '@trezor/ward-core';
 
 import { lockDataDir, prepareDataDir, readOrCreateToken } from './dataDir';
-import { isStorageError, markEvoluStoresFailed } from './evoluBackend';
+import { evoluStores, isStorageError, markEvoluStoresFailed } from './evoluBackend';
 import { defaultSocketPath, startServer } from './server';
 import { Wardd } from './service';
 
@@ -88,8 +88,13 @@ const main = async () => {
     const wardd = await Wardd.create({
         dataDir: memory ? null : dataDir,
         memory,
-        relayUrl: endpoints.relayUrl,
-        quotaManagerUrl: endpoints.quotaManagerUrl,
+        openBackend: memory
+            ? undefined
+            : evoluStores({
+                  dataDir,
+                  relayUrl: endpoints.relayUrl,
+                  quotaManagerUrl: endpoints.quotaManagerUrl,
+              }),
         wm: value('wm') ? new HttpWm(value('wm')!) : undefined,
         withoutWm,
         log: verbose ? log : undefined,
