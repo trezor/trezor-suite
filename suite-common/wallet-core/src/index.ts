@@ -90,6 +90,8 @@ export * from './staking/cardano/cardanoStakingConstants';
 export type * from './staking/cardano/cardanoStakingTypes';
 export * from './staking/cardano/cardanoStakingUtils';
 export * from './staking/ethereum/ethereumStakingSignUtils';
+export * from './staking/lido/lidoStakingRequests';
+export * from './staking/lido/lidoStakingUtils';
 export * from './staking/shared/stakingConstants';
 export * from './staking/shared/stakingFormUtils';
 export * from './staking/shared/stakingSelectors';
