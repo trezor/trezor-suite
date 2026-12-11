@@ -28,13 +28,13 @@ describe('useAmountInputTransformers', () => {
             expect(result.current.cryptoAmountTransformer('123.456')).toBe('123456');
         });
 
-        it('returns decimalTransformer for fiat amount when isAmountInSats is true and network is eth', async () => {
+        it('returns decimalTransformer for crypto amount when bitcoinAmountUnit is SATOSHI and network is eth', async () => {
             const { result } = await renderHookWithStoreProvider(
                 () => useAmountInputTransformers(ethSymbol),
                 {
                     preloadedState: {
                         wallet: {
-                            settings: { bitcoinAmountUnit: PROTO.AmountUnit.BITCOIN },
+                            settings: { bitcoinAmountUnit: PROTO.AmountUnit.SATOSHI },
                         },
                     },
                 },

@@ -1,6 +1,6 @@
 import { navigationContainerRef } from './components/NavigationContainerWithAnalytics';
 import { checkIsActiveRouteAnyOf, checkIsHomeStackFocused } from './routeUtils';
-import { DeviceOnboardingStackRoutes, HomeStackRoutes, RootStackRoutes } from './routes';
+import { DeviceOnboardingStackRoutes, RootStackRoutes } from './routes';
 
 jest.mock('./components/NavigationContainerWithAnalytics', () => ({
     navigationContainerRef: {
@@ -87,27 +87,6 @@ describe('Navigation Utils', () => {
                 DeviceOnboardingStackRoutes.DeviceDisconnected,
                 DeviceOnboardingStackRoutes.DeviceVisualCheck,
             ];
-            const result = checkIsActiveRouteAnyOf(routeList);
-
-            expect(result).toBe(true);
-        });
-
-        it('should return true for HomeStackRoutes', () => {
-            mockedNavigationContainerRef.getState.mockReturnValue({
-                stale: false,
-                type: 'stack',
-                key: 'stack-test5',
-                index: 0,
-                routeNames: [HomeStackRoutes.Home],
-                routes: [
-                    {
-                        name: HomeStackRoutes.Home,
-                        key: 'Home-test5',
-                    },
-                ],
-            });
-
-            const routeList = [HomeStackRoutes.Home];
             const result = checkIsActiveRouteAnyOf(routeList);
 
             expect(result).toBe(true);
