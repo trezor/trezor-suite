@@ -8,6 +8,8 @@ import {
 } from '@trezor/connect-common';
 import type { ComposeOutput } from '@trezor/utxo-lib';
 
+import { getAccountType } from '@trezor/network-bitcoin/constants';
+
 import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetworkOrThrow } from '../data/coinInfo';
@@ -75,7 +77,7 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
         const address_n = pathUtils.validatePath(path);
 
         const compose = createComposer({
-            txType: pathUtils.getAccountType(address_n),
+            txType: getAccountType(address_n),
             changeAddress,
             utxos: utxo,
             coinInfo,

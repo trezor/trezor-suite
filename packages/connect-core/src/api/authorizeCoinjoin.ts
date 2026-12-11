@@ -2,10 +2,12 @@ import { AuthorizeCoinjoin as AuthorizeCoinjoinSchema } from '@trezor/connect-co
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
+import { getScriptType } from '@trezor/network-bitcoin/constants';
+
 import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetwork } from '../data/coinInfo';
-import { getScriptType, validatePath } from '../utils/pathUtils';
+import { validatePath } from '../utils/pathUtils';
 
 export default class AuthorizeCoinjoin extends AbstractMethod<
     'authorizeCoinjoin',

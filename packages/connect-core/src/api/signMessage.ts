@@ -5,13 +5,15 @@ import { SignMessage as SignMessageSchema } from '@trezor/connect-common';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
+import { getScriptType } from '@trezor/network-bitcoin/constants';
+
 import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { validateCoinPath } from './common/paramsValidator';
 import { getBitcoinNetwork, getBitcoinNetworkOrThrow } from '../data/coinInfo';
 import { validateModelOneMessageSize } from '../device/validateMessageSize';
 import { hexToText, messageToHex } from '../utils/formatUtils';
-import { getScriptType, getSerializedPath, validatePath } from '../utils/pathUtils';
+import { getSerializedPath, validatePath } from '../utils/pathUtils';
 
 type Params = { proto: PROTO.SignMessage; readableMessage: string };
 

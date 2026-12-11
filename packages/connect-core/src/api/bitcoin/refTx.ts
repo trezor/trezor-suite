@@ -17,8 +17,10 @@ import {
     type Network,
 } from '@trezor/utxo-lib';
 
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
+
 import { parseOutputScript } from './outputs';
-import { getHDPath, getOutputScriptType, getScriptType } from '../../utils/pathUtils';
+import { getHDPath } from '../../utils/pathUtils';
 
 const parseTransactionHex = (network?: Network) => (hex: string) =>
     BitcoinJsTransaction.fromHex(hex, { network });

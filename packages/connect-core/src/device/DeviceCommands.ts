@@ -10,12 +10,14 @@ import type {
 import type { MessagesSchema as Messages } from '@trezor/protobuf';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
+import { getScriptType, isTaprootPath } from '@trezor/network-bitcoin/constants';
+
 import { getBech32Network, getSegwitNetwork } from '../data/coinInfo';
 import { resolveDescriptorForTaproot } from '../device/resolveDescriptorForTaproot';
 import type { TypedCallProvider } from '../types/typed-call-provider';
 import { buildOutputDescriptor } from '../utils/buildOutputDescriptor';
 import * as hdnodeUtils from '../utils/hdnodeUtils';
-import { getScriptType, getSerializedPath, isTaprootPath } from '../utils/pathUtils';
+import { getSerializedPath } from '../utils/pathUtils';
 
 type TypedCall = Messages.TypedCall;
 

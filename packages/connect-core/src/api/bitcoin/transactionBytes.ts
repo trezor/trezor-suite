@@ -1,7 +1,7 @@
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import type { BitcoinNetworkInfo, PROTO } from '@trezor/connect-common';
 import { TxWeightCalculator, address as baddress } from '@trezor/utxo-lib';
 
-import { getOutputScriptType, getScriptType } from '../../utils/pathUtils';
 
 export function mapOutputScriptToKey(script_type: string) {
     switch (script_type) {
