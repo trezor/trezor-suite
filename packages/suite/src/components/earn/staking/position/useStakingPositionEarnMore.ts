@@ -6,7 +6,7 @@ import {
     useStakingAccess,
     useStakingRate,
 } from '@suite-common/earn-staking';
-import { getStakingEarningAmount } from '@suite-common/earn-staking-common';
+import { type StakingAmount, getStakingEarningAmount } from '@suite-common/earn-staking-common';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 
 import { getStakingPositionOperationState } from './getStakingPositionOperationState';
@@ -20,19 +20,18 @@ export type StakingPositionEarnMore = {
     isEarningMore: boolean;
     /** The balance reaches the product's minimum for staking with its fees. */
     hasEnoughBalance: boolean;
+    /** The least balance a stake can start from, in the network's units. */
+    minimumBalance: string;
     /** The least the product takes at a stake, in the network's units. */
-    minStakeAmount: string;
+    minimumStake: string;
+    /** The withdrawal reserve that stays on the account for the fees of later operations, in the network's units. */
+    feeReserve: string;
     /** What the account could stake today, in the network's units. */
     stakeableBalance: string;
     /** What a year at the product rate would add on it, in the network's units. */
     yearlyRewards: string;
 };
 
-// The offer to stake what the account still holds. It is made only when a stake can start: the
-// product takes new stake (an outdated firmware only asks for the update first) and the position
-// does not stake the balance itself already, as a Cardano delegation does. A balance that reaches
-// the product's minimum for staking with its fees is offered what it would earn; a lower one is
-// told the minimum, so the account knows what it is short of.
 export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
     const { account, descriptor, position } = useStakingPositionDetail();
     const { hasStakeElsewhere } = useStakedElsewhere();
@@ -43,20 +42,18 @@ export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
     const { availableBalance, symbol } = account;
     const { limits } = descriptor;
 
-    const minStakeAmount = formatStakingAmount({
-        amount: limits.minStakeAmount,
-        networkSymbol: symbol,
-    });
+    const formatAmount = (amount: StakingAmount) =>
+        formatStakingAmount({ amount, networkSymbol: symbol });
 
-    const stakeableBalance = formatStakingAmount({
-        amount: getStakeableBalance({ availableBalance, limits }),
-        networkSymbol: symbol,
-    });
+    const minimumBalance = formatAmount(limits.minBalanceForStaking);
+    const minimumStake = formatAmount(limits.minStakeAmount);
+    const feeReserve = formatAmount(limits.minWithdrawalAmount);
 
-    const yearlyRewards = formatStakingAmount({
-        amount: getPotentialStakingRewards({ accounts: [{ availableBalance }], limits, rate }),
-        networkSymbol: symbol,
-    });
+    const stakeableBalance = formatAmount(getStakeableBalance({ availableBalance, limits }));
+
+    const yearlyRewards = formatAmount(
+        getPotentialStakingRewards({ accounts: [{ availableBalance }], limits, rate }),
+    );
 
     const isStakeOffered = !getStakingPositionOperationState({
         position,
@@ -80,7 +77,9 @@ export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
         isShown,
         isEarningMore,
         hasEnoughBalance,
-        minStakeAmount,
+        minimumBalance,
+        minimumStake,
+        feeReserve,
         stakeableBalance,
         yearlyRewards,
     };
