@@ -8,8 +8,8 @@ import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { formatStakingAmount, useStakingAccountPosition } from '@suite-common/earn-staking';
+import { hasStakingPositionWarning } from '@suite-common/earn-staking-common';
 import {
-    isCardanoWithdrawalBlockedByMissingDrep,
     selectAccountByKey,
     selectAreFeesLoading,
     selectHasRunningDiscovery,
@@ -72,7 +72,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
     const formIsValid = Object.keys(errors).length === 0;
 
     // Ethereum and Solana claim the unstaked principal, Cardano its rewards.
-    const { totals } = useStakingAccountPosition(account.key);
+    const { position, totals } = useStakingAccountPosition(account.key);
     const claimableAmount = formatStakingAmount({
         amount: totals.withdrawable,
         networkSymbol: account.symbol,
@@ -98,8 +98,9 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
         (isDeviceConnected && isLocked());
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
+    // The position withholds the reward withdrawal while rewards wait without a delegated DRep.
     const isCardanoDrepDelegationRequired =
-        isCardanoNetworkType && isCardanoWithdrawalBlockedByMissingDrep(account);
+        position !== null && hasStakingPositionWarning(position, 'missing-drep');
     const isCardanoWithdrawalBalanceInsufficient =
         selectedPlan?.type === 'error' && selectedPlan.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE';
     const isCardanoFeeGreaterThanRewards =

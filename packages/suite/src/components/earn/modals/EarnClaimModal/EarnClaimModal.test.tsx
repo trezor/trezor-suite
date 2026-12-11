@@ -8,6 +8,7 @@ import { messages } from '@suite/intl';
 import { stakingActions } from '@suite-common/earn-staking';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
+import { MOCK_CARDANO_EVERSTAKE_POOL } from '@suite-common/wallet-types/mocks';
 
 import {
     ZERO_BALANCES,
@@ -46,26 +47,52 @@ const renderModal = (account: Account, position: StakingPosition) =>
         }),
     });
 
+const ABSTAIN_DREP_ID = 'drep_always_abstain';
+
+// An Everstake delegation that votes to abstain: with a DRep delegated, the product offers the claim.
+const mockCardanoPosition = (overrides: Partial<StakingPosition> = {}) =>
+    mockPosition(adaEverstakeProduct.id, {
+        lockup: 'liquid',
+        balances: {
+            ...ZERO_BALANCES,
+            staked: amount('100056398'),
+            rewards: amount('56398'),
+        },
+        operations: ['unstake', 'claim', 'vote'],
+        details: {
+            kind: 'cardano-delegation',
+            poolId: MOCK_CARDANO_EVERSTAKE_POOL,
+            drep: { id: ABSTAIN_DREP_ID, hasScript: false },
+            voteDelegation: { kind: 'abstain', drepId: ABSTAIN_DREP_ID },
+        },
+        ...overrides,
+    });
+
+type StakeComposeResult = ReturnType<typeof useStakeCompose>;
+
+const mockStakeCompose = (composedLevels: StakeComposeResult['composedLevels']) =>
+    jest.mocked(useStakeCompose).mockReturnValue({
+        composeRequest: jest.fn().mockResolvedValue(undefined),
+        composedLevels,
+        hasComposeError: false,
+        isLoading: false,
+        onFeeLevelChange: jest.fn(),
+    });
+
 describe('EarnClaimModal', () => {
     beforeEach(() => {
-        jest.mocked(useStakeCompose).mockReturnValue({
-            composeRequest: jest.fn().mockResolvedValue(undefined),
-            composedLevels: {
-                normal: {
-                    type: 'final',
-                    fee: '5000',
-                    feePerByte: '0',
-                    bytes: 0,
-                    totalSpent: '5000',
-                    max: undefined,
-                    inputs: [],
-                    outputs: [],
-                    outputsPermutation: [],
-                },
+        mockStakeCompose({
+            normal: {
+                type: 'final',
+                fee: '5000',
+                feePerByte: '0',
+                bytes: 0,
+                totalSpent: '5000',
+                max: undefined,
+                inputs: [],
+                outputs: [],
+                outputsPermutation: [],
             },
-            hasComposeError: false,
-            isLoading: false,
-            onFeeLevelChange: jest.fn(),
         });
     });
 
@@ -125,27 +152,32 @@ describe('EarnClaimModal', () => {
     });
 
     it('claims the reward balance of a Cardano delegation', async () => {
+        renderModal(adaAccount, mockCardanoPosition());
+
+        expect(
+            await screen.findByTestId('@modal/claim/rewards-amount-with-symbol'),
+        ).toHaveTextContent('0.056398 ADA');
+        expect(screen.queryByTestId('@modal/claim/drep-delegation-banner')).toBeNull();
+    });
+
+    it('asks for a DRep delegation while the position withholds the reward withdrawal', async () => {
+        // The compose refuses a reward withdrawal without a DRep, so no fee level is composed.
+        mockStakeCompose(undefined);
         renderModal(
             adaAccount,
-            mockPosition(adaEverstakeProduct.id, {
-                lockup: 'liquid',
-                balances: {
-                    ...ZERO_BALANCES,
-                    staked: amount('100056398'),
-                    rewards: amount('56398'),
-                },
-                operations: ['unstake', 'claim', 'vote'],
+            mockCardanoPosition({
+                operations: ['vote'],
+                warnings: [{ code: 'missing-drep' }],
                 details: {
                     kind: 'cardano-delegation',
-                    poolId: null,
+                    poolId: MOCK_CARDANO_EVERSTAKE_POOL,
                     drep: null,
                     voteDelegation: null,
                 },
             }),
         );
 
-        expect(
-            await screen.findByTestId('@modal/claim/rewards-amount-with-symbol'),
-        ).toHaveTextContent('0.056398 ADA');
+        expect(await screen.findByTestId('@modal/claim/drep-delegation-banner')).toBeVisible();
+        expect(screen.getByTestId('@staking/claim-modal/continue-button')).toBeDisabled();
     });
 });
