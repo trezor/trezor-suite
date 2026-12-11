@@ -52,12 +52,7 @@ export const toCanonicalDescriptor = (descriptor: string): CanonicalDescriptor =
 
 export type FirmwareDescriptor = string & Branded<'FirmwareDescriptor'>;
 
-/** Firmware's display form of a descriptor: `h` instead of `'`, with an optional `#<checksum>`. */
-export const toFirmwareDescriptor = (descriptor: string, checksum?: string): FirmwareDescriptor => {
-    const firmwareDescriptor =
-        convertTaprootXpub({ xpub: descriptor, direction: 'apostrophe-to-h' }) ?? descriptor;
-
-    return (
-        checksum === undefined ? firmwareDescriptor : `${firmwareDescriptor}#${checksum}`
-    ) as FirmwareDescriptor;
-};
+/** Firmware's display form of a descriptor: `h` instead of `'` in its key origin. */
+export const toFirmwareDescriptor = (descriptor: string): FirmwareDescriptor =>
+    (convertTaprootXpub({ xpub: descriptor, direction: 'apostrophe-to-h' }) ??
+        descriptor) as FirmwareDescriptor;
