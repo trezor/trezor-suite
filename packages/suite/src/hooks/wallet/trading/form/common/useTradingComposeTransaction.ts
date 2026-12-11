@@ -132,6 +132,10 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     );
 
     useEffect(() => {
+        dispatch(tradingActions.saveComposedTransactionInfo({}));
+    }, [account?.key, dispatch]);
+
+    useEffect(() => {
         if (networkType !== 'tron' || !account || !network) {
             setFeeEstimationRecipient(undefined);
 
@@ -182,6 +186,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     // sub-hook, Composing transaction
     const {
         isLoading: isComposing,
+        hasComposeFailed,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -485,6 +490,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     return {
         ...state,
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,

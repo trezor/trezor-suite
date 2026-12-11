@@ -97,6 +97,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const {
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,
@@ -193,6 +194,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         composedLevels,
         feeInfo,
         isComposing,
+        hasComposeFailed,
         amountLimits,
         network,
         shouldSendInSats,

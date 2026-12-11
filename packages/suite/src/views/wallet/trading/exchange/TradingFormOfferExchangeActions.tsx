@@ -29,6 +29,8 @@ import { useTradingStellarActivation } from '#src/hooks/wallet/trading/useTradin
 import { getTradingFirstOutput } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingFormApproval } from '#src/views/wallet/trading/common/TradingForm/TradingFormApproval';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';
+import { TradingFormOfferFeeEstimateError } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferFeeEstimateError';
+import { getTradingFormOfferAction } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/getTradingFormOfferAction';
 import { useTradingFormOfferCommon } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/hooks/useTradingFormOfferCommon';
 import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/useReceiveAddressModalControls';
 
@@ -45,6 +47,8 @@ export const TradingFormOfferExchangeActions = () => {
         setIsLoadingQuote,
         confirmTrade,
         isComposing,
+        hasComposeFailed,
+        fetchFeesAndCompose,
         refreshQuotes,
         form: { state, helpers },
     } = context;
@@ -97,13 +101,14 @@ export const TradingFormOfferExchangeActions = () => {
         ? state.isFormLoading || isLoadingQuote || isQuoteOutdated
         : state.isFormLoading || isLoadingQuote;
 
-    const isButtonDisabled =
-        !account ||
-        isBaseButtonDisabled ||
-        amountTooHigh ||
-        isNetworkFeeMissing ||
-        isComposing ||
-        isLoading;
+    const isReadyExceptNetworkFee =
+        !!account && !isBaseButtonDisabled && !amountTooHigh && !isComposing && !isLoading;
+    const offerAction = getTradingFormOfferAction({
+        isReadyExceptNetworkFee,
+        isNetworkFeeMissing,
+        hasComposeFailed,
+    });
+    const isButtonDisabled = offerAction !== 'confirm';
 
     useEffect(() => {
         const initConfirmTrade = async () => {
@@ -184,9 +189,20 @@ export const TradingFormOfferExchangeActions = () => {
         modalControls.open('accountModal');
     };
 
+    const onRetryFeeEstimate = () => {
+        fetchFeesAndCompose();
+    };
+
+    const feeEstimateError =
+        offerAction === 'fee-estimate-error' ? (
+            <TradingFormOfferFeeEstimateError onRetry={onRetryFeeEstimate} />
+        ) : null;
+
     const renderActionButton = () => {
         if (!isReceiveAddressSelected && quote) {
-            return isButtonDisabled ? null : (
+            return isButtonDisabled ? (
+                feeEstimateError
+            ) : (
                 <Button
                     onClick={onContinueClick}
                     intent="brand"
@@ -218,7 +234,7 @@ export const TradingFormOfferExchangeActions = () => {
         }
 
         if (isButtonDisabled) {
-            return null;
+            return feeEstimateError;
         }
 
         return (
