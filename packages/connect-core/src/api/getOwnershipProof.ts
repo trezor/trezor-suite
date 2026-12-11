@@ -5,10 +5,10 @@ import {
     createUiEventMessage,
 } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
+import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
-import { getScriptType } from '@trezor/network-bitcoin/constants';
 
 import { bundlify } from './common/paramsValidator';
 import type { MethodContext, MethodMessage, MethodReturnType } from '../core/AbstractMethod';

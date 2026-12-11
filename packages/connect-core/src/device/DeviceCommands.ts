@@ -7,10 +7,10 @@ import type {
     CoinInfo,
     Network,
 } from '@trezor/connect-common/src/types/coinInfo';
+import { getScriptType, isTaprootPath } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as Messages } from '@trezor/protobuf';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
-import { getScriptType, isTaprootPath } from '@trezor/network-bitcoin/constants';
 
 import { getBech32Network, getSegwitNetwork } from '../data/coinInfo';
 import { resolveDescriptorForTaproot } from '../device/resolveDescriptorForTaproot';

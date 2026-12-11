@@ -6,9 +6,9 @@ import {
     type PrecomposeParams,
     type PrecomposedResult,
 } from '@trezor/connect-common';
+import { getAccountType } from '@trezor/network-bitcoin/constants';
 import type { ComposeOutput } from '@trezor/utxo-lib';
 
-import { getAccountType } from '@trezor/network-bitcoin/constants';
 
 import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';

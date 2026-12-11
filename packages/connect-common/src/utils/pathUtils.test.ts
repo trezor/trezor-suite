@@ -1,6 +1,6 @@
 import { toHardenedPathPart } from '@trezor/crypto-utils';
 
-import { getHDPath, validatePath } from './pathUtils';
+import { validatePath } from './pathUtils';
 
 describe('utils/pathUtils', () => {
     describe('validatePath', () => {

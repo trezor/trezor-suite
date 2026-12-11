@@ -1,5 +1,5 @@
-import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import type { BitcoinNetworkInfo, PROTO } from '@trezor/connect-common';
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import { TxWeightCalculator, address as baddress } from '@trezor/utxo-lib';
 
 

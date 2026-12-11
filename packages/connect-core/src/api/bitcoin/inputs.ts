@@ -5,9 +5,9 @@ import type {
     ComposeUtxo,
     ProtoWithDerivationPath,
 } from '@trezor/connect-common';
+import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 
-import { getScriptType } from '@trezor/network-bitcoin/constants';
 
 import { convertMultisigPubKey } from '../../utils/hdnodeUtils';
 import { fixPath, getHDPath, validatePath } from '../../utils/pathUtils';

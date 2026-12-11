@@ -7,6 +7,7 @@ import type {
     RefTransaction,
 } from '@trezor/connect-common';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert, Type } from '@trezor/schema-utils';
 import { arrayPartition, bufferUtils, throwError } from '@trezor/utils';
@@ -17,7 +18,6 @@ import {
     type Network,
 } from '@trezor/utxo-lib';
 
-import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 
 import { parseOutputScript } from './outputs';
 import { getHDPath } from '../../utils/pathUtils';
