@@ -27,7 +27,7 @@ describe('bitcoin pathUtils', () => {
         { name: 'bip48 segwit', path: getHDPath("m/48'/1'/0'/2'"), expected: 'SPENDWITNESS' },
         { name: 'empty path', path: [], expected: undefined },
         { name: 'unknown purpose', path: [0], expected: undefined },
-    ])('getScriptType $name', ({ path, expected }) => {
+    ])('getScriptType returns $expected for $name', ({ path, expected }) => {
         expect(getScriptType(path)).toEqual(expected);
     });
 
@@ -50,7 +50,7 @@ describe('bitcoin pathUtils', () => {
         { name: 'unhardened 49', path: getHDPath("m/49/1'/0'"), expected: 'PAYTOP2SHWITNESS' },
         { name: 'empty path', path: [], expected: undefined },
         { name: 'unknown purpose', path: [0], expected: undefined },
-    ])('getOutputScriptType $name', ({ path, expected }) => {
+    ])('getOutputScriptType returns $expected for $name', ({ path, expected }) => {
         expect(getOutputScriptType(path)).toEqual(expected);
     });
 
@@ -65,7 +65,7 @@ describe('bitcoin pathUtils', () => {
         { name: 'empty path', path: [], expected: 'p2pkh' },
         { name: 'unknown purpose', path: [0], expected: 'p2pkh' },
         { name: 'missing path', path: undefined, expected: 'p2pkh' },
-    ])('getAccountType $name', ({ path, expected }) => {
+    ])('getAccountType returns $expected for $name', ({ path, expected }) => {
         expect(getAccountType(path)).toEqual(expected);
     });
 });
