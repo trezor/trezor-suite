@@ -186,6 +186,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     // sub-hook, Composing transaction
     const {
         isLoading: isComposing,
+        hasComposeFailed,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -489,6 +490,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     return {
         ...state,
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,

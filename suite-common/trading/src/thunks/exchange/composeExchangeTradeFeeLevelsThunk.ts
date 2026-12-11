@@ -12,6 +12,7 @@ import {
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
 } from '../../selectors/tradingSelectors';
+import type { TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
 import { hasEip712SignDataType } from '../../utils/exchange/exchangeUtils';
 import {
@@ -30,10 +31,13 @@ export type ComposeExchangeTradeFeeLevelsThunkState = ComposeTradingTransactionT
 export const composeExchangeTradeFeeLevelsThunk = createThunk<
     string[] | undefined,
     ComposeExchangeTradeFeeLevelsThunkProps,
-    { state: ComposeExchangeTradeFeeLevelsThunkState }
+    { state: ComposeExchangeTradeFeeLevelsThunkState; rejectValue: TradingError | undefined }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/composeTradeFeeLevels`,
-    async ({ account, decimals, shouldSendInSats }, { dispatch, getState, signal }) => {
+    async (
+        { account, decimals, shouldSendInSats },
+        { dispatch, getState, signal, rejectWithValue },
+    ) => {
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const activeTrade = selectTradingExchangeActiveTrade(getState());
         const selectedTrade = activeTrade?.data ?? selectedQuote;
@@ -72,7 +76,9 @@ export const composeExchangeTradeFeeLevelsThunk = createThunk<
         );
 
         if (isRejected(composeTradingTransactionThunk)(composeResult)) {
-            return composeResult.payload?.composableFeeLevels;
+            const composableFeeLevels = composeResult.payload?.composableFeeLevels;
+
+            return composableFeeLevels ?? rejectWithValue(composeResult.payload);
         }
 
         if (signal.aborted) {

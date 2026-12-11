@@ -159,6 +159,7 @@ export const useTradingExchangeForm = ({
 
     const {
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,
@@ -273,6 +274,7 @@ export const useTradingExchangeForm = ({
         },
         methods,
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         amountLimits,

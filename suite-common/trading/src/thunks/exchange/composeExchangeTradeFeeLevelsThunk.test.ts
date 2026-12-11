@@ -397,6 +397,22 @@ describe('composeExchangeTradeFeeLevelsThunk', () => {
         expect(result.payload).toBeUndefined();
     });
 
+    it('rejects with the compose error when the transaction cannot be composed', async () => {
+        const store = getStore(getExchangeState(getCexQuote()));
+        mockComposeRejection('Could not simulate transaction');
+
+        const result = await store.dispatch(
+            exchangeThunks.composeTradeFeeLevelsThunk({
+                account,
+                decimals: 18,
+                shouldSendInSats: undefined,
+            }),
+        );
+
+        expect(exchangeThunks.composeTradeFeeLevelsThunk.rejected.match(result)).toBe(true);
+        expect(result.payload).toEqual(expect.objectContaining({ code: 'compose-failed' }));
+    });
+
     it('does not compose a quote that is signed as EIP-712 typed data', async () => {
         const quote: ExchangeTrade = {
             ...getDexQuote(),

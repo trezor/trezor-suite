@@ -61,6 +61,7 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
     const composeRequestRef = useRef<{ abort: () => void } | null>(null);
     const [composableFeeLevels, setComposableFeeLevels] = useState<string[]>();
     const [composedFeeTransactionKey, setComposedFeeTransactionKey] = useState<string>();
+    const [hasComposeFailed, setHasComposeFailed] = useState(false);
 
     const compose = useCallback(
         (composeAccount: Account) => {
@@ -79,11 +80,12 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
                     return;
                 }
 
-                setComposedFeeTransactionKey(feeTransactionKey);
+                const isFulfilled =
+                    exchangeThunks.composeTradeFeeLevelsThunk.fulfilled.match(result);
 
-                if (exchangeThunks.composeTradeFeeLevelsThunk.fulfilled.match(result)) {
-                    setComposableFeeLevels(result.payload);
-                }
+                setComposedFeeTransactionKey(isFulfilled ? feeTransactionKey : undefined);
+                setHasComposeFailed(!isFulfilled);
+                setComposableFeeLevels(isFulfilled ? result.payload : undefined);
             });
         },
         [dispatch, decimals, shouldSendInSats, feeTransactionKey],
@@ -155,11 +157,20 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
         compose(account);
     };
 
+    const retryNetworkFee = () => {
+        if (account) {
+            setHasComposeFailed(false);
+            compose(account);
+        }
+    };
+
     return {
         feeInfo,
         composeFormState,
         applySelectedFee,
         composableFeeLevels,
         isNetworkFeeLoading: composedFeeTransactionKey !== feeTransactionKey,
+        hasNetworkFeeFailed: hasComposeFailed,
+        retryNetworkFee,
     };
 };
