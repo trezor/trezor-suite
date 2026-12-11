@@ -18,6 +18,7 @@ import {
 import {
     type AcquiredDevice,
     type GetAllowPrereleaseDep,
+    type Message,
     type ReportSecurityCheckDep,
     type RerunFwAuthenticityChecksCallDep,
     type ShouldRetryFirmwareRevisionCheckErrorDep,
@@ -115,6 +116,7 @@ type GetInitialStateProps = {
     device?: DeepPartial<DesktopDeviceState>;
     analytics?: Partial<AnalyticsState>;
     persistentDeviceData?: PersistentDeviceDataState;
+    messageSystem?: Partial<MockSuiteState['messageSystem']>;
 };
 
 const getInitialState = ({
@@ -123,6 +125,7 @@ const getInitialState = ({
     router,
     device,
     analytics,
+    messageSystem,
     // Manual Device Check already passed by default, so that InteractiveDeviceChecksFlow is not displayed
     persistentDeviceData = { devices: [matchingDevicePersistentData] },
 }: GetInitialStateProps = {}): MockSuiteState => ({
@@ -130,6 +133,7 @@ const getInitialState = ({
     router: { ...mockInitialAppState.router, ...router } as unknown as RouterState,
     device: { ...mockInitialAppState.device, ...device } as DesktopDeviceState,
     analytics: { ...mockInitialAppState.analytics, ...analytics },
+    messageSystem: { ...mockInitialAppState.messageSystem, ...messageSystem },
     persistentDeviceData,
     suite: {
         ...mockInitialAppState.suite,
@@ -351,6 +355,41 @@ describe(`${Preloader.name} component`, () => {
         );
         expect(findByTestId('@connect-device-prompt')).not.toBeNull();
         expect(findByTestId('TR_NO_TRANSPORT')).not.toBeNull();
+
+        unmount();
+    });
+
+    it('Killswitch is displayed before the analytics consent', () => {
+        const killswitchMessage: Message = {
+            id: 'killswitch',
+            priority: 100,
+            dismissible: false,
+            variant: 'critical',
+            category: 'feature',
+            headline: { en: 'Killswitch headline', es: '', cs: '', de: '', fr: '', pt: '' },
+            content: { en: 'Killswitch content', es: '', cs: '', de: '', fr: '', pt: '' },
+            feature: [{ domain: 'killswitch', flag: true }],
+        };
+        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState({
+                analytics: { confirmed: false },
+                messageSystem: {
+                    config: {
+                        version: 1,
+                        timestamp: '2026-01-01T00:00:00+00:00',
+                        sequence: 1,
+                        actions: [{ conditions: [], message: killswitchMessage }],
+                    },
+                    validMessages: { banner: [], context: [], modal: [], feature: ['killswitch'] },
+                },
+            }),
+            services: createServices,
+        });
+        const { unmount } = renderWithProviders(
+            { ...services, networks: { networkIcon }, reloadApp: () => {} },
+            <Index app={services.store.getState().router.app} />,
+        );
+        expect(screen.queryByText('Killswitch headline')).not.toBeNull();
 
         unmount();
     });
