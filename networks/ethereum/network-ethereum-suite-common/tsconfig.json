@@ -3,10 +3,10 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
-            "path": "../../../suite-common/tokens"
+            "path": "../../../suite-common/wallet-constants"
         },
         {
-            "path": "../../../suite-common/wallet-constants"
+            "path": "../../../suite-common/tokens"
         },
         {
             "path": "../../../packages/blockchain-core"
