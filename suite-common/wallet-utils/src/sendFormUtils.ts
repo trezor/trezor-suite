@@ -408,7 +408,7 @@ export const hasValidationErrors = <T extends FieldValues>(errors: FieldErrors<T
     return errorCount > findComposeErrors(errors).length;
 };
 
-export const findToken =(tokens: Account['tokens'], address?: string | null) => {
+export const findToken = (tokens: Account['tokens'], address?: string | null) => {
     if (!address || !tokens) return;
 
     return tokens.find(t => t.contract.toLowerCase() === address.toLowerCase());
