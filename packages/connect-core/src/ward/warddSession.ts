@@ -83,6 +83,8 @@ type WithWarddSessionOptions = {
     wardd?: WarddSession;
     /** Go on without wardd when it is unreachable, refuses or is late, instead of failing. */
     failOpen: boolean;
+    /** Narrows what wardd may put on the device while it syncs the session. */
+    syncAllow?: readonly Messages.MessageKey[];
 };
 
 /**
@@ -97,16 +99,16 @@ type WithWarddSessionOptions = {
  */
 export const withWarddSession = async <T>(
     cmd: DeviceCommandsType,
-    { wardd, failOpen }: WithWarddSessionOptions,
+    { wardd, failOpen, syncAllow }: WithWarddSessionOptions,
     fn: (context: WarddSessionContext) => Promise<T>,
 ): Promise<T> => {
     const gate = createDeviceGate();
-    // One call on `client`, the device lent to it for the messages that call may send, each device
-    // call through the gate.
+    // One call on `client`, the device lent to it for the messages that call may send (and that
+    // `allowed` lists, when given), each device call through the gate.
     const relayedOn =
-        (client: WarddClient): RelayedCall =>
+        (client: WarddClient, allowed?: readonly Messages.MessageKey[]): RelayedCall =>
         (method, params) => {
-            const device = createRelayDevice(cmd, { method, params });
+            const device = createRelayDevice(cmd, { method, params }, allowed);
 
             return client.call(method, params, message => gate.track(() => device(message)));
         };
@@ -130,7 +132,7 @@ export const withWarddSession = async <T>(
                         relayed,
                         trackDeviceCall: gate.track,
                     });
-                    await relayed('sync', { rejoin: false });
+                    await relayedOn(started.client, syncAllow)('sync', { rejoin: false });
 
                     return started.client;
                 },
