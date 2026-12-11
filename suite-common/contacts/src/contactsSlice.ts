@@ -84,6 +84,15 @@ export const selectContactsIdentityNpub = (
     staticSessionId: StaticSessionId,
 ) => state.contacts.wallets[staticSessionId]?.identityNpub;
 
+const EMPTY_WARD_STATUSES: Record<string, ContactWardStatus> = {};
+
+/** By npub; see `selectContactWardStatus`. */
+export const selectContactWardStatuses = (
+    state: ContactsRootState,
+    staticSessionId: StaticSessionId,
+): Record<string, ContactWardStatus> =>
+    state.contacts.wallets[staticSessionId]?.wardStatuses ?? EMPTY_WARD_STATUSES;
+
 export const selectContactWardStatus = (
     state: ContactsRootState,
     staticSessionId: StaticSessionId,

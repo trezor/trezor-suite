@@ -2,6 +2,7 @@ import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
 import { type EnsureWalletSuiteSyncOnErrors } from '@suite-common/suite-sync-types';
 import { type ERRORS } from '@trezor/connect';
 
+import { type ContactAddressShareError } from './contactAddressShare';
 import { type ContactNameError } from './contactName';
 
 export type ContactsError =
@@ -26,7 +27,18 @@ export type ContactsError =
      */
     | { type: 'WardFailed'; code?: string }
     | { type: 'DeviceFailed'; message: string }
-    | { type: 'SuiteSyncFailed'; error: EnsureWalletSuiteSyncOnErrors | SuiteSyncUpdateError };
+    | { type: 'SuiteSyncFailed'; error: EnsureWalletSuiteSyncOnErrors | SuiteSyncUpdateError }
+    | { type: 'InvalidAddressShare'; reason: ContactAddressShareError | 'UnsupportedNetwork' }
+    /** The pasted address is attested by someone else than this contact. */
+    | { type: 'OtherContactAddress' }
+    /** The wallet already paid the contact address; every payment goes to a new one. */
+    | { type: 'ContactAddressPaid' }
+    | { type: 'UnsupportedAccount' }
+    /** Sharing needs a remembered wallet, so Suite never hands out one address twice. */
+    | { type: 'WalletNotRemembered' }
+    | { type: 'NoFreshAddress' }
+    /** The Trezor showed the address but did not attest it. */
+    | { type: 'NotAttested' };
 
 const CANCEL_CODES: ERRORS.ErrorCode[] = [
     'Failure_ActionCancelled',

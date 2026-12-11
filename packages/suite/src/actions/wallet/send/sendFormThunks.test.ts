@@ -116,6 +116,7 @@ const signAndPush = async ({
             getIsWindowVisible: mockGetIsWindowVisible(),
             getTradedAccountKeys: mockGetTradedAccountKeys(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
+            platformEncryption: { encrypt: jest.fn(), decrypt: jest.fn() },
         },
     };
     const { actions, dispatch } = createMockDispatch({ getState, extra });
