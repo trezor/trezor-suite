@@ -62,6 +62,17 @@ describe('stakingProductDescriptorSchema', () => {
         expect(result.error?.issues[0]?.path).toEqual(['limits', 'minStakeAmount']);
     });
 
+    it('rejects a minimum balance for staking that is not the minimum stake plus the withdrawal reserve', () => {
+        const descriptor = mockStakingProductDescriptor();
+        const result = stakingProductDescriptorSchema.safeParse({
+            ...descriptor,
+            limits: { ...descriptor.limits, minBalanceForStaking: '100000000000000000' },
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['limits', 'minBalanceForStaking']);
+    });
+
     it('rejects a consent key outside the staking namespace', () => {
         const result = stakingProductDescriptorSchema.safeParse({
             ...mockStakingProductDescriptor(),

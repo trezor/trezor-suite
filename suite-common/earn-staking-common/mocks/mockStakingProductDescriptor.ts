@@ -32,7 +32,7 @@ const defaults: Omit<StakingProductDescriptor, 'id'> = {
     limits: {
         minStakeAmount: stakingAmountSchema.parse('100000000000000000'),
         maxStakeAmount: stakingAmountSchema.parse('1000000000000000000000'),
-        minWithdrawalAmount: stakingAmountSchema.parse('30000000000000'),
+        minWithdrawalAmount: stakingAmountSchema.parse('10000000000000000'),
         feeBufferBalance: stakingAmountSchema.parse('10000000000000000'),
         minBalanceForStaking: stakingAmountSchema.parse('110000000000000000'),
         minStakeAmountForDashboard: stakingAmountSchema.parse('100000000000000000'),

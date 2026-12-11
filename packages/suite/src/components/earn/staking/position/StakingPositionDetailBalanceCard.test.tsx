@@ -150,7 +150,7 @@ describe('StakingPositionDetailBalanceCard', () => {
             expect(earnMore).toHaveTextContent(/\+\$120(\.00)? a year/);
         });
 
-        it('names the minimum stake and the fee to an account short of it', () => {
+        it('names the balance a stake needs and what it is made of to an account short of it', () => {
             renderBalanceCard({
                 account: mockAccount({
                     symbol: ETH,
@@ -161,16 +161,9 @@ describe('StakingPositionDetailBalanceCard', () => {
             });
 
             const earnMore = screen.getByTestId(EARN_MORE);
-            expect(earnMore).toHaveTextContent(
-                messages.TR_EARN_STAKING_DETAIL_EARN_TITLE.defaultMessage,
-            );
-            expect(earnMore).toHaveTextContent(
-                messages.TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_APPLIES.defaultMessage,
-            );
+            expect(earnMore).toHaveTextContent(/0\.11 ETH/);
             expect(earnMore).toHaveTextContent(/0\.1 ETH/);
-            expect(earnMore).toHaveTextContent(
-                messages.TR_EARN_STAKING_DETAIL_EARN_MINIMUM_STAKE.defaultMessage,
-            );
+            expect(earnMore).toHaveTextContent(/0\.01 ETH/);
             expect(earnMore).not.toHaveTextContent('a year');
         });
 

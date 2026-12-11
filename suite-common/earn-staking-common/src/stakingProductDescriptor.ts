@@ -1,4 +1,4 @@
-import { typedObjectKeys } from '@trezor/utils';
+import { BigNumber, typedObjectKeys } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { firmwareVersionSchema, networkSymbolSchema } from './primitiveSchemas';
@@ -10,15 +10,25 @@ import { stakingProductAssetSchema } from './stakingProductAsset';
 import { stakingProductIdSchema, stakingProductTypeSchema } from './stakingProductId';
 import { stakingProviderIdSchema } from './stakingProvider';
 
-export const stakingProductLimitsSchema = z.strictObject({
-    minStakeAmount: stakingAmountSchema,
-    maxStakeAmount: stakingAmountSchema,
-    minWithdrawalAmount: stakingAmountSchema,
-    feeBufferBalance: stakingAmountSchema,
-    minBalanceForStaking: stakingAmountSchema,
-    minStakeAmountForDashboard: stakingAmountSchema,
-    registrationDeposit: stakingAmountSchema,
-});
+export const stakingProductLimitsSchema = z
+    .strictObject({
+        minStakeAmount: stakingAmountSchema,
+        maxStakeAmount: stakingAmountSchema,
+        minWithdrawalAmount: stakingAmountSchema,
+        feeBufferBalance: stakingAmountSchema,
+        minBalanceForStaking: stakingAmountSchema,
+        minStakeAmountForDashboard: stakingAmountSchema,
+        registrationDeposit: stakingAmountSchema,
+    })
+    // The staking detail explains the minimum balance as these two parts, so they must add up.
+    .refine(
+        ({ minStakeAmount, minWithdrawalAmount, minBalanceForStaking }) =>
+            new BigNumber(minStakeAmount).plus(minWithdrawalAmount).eq(minBalanceForStaking),
+        {
+            error: 'Expected the minimum balance for staking to be the minimum stake plus the withdrawal reserve',
+            path: ['minBalanceForStaking'],
+        },
+    );
 
 export type StakingProductLimits = z.infer<typeof stakingProductLimitsSchema>;
 
