@@ -1,12 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import {
-    type BuyListResponse,
-    type BuyProviderInfo,
-    type BuyTrade,
-    type BuyTradeQuoteRequest,
-    type CryptoId,
-    type FiatCurrencyCode,
-} from 'invity-api';
+import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import { cloneObject } from '@trezor/utils';
@@ -14,15 +7,7 @@ import { cloneObject } from '@trezor/utils';
 import { TRADING_BUY_PREFIX } from '../constants';
 import { type TradingAmountLimitProps, type TradingBuyFormProps } from '../types';
 
-export interface BuyInfo {
-    buyInfo: BuyListResponse;
-    providerInfos: { [name: string]: BuyProviderInfo };
-    supportedFiatCurrencies: FiatCurrencyCode[];
-    supportedCryptoCurrencies: CryptoId[];
-}
-
 export interface TradingBuyState {
-    buyInfo?: BuyInfo;
     quotesRequest?: BuyTradeQuoteRequest;
     formValues?: TradingBuyFormProps;
     quotes: BuyTrade[];
@@ -39,7 +24,6 @@ export interface TradingBuyState {
 
 export const buyInitialState: TradingBuyState = {
     transactionId: undefined,
-    buyInfo: undefined,
     quotesRequest: undefined,
     formValues: undefined,
     selectedQuote: undefined,
@@ -56,9 +40,6 @@ const tradingBuySlice = createSlice({
     name: TRADING_BUY_PREFIX,
     initialState: buyInitialState,
     reducers: {
-        saveBuyInfo(state: TradingBuyState, action: PayloadAction<BuyInfo>) {
-            state.buyInfo = action.payload;
-        },
         saveQuoteRequest(state: TradingBuyState, action: PayloadAction<BuyTradeQuoteRequest>) {
             state.quotesRequest = action.payload;
         },

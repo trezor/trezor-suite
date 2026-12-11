@@ -9,10 +9,6 @@ import {
 } from '@suite-native/navigation';
 import { fireEvent } from '@suite-native/test-utils-store';
 import { btcAsset, usdcAsset } from '@suite-native/trading-fixtures';
-import {
-    selectBuyTradeableAssets,
-    selectExchangeBuyTradeableAssets,
-} from '@suite-native/trading-state';
 
 import {
     TradingTradeableAssetScreen,
@@ -91,10 +87,6 @@ describe('TradingTradeableAssetScreen', () => {
                     : // The masked token symbol carries the same accessibility label as the row.
                       getByRole('button', { name: assetSymbol });
             await fireEvent.press(assetElement);
-
-            expect(mockUseTradingTradeableAssetsFilteredData).toHaveBeenCalledWith(
-                tradingType === 'buy' ? selectBuyTradeableAssets : selectExchangeBuyTradeableAssets,
-            );
 
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.Trading,

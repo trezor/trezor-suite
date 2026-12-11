@@ -21,6 +21,7 @@ export * from './hooks/useTradingRefetchScheduler';
 export * from './hooks/useDexExchangeTxSimulation';
 export * from './hooks/usePreferredCurrencyUsdThreshold';
 export * from './hooks/useBoundTradingAccount';
+export * from './hooks/useTradingProviders';
 export * from './tradeApi';
 export * from './reducers/buyReducer';
 export * from './reducers/exchangeReducer';
@@ -28,13 +29,19 @@ export * from './reducers/sellReducer';
 export * from './reducers/tradingReducer';
 export * from './regional';
 export { buyThunks } from './thunks/buy';
+export type { SelectBuyQuoteThunkDeps } from './thunks/buy/selectBuyQuoteThunk';
 export { tradingThunks } from './thunks/common';
 export type {
     LoadInitialDataThunkDeps,
     LoadInitialDataThunkState,
 } from './thunks/common/loadInitialDataThunk';
 export type { LoadTradingCatalogsThunkDeps } from './thunks/common/loadTradingCatalogsThunk';
-export { TRADING_CATALOGS, TRADING_SECTION_CATALOGS } from './thunks/common/tradingCatalogs';
+export {
+    TRADING_CATALOGS,
+    TRADING_SECTION_CATALOGS,
+    TRADING_STORE_CATALOGS,
+    isTradingStoreCatalog,
+} from './thunks/common/tradingCatalogs';
 export { exchangeThunks } from './thunks/exchange';
 export { sellThunks } from './thunks/sell';
 export * from './thunks/common/buildRecomposeInputsFromTrade';
@@ -89,7 +96,14 @@ export * from './utils/formatSlippagePercent';
 export * from './utils/tradingFeeUtils';
 export {
     getOtcProvidersByCountry,
+    getCachedTradingBuyProvider,
+    getTradingBuyCatalogQueryOptions,
+    hasTradingBuyProviders,
+    type TradingBuyCatalog,
     useFetchOtc,
+    useHasTradingBuyProviders,
+    useIsTradingBuyAvailableForNetworkSymbol,
+    useTradingBuyCatalogCryptoIds,
     useTradingBuyCatalogQuery,
     useTradingCatalogStatus,
 } from './queries';

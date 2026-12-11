@@ -4,10 +4,11 @@ import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
 import {
+    type SelectBuyQuoteThunkDeps as SelectCommonBuyQuoteThunkDeps,
     type TradingFormAccountRootState,
     buyThunks,
     cryptoIdToNetworkSymbolAndContractAddress,
-    selectTradingBuyInfo,
+    getCachedTradingBuyProvider,
     selectTradingBuyQuotesRequest,
     selectTradingBuyReceiveAccount,
     selectTradingBuyReceiveAddress,
@@ -25,6 +26,7 @@ type SelectBuyQuoteThunkParams = { quote: BuyTrade };
 export type SelectBuyQuoteThunkState = GotoThunkState & TradingFormAccountRootState;
 
 export type SelectBuyQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonBuyQuoteThunkDeps &
     WithServices<DesktopAnalyticsDep & DesktopApiDep<'getHttpReceiverAddress'>>;
 
 export const selectBuyQuoteThunk = createThunk<
@@ -32,13 +34,12 @@ export const selectBuyQuoteThunk = createThunk<
     SelectBuyQuoteThunkParams,
     { state: SelectBuyQuoteThunkState; extra: SelectBuyQuoteThunkDeps }
 >('trading/buy/selectQuoteWithAnalytics', async ({ quote }, { dispatch, getState, extra }) => {
-    const buyInfo = selectTradingBuyInfo(getState());
     const quotesRequest = selectTradingBuyQuotesRequest(getState());
     const receiveAddress = selectTradingBuyReceiveAddress(getState());
     const account = selectTradingFormAccount(getState(), 'buy');
     const receiveAccount = selectTradingBuyReceiveAccount(getState());
 
-    const provider = buyInfo && quote.exchange ? buyInfo.providerInfos[quote.exchange] : null;
+    const provider = getCachedTradingBuyProvider(extra.services.queryClient, quote.exchange);
 
     if (!quotesRequest || !provider || !receiveAddress || !account) {
         return;

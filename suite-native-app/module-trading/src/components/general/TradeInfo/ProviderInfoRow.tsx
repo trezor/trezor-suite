@@ -1,10 +1,4 @@
-import { useSelector } from 'react-redux';
-
-import {
-    type TradingRootState,
-    type TradingType,
-    selectTradingProviderByNameAndTradeType,
-} from '@suite-common/trading';
+import { type TradingType, useTradingProviderByNameAndTradeType } from '@suite-common/trading';
 import { Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { ProviderDisplay, TradeInfoRow } from '@suite-native/trading-atoms';
@@ -21,9 +15,7 @@ export const ProviderInfoRow = ({
     tradingType,
     verticalPadding,
 }: ProviderInfoRowProps) => {
-    const providerInfo = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, exchange, tradingType),
-    );
+    const providerInfo = useTradingProviderByNameAndTradeType(exchange, tradingType);
 
     if (!providerInfo) {
         return null;

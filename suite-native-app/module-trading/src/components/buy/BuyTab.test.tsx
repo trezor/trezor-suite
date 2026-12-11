@@ -40,11 +40,7 @@ jest.mock('@react-navigation/native', () => ({
 
 describe('BuyTab', () => {
     beforeEach(() => {
-        mockUseTradingBuyData = jest.fn(() => ({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
-        }));
+        mockUseTradingBuyData = jest.fn(() => ({ isLoading: true, hasProviders: false }));
         (selectIsTradingBuyEnabled as jest.Mock).mockReturnValue(true);
     });
 
@@ -71,48 +67,24 @@ describe('BuyTab', () => {
         expect(screen.getByText("It's not you, it's us.")).toBeTruthy();
     };
 
-    it('should render Buy skeleton when isLoading is true', async () => {
-        mockUseTradingBuyData.mockReturnValue({
-            isLoading: true,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
-        });
+    it('should render Buy skeleton while the buy catalog loads', async () => {
+        mockUseTradingBuyData.mockReturnValue({ isLoading: true, hasProviders: false });
 
         await renderBuyTab();
 
         expectSkeleton();
     });
 
-    it('should render Buy skeleton when lastLoadedTimestamp is 0', async () => {
-        mockUseTradingBuyData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
-        });
-
-        await renderBuyTab();
-
-        expectSkeleton();
-    });
-
-    it('should render Buy form when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded true', async () => {
-        mockUseTradingBuyData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: true,
-        });
+    it('should render Buy form once the buy catalog lists providers', async () => {
+        mockUseTradingBuyData.mockReturnValue({ isLoading: false, hasProviders: true });
 
         await renderBuyTab();
 
         expectBuyForm();
     });
 
-    it('should render server error info when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded false', async () => {
-        mockUseTradingBuyData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
-        });
+    it('should render server error info when the buy catalog lists no providers', async () => {
+        mockUseTradingBuyData.mockReturnValue({ isLoading: false, hasProviders: false });
 
         await renderBuyTab();
 
@@ -121,12 +93,7 @@ describe('BuyTab', () => {
 
     it('should reload data when server error info is displayed and user presses "Try again" button', async () => {
         const refetch = jest.fn();
-        mockUseTradingBuyData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
-            refetch,
-        });
+        mockUseTradingBuyData.mockReturnValue({ isLoading: false, hasProviders: false, refetch });
 
         const { getByText } = await renderBuyTab();
 

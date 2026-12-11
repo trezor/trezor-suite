@@ -20,7 +20,10 @@ import { type BuyFormValues } from '@suite-native/trading-types';
 
 import { useBuyForm } from './useBuyForm';
 import { useBuyQuotes } from './useBuyQuotes';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -63,7 +66,7 @@ describe('useBuyQuotes', () => {
 
                 return form;
             },
-            { services: { store } },
+            { services: { store, queryClient: createTradingTestQueryClient() } },
         );
 
     afterEach(() => {

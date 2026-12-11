@@ -1,13 +1,15 @@
 import { useStore } from 'react-redux';
 
 import { type TranslationFunction, useTranslation } from '@suite/intl';
-import { useMutation } from '@suite-common/react-query';
+import { useMutation, useQueryClient } from '@suite-common/react-query';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     TRADING_SECTION_CATALOGS,
     type TradingHistoryCsvColumnLabels,
     type TradingRootStateWithDeviceAndAccounts,
+    getTradingBuyCatalogQueryOptions,
+    isTradingStoreCatalog,
     prepareTradingHistoryCsv,
     selectDeviceTradingTradesOrderedByDate,
     tradingThunks,
@@ -48,37 +50,47 @@ export const useTradingHistoryExport = () => {
     const store = useStore<TradingRootStateWithDeviceAndAccounts>();
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
+    const queryClient = useQueryClient();
 
     const exportTradeHistory = async () => {
-        try {
-            const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
-            // The provider names come from the catalogs of the trades' sections, which only their pages load.
-            await dispatch(
+        const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
+        const hasBuyTrades = trades.some(trade => trade.tradeType === 'buy');
+        const [buyCatalog] = await Promise.all([
+            hasBuyTrades
+                ? queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined)
+                : undefined,
+            dispatch(
                 tradingThunks.loadTradingCatalogsThunk({
                     catalogs: unique(
                         trades.flatMap(trade => TRADING_SECTION_CATALOGS[trade.tradeType]),
-                    ),
+                    ).filter(isTradingStoreCatalog),
                 }),
-            );
-            const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
-                store.getState(),
-                trades,
-            );
+            ),
+        ]);
 
-            triggerWebDownloadFile(
-                new Blob([csvContent], { type: CSV_MIME_TYPE }),
-                getExportedFileName(CSV_FILE_NAME, 'csv'),
-            );
-        } catch {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'error',
-                    error: translationString('TR_EXPORT_FAIL'),
-                }),
-            );
-        }
+        const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
+            store.getState(),
+            trades,
+            buyCatalog,
+        );
+
+        triggerWebDownloadFile(
+            new Blob([csvContent], { type: CSV_MIME_TYPE }),
+            getExportedFileName(CSV_FILE_NAME, 'csv'),
+        );
     };
 
-    // The export waits for the catalogs, so the button shows it as pending and ignores clicks meanwhile.
-    return useMutation({ mutationFn: exportTradeHistory });
+    const showExportFailedToast = () =>
+        dispatch(
+            notificationsActions.addToast({
+                type: 'error',
+                error: translationString('TR_EXPORT_FAIL'),
+            }),
+        );
+
+    return useMutation({
+        mutationFn: exportTradeHistory,
+        onError: showExportFailedToast,
+        retry: false,
+    });
 };

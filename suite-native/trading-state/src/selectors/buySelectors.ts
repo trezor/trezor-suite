@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 
-import type { BuyTrade } from 'invity-api';
+import type { BuyTrade, CryptoId } from 'invity-api';
 
 import {
+    type TradingBuyCatalog,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
     bestBuyQuotePerPaymentMethodProjection,
@@ -11,9 +12,7 @@ import {
     getTradingQuotesByPaymentMethod,
     nonSanctionedRegional,
     selectTradingBuyAccountKey,
-    selectTradingBuyInfo,
     selectTradingBuyReceiveAddress,
-    selectTradingBuyState,
     selectTradingBuySupportedCryptoIds,
     selectTradingCoins,
     selectValidTradingBuyQuotes,
@@ -29,8 +28,6 @@ import {
     getReceiveAccountFromAccountAndAddressString,
 } from '@suite-native/trading-atoms';
 import { type BuyFormValues, type FiatCurrencyItem } from '@suite-native/trading-types';
-import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
-import { unique } from '@trezor/utils';
 
 import { getAssetByEnabledNetworksFilter, getDefaultFiatCurrency } from '../utils';
 import {
@@ -62,12 +59,13 @@ export const selectBuySelectedReceiveAccount = createMemoizedSelectorWithAccount
     },
 );
 
-export const selectBuySupportedFiatCurrencies = (state: TradingRootState) =>
-    returnStableArrayIfEmpty(selectTradingBuyState(state).buyInfo?.supportedFiatCurrencies);
-
+/**
+ * The assets of the buy catalog's crypto ids that the coin info lists on an enabled network.
+ */
 export const selectBuyTradeableAssets = createTradingWithFeatureFlagsMemoizedSelector(
     [
-        selectTradingBuySupportedCryptoIds,
+        (state, buyCatalogCryptoIds: ReadonlySet<CryptoId> | undefined) =>
+            selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds),
         selectTradingCoins,
         state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
         state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreExperimentalOnlyNetworksEnabled),
@@ -95,25 +93,23 @@ export const selectBuyTradeableAssets = createTradingWithFeatureFlagsMemoizedSel
 
 export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
-        selectTradingBuyInfo as unknown as (
-            state: TradingRootState,
-        ) => ReturnType<typeof selectTradingBuyInfo>,
+        (_: TradingRootState, buyCatalog: TradingBuyCatalog | undefined) => buyCatalog,
         selectTradingCoins,
         selectTradingResidenceCountry,
         selectTradingResidenceCountrySubdivision,
         selectBaseCurrency,
     ],
-    (buyInfo, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
-        if (!buyInfo || !coins) {
+    (buyCatalog, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
+        if (!buyCatalog || !coins) {
             return {};
         }
 
-        const { suggestedFiatCurrency } = buyInfo.buyInfo;
-        const country = residenceCountry ?? (buyInfo.buyInfo.country as TradingCountryCode);
+        const { suggestedFiatCurrency } = buyCatalog.buyInfo;
+        const country = residenceCountry ?? (buyCatalog.buyInfo.country as TradingCountryCode);
 
         const fiatCurrency = getDefaultFiatCurrency({
             baseCurrency,
-            supportedFiatCurrencies: buyInfo.supportedFiatCurrencies,
+            supportedFiatCurrencies: buyCatalog.supportedFiatCurrencies,
             suggestedFiatCurrency,
         });
         const countryDefaultValue =
@@ -133,15 +129,14 @@ export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettin
     },
 );
 
-export const selectBuySupportedFiatCurrenciesList = createMemoizedSelector(
-    [selectBuySupportedFiatCurrencies],
-    (currencies): FiatCurrencyItem[] =>
-        unique(currencies).map(code => ({
-            value: code,
-            displayValue: code.toUpperCase(),
-            label: getCurrencyLabel(code),
-        })),
-);
+export const getBuySupportedFiatCurrencyItems = (
+    buyCatalog: TradingBuyCatalog,
+): FiatCurrencyItem[] =>
+    Array.from(buyCatalog.supportedFiatCurrencies, code => ({
+        value: code,
+        displayValue: code.toUpperCase(),
+        label: getCurrencyLabel(code),
+    }));
 
 export const selectValidTradingBuyQuotesNative = createMemoizedSelector(
     [
