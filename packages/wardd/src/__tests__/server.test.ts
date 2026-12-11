@@ -257,7 +257,7 @@ describe('the wardd socket', () => {
         ws.close();
         await logged.close();
         // the adoption followed the device's pulls: its reply came after a WardChainLinkAck
-        expect(lines.some(l => / -> WardChainLinkAck$/.test(l))).toBe(true);
+        expect(lines.some(l => l.endsWith(' -> WardChainLinkAck'))).toBe(true);
         const adopted = lines.filter(l => / <- WardAdoptAck\b/.test(l));
         for (const line of adopted) expect(line).toMatch(/ <- WardAdoptAck counter=\d+ root=/);
         expect(adopted.some(l => / <- WardAdoptAck counter=1 root=[0-9a-f]{12}…$/.test(l))).toBe(
@@ -285,7 +285,12 @@ describe('the wardd socket', () => {
 describe('a wardd with --adversarial-tests', () => {
     it('serves an older state on request, and the device refuses it', async () => {
         const wardd = await Wardd.create({ dataDir: null, memory: true });
-        const server = await startServer({ wardd, token: TOKEN, socketPath: tmpSocketPath(), adversarialTests: true });
+        const server = await startServer({
+            wardd,
+            token: TOKEN,
+            socketPath: tmpSocketPath(),
+            adversarialTests: true,
+        });
         try {
             const device = new FakeDevice();
             const ws = await open(server.socketPath);
@@ -321,7 +326,12 @@ describe('a wardd with --adversarial-tests', () => {
 
 it('releases the wallet after a device reply deadline and lets another client finish', async () => {
     const wardd = await Wardd.create({ dataDir: null, memory: true });
-    const server = await startServer({ wardd, token: TOKEN, socketPath: tmpSocketPath(), deviceReplyTimeoutMs: 250 });
+    const server = await startServer({
+        wardd,
+        token: TOKEN,
+        socketPath: tmpSocketPath(),
+        deviceReplyTimeoutMs: 250,
+    });
     try {
         const device = new FakeDevice();
         const stalled = await open(server.socketPath);
