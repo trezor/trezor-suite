@@ -1,6 +1,6 @@
 ---
 name: tests
-description: Test style guidelines including naming conventions, mock organization, dispatch and thunk testing, translation handling, and file structure. Use when writing or organizing tests in the Trezor Suite codebase.
+description: Test style guidelines including what tests to keep or avoid, naming conventions, mock organization, dispatch and thunk testing, translation handling, and file structure. Use when writing, reviewing, organizing, or pruning tests in the Trezor Suite codebase.
 ---
 
 # Tests
@@ -8,6 +8,73 @@ description: Test style guidelines including naming conventions, mock organizati
 ## Reading
 
 - Avoid testing implementation details: https://kentcdodds.com/blog/testing-implementation-details
+
+## What tests to keep and what to avoid
+
+A unit test earns its maintenance cost only if it would catch a realistic regression that nothing else catches. Avoid
+adding — and delete when pruning — tests that break on refactors without catching bugs, or that cannot catch anything.
+
+### Avoid or delete
+
+Avoid writing, or delete when pruning, a test (or a table row) when it fits one of these categories:
+
+1. **Type- or constant-redundant.** It restates a type, a constant, a default value or an enum. It decodes a schema and
+   reads the same values back.
+2. **Mock mirror.** It only asserts that a mock (`jest.fn`, mocked Connect or a mocked thunk) was called with what the
+   test itself passed in. It checks error tag, cause or context passthrough over a mock. The result was produced by the
+   mock, not by the code under test.
+3. **Implementation mirror.** It asserts private helpers, internal call order, class names, styled-component output, or
+   that the output equals the library the code wraps.
+4. **Copy and presentation.** The wording or styling is the thing asserted: literal UI strings, log text, error message
+   wording.
+    - A behavioural test that only uses a literal string to locate an element is not in this category. Leave it.
+    - Error codes are behaviour, not copy.
+5. **Duplicate.**
+    - The same case at another layer or call site (e.g. a selector and the component that uses it). The test at the
+      layer that owns the logic survives.
+    - A sibling test that differs by one literal.
+    - `it.each` rows that take the same branch. Keep at least one row per branch.
+6. **Trivial logic and smoke tests.** "Renders without crashing", trivial wrappers and getters, happy paths already
+   covered by a stronger test.
+7. **Lookup-table walks.** It enumerates a static map or config entry by entry.
+8. **Timing.** It depends on real time, or asserts performance by wall clock.
+    - Keep tests that use fake timers deterministically to pin a race or timeout fix.
+    - If a real-time test is a sole guard, convert it to fake timers instead of deleting it.
+9. **Cannot fail.** Its mock or fixture is never read, it stops at an earlier guard than its title says, or its body
+   never runs.
+    - Fix it if it was meant to guard something important.
+    - Delete it otherwise.
+10. **Dead code.** It tests a function that only tests use. Delete the function and its tests together, except in
+    published packages (without `"private": true`) where symbols reachable from package entry points may have external
+    callers.
+11. **Exotic edge cases.** It tests inputs production never produces, cosmetic edge cases, or dev-tooling internals, and
+    it names no realistic bug we would fix soon. When pruning existing tests, require a second reviewer before deleting
+    in this category.
+
+### Keep
+
+Keep a test, even if it matches a category above, when any of these applies:
+
+- **Sole guard.** It is the only test that runs a function, a branch or a guard (confirm with line and branch coverage
+  before deleting).
+- **Regression proof.** It was added to pin a bug: by a `fix(...)` commit, or by a commit or PR that references an
+  issue. If the title doesn't say which bug it pins, add `// Regression: #NNNN <fix subject>.` above it.
+- **Public contract of published packages.** In packages without `"private": true`, keep tests of the return shape,
+  error codes and parameter handling of exported APIs.
+- **High-consequence areas.** Keep their behavioural tests unless they are exact duplicates:
+    - Crypto and derivation: paths, xpub and descriptor handling, address validation.
+    - Transaction composition and signing, fee and amount math (BigNumber, rounding, units).
+    - `@trezor/protobuf`, `@trezor/protocol` and transport: encoding and decoding, chunking, session handling.
+    - Connect method parameter validation and the translation of firmware and device responses.
+    - Device state, passphrase and PIN flows, firmware update and bootloader logic.
+    - Persistence: IDB migrations in `packages/suite/src/storage`, Redux persisted-state migrations.
+    - Parsing of external formats: blockchain-link backend responses, BIP-21/URI, CSV/QR, message-system config
+      validation and signature checks.
+    - Privacy and security: analytics and Sentry redaction, labeling/metadata encryption, CSP and security headers.
+    - Discovery, account sync and other orchestration with ordering or race fixes.
+- **Documented guards.** A doc, an `AGENTS.md` or a code comment names the test as a guard for performance, a dependency
+  patch or an upgrade.
+- **Doubt.** When in doubt in a high-consequence area, keep the test and flag it for the area owner to decide.
 
 ## Translations in tests
 
