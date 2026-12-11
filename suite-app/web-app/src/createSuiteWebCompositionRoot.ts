@@ -48,11 +48,12 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         };
     };
 
-    const { store, injectServicesIntoReduxExtra, reduxLoggerControl } = createReduxStore({
-        reducer: rootReducer,
-        extraDependencies,
-        reduxLoggerStorage: window.localStorage,
-    });
+    const { store, injectServicesIntoReduxExtra, reduxLoggerControl, addAutomationMiddleware } =
+        createReduxStore({
+            reducer: rootReducer,
+            extraDependencies,
+            reduxLoggerStorage: window.localStorage,
+        });
     if (reduxLoggerControl) {
         window.reduxLogger = reduxLoggerControl;
     }
@@ -89,6 +90,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         history,
         desktopApi: suiteServices.desktopApi,
         connect: TrezorConnect,
+        addAutomationMiddleware,
     });
 
     return { app: createWebApp({ services }) };

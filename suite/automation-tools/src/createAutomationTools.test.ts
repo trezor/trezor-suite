@@ -8,6 +8,7 @@ import { mock } from '@trezor/dependency-injection';
 import { isCodesignBuild } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
 
+import { type ActionLog, type ActionLogSummary } from './createActionLog';
 import {
     AUTOMATION_TOOLS_VERSION,
     type AutomationToolsDeps,
@@ -59,6 +60,13 @@ const liveServices = {
     history: { location: { pathname: '/' } },
 };
 
+const actionLogSummary: ActionLogSummary = {
+    total: 3,
+    dropped: 1,
+    capacity: 2,
+    startedAt: 100,
+};
+
 const createDeps = (
     store: TestStore,
     overrides: Partial<AutomationToolsDeps> = {},
@@ -75,6 +83,16 @@ const createDeps = (
             unknownKeys: [],
         }),
     ),
+    actionLog: {
+        read: mock<ActionLog['read']>(() => ({
+            ...actionLogSummary,
+            entries: [{ type: '@test/b', time: 120 }],
+            matched: 2,
+            truncated: true,
+        })),
+        count: mock<ActionLog['count']>(() => ({ ...actionLogSummary, counts: { '@test/b': 1 } })),
+        reset: mock<ActionLog['reset']>(() => ({ ...actionLogSummary, total: 0, dropped: 0 })),
+    },
     document,
     ...overrides,
 });
@@ -121,6 +139,7 @@ describe(createAutomationTools.name, () => {
             'suite.thunk',
             'suite.dispatch',
             'suite.state',
+            'suite.actions',
             'suite.services',
             'suite.storageDefaults',
             'suite.seed',
@@ -292,6 +311,68 @@ describe(createAutomationTools.name, () => {
             expect(() =>
                 getTool(deps, 'suite.state').execute({ path: 'router', maxChars: 10 }),
             ).toThrow(/suite\.state: "router" serializes to \d+ characters, above maxChars 10/);
+        });
+    });
+
+    describe('suite.actions', () => {
+        it('reads the action log, the newest 500 entries unless limited', () => {
+            const deps = createDeps(createTestStore());
+            const tool = getTool(deps, 'suite.actions');
+
+            expect(tool.execute({ action: 'read', prefix: '@test/' })).toEqual({
+                entries: [{ type: '@test/b', time: 120 }],
+                matched: 2,
+                truncated: true,
+                total: 3,
+                dropped: 1,
+                capacity: 2,
+                startedAt: 100,
+            });
+            expect(deps.actionLog.read).toHaveBeenLastCalledWith({
+                prefix: '@test/',
+                since: undefined,
+                limit: 500,
+            });
+
+            tool.execute({ action: 'read', since: 110, limit: 1 });
+
+            expect(deps.actionLog.read).toHaveBeenLastCalledWith({
+                prefix: undefined,
+                since: 110,
+                limit: 1,
+            });
+        });
+
+        it('counts by type and resets the action log', () => {
+            const deps = createDeps(createTestStore());
+            const tool = getTool(deps, 'suite.actions');
+
+            expect(tool.execute({ action: 'count', prefix: '@test/', since: 110 })).toEqual({
+                counts: { '@test/b': 1 },
+                ...actionLogSummary,
+            });
+            expect(deps.actionLog.count).toHaveBeenCalledWith({ prefix: '@test/', since: 110 });
+            expect(tool.execute({ action: 'reset' })).toEqual({
+                total: 0,
+                dropped: 0,
+                capacity: 2,
+                startedAt: 100,
+            });
+            expect(deps.actionLog.reset).toHaveBeenCalledTimes(1);
+        });
+
+        it('refuses keys and actions its schema does not know', () => {
+            const tool = getTool(createDeps(createTestStore()), 'suite.actions');
+
+            expect(() => tool.execute({ action: 'read', payload: true })).toThrow(
+                'suite.actions: ✖ Unrecognized key: "payload"',
+            );
+            expect(() => tool.execute({ action: 'clear' })).toThrow(
+                /suite\.actions: .*→ at action/s,
+            );
+            expect(() => tool.execute({ action: 'read', limit: -1 })).toThrow(
+                /suite\.actions: .*→ at limit/s,
+            );
         });
     });
 
