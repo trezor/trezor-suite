@@ -3,8 +3,6 @@ import { getNetworkByYieldXyzId } from '@suite-common/wallet-config';
 import { type AccountKey, type EvmSelectedFee } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
-    fromGwei,
-    fromIntegerString,
     getContractAddressForNetworkSymbol,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
@@ -12,6 +10,8 @@ import { type TokenInfo } from '@trezor/blockchain-link-types';
 import {
     Calldata,
     type EvmAddress,
+    fromGwei,
+    fromIntegerString,
     isWrappedNativeToken,
 } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';

@@ -4,15 +4,7 @@ import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { type StakeType } from '@suite-common/wallet-types';
-import {
-    fromEther,
-    fromGwei,
-    fromIntegerString,
-    fromWei,
-    getEthereumEstimateFeeParams,
-    isPending,
-    sanitizeHex,
-} from '@suite-common/wallet-utils';
+import { getEthereumEstimateFeeParams, isPending } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type BlockchainEstimatedFee } from '@trezor/blockchain-core';
 import {
@@ -26,6 +18,11 @@ import {
     EVM_ABI,
     Verifier,
     type VerifyIssue,
+    fromEther,
+    fromGwei,
+    fromIntegerString,
+    fromWei,
+    sanitizeHex,
 } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedLevels,

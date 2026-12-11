@@ -6,8 +6,8 @@ import { InputError } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { type FormState } from '@suite-common/wallet-types';
-import { isEip1559 } from '@suite-common/wallet-utils';
 import { Text } from '@trezor/components';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { NumberInput } from '@trezor/product-components';
 
 import { type CustomFeeBasicProps } from './CustomFeeBasicProps';

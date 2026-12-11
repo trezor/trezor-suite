@@ -1,8 +1,8 @@
 import { isEvmTxSimulationSupported } from '@suite-common/tx-simulation';
 import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { getPrecomposedTxWithAccountToken } from '@suite-common/wallet-utils';
 import TrezorConnect from '@trezor/connect';
+import { getPrecomposedTxWithAccountToken } from '@trezor/network-ethereum-suite-common';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 

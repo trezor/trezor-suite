@@ -2,11 +2,11 @@ import { type ExchangeTrade } from 'invity-api';
 
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type TxSimulationAction } from '@suite-common/wallet-types';
-import { fromEther } from '@suite-common/wallet-utils';
 import {
     type EthereumSignTypedDataMessage,
     type EthereumSignTypedDataTypes,
 } from '@trezor/connect';
+import { fromEther } from '@trezor/network-ethereum-suite-common';
 
 import { hasEip712SignDataType } from './exchangeUtils';
 

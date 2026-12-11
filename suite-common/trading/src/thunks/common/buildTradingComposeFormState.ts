@@ -8,7 +8,7 @@ import {
     type FormState,
     type FormStateTrading,
 } from '@suite-common/wallet-types';
-import { isEvmApprovalTx } from '@suite-common/wallet-utils';
+import { isEvmApprovalTx } from '@trezor/network-ethereum-suite-common';
 
 import { type TradingComposedTransactionInfo } from '../../reducers/tradingCommonReducer';
 import { getTradingReusableFeePerUnit } from '../../utils/tradingFeeUtils';

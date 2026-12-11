@@ -1,11 +1,8 @@
 import { type ExchangeTrade } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
-import {
-    getErc20ApproveSpender,
-    isAllowanceUnlimited,
-    tokenSupportsIncreasingAllowance,
-} from '@suite-common/wallet-utils';
+import { isAllowanceUnlimited, tokenSupportsIncreasingAllowance } from '@suite-common/wallet-utils';
+import { getErc20ApproveSpender } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
 import { type TradingExchangeAllowance, type TradingExchangeAllowanceKey } from '../../types';

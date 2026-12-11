@@ -19,12 +19,12 @@ import {
 import { type Account, type StakeFormState } from '@suite-common/wallet-types';
 import {
     fromBaseCurrencyToCryptoUnit,
-    fromWei,
     getConvertedOrDefaultFeeInfo,
     getFiatRateKey,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { fromWei } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { isChanged, throwError } from '@trezor/utils';

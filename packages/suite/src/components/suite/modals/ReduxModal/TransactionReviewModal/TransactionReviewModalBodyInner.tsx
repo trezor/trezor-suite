@@ -24,12 +24,12 @@ import {
     getDecreaseOutputId,
     getStakeType,
     isDeviceReviewOnlyTransaction,
-    isEvmApprovalTx,
     isRbfBumpFeeTransaction,
     isRbfCancelTransaction,
 } from '@suite-common/wallet-utils';
 import { Modal, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { isEvmApprovalTx } from '@trezor/network-ethereum-suite-common';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';

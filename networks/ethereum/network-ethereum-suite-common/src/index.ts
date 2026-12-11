@@ -52,3 +52,37 @@ export {
     type EthereumVerifyResult,
 } from './signVerify/createEthereumVerify';
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';
+export {
+    fromBigInt,
+    fromEther,
+    fromGwei,
+    fromHex,
+    fromIntegerString,
+    fromWei,
+} from './ethConverter';
+export type { DecimalString, Ether, Gwei, HexString, IntegerString, Wei } from './ethereumUnits';
+export {
+    type EvmApprovalPurpose,
+    type EvmTransactionPurpose,
+    ensureHexPrefix,
+    getEffectiveGasPrice,
+    getErc20ApproveSpender,
+    getEvmTransactionPurpose,
+    getEvmTransactionTextSignature,
+    getNativeWrapTxKind,
+    getPrecomposedTxWithAccountToken,
+    getUnwrapAmountByEthereumDataHex,
+    getWalletEvmTransactionPurpose,
+    getWrappedNativeTxTarget,
+    hasEip1559MaxPriorityFee,
+    isEip1559,
+    isEvmApprovalTx,
+    isEvmApprovalTxByTextSignature,
+    isEvmYieldTxByTextSignature,
+    isUnwrapNativeTx,
+    isWrapNativeTx,
+    isYieldVaultTx,
+    padLeftEven,
+    sanitizeHex,
+    strip,
+} from './ethUtils';

@@ -21,9 +21,9 @@ import {
 import {
     calculateChainedTransactionsFeeForRbf,
     getConvertedOrDefaultFeeInfo,
-    isEip1559,
 } from '@suite-common/wallet-utils';
 import { type AccountUtxo, type FeeLevel } from '@trezor/connect';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import {
     type Output,
     type PrecomposedLevels,

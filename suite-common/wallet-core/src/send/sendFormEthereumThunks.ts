@@ -25,8 +25,6 @@ import {
     calculateTotalGasCost,
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
-    fromGwei,
-    fromWei,
     getAccountIdentity,
     getApprovalComposeOutput,
     getCryptoMaxAmountWithReserve,
@@ -35,8 +33,6 @@ import {
     getEvmNonceInfoFromConfirmedNonce,
     getExternalComposeOutput,
     getTxStakeNameByDataHex,
-    isEip1559,
-    isEvmApprovalTx,
     prepareEthereumTransaction,
     subunitsToUnits,
     tryGetAccountIdentity,
@@ -45,6 +41,12 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    fromGwei,
+    fromWei,
+    isEip1559,
+    isEvmApprovalTx,
+} from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,

@@ -9,16 +9,18 @@ import {
     type StakeType,
 } from '@suite-common/wallet-types';
 import {
-    getEvmTransactionTextSignature,
     getIsUpdatedEthereumSendFlow,
     getIsUpdatedSendFlow,
     isClearSignedEvmTradingSwapTransaction,
     isClearSignedWrappedNativeTransaction,
-    isEvmApprovalTx,
-    isEvmYieldTxByTextSignature,
     isTestnet,
 } from '@suite-common/wallet-utils';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
+import {
+    getEvmTransactionTextSignature,
+    isEvmApprovalTx,
+    isEvmYieldTxByTextSignature,
+} from '@trezor/network-ethereum-suite-common';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 

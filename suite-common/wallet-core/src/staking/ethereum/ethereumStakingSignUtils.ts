@@ -6,8 +6,9 @@ import {
     type FormState,
     type StakeFormState,
 } from '@suite-common/wallet-types';
-import { fromEther, getAccountIdentity, getFormDraftKey } from '@suite-common/wallet-utils';
+import { getAccountIdentity, getFormDraftKey } from '@suite-common/wallet-utils';
 import { type FeeLevel } from '@trezor/connect';
+import { fromEther } from '@trezor/network-ethereum-suite-common';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 

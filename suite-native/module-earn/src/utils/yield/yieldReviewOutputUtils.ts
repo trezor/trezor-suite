@@ -13,16 +13,16 @@ import {
 import {
     type Account,
     type AllowanceTransactionType,
-    type EvmTransactionPurpose,
     type FormState,
     type TransactionReviewOutput,
     type TransactionReviewOutputState,
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
+import { constructTransactionReviewOutputs } from '@suite-common/wallet-utils';
 import {
-    constructTransactionReviewOutputs,
+    type EvmTransactionPurpose,
     getEvmTransactionTextSignature,
-} from '@suite-common/wallet-utils';
+} from '@trezor/network-ethereum-suite-common';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 

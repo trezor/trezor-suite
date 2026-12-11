@@ -6,7 +6,6 @@ export * from './baseCurrency';
 export * from './cardanoStaking';
 export type * from './discovery';
 export * from './ethereumStaking';
-export type * from './ethereumUnits';
 export type * from './fees';
 export * from './fiatRates';
 export type * from './form';

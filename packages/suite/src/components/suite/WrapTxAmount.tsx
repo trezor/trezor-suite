@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 
 import { FormattedCryptoAmount } from '@suite/amount';
+import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import {
-    asAmountSubunit,
     getNativeWrapTxKind,
     getUnwrapAmountByEthereumDataHex,
-    subunitsToUnits,
-} from '@suite-common/wallet-utils';
-import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
+    getWrappedNativeSymbol,
+} from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 

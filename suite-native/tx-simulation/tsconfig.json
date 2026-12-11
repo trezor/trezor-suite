@@ -22,6 +22,9 @@
         { "path": "../icons" },
         { "path": "../intl" },
         {
+            "path": "../../networks/ethereum/network-ethereum-suite-common"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/utils" }

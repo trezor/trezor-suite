@@ -1,4 +1,3 @@
-import { getNativeWrapTxKind } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -12,6 +11,7 @@ import {
     WrapTransactionName,
     getUnstakeTxAmount,
 } from '@suite-native/transactions';
+import { getNativeWrapTxKind } from '@trezor/network-ethereum-suite-common';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const titleTextStyle = prepareNativeStyle(_ => ({

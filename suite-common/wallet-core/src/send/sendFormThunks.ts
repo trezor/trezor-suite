@@ -17,14 +17,11 @@ import {
     convertAmountUnitsToSubunits,
     formatNetworkAmount,
     getAccountDecimals,
-    getEvmTransactionTextSignature,
     getPendingAccount,
     getStakeType,
     hasNetworkFeatures,
     isAllowanceUnlimited,
     isCardanoTx,
-    isEvmApprovalTxByTextSignature,
-    isEvmYieldTxByTextSignature,
     isExchangeTradingForm,
     isRbfCancelTransaction,
     isRbfTransaction,
@@ -43,7 +40,12 @@ import {
 import { getSolanaTokenDefinition } from '@trezor/connect-core/src/api/solana/solanaDefinitions';
 import { type Getter } from '@trezor/dependency-injection';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
-import { Calldata } from '@trezor/network-ethereum-suite-common';
+import {
+    Calldata,
+    getEvmTransactionTextSignature,
+    isEvmApprovalTxByTextSignature,
+    isEvmYieldTxByTextSignature,
+} from '@trezor/network-ethereum-suite-common';
 import {
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedLevels,

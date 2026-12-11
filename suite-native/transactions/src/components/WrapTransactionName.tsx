@@ -1,10 +1,12 @@
 import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { getUnwrapAmountByEthereumDataHex } from '@suite-common/wallet-utils';
 import { Text, type TextProps } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
+import {
+    getUnwrapAmountByEthereumDataHex,
+    getWrappedNativeSymbol,
+} from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 type WrapTransactionNameProps = TextProps & {

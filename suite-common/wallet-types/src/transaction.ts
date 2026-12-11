@@ -48,19 +48,6 @@ export type EthTransactionData = {
 
 export type ExternalOutput = Exclude<ComposeOutput, { type: 'opreturn' } | { address_n: number[] }>;
 
-export type EvmTransactionPurpose =
-    | 'transfer'
-    | 'approve'
-    | 'revoke'
-    | 'unknown'
-    | 'deposit'
-    | 'withdraw'
-    | 'redeem'
-    | 'claim'
-    | 'wrap'
-    | 'unwrap'
-    | '';
-
 export interface ChainedTransactions {
     own: WalletAccountTransaction[];
     others: WalletAccountTransaction[];

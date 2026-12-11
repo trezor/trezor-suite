@@ -5,9 +5,7 @@ import { Translation, useTranslation } from '@suite/intl';
 import { getEthereumRbfFeeInfo, selectAccountTransactions } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 import {
-    fromWei,
     getEvmNonceStatus,
-    isEip1559,
     isInteger,
     isPending,
     isSignedByAccount,
@@ -15,6 +13,7 @@ import {
 import { Card, Column, H4, IconButton, Input, Note, Row, TextButton } from '@trezor/components';
 import { InfoIcon, WarningIcon, XIcon } from '@trezor/icons';
 import { ETHEREUM_NONCE_MAX_DIGITS } from '@trezor/network-ethereum/constants';
+import { fromWei, isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';

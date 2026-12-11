@@ -27,13 +27,9 @@ import {
     type ExternalOutput,
     type StakeFormState,
 } from '@suite-common/wallet-types';
-import {
-    calculateTotalGasCost,
-    fromEther,
-    fromGwei,
-    getAccountIdentity,
-} from '@suite-common/wallet-utils';
+import { calculateTotalGasCost, getAccountIdentity } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
+import { fromEther, fromGwei } from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransaction,
     type PrecomposedTransactionFinal,

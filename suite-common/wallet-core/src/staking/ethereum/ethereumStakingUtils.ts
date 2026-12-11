@@ -2,7 +2,8 @@ import {
     type SupportedEthereumNetworkSymbol,
     supportedNetworkSymbols,
 } from '@suite-common/wallet-types';
-import { fromHex, getSignatureByEthereumDataHex, isUnstakeTx } from '@suite-common/wallet-utils';
+import { getSignatureByEthereumDataHex, isUnstakeTx } from '@suite-common/wallet-utils';
+import { fromHex } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 
