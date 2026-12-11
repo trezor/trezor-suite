@@ -102,6 +102,7 @@ You can override ENV variables locally using `.env.development.local` (or `.env.
 - `EXPO_PUBLIC_IS_ROZENITE_REDUX_DEVTOOLS_ENABLED=true` to enable Rozenite Redux DevTools locally.
 - `EXPO_PUBLIC_IS_ROZENITE_MMKV_DEVTOOLS_ENABLED=true` to enable Rozenite MMKV DevTools locally.
 - Rozenite Network Activity DevTools are enabled by default in debug builds.
+- Rozenite TanStack Query DevTools are enabled by default in debug builds, `EXPO_PUBLIC_IS_ROZENITE_TANSTACK_QUERY_DEVTOOLS_ENABLED=false` disables them locally.
 - `EXPO_PUBLIC_FF_*` overrides initial state for Feature Flags. See [.env.development](./.env.development) for examples to copy to `.env.development.local` file and [featureFlagsSlice.ts](../../suite-native/feature-flags/src/featureFlagsSlice.ts) for all available values.
 
 ## Native changes - bumping runtimeVersion

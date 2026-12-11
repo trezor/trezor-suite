@@ -14,6 +14,7 @@
 @rozenite/network-activity-plugin
 @rozenite/performance-monitor-plugin
 @rozenite/redux-devtools-plugin
+@rozenite/tanstack-query-plugin
 @rozenite/react-navigation-plugin
 @shopify/flash-list
 @shopify/react-native-skia
