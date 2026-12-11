@@ -1,22 +1,24 @@
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
+import { type QueryClient } from '@suite-common/react-query';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act, screen, userEvent } from '@suite-native/test-utils-store';
+import { getExchangeCatalog, getInfoCatalog } from '@suite-native/trading-fixtures';
+import { createDeferred } from '@trezor/utils';
 
 import { ExchangeTabContent } from './ExchangeTabContent';
-import { renderWithTradingProvider } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    renderWithTradingProvider,
+} from '../../test-utils/tradingTestUtils';
 
-let mockUseTradingExchangeData: jest.Mock;
 const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = {
     analytics: mockNativeAnalytics(),
     networks: { networkModuleRepository: mockNetworkModuleRepository() },
 };
-
-jest.mock('../../hooks/exchange/useExchangeData', () => ({
-    useExchangeData: (...params: unknown[]) => mockUseTradingExchangeData(...params),
-}));
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
@@ -29,22 +31,28 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ params: {} }),
 }));
 
-describe('ExchangeTab', () => {
+describe('ExchangeTabContent', () => {
     beforeEach(() => {
-        mockUseTradingExchangeData = jest.fn(() => ({
-            isLoading: true,
-            hasProviders: false,
-        }));
+        jest.restoreAllMocks();
     });
 
-    const renderExchangeTab = () =>
+    const renderExchangeTab = (queryClient: QueryClient = createTradingTestQueryClient()) =>
         renderWithTradingProvider(<ExchangeTabContent />, {
             services: {
                 ...services,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
+                queryClient,
             },
             tradeType: 'exchange',
         });
+
+    const getFetchedPaths = () =>
+        jest.mocked(global.fetch).mock.calls.map(([url]) => new URL(url as string).pathname);
+
+    const failFetch = () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        global.fetch = jest.fn(() => Promise.reject(new Error('offline')));
+    };
 
     const expectSkeleton = () => {
         expect(screen.getAllByTestId('BoxSkeleton').length).toBeGreaterThan(0);
@@ -59,59 +67,47 @@ describe('ExchangeTab', () => {
         ).toBeOnTheScreen();
     };
 
-    const expectServerOffline = () => {
-        expect(screen.getByText("It's not you, it's us.")).toBeOnTheScreen();
+    const expectServerOffline = async () => {
+        expect(
+            await screen.findByText(getTranslation('tradingAtoms.error.serverOfflineTitle')),
+        ).toBeOnTheScreen();
     };
 
     it('should render Exchange skeleton while the exchange catalog loads', async () => {
-        mockUseTradingExchangeData.mockReturnValue({
-            isLoading: true,
-            hasProviders: false,
-        });
+        global.fetch = jest.fn(() => createDeferred<Response>().promise);
 
-        await renderExchangeTab();
+        await renderExchangeTab(mockTradingQueryClient({ infoCatalog: getInfoCatalog() }));
 
         expectSkeleton();
     });
 
-    it('should render Exchange form once the exchange catalog lists providers', async () => {
-        mockUseTradingExchangeData.mockReturnValue({
-            isLoading: false,
-            hasProviders: true,
-        });
-
+    it('should render Exchange form once both catalogs load', async () => {
         await renderExchangeTab();
 
         expectExchangeForm();
     });
 
-    it('should render server error info when the exchange catalog lists no providers', async () => {
-        mockUseTradingExchangeData.mockReturnValue({
-            isLoading: false,
-            hasProviders: false,
-        });
+    it('should render server error info when the coin info fails', async () => {
+        failFetch();
 
-        await renderExchangeTab();
+        await renderExchangeTab(mockTradingQueryClient({ exchangeCatalog: getExchangeCatalog() }));
 
-        expectServerOffline();
+        await expectServerOffline();
     });
 
-    it('should reload data when server error info is displayed and user presses "Try again" button', async () => {
-        const refetch = jest.fn();
-        mockUseTradingExchangeData.mockReturnValue({
-            isLoading: false,
-            hasProviders: false,
-            refetch,
-        });
-
-        const { getByText } = await renderExchangeTab();
-
-        const reloadButton = getByText(getTranslation('tradingAtoms.error.serverOfflineRetry'));
+    it('should refetch the failed catalog and show the skeleton when user presses "Try again" button', async () => {
+        failFetch();
+        await renderExchangeTab(mockTradingQueryClient({ infoCatalog: getInfoCatalog() }));
+        await expectServerOffline();
+        global.fetch = jest.fn(() => createDeferred<Response>().promise);
 
         await act(async () => {
-            await userEvent.press(reloadButton);
+            await userEvent.press(
+                screen.getByText(getTranslation('tradingAtoms.error.serverOfflineRetry')),
+            );
         });
 
-        expect(refetch).toHaveBeenCalledTimes(1);
+        expectSkeleton();
+        expect(getFetchedPaths()).toEqual(['/api/v3/exchange/list']);
     });
 });
