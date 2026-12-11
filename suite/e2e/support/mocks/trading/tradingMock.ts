@@ -1,11 +1,19 @@
 import { Page } from '@playwright/test';
 import type { ExchangeTrade } from 'invity-api';
+import { formatUnits } from 'viem';
 
-import { getSimulatedReceiveAmount } from '@suite-common/trading';
+import { getSimulatedReceiveAmount, parseCryptoId } from '@suite-common/trading';
 import type { BackendType } from '@suite-common/wallet-config';
+import { getErc20ApproveSpender } from '@suite-common/wallet-utils';
+import { Calldata } from '@trezor/network-ethereum-suite-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
+import { BigNumber } from '@trezor/utils';
 
-import { TradingChainBackend, createTradingChainBackend } from './tradingChainBackend';
+import {
+    BlockbookTradingBackend,
+    TradingChainBackend,
+    createTradingChainBackend,
+} from './tradingChainBackend';
 import { tradeEndpoint } from '../../../fixtures/trading';
 import { step } from '../../common';
 
@@ -17,6 +25,14 @@ type TxSimulationScan = Omit<
 >;
 
 type TradeFlow = 'buy' | 'sell' | 'swap';
+
+type AllowanceMock = {
+    amount: bigint;
+    decimals: number;
+    chain: 'ok' | 'error';
+    approvalRequired: boolean;
+};
+
 type TradeEndpoints = {
     readonly trade: string;
     readonly watch: string;
@@ -63,6 +79,7 @@ export class TradingMock {
     private mockStatusPage = false;
     private status?: string;
     private watchFields: Record<string, string> = {};
+    private allowance?: AllowanceMock;
 
     constructor(private page: Page) {
         assertPassphraseEnv();
@@ -102,6 +119,37 @@ export class TradingMock {
         await this.backend.start();
 
         return { type: this.backend.backendType, url: this.backend.url };
+    }
+
+    @step()
+    async setQuoteProvider(exchange: string) {
+        if (this.tradeFlow !== 'swap') {
+            throw new Error('setQuoteProvider is swap only');
+        }
+
+        await this.page.route(tradeEndpoint.swapQuotes, async route => {
+            const response = await route.fetch();
+            const quotes: ExchangeTrade[] = await response.json();
+
+            await route.fulfill({
+                response,
+                json: quotes.filter(quote => quote.exchange === exchange),
+            });
+        });
+    }
+
+    @step()
+    async setAllowance(allowance: AllowanceMock) {
+        if (this.tradeFlow !== 'swap') {
+            throw new Error('setAllowance is swap only');
+        }
+        if (!(this.backend instanceof BlockbookTradingBackend)) {
+            throw new Error('setAllowance needs startBackend(...) of an EVM network first');
+        }
+
+        this.backend.setAllowance(allowance.chain === 'error' ? 'error' : allowance.amount);
+        this.allowance = allowance;
+        await this.routeTrade();
     }
 
     @step()
@@ -223,8 +271,48 @@ export class TradingMock {
                 body.statusUrl = `${MOCK_PROVIDER_STATUS_ORIGIN}/${body.orderId}`;
             }
 
+            if (this.allowance) {
+                const { trade } = route.request().postDataJSON();
+                Object.assign(body, this.getAllowanceOverride(this.allowance, trade, body.status));
+            }
+
             await route.fulfill({ response, json: body });
         });
+    }
+
+    private getAllowanceOverride(
+        { amount, decimals, approvalRequired }: AllowanceMock,
+        trade: ExchangeTrade,
+        responseStatus: ExchangeTrade['status'],
+    ): Partial<ExchangeTrade> {
+        const preapprovedStringAmount = formatUnits(amount, decimals);
+
+        if (!approvalRequired) {
+            return { preapprovedStringAmount, status: 'CONFIRM', dexTx: trade.dexTx };
+        }
+
+        const { send, sendStringAmount, dexTx } = trade;
+        const contractAddress = send ? parseCryptoId(send).contractAddress : undefined;
+        const spender = getErc20ApproveSpender(dexTx?.data) ?? dexTx?.to;
+        const approval =
+            spender && sendStringAmount
+                ? Calldata.evm.erc20.approve.encode({
+                      spender,
+                      amount: new BigNumber(sendStringAmount).shiftedBy(decimals),
+                  })
+                : undefined;
+        const isApprovalMissing = responseStatus === 'CONFIRM' || responseStatus === 'SIGN_DATA';
+
+        if (!isApprovalMissing || !contractAddress || !dexTx || !approval?.data) {
+            return { preapprovedStringAmount };
+        }
+
+        return {
+            preapprovedStringAmount,
+            status: trade.status === 'APPROVAL_PENDING' ? 'APPROVAL_PENDING' : 'APPROVAL_REQ',
+            approvalStringAmount: sendStringAmount,
+            dexTx: { from: dexTx.from, to: contractAddress, value: '0', data: approval.data },
+        };
     }
 
     private async routeStatus() {

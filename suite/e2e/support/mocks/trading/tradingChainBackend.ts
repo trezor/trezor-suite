@@ -1,6 +1,7 @@
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { base58 } from '@scure/base';
+import { numberToHex } from 'viem';
 
 import type { BackendType } from '@suite-common/wallet-config';
 import { BlockbookProxyMock, PASSTHROUGH, SolanaRpcServerMock } from '@trezor/e2e-utils';
@@ -27,6 +28,9 @@ export interface TradingChainBackend {
     stop(): Promise<void>;
     blockBroadcast(): void;
 }
+
+const ERC20_ALLOWANCE_SELECTOR = '0xdd62ed3e';
+export const ALLOWANCE_READ_ERROR = 'Allowance read failed (e2e mock)';
 
 const SOL_UPSTREAM_URL = 'https://sol.trezor.io/';
 const ETH_UPSTREAM_URL = 'wss://eth1.trezor.io/websocket';
@@ -81,7 +85,7 @@ class SolanaTradingBackend implements TradingChainBackend {
 
 // One backend for both Blockbook chains (BTC, ETH): shared transport, with the upstream URL
 // and txid derivation injected per chain.
-class BlockbookTradingBackend implements TradingChainBackend {
+export class BlockbookTradingBackend implements TradingChainBackend {
     readonly backendType: BackendType = 'blockbook';
     private readonly proxy: BlockbookProxyMock;
     lastBroadcastTxid: string | undefined;
@@ -104,6 +108,19 @@ class BlockbookTradingBackend implements TradingChainBackend {
             this.lastBroadcastTxid = txid;
 
             return { result: txid };
+        });
+    }
+
+    setAllowance(allowance: bigint | 'error') {
+        this.proxy.setHandler('rpcCall', params => {
+            const { data } = params as { data?: string };
+            if (!data?.toLowerCase().startsWith(ERC20_ALLOWANCE_SELECTOR)) {
+                return PASSTHROUGH;
+            }
+
+            return allowance === 'error'
+                ? { error: { message: ALLOWANCE_READ_ERROR } }
+                : { data: numberToHex(allowance, { size: 32 }) };
         });
     }
 
