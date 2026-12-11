@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 
 import { BaseCurrencyValue } from '@suite/amount';
-import { gotoThunk } from '@suite/router';
 import { formatStakingAmount, useStakingRate } from '@suite-common/earn-staking';
 import {
     type StakingPosition,
@@ -14,6 +13,8 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
+
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 
 import { EarnPositionCard } from '../EarnPositionCard';
 import { StakingPositionBadges } from './StakingPositionBadges';
@@ -51,17 +52,7 @@ export const StakingPositionCard = ({
     const onPositionCardClick = () => {
         if (!account) return;
 
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-staking-position',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                    productId: descriptor.id,
-                },
-            }),
-        );
+        dispatch(goToStakingPositionThunk({ accountKey, productId: descriptor.id }));
     };
 
     if (!account) return null;

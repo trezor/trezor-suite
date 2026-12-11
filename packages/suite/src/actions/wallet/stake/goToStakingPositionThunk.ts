@@ -4,6 +4,7 @@ import {
     type StakingAccountProductRootState,
     selectStakingAccountShownProductDescriptor,
 } from '@suite-common/earn-staking';
+import { type StakingProductId } from '@suite-common/earn-staking-common';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -42,6 +43,7 @@ type GoToStakingPositionThunkParams = (
           symbol: NetworkSymbol;
       }
 ) & {
+    productId?: StakingProductId;
     anchor?: AnchorType;
     /** Swaps the current history entry for the page, as a finished flow leaves no page to go back to. */
     replace?: boolean;
@@ -62,7 +64,11 @@ export const goToStakingPositionThunk = createThunk<
 
     if (!account) return;
 
-    const descriptor = selectStakingAccountShownProductDescriptor(getState(), account.key);
+    const descriptor = selectStakingAccountShownProductDescriptor(
+        getState(),
+        account.key,
+        params.productId,
+    );
 
     if (descriptor === null) return;
 
