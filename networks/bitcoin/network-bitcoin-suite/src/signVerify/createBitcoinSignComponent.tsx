@@ -2,68 +2,60 @@ import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { String, object } from '@evolu/common';
 
 import {
     SignVerifyAddressSelect,
     SignVerifyForm,
     SignVerifyMessage,
     SignVerifySignature,
-    renderSignVerifyError,
+    defaultAddressSelectErrorRenderers,
+    defaultFormatErrorRenderers,
+    defaultMessageErrorRenderers,
 } from '@suite/sign-verify';
 import {
+    Message,
     type SignAddressesRootState,
-    type SignVerifyMessageValue,
-    createPathSchema,
-    flattenMessage,
-    messageSchema,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
+import { createFormValidation, createOneOf } from '@trezor/form-validation';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
     type BitcoinSignDep,
-    type BitcoinSignatureFormat,
     getBitcoinSignatureFormats,
 } from '@trezor/network-bitcoin-suite-common';
 import {
-    type BitcoinLikeDerivationPath,
+    BitcoinLikeDerivationPath,
     type BitcoinNetworkSymbol,
-    isBitcoinLikeDerivationPath,
 } from '@trezor/network-bitcoin-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-types';
-import { z } from '@trezor/zod';
 
 import { BitcoinSignVerifyFormat } from './BitcoinSignVerifyFormat';
 
-type BitcoinSignValues = {
-    // Empty until an address is picked.
-    path: BitcoinLikeDerivationPath | '';
-    message: SignVerifyMessageValue;
-    signature: string;
-    format: BitcoinSignatureFormat;
-};
+const bitcoinSignSchema = object({
+    path: BitcoinLikeDerivationPath,
+    message: Message,
+    signature: String,
+    format: createOneOf(BITCOIN_SIGNATURE_FORMATS),
+});
 
-const DEFAULT_VALUES: BitcoinSignValues = {
+type BitcoinSignInput = typeof bitcoinSignSchema.Input;
+type BitcoinSignOutput = typeof bitcoinSignSchema.Output;
+
+const DEFAULT_VALUES: BitcoinSignInput = {
     path: '',
     message: { text: '', hex: false },
     signature: '',
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const bitcoinSignSchema = z
-    .object({
-        // Empty until an address is picked.
-        path: createPathSchema<BitcoinLikeDerivationPath | '', BitcoinLikeDerivationPath>(
-            isBitcoinLikeDerivationPath,
-        ),
-        message: messageSchema,
-        signature: z.string(),
-        format: z.enum(BITCOIN_SIGNATURE_FORMATS),
-    })
-    .transform(flattenMessage);
-
-type BitcoinSignOutput = z.output<typeof bitcoinSignSchema>;
+const { resolver, renderError } = createFormValidation(bitcoinSignSchema, {
+    path: { BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path },
+    message: defaultMessageErrorRenderers,
+    signature: {},
+    format: defaultFormatErrorRenderers,
+});
 
 export type BitcoinSignComponentDeps = BitcoinSignDep;
 
@@ -78,10 +70,10 @@ export const createBitcoinSignComponent =
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
 
-        const form = useForm<BitcoinSignValues, unknown, BitcoinSignOutput>({
+        const form = useForm<BitcoinSignInput, unknown, BitcoinSignOutput>({
             mode: 'onBlur',
             reValidateMode: 'onChange',
-            resolver: zodResolver(bitcoinSignSchema),
+            resolver,
             defaultValues: DEFAULT_VALUES,
         });
 
@@ -97,7 +89,12 @@ export const createBitcoinSignComponent =
 
             const result = await deps.bitcoinSign(
                 { networkSymbol, accountType: account.accountType, device },
-                values,
+                {
+                    path: values.path,
+                    message: values.message.text,
+                    hex: values.message.hex,
+                    format: values.format,
+                },
             );
 
             if (!result.success) {
@@ -154,7 +151,7 @@ export const createBitcoinSignComponent =
                                 form.clearErrors('path');
                                 field.onChange(path);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             addressGroups={addressGroups}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -170,7 +167,7 @@ export const createBitcoinSignComponent =
                                 field.onChange(message);
                                 checkTypedMessage(message.text);
                             }}
-                            error={renderSignVerifyError(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             isCompleted={isSubmitSuccessful}
                         />
                     )}

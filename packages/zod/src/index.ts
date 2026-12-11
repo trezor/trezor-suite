@@ -11,4 +11,3 @@ config({ jitless: true });
 
 export * from 'zod';
 export * as z from 'zod';
-export { narrowString } from './narrowString';
