@@ -11,7 +11,12 @@ import { createSliceWithExtraDeps } from '@trezor/redux-utils';
 
 import { type DesktopBluetoothDevice } from './DesktopBluetoothDevice';
 
+export type BluetoothInitStatus = 'initializing' | 'ready' | 'failed';
+
 export type DesktopBluetoothState = BluetoothState<DesktopBluetoothDevice> & {
+    // Lifecycle of the desktop bluetooth helper. Consumers must not talk to `bluetoothIpc` until it
+    // is 'ready'; 'failed' is retryable through `bluetooth.init()`.
+    initStatus: BluetoothInitStatus;
     // When we get an update that KnownDevice appeared, we start auto-connecting to it.
     // But there may be other updates before the connection is done, and we want to skip them
     // during the connection process.
@@ -32,6 +37,7 @@ export type DesktopBluetoothState = BluetoothState<DesktopBluetoothDevice> & {
 
 export const initialDesktopBluetoothState: DesktopBluetoothState = {
     ...prepareInitialState<DesktopBluetoothDevice>(),
+    initStatus: 'initializing',
     connectingDeviceIds: [],
     isUnpairingDevice: false,
     isManualPairingRequired: false,
@@ -69,6 +75,12 @@ const bluetoothSlice = createSliceWithExtraDeps({
         ) => {
             state.isManualPairingRequired = payload;
         },
+        setBluetoothInitStatus: (
+            state: DesktopBluetoothState,
+            { payload }: PayloadAction<BluetoothInitStatus>,
+        ) => {
+            state.initStatus = payload;
+        },
     },
     extraReducers: (builder, extra: BluetoothReducerDeps) => {
         const commonReducer = prepareBluetoothReducerCreator<DesktopBluetoothDevice>()(extra);
@@ -99,6 +111,7 @@ export const {
     stopConnectingBluetoothDevice,
     setIsUnpairingDevice,
     setBluetoothDeviceNeedsManualPairing,
+    setBluetoothInitStatus,
 } = desktopBluetoothActions;
 
 export const prepareDesktopBluetoothReducer = bluetoothSlice.prepareReducer;

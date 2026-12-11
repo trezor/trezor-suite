@@ -8,6 +8,7 @@ import { type TimerId } from '@trezor/type-utils';
 
 type UseBluetoothScanningProps = {
     bluetoothMode: boolean;
+    isBluetoothReady: boolean;
     devices: DesktopBluetoothDevice[];
     setShowHints: (value: boolean) => void;
 };
@@ -20,6 +21,7 @@ const SCAN_TIMEOUT = 30_000;
 
 export const useBluetoothScanning = ({
     bluetoothMode,
+    isBluetoothReady,
     devices,
     setShowHints,
 }: UseBluetoothScanningProps): UseBluetoothScanningReturn => {
@@ -36,27 +38,34 @@ export const useBluetoothScanning = ({
     const onReScanClick = useCallback(() => {
         clearScanTimer();
 
+        // Retry the failed helper start; the scan begins when `initStatus` becomes ready.
+        if (!isBluetoothReady) {
+            void bluetooth.init();
+
+            return;
+        }
+
         void bluetooth.startScan();
         scannerTimerId.current = setTimeout(() => {
             setShowHints(true);
             dispatch(bluetoothActions.scanStatusAction({ status: 'idle' }));
         }, SCAN_TIMEOUT);
-    }, [bluetooth, dispatch, clearScanTimer, setShowHints]);
+    }, [bluetooth, dispatch, isBluetoothReady, clearScanTimer, setShowHints]);
 
-    // starts to scan for devices when connection mode is bluetooth
+    // starts to scan for devices when connection mode is bluetooth and the helper is running
     useEffect(() => {
-        if (bluetoothMode) {
+        if (bluetoothMode && isBluetoothReady) {
             void bluetooth.startScan();
 
             return () => {
                 void bluetooth.stopScan();
             };
         }
-    }, [bluetooth, bluetoothMode]);
+    }, [bluetooth, bluetoothMode, isBluetoothReady]);
 
     // stop scanning (visually) after 30s
     useEffect(() => {
-        if (bluetoothMode) {
+        if (bluetoothMode && isBluetoothReady) {
             scannerTimerId.current = setTimeout(() => {
                 setShowHints(true);
                 dispatch(bluetoothActions.scanStatusAction({ status: 'idle' }));
@@ -64,7 +73,7 @@ export const useBluetoothScanning = ({
         }
 
         return clearScanTimer;
-    }, [dispatch, clearScanTimer, bluetoothMode, setShowHints]);
+    }, [dispatch, clearScanTimer, bluetoothMode, isBluetoothReady, setShowHints]);
 
     // stop scanning when devices are found
     useEffect(() => {

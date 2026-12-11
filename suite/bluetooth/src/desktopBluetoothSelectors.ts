@@ -8,3 +8,6 @@ export const selectIsUnpairingDevice = (state: WithBluetoothRootState) =>
 
 export const selectIsManualPairingRequired = (state: WithBluetoothRootState) =>
     state.bluetooth.isManualPairingRequired;
+
+export const selectBluetoothInitStatus = (state: WithBluetoothRootState) =>
+    state.bluetooth.initStatus;

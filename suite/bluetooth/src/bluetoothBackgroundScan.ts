@@ -2,7 +2,7 @@ import { bluetoothIpc } from '@trezor/transport-bluetooth';
 import { resolveAfter } from '@trezor/utils';
 
 import { type DesktopBluetoothDevice } from './DesktopBluetoothDevice';
-import { type DesktopBluetoothState } from './desktopBluetoothReducer';
+import { type BluetoothInitStatus, type DesktopBluetoothState } from './desktopBluetoothReducer';
 import { isBluetoothDeviceReachable } from './isBluetoothDeviceReachable';
 
 const BACKGROUND_SCAN_INTERVAL = 6_000;
@@ -16,6 +16,7 @@ export type BackgroundScan = {
 
 export type BackgroundScanDeps = {
     getAdapterStatus: () => DesktopBluetoothState['adapterStatus'];
+    getInitStatus: () => BluetoothInitStatus;
     getKnownDevices: () => DesktopBluetoothDevice[];
 };
 
@@ -37,6 +38,8 @@ export const createBackgroundScan = (deps: BackgroundScanDeps): BackgroundScan =
         deps.getKnownDevices().some(device => !isBluetoothDeviceReachable(device));
 
     const shouldScan = () =>
+        // the helper must be started first; `bluetoothIpc` has no client before that
+        deps.getInitStatus() === 'ready' &&
         hasDisconnectedKnownDevice() &&
         // unknown - adapter was not used yet, try to use it.
         // enabled - adapter is ready for use.
