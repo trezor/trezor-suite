@@ -18,6 +18,7 @@ import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navi
 import { AssetDetailEarnBalanceBar } from './AssetDetailEarnBalanceBar';
 import { AssetDetailEarnBalanceRow } from './AssetDetailEarnBalanceRow';
 import { AssetDetailEarnStakingRate } from './AssetDetailEarnStakingRate';
+import { AssetDetailOutdatedStakingProviderBanner } from './AssetDetailOutdatedStakingProviderBanner';
 import { AssetDetailSectionHeader } from './AssetDetailSectionHeader';
 import { useNavigateToEarn } from './useNavigateToEarn';
 import { selectShouldShowWalletAssetEarnSection } from '../assetDetailEarnSelectors';
@@ -73,6 +74,7 @@ export const AssetDetailEarnSection = () => {
                 {isPositiveBalance(unstakingAmount) && (
                     <AssetDetailEarnBalanceRow amount={unstakingAmount} type="unstaking" />
                 )}
+                <AssetDetailOutdatedStakingProviderBanner networkSymbol={networkSymbol} />
             </VStack>
         </>
     );

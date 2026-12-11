@@ -150,3 +150,17 @@ export const selectDeviceStakingEntryByWarning = (
     state: StakingDeviceRootState,
     code: StakingPositionWarningCode,
 ): StakingPositionEntry | null => selectDeviceStakingEntriesByWarning(state, code)[0] ?? null;
+
+export const selectHasDeviceStakingWarningBySymbol = (
+    state: StakingDeviceRootState,
+    networkSymbol: NetworkSymbol,
+    code: StakingPositionWarningCode,
+    contractAddress?: string,
+): boolean =>
+    selectDeviceStakingEntriesByWarning(state, code).some(
+        ({ descriptor: { networkSymbol: entrySymbol, asset } }) =>
+            entrySymbol === networkSymbol &&
+            (asset.kind === 'native'
+                ? contractAddress === undefined
+                : asset.contract === contractAddress),
+    );

@@ -20,7 +20,6 @@ import {
     selectHasDeviceAnyFailedAccountForNetworkSymbol,
 } from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
-import { AssetYieldRateBadge } from '@suite-native/earn';
 import {
     BaseCurrencyAmountFormatter,
     CompactCryptoAmountFormatter,
@@ -38,6 +37,7 @@ import { TokenIcon } from '@suite-native/tokens';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AssetSymbol } from './AssetSymbol';
+import { WalletAssetListItemEarnBadge } from './WalletAssetListItemEarnBadge';
 
 const rowStyle = prepareNativeStyle(utils => ({
     flexDirection: 'row',
@@ -124,7 +124,7 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
                                 numberOfLines={1}
                             />
                         </Box>
-                        <AssetYieldRateBadge
+                        <WalletAssetListItemEarnBadge
                             networkSymbol={networkSymbol}
                             contractAddress={contractAddress}
                             tokenSymbol={tokenSymbol}
