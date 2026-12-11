@@ -8,7 +8,7 @@ const btcSymbol = asNetworkSymbol('btc');
 const ethSymbol = asNetworkSymbol('eth');
 
 test.describe('Trading - Navigation', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(async ({ onboardingPage, dashboardPage, settingsPage }) => {
         await onboardingPage.completeOnboarding();
@@ -16,7 +16,7 @@ test.describe('Trading - Navigation', { tag: ['@T3W1', '@T3T1', '@optional'] }, 
             enableNetworks: [btcSymbol, ethSymbol, asNetworkSymbol('ltc')],
         });
         await dashboardPage.deviceSwitchingOpenButton.click();
-        await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+        await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
     });
 
     test(

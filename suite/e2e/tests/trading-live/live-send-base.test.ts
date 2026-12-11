@@ -36,7 +36,7 @@ test.describe(
     { tag: ['@desktopOnly', '@optional', '@T3W1', '@specificFirmware'] },
     () => {
         test.use({
-            deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true },
+            deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true },
         });
 
         test.beforeEach(
@@ -45,7 +45,7 @@ test.describe(
                 await onboardingPage.completeOnboarding();
                 await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('base')] }); //add more EVMs
                 await dashboardPage.deviceSwitchingOpenButton.click();
-                await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+                await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
                 await walletPage.openAccount({
                     symbol: asNetworkSymbol('base'),
                     type: 'normal',

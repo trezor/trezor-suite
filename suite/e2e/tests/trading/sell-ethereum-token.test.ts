@@ -23,7 +23,7 @@ const accountLabel = 'Ethereum #3';
 const depositAddress = '0xF93b32f856d44B7E4AcFa209862f43b8f49bAb67';
 
 test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({ onboardingPage, dashboardPage, settingsPage, walletPage, tradingMock }) => {
@@ -38,7 +38,7 @@ test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
                 enableNetworks: [{ symbol: ethSymbol, backend: ethBackend }],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSellTradingOfToken({
                 symbol: ethSymbol,
                 atIndex: 2,

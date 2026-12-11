@@ -22,7 +22,7 @@ let solanaBalance: string;
 
 test.describe('Trading - Sell inputs', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
     test.use({
-        deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true },
+        deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true },
     });
 
     test.beforeEach(async ({ onboardingPage, dashboardPage, settingsPage, solanaStakingMock }) => {
@@ -38,7 +38,7 @@ test.describe('Trading - Sell inputs', { tag: ['@T3W1', '@T3T1', '@optional'] },
                 ],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
         });
     });
 

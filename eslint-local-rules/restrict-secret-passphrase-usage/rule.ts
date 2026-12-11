@@ -1,7 +1,8 @@
 import type { Rule } from 'eslint';
 import type { CallExpression, Expression, MemberExpression, Property, SpreadElement } from 'estree';
 
-const SECRET_NAME = /PASSPHRASE/;
+const SECRET_NAME = /PASSPHRASE|MNEMONIC/;
+const MNEMONIC_NAME = /MNEMONIC/;
 const DEFAULT_ALLOWED_METHOD = 'addHiddenWallet';
 const DEFAULT_TYPED_ENTRY = 'suite';
 
@@ -40,7 +41,7 @@ const skipNonNull = (node: NodeWithParent) => {
     return current;
 };
 
-// `if (!process.env.PASSPHRASE)` style presence checks never hand the value on.
+// `if (!process.env.E2E_TEST_PASSPHRASE)` style presence checks never hand the value on.
 const isGuard = (node: NodeWithParent) => {
     let current = node;
     let { parent } = current;
@@ -106,6 +107,11 @@ const findTypedEntry = (options: Expression | SpreadElement | undefined, typedEn
     return { visible: true, typed: false };
 };
 
+// Assigning or deleting the variable never hands its value on.
+const isWrite = (node: NodeWithParent) =>
+    (node.parent?.type === 'AssignmentExpression' && node.parent.left === node) ||
+    (node.parent?.type === 'UnaryExpression' && node.parent.operator === 'delete');
+
 const isTrackedConstInitializer = (node: NodeWithParent) => {
     const declarator = node.parent;
     const declaration = declarator?.parent;
@@ -140,6 +146,8 @@ export const restrictSecretPassphraseUsageRule: Rule.RuleModule = {
                 "{{allowedMethod}}() with entry: '{{typedEntry}}' types the passphrase, which records it in the test artifacts. Use that entry only with throwaway passphrases.",
             optionsNotVisible:
                 'Write the {{allowedMethod}}() options as an object literal with a literal entry so the rule can see which entry a secret passphrase uses.',
+            mnemonicNotAllowed:
+                "The device setup resolves secret mnemonics itself: select the wallet with deviceSetup: { mnemonic: 'mnemonic_secret' } instead of reading process.env.{{name}}, or only check its presence.",
         },
         schema: [
             {
@@ -197,6 +205,18 @@ export const restrictSecretPassphraseUsageRule: Rule.RuleModule = {
 
                 const name = getPropertyName(access) ?? '';
                 const value = skipNonNull(access);
+
+                if (isWrite(value)) {
+                    return;
+                }
+
+                if (MNEMONIC_NAME.test(name)) {
+                    if (!isGuard(value)) {
+                        context.report({ node, messageId: 'mnemonicNotAllowed', data: { name } });
+                    }
+
+                    return;
+                }
 
                 if (isTrackedConstInitializer(value)) {
                     const [variable] = context.sourceCode.getDeclaredVariables(

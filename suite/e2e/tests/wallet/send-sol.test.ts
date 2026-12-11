@@ -23,7 +23,7 @@ const SOL_DECIMALS = getNetwork(solSymbol).decimals;
 test.describe('Send - Solana', { tag: ['@webOnly', '@T3T1', '@T3W1'] }, () => {
     test.use({
         deviceSetup: {
-            mnemonic: 'mnemonic_academic',
+            mnemonic: 'mnemonic_secret',
             passphrase_protection: true,
         },
     });
@@ -32,7 +32,7 @@ test.describe('Send - Solana', { tag: ['@webOnly', '@T3T1', '@T3W1'] }, () => {
         await onboardingPage.completeOnboarding();
         await settingsPage.changeNetworks({ enableNetworks: [solSymbol] });
         await dashboardPage.deviceSwitchingOpenButton.click();
-        await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+        await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
         await walletPage.openAccount({ symbol: solSymbol, type: 'normal', atIndex: 3 });
     });
 
