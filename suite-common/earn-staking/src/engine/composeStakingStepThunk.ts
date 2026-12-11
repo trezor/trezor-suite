@@ -67,7 +67,7 @@ export const composeStakingStepThunk = createThunk<
     `${STAKING_ENGINE_ACTION_PREFIX}/composeStakingStep`,
     async (
         { sessionKey, customFee, stepOptions, inputsKey },
-        { dispatch, getState, extra, rejectWithValue, requestId: attemptId },
+        { dispatch, getState, extra, rejectWithValue, signal, requestId: attemptId },
     ) => {
         const parsedCustomFee =
             customFee === undefined ? null : stakingCustomFeeSchema.safeParse(customFee);
@@ -112,6 +112,12 @@ export const composeStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
+        const abandon = () => {
+            dispatch(stakingActions.stepComposeAbandoned(attempt));
+
+            return rejectWithValue('attempt-superseded');
+        };
+
         // A preloaded entry holds the defaults the app starts with, not the network's rates, so
         // the rates are fetched when the network has none of its own yet. A fetch in flight or one
         // that failed is not repeated here: the step is composed on what the reducer holds.
@@ -126,6 +132,10 @@ export const composeStakingStepThunk = createThunk<
         const feeInfo = toStakingFeeInfo(
             getConvertedOrDefaultFeeInfo({ networkType: account.networkType, feeInfo: rawFeeInfo }),
         );
+
+        if (signal.aborted) {
+            return abandon();
+        }
 
         if (!isAttemptComposing()) {
             return rejectWithValue('attempt-superseded');
@@ -156,6 +166,10 @@ export const composeStakingStepThunk = createThunk<
             return rejectWithValue('session-replaced');
         }
 
+        if (signal.aborted) {
+            return abandon();
+        }
+
         if (!isAttemptComposing()) {
             return rejectWithValue('attempt-superseded');
         }
@@ -175,7 +189,9 @@ export const composeStakingStepThunk = createThunk<
             dispatch(
                 stakingActions.stepComposeFailed({
                     ...attempt,
-                    error: { kind: 'compose-failed', code: composed.code },
+                    error: composed.isAccountStale
+                        ? { kind: 'compose-failed', code: composed.code, isAccountStale: true }
+                        : { kind: 'compose-failed', code: composed.code },
                 }),
             );
 

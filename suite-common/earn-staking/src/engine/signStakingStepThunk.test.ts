@@ -21,6 +21,7 @@ import {
     mockSignedStakingStep,
     mockStakingErrorFeeLevel,
     mockStakingFeeLevels,
+    mockStakingFinalFeeLevel,
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
@@ -68,7 +69,12 @@ jest.mock('@suite-common/wallet-core', () => ({
 
 const attemptId = 'attempt-1';
 const eth = mockStakingProductDescriptor();
-const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+// Enough for every mocked quote, so only a test that drops it meets the balance check.
+const account = mockWalletAccount({
+    symbol: asNetworkSymbol('eth'),
+    balance: '10000000000000000000',
+    availableBalance: '10000000000000000000',
+});
 const session = mockStakingSession({ accountKey: account.key });
 const { key: sessionKey } = session;
 const stake = { sessionKey, stepId: 'stake' };
@@ -222,8 +228,11 @@ const cancelCurrentAttempt = (store: Store | null) => {
     }
 };
 
+// The quote the preloaded state composed, as the hook offers it.
+const quote = { sessionId: session.id, stepId: 'stake', quoteId: attemptId };
+
 const sign = (store: Store, feeLevel: StakingFeeLevelLabel = 'normal') =>
-    store.dispatch(signStakingStepThunk({ sessionKey, feeLevel, sessionId: session.id }));
+    store.dispatch(signStakingStepThunk({ sessionKey, feeLevel, ...quote }));
 
 describe('signStakingStepThunk', () => {
     beforeEach(() => {
@@ -335,12 +344,46 @@ describe('signStakingStepThunk', () => {
         const { store, adapter } = initStore();
 
         const result = await store.dispatch(
-            signStakingStepThunk({ sessionKey, feeLevel: 'normal', sessionId: 'session-old' }),
+            signStakingStepThunk({
+                sessionKey,
+                feeLevel: 'normal',
+                ...quote,
+                sessionId: 'session-old',
+            }),
         );
 
         expect(result.payload).toBe('session-replaced');
         expect(adapter.signStep).not.toHaveBeenCalled();
         expect(getStep(store)?.status).toBe('composed');
+    });
+
+    it.each([
+        { name: 'another step', offered: { stepId: 'vote' } },
+        { name: 'an older quote', offered: { quoteId: 'attempt-0' } },
+    ])('refuses to sign $name than the one it was offered', async ({ offered }) => {
+        const { store, adapter } = initStore();
+
+        const result = await store.dispatch(
+            signStakingStepThunk({ sessionKey, feeLevel: 'normal', ...quote, ...offered }),
+        );
+
+        expect(result.payload).toBe('attempt-superseded');
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getStep(store)?.status).toBe('composed');
+    });
+
+    it('returns the signing attempt as the step recorded it', async () => {
+        const { store } = initStore();
+
+        const result = await sign(store);
+
+        expect(result.meta).toMatchObject({
+            attempt: { sessionId: session.id, stepId: 'stake', attemptId: result.meta.requestId },
+        });
+        expect(getStep(store)).toMatchObject({
+            status: 'signed',
+            attemptId: result.meta.requestId,
+        });
     });
 
     it('passes chunkify from the address display setting', async () => {
@@ -494,6 +537,52 @@ describe('signStakingStepThunk', () => {
         expect(step.expiresAt).toBe(step.signingStartedAt + 24_000);
     });
 
+    it('prompts nothing once the validity window closed while the device slot was held', async () => {
+        const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+        const deviceAccess = mockStakingDeviceAccess({
+            run: mockStakingDeviceAccessRun((_attemptId, callback) => {
+                now.mockReturnValue(1_000 + 24_000);
+
+                return callback(MOCK_STAKING_DEVICE_CALL_ID);
+            }),
+        });
+        const { store, onDevice } = initStore({
+            deviceAccess,
+            composedStep: mockComposedStakingStep({ validityMs: 24_000 }),
+        });
+
+        const result = await sign(store);
+
+        expect(result.payload).toBe('step-expired');
+        expect(onDevice).not.toHaveBeenCalled();
+        expect(getStep(store)).toMatchObject({
+            status: 'composed',
+            error: { kind: 'expired', code: null },
+        });
+    });
+
+    it('drops a signature the device returns after the validity window closed', async () => {
+        const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+        const { store, onDevice } = initStore({
+            composedStep: mockComposedStakingStep({ validityMs: 24_000 }),
+        });
+
+        onDevice.mockImplementation(() => {
+            now.mockReturnValue(1_000 + 24_000);
+
+            return Promise.resolve(signed);
+        });
+
+        const result = await sign(store);
+
+        expect(result.payload).toBe('step-expired');
+        expect(onDevice).toHaveBeenCalledTimes(1);
+        expect(getStep(store)).toMatchObject({
+            status: 'composed',
+            error: { kind: 'expired', code: null },
+        });
+    });
+
     it('rejects when the signing dispatch was refused, without a device call', async () => {
         const dropSigning: Middleware = () => next => action =>
             stakingActions.stepSigning.match(action) ? action : next(action);
@@ -594,12 +683,68 @@ describe('signStakingStepThunk', () => {
             review: expect.any(String),
             status: 'pending',
             composeAttemptId: null,
-            error: { kind: 'sign-failed', code: 'composed-step-stale' },
+            stepOptions: {},
+            error: { kind: 'sign-failed', code: 'composed-step-stale', isAccountStale: true },
         });
         expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({
             accountKey: account.key,
             forceFullRefresh: true,
         });
+    });
+
+    it('composes the step again when the balance no longer covers the quote once the slot opens', async () => {
+        let store: Store | null = null;
+        const deviceAccess = mockStakingDeviceAccess({
+            run: mockStakingDeviceAccessRun((_attemptId, callback) => {
+                store?.dispatch(accountsChanged([{ ...account, availableBalance: '0' }]));
+
+                return callback(MOCK_STAKING_DEVICE_CALL_ID);
+            }),
+        });
+        const started = initStore({ deviceAccess });
+
+        store = started.store;
+
+        const result = await sign(store);
+
+        expect(result.payload).toBe('adapter-failed');
+        expect(started.onDevice).not.toHaveBeenCalled();
+        expect(getStep(store)).toMatchObject({
+            status: 'pending',
+            composeAttemptId: null,
+            error: { kind: 'sign-failed', code: STAKING_SIGNING_ERROR_CODES.insufficientBalance },
+        });
+        expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({
+            accountKey: account.key,
+            forceFullRefresh: true,
+        });
+    });
+
+    it('signs when the balance dropped while the slot was busy but still covers the quote', async () => {
+        let store: Store | null = null;
+        const deviceAccess = mockStakingDeviceAccess({
+            run: mockStakingDeviceAccessRun((_attemptId, callback) => {
+                // Exactly the total the normal level spends.
+                store?.dispatch(
+                    accountsChanged([
+                        {
+                            ...account,
+                            availableBalance: mockStakingFinalFeeLevel().totalSpent,
+                        },
+                    ]),
+                );
+
+                return callback(MOCK_STAKING_DEVICE_CALL_ID);
+            }),
+        });
+        const started = initStore({ deviceAccess });
+
+        store = started.store;
+
+        await sign(store);
+
+        expect(started.onDevice).toHaveBeenCalledTimes(1);
+        expect(getStep(store)?.status).toBe('signed');
     });
 
     it('treats a step reset before the device slot opens as cancelled', async () => {

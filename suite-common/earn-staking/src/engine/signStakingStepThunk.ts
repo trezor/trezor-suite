@@ -20,12 +20,14 @@ import {
     type TransactionsRootState,
     type WalletSettingsRootState,
     fetchAndUpdateAccountThunk,
+    selectAccountByKey,
     selectAccountTransactions,
     selectAddressDisplayType,
 } from '@suite-common/wallet-core';
 import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import type { StaticSessionId } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { BigNumber } from '@trezor/utils';
 
 import type { StakingDep } from '../stakingServices';
 import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdapter';
@@ -38,12 +40,15 @@ import {
     selectStakingSessionStep,
     selectStakingStepContext,
 } from '../state/stakingSessionSelectors';
+import type { StakingSigningAttempt } from '../state/stakingSessionStep';
 import { type StakingStepEvent, transitionStakingStep } from '../state/stakingStepTransition';
 
 type SignStakingStepParams = {
     sessionKey: StakingSessionKey;
     feeLevel: StakingFeeLevelLabel;
     sessionId: string;
+    stepId: string;
+    quoteId: string;
 };
 
 // Only the params of a Connect call reach the kit, not the device entry with its features and
@@ -117,12 +122,13 @@ export const signStakingStepThunk = createThunk<
         state: SignStakingStepThunkState;
         extra: SignStakingStepThunkDeps;
         rejectValue: StakingEngineRejection;
+        fulfilledMeta: { attempt: StakingSigningAttempt };
     }
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/signStakingStep`,
     async (
-        { sessionKey, feeLevel, sessionId },
-        { dispatch, getState, extra, rejectWithValue, requestId: attemptId },
+        { sessionKey, feeLevel, sessionId, stepId, quoteId },
+        { dispatch, getState, extra, rejectWithValue, fulfillWithValue, requestId: attemptId },
     ) => {
         const stepContext = selectStakingStepContext(getState(), sessionKey);
 
@@ -134,6 +140,10 @@ export const signStakingStepThunk = createThunk<
 
         if (session.id !== sessionId) {
             return rejectWithValue('session-replaced');
+        }
+
+        if (step.id !== stepId || (step.status === 'composed' && step.quoteId !== quoteId)) {
+            return rejectWithValue('attempt-superseded');
         }
 
         const signingDevice = getSigningDevice({
@@ -167,6 +177,11 @@ export const signStakingStepThunk = createThunk<
 
             return current?.status === 'signing' && current.attemptId === attemptId;
         };
+
+        // The validity window runs from when the signing started, so the backend work and the wait
+        // for the device slot spend it too.
+        const isAttemptExpired = () =>
+            signingStep.expiresAt !== null && Date.now() >= signingStep.expiresAt;
 
         const reportSigningCancelled = () =>
             extra.services.analytics.report({
@@ -217,6 +232,10 @@ export const signStakingStepThunk = createThunk<
                     throw new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled);
                 }
 
+                if (isAttemptExpired()) {
+                    throw new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired);
+                }
+
                 const currentDevice = getSigningDevice({
                     device: selectSelectedDevice(getState()),
                     accountDeviceState: account.deviceState,
@@ -224,6 +243,19 @@ export const signStakingStepThunk = createThunk<
 
                 if (!currentDevice.success) {
                     throw new StakingSigningRefusal(currentDevice.rejection);
+                }
+
+                const currentAccount = selectAccountByKey(getState(), account.key);
+                const level = signingStep.composed.feeLevels[feeLevel];
+
+                if (
+                    currentAccount !== null &&
+                    level?.type === 'final' &&
+                    new BigNumber(level.totalSpent).gt(currentAccount.availableBalance)
+                ) {
+                    throw new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.insufficientBalance, {
+                        isAccountStale: true,
+                    });
                 }
 
                 return call({
@@ -291,10 +323,19 @@ export const signStakingStepThunk = createThunk<
             return rejectWithValue('cancelled');
         }
 
+        // Approved on the device after the window closed: the signature is not kept.
+        if (isAttemptExpired()) {
+            dispatch(stakingActions.stepExpired(attempt));
+
+            return rejectWithValue('step-expired');
+        }
+
         assertSignedStakingStep(signed.payload);
 
         dispatch(stakingActions.stepSigned({ ...attempt, signed: signed.payload }));
 
-        return signed.payload;
+        return fulfillWithValue(signed.payload, {
+            attempt: { sessionId: session.id, stepId: step.id, attemptId },
+        });
     },
 );

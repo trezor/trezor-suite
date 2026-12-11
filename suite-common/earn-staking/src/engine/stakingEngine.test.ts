@@ -86,7 +86,12 @@ jest.mock('@suite-common/wallet-core', () => ({
 }));
 
 const eth = mockStakingProductDescriptor();
-const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+// Enough for every mocked quote, so only a test that drops it meets the balance check.
+const account = mockWalletAccount({
+    symbol: asNetworkSymbol('eth'),
+    balance: '10000000000000000000',
+    availableBalance: '10000000000000000000',
+});
 const position = mockStakingPosition();
 const productInfo = mockStakingProductInfo();
 const plan = mockStakingPlan({
@@ -287,11 +292,19 @@ const planStake = (store: Store) => store.dispatch(planStakingOperationThunk(pla
 
 const compose = (store: Store) => store.dispatch(composeStakingStepThunk({ sessionKey })).unwrap();
 
-const signParams = (store: Store, feeLevel: StakingFeeLevelLabel = 'normal') => ({
-    sessionKey,
-    feeLevel,
-    sessionId: selectStakingSession(store.getState(), sessionKey)?.id ?? '',
-});
+// The quote the current step offers, as the hook hands it to the signing.
+const signParams = (store: Store, feeLevel: StakingFeeLevelLabel = 'normal') => {
+    const session = selectStakingSession(store.getState(), sessionKey);
+    const step = session === null ? null : getStakingCurrentStep(session);
+
+    return {
+        sessionKey,
+        feeLevel,
+        sessionId: session?.id ?? '',
+        stepId: step?.id ?? '',
+        quoteId: step?.status === 'composed' ? step.quoteId : '',
+    };
+};
 
 // The signature the review showed, as the hook hands it to the broadcast.
 const reviewed = (store: Store) => {
@@ -632,7 +645,7 @@ describe('staking engine', () => {
         await planStake(store);
         await compose(store);
         await sign(store);
-        await store.dispatch(cancelStakingStepThunk({ sessionKey })).unwrap();
+        await store.dispatch(cancelStakingStepThunk(reviewed(store))).unwrap();
 
         expect(getStep(store, 'freeze')).toMatchObject({ status: 'composed', error: null });
         expect(selectStakingReview(store.getState())).toBeNull();
@@ -756,7 +769,7 @@ describe('staking engine', () => {
         await compose(store);
         await sign(store);
         await store.dispatch(broadcastStakingStepThunk(reviewed(store)));
-        await store.dispatch(cancelStakingStepThunk({ sessionKey })).unwrap();
+        await store.dispatch(cancelStakingStepThunk(reviewed(store))).unwrap();
 
         expect(getStep(store, 'freeze')).toMatchObject({ status: 'composed', error: null });
         expect(selectStakingReview(store.getState())).toBeNull();
@@ -872,7 +885,7 @@ describe('staking engine', () => {
 
         expect(getStep(store, 'freeze')?.status).toBe('signing');
 
-        await store.dispatch(cancelStakingStepThunk({ sessionKey })).unwrap();
+        await store.dispatch(cancelStakingStepThunk(reviewed(store))).unwrap();
 
         expect(getStep(store, 'freeze')).toMatchObject({ status: 'composed', error: null });
 
@@ -912,7 +925,7 @@ describe('staking engine', () => {
         const queued = store.dispatch(signStakingStepThunk(signParams(store)));
 
         await jest.advanceTimersByTimeAsync(0);
-        await store.dispatch(cancelStakingStepThunk({ sessionKey })).unwrap();
+        await store.dispatch(cancelStakingStepThunk(reviewed(store))).unwrap();
         await sign(store);
 
         const broadcasting = store.dispatch(broadcastStakingStepThunk(reviewed(store)));
@@ -1009,7 +1022,7 @@ describe('staking engine', () => {
         const older = store.dispatch(signStakingStepThunk(signParams(store)));
 
         await jest.advanceTimersByTimeAsync(0);
-        await store.dispatch(cancelStakingStepThunk({ sessionKey })).unwrap();
+        await store.dispatch(cancelStakingStepThunk(reviewed(store))).unwrap();
 
         const newer = store.dispatch(signStakingStepThunk(signParams(store)));
 
@@ -1019,7 +1032,7 @@ describe('staking engine', () => {
         expect((await older).payload).toBe('cancelled');
         expect(getStep(store, 'freeze')?.status).toBe('signing');
 
-        await store.dispatch(cancelStakingStepThunk({ sessionKey })).unwrap();
+        await store.dispatch(cancelStakingStepThunk(reviewed(store))).unwrap();
         rejectSigning[1]?.();
 
         expect((await newer).payload).toBe('cancelled');

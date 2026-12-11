@@ -108,6 +108,11 @@ describe('stakingSessionsReducer', () => {
             ['signed', signedFreeze],
             ['broadcasting', broadcastingFreeze],
             ['awaiting', awaitingFreeze],
+            ['done step before a pending one', doneFreeze],
+            [
+                'done step before a composed one',
+                reduce(doneFreeze, actions.stepComposed({ ...vote, attemptId, composed })),
+            ],
         ])('refuses to replace a session with a %s step', (_status, state) => {
             const replacement = mockStakingSession({ plan, id: 'session-2' });
 
@@ -122,6 +127,7 @@ describe('stakingSessionsReducer', () => {
                 status: 'composed',
                 composeAttemptId: attemptId,
                 composed,
+                quoteId: attemptId,
                 stepOptions: {},
                 inputsKey: null,
             });
@@ -186,11 +192,12 @@ describe('stakingSessionsReducer', () => {
                 ...stepBase,
                 status: 'pending',
                 composeAttemptId: attemptId,
+                stepOptions: null,
                 error: composeFailed,
             });
         });
 
-        it('drops the previous fee levels of a composed step', () => {
+        it('drops the previous fee levels of a composed step, keeping its options', () => {
             const state = reduce(
                 composedFreeze,
                 actions.stepComposeFailed({ ...freeze, attemptId, error: composeFailed }),
@@ -200,6 +207,7 @@ describe('stakingSessionsReducer', () => {
                 ...stepBase,
                 status: 'pending',
                 composeAttemptId: attemptId,
+                stepOptions: {},
                 error: composeFailed,
             });
         });
@@ -212,6 +220,7 @@ describe('stakingSessionsReducer', () => {
                 status: 'signing',
                 attemptId,
                 composed,
+                quoteId: attemptId,
                 stepOptions: {},
                 inputsKey: null,
                 feeLevel: 'normal',
@@ -258,6 +267,7 @@ describe('stakingSessionsReducer', () => {
                 status: 'signed',
                 attemptId,
                 composed,
+                quoteId: attemptId,
                 stepOptions: {},
                 inputsKey: null,
                 feeLevel: 'normal',
@@ -318,6 +328,7 @@ describe('stakingSessionsReducer', () => {
                 status: 'composed',
                 composeAttemptId: null,
                 composed,
+                quoteId: attemptId,
                 stepOptions: {},
                 inputsKey: null,
                 error,

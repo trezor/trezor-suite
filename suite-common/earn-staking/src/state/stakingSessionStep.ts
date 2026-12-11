@@ -22,6 +22,8 @@ export type StakingStepErrorKind = (typeof STAKING_STEP_ERROR_KINDS)[number];
 export type StakingStepError = {
     kind: StakingStepErrorKind;
     code: string | null;
+    // The chain moved away from what the step was prepared for, so its plan may be stale too.
+    isAccountStale?: true;
 };
 
 export type StakingStepTransaction = {
@@ -39,10 +41,18 @@ export type StakingSessionStepBase = {
 
 type StakingComposedStep = {
     composed: ComposedStakingStep;
+    quoteId: string;
     stepOptions: StakingOperationOptions;
     // The caller's key for the inputs the step was composed with, so every observer
     // of the session can tell whether the composed step reflects its own inputs.
     inputsKey: string | null;
+};
+
+/** The signing the user reviewed, which a broadcast or a cancel must still find on the step. */
+export type StakingSigningAttempt = {
+    sessionId: string;
+    stepId: string;
+    attemptId: string;
 };
 
 type StakingSignableStep = StakingComposedStep & {
@@ -55,7 +65,11 @@ type StakingSignableStep = StakingComposedStep & {
 
 export type StakingSessionStep = StakingSessionStepBase &
     (
-        | { status: 'pending'; composeAttemptId: string | null }
+        | {
+              status: 'pending';
+              composeAttemptId: string | null;
+              stepOptions: StakingOperationOptions | null;
+          }
         | ({ status: 'composed'; composeAttemptId: string | null } & StakingComposedStep)
         | ({ status: 'signing' } & StakingSignableStep)
         | ({ status: 'signed'; signed: SignedStakingStep } & StakingSignableStep)

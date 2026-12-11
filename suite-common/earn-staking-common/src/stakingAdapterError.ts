@@ -31,6 +31,7 @@ export const STAKING_SIGNING_ERROR_CODES = {
     cancelled: 'signing-cancelled',
     expired: 'signing-expired',
     failed: 'signing-failed',
+    insufficientBalance: 'signing-insufficient-balance',
 } as const;
 
 export type StakingSigningErrorCode =

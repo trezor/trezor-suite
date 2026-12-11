@@ -2,11 +2,12 @@ import { type Middleware, type UnknownAction, combineReducers, isAction } from '
 
 const attemptId = 'attempt-1';
 
-import { type AnalyticsSharedEvents } from '@suite-common/analytics';
+import { type AnalyticsSharedEvents, events } from '@suite-common/analytics';
 import { deviceInitialState } from '@suite-common/device';
 import {
     StakingAdapterError,
     type StakingBroadcastResult,
+    type StakingPendingTransaction,
     type StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
 import {
@@ -119,6 +120,7 @@ const initStore = ({
     transactions = transactionsInitialState,
 }: InitStoreParams = {}) => {
     const adapter = mockStakingProductAdapter({ descriptor: eth, broadcastStep });
+    const analytics = mockAnalytics<AnalyticsSharedEvents>();
     const actions: UnknownAction[] = [];
     const recorder: Middleware = () => next => action => {
         if (isAction(action)) actions.push(action);
@@ -135,7 +137,7 @@ const initStore = ({
                     get: mock(() => adapter),
                 }),
             }),
-            analytics: mockAnalytics<AnalyticsSharedEvents>(),
+            analytics,
             getTradedAccountKeys: mockGetTradedAccountKeys(),
             queryClient: mockStakingQueryClient(),
         }),
@@ -164,7 +166,7 @@ const initStore = ({
         preloadedState: { earn: { staking } },
     });
 
-    return { store: root.services.store, adapter, actions };
+    return { store: root.services.store, adapter, actions, analytics };
 };
 
 type Store = ReturnType<typeof initStore>['store'];
@@ -363,6 +365,91 @@ describe('broadcastStakingStepThunk', () => {
         expect(store.getState().wallet.transactions.transactions).toEqual({});
         expect(trackStakingStepConfirmationThunk).not.toHaveBeenCalled();
         expect(fetchAndUpdateAccountThunk).not.toHaveBeenCalled();
+    });
+
+    it('reports the broadcast of an account removed during the push, but tracks nothing', async () => {
+        let store: Store | null = null;
+        const started = initStore({
+            broadcastStep: mock(() => {
+                store?.dispatch(accountsActions.removeAccount([account]));
+
+                return Promise.resolve({ txid: 'tx1', pendingTransaction: null });
+            }),
+        });
+
+        store = started.store;
+
+        const result = await broadcast(store);
+
+        expect(result.payload).toEqual({ txid: 'tx1' });
+        expect(broadcastStatuses(started.actions)).toEqual([]);
+        expect(started.actions.filter(notificationsActions.addToast.match)).toEqual([]);
+        expect(started.analytics.report).toHaveBeenCalledWith({
+            type: events.transactionBroadcastStatusEvent.name,
+            payload: {
+                stage: 'broadcast',
+                status: 'success',
+                networkSymbol: account.symbol,
+                flow: 'stake',
+                isCancellation: false,
+                isRbf: false,
+            },
+        });
+    });
+
+    describe('an Ethereum placeholder', () => {
+        const signedWithNonce = mockSignedStakingStep({
+            details: { kind: 'ethereum', nonce: '12' },
+        });
+        const ownInput = { n: 0, addresses: [account.descriptor], isAddress: true };
+        const ethereumSpecific: NonNullable<StakingPendingTransaction['ethereumSpecific']> = {
+            status: -1,
+            nonce: 12,
+            gasLimit: 220_000,
+            gasPrice: '2100000000',
+            data: '0x',
+        };
+        const signedPlaceholder = mockStakingPendingTransaction({
+            ethereumSpecific,
+            details: { vin: [ownInput], vout: [], size: 0, totalInput: '0', totalOutput: '0' },
+        });
+
+        const broadcastPlaceholder = async (placeholder: StakingPendingTransaction) => {
+            const { store, actions } = initStore({
+                staking: signedState(session, composed, Date.now(), signedWithNonce),
+                broadcastStep: mock(() =>
+                    Promise.resolve({ txid: 'tx1', pendingTransaction: placeholder }),
+                ),
+            });
+
+            await broadcast(store);
+
+            return actions.filter(transactionsActions.addTransaction.match);
+        };
+
+        it('is added when the account signed it under the signed nonce', async () => {
+            expect(await broadcastPlaceholder(signedPlaceholder)).toHaveLength(1);
+        });
+
+        it.each<{ name: string; placeholder: StakingPendingTransaction }>([
+            { name: 'without a nonce', placeholder: mockStakingPendingTransaction() },
+            {
+                name: 'under another nonce',
+                placeholder: {
+                    ...signedPlaceholder,
+                    ethereumSpecific: { ...ethereumSpecific, nonce: 13 },
+                },
+            },
+            {
+                name: 'without the account among its inputs',
+                placeholder: {
+                    ...signedPlaceholder,
+                    details: { ...signedPlaceholder.details, vin: [] },
+                },
+            },
+        ])('is dropped $name', async ({ placeholder }) => {
+            expect(await broadcastPlaceholder(placeholder)).toEqual([]);
+        });
     });
 
     it('adds no placeholder when the adapter returns none', async () => {
@@ -578,6 +665,29 @@ describe('broadcastStakingStepThunk', () => {
         expect(console.warn).toHaveBeenCalledWith(
             'Staking step stake broadcast failed: report-failed',
         );
+    });
+
+    it('composes the step again when the account no longer allows its signature', async () => {
+        const { store } = initStore({
+            broadcastStep: mock(() =>
+                Promise.reject(
+                    new StakingAdapterError('composed-step-stale', { isAccountStale: true }),
+                ),
+            ),
+        });
+
+        expect((await broadcast(store)).payload).toBe('adapter-failed');
+        expect(getStep(store)).toMatchObject({
+            status: 'pending',
+            composeAttemptId: null,
+            error: { kind: 'broadcast-failed', code: 'composed-step-stale' },
+        });
+        expect(getStep(store)).not.toHaveProperty('signed');
+        expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({
+            accountKey: account.key,
+            forceFullRefresh: true,
+        });
+        expect(trackStakingStepConfirmationThunk).not.toHaveBeenCalled();
     });
 
     it.each([

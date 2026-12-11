@@ -37,6 +37,7 @@ const toPendingStep = (step: StakingStep): StakingSessionStep => ({
     error: null,
     status: 'pending',
     composeAttemptId: null,
+    stepOptions: null,
 });
 
 type PlanStakingOperationParams = {
@@ -45,6 +46,7 @@ type PlanStakingOperationParams = {
     operation: StakingOperation;
     amount: StakingAmount | null;
     options: StakingOperationOptions;
+    planKey?: string;
 };
 
 export type PlanStakingOperationThunkState = StakingRootState & AccountsRootState;
@@ -58,23 +60,34 @@ export const planStakingOperationThunk = createThunk<
         state: PlanStakingOperationThunkState;
         extra: PlanStakingOperationThunkDeps;
         rejectValue: StakingEngineRejection;
+        /** The adapter's code when it could not plan, as a product refusing an amount. */
+        rejectedMeta: { code: string | null };
+        /** The session the plan started, so a caller can tell it from one started after. */
+        fulfilledMeta: { sessionId: string };
     }
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/planStakingOperation`,
     async (
-        { accountKey, productId, operation, amount, options },
-        { dispatch, getState, extra, rejectWithValue },
+        { accountKey, productId, operation, amount, options, planKey },
+        { dispatch, getState, extra, rejectWithValue, fulfillWithValue, signal },
     ) => {
+        const reject = (rejection: StakingEngineRejection, code: string | null = null) =>
+            rejectWithValue(rejection, { code });
+
         const account = selectAccountByKey(getState(), accountKey);
 
         if (account === null) {
-            return rejectWithValue('account-not-found');
+            return reject('account-not-found');
         }
 
         const descriptor = selectStakingProductDescriptor(getState(), productId);
 
         if (descriptor === null) {
-            return rejectWithValue('product-not-found');
+            return reject('product-not-found');
+        }
+
+        if (descriptor.networkSymbol !== account.symbol) {
+            return reject('product-network-mismatch');
         }
 
         const position = selectStakingPosition(getState(), accountKey, productId);
@@ -84,13 +97,13 @@ export const planStakingOperationThunk = createThunk<
             !descriptor.operations.includes(operation) ||
             !availableOperations.includes(operation)
         ) {
-            return rejectWithValue('operation-not-available');
+            return reject('operation-not-available');
         }
 
         const sessionKey = getStakingSessionKey({ accountKey, productId, operation });
 
         if (selectIsStakingSessionActive(getState(), sessionKey)) {
-            return rejectWithValue('session-active');
+            return reject('session-active');
         }
 
         const adapter = extra.services.staking.stakingProductRepository.get(productId);
@@ -113,13 +126,21 @@ export const planStakingOperationThunk = createThunk<
         if (!planned.success) {
             warnStakingAdapterFailure(`${operation} plan`, planned);
 
-            return rejectWithValue('adapter-failed');
+            return reject('adapter-failed', planned.code);
         }
 
         assertStakingPlan(planned.payload);
 
+        if (signal.aborted) {
+            return reject('attempt-superseded');
+        }
+
         if (selectIsStakingSessionActive(getState(), sessionKey)) {
-            return rejectWithValue('session-active');
+            return reject('session-active');
+        }
+
+        if (selectAccountByKey(getState(), accountKey) === null) {
+            return reject('account-not-found');
         }
 
         const session: StakingSession = {
@@ -127,6 +148,7 @@ export const planStakingOperationThunk = createThunk<
             key: sessionKey,
             accountKey,
             plan: planned.payload,
+            planKey: planKey ?? null,
             steps: planned.payload.steps.map(toPendingStep),
             createdAt,
         };
@@ -134,9 +156,9 @@ export const planStakingOperationThunk = createThunk<
         dispatch(stakingActions.sessionStarted({ session }));
 
         if (selectStakingSession(getState(), sessionKey)?.id !== session.id) {
-            return rejectWithValue('attempt-superseded');
+            return reject('attempt-superseded');
         }
 
-        return sessionKey;
+        return fulfillWithValue(sessionKey, { sessionId: session.id });
     },
 );
