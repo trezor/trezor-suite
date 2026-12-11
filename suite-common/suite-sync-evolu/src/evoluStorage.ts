@@ -25,9 +25,13 @@ export type CreateEvoluStorageFactoryDeps = EvoluInstanceFactoryDep &
 
 export type EvoluStorageFactory = CreateSuiteStorage;
 
-// Suite keeps relay URLs as http(s), the scheme the relay also serves; Evolu connects to them over ws(s).
-const toRelayUrl = (url: string) =>
-    RelayUrlFromString.fromUnknown(url.trim().replace(/^http(s?):/i, 'ws$1:'));
+/**
+ * The ws(s) URL a client connects to a relay at. Suite keeps relay URLs as http(s), the scheme the
+ * relay also serves.
+ */
+export const toRelayWebSocketUrl = (url: string) => url.trim().replace(/^http(s?):/i, 'ws$1:');
+
+const toRelayUrl = (url: string) => RelayUrlFromString.fromUnknown(toRelayWebSocketUrl(url));
 
 /**
  * This is intended as Wrapper around Evolu. In case we need to change Evolu for

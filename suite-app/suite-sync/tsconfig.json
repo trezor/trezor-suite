@@ -27,12 +27,14 @@
         { "path": "../../suite/analytics" },
         { "path": "../../suite/suite-sync" },
         { "path": "../../suite/tor" },
+        { "path": "../../suite/ward-storage" },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/lazy-loading" },
         { "path": "../../packages/type-utils" },
+        { "path": "../../packages/ward-core" },
         { "path": "../../packages/requirements" }
     ]
 }

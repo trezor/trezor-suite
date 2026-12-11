@@ -11506,6 +11506,7 @@ __metadata:
     "@suite/suite-sync": "workspace:*"
     "@suite/tor": "workspace:*"
     "@suite/trading": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:^16.3.3"
     "@trezor/blockchain-core": "workspace:*"
@@ -12101,11 +12102,13 @@ __metadata:
     "@suite/analytics": "workspace:*"
     "@suite/suite-sync": "workspace:*"
     "@suite/tor": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/lazy-loading": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
+    "@trezor/ward-core": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -19010,7 +19013,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@suite/ward-storage@workspace:suite/ward-storage":
+"@suite/ward-storage@workspace:*, @suite/ward-storage@workspace:suite/ward-storage":
   version: 0.0.0-use.local
   resolution: "@suite/ward-storage@workspace:suite/ward-storage"
   dependencies:
@@ -21459,6 +21462,7 @@ __metadata:
     "@suite/tx-simulation": "workspace:^"
     "@suite/ui-animations": "workspace:*"
     "@suite/wallet": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@tanstack/react-query": "npm:5.105.0"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:^16.3.3"

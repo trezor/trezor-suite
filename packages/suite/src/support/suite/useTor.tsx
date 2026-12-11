@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 
 import { useDesktopTorStatus } from '@suite/tor-desktop';
 import { useWebTorStatus } from '@suite/tor-web';
+import { injectWardStorage } from '@suite/ward-storage';
 import {
+    type ReconnectAllRelaysParams,
     injectDisconnectAllRelays,
     injectReconnectAllRelays,
 } from '@suite-common/suite-sync-types';
@@ -11,9 +13,10 @@ import { useServices } from '@trezor/dependency-injection';
 import { useTorReconnectionLifecycle } from './useTorReconnectionLifecycle';
 
 export const useTor = () => {
-    const { reconnectAllRelays, disconnectAllRelays } = useServices(
+    const { reconnectAllRelays, disconnectAllRelays, wardStorage } = useServices(
         injectReconnectAllRelays,
         injectDisconnectAllRelays,
+        injectWardStorage,
     );
 
     // IMPORTANT: This is the place to register all services
@@ -21,10 +24,16 @@ export const useTor = () => {
     //            Tor is changing the state.
     const torReconnectionLifecycleParams = useMemo(
         () => ({
-            reconnect: reconnectAllRelays,
-            disconnect: disconnectAllRelays,
+            reconnect: (params: ReconnectAllRelaysParams) => {
+                reconnectAllRelays(params);
+                wardStorage.reconnectRelays(params);
+            },
+            disconnect: () => {
+                disconnectAllRelays();
+                wardStorage.disconnectRelays();
+            },
         }),
-        [disconnectAllRelays, reconnectAllRelays],
+        [disconnectAllRelays, reconnectAllRelays, wardStorage],
     );
 
     const handleTorReconnection = useTorReconnectionLifecycle(torReconnectionLifecycleParams);

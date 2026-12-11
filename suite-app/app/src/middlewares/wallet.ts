@@ -3,6 +3,7 @@ import type { MiddlewareAPI } from 'redux';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { coinjoinMiddleware } from '@suite/coinjoin';
 import { prepareDiscoveryMiddleware } from '@suite/discovery';
+import { type WardStorageDep, prepareWardStorageMiddleware } from '@suite/ward-storage';
 import { type StakingDep, prepareStakingMiddleware } from '@suite-common/earn-staking';
 import { type QueryClientDep } from '@suite-common/react-query';
 import { prepareSuiteSyncMiddleware } from '@suite-common/suite-sync';
@@ -33,7 +34,12 @@ import {
 
 export type GetWalletMiddlewaresDeps = WalletConnectMiddlewareDeps &
     TokenDefinitionsMiddlewareDeps & {
-        services: SuiteSyncDep & DbDep & DesktopAnalyticsDep & StakingDep & QueryClientDep;
+        services: SuiteSyncDep &
+            DbDep &
+            DesktopAnalyticsDep &
+            StakingDep &
+            QueryClientDep &
+            WardStorageDep;
     };
 
 export const getWalletMiddlewares = (
@@ -55,4 +61,5 @@ export const getWalletMiddlewares = (
     replaceByFeeErrorMiddleware,
     prepareWalletConnectMiddleware(getExtra),
     prepareSuiteSyncMiddleware(getExtra),
+    prepareWardStorageMiddleware(getExtra),
 ];

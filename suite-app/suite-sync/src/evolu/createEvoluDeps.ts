@@ -2,6 +2,7 @@ import { createConsole, createOwnerWebSocketTransport } from '@evolu/common';
 import { createRun, createEvoluDeps as createWebEvoluDeps } from '@evolu/web';
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { type WardEvoluHost } from '@suite/ward-storage';
 import { type UpdateRelayConnectionStatus } from '@suite-common/suite-sync';
 import {
     createEvoluInstanceFactory,
@@ -12,11 +13,13 @@ import { type CreateSuiteStorage } from '@suite-common/suite-sync-storage';
 import { type SubscribeSuiteSyncInternalErrorHandler } from '@suite-common/suite-sync-types';
 
 import { createOnSharedWorkerUnsupported } from './createOnSharedWorkerUnsupported';
+import { createWardEvoluHost } from './createWardEvoluHost';
 import { subscribeRelayConnectionStatus } from './subscribeRelayConnectionStatus';
 
 export type EvoluDeps = {
     createSuiteStorage: CreateSuiteStorage;
     subscribeError: SubscribeSuiteSyncInternalErrorHandler;
+    wardEvoluHost: WardEvoluHost;
 };
 
 export type EvoluDepsFactoryDeps = {
@@ -46,6 +49,8 @@ export const createEvoluDeps = (deps: EvoluDepsFactoryDeps): EvoluDeps => {
         suiteSyncInternalErrorHandler => {
             subscribeEvoluErrors(evoluDeps, suiteSyncInternalErrorHandler);
         };
+    // One deps for Suite Sync and WARD: a second one would reach the same shared worker anyway.
+    const wardEvoluHost = createWardEvoluHost({ run, createOwnerWebSocketTransport });
 
-    return { createSuiteStorage, subscribeError };
+    return { createSuiteStorage, subscribeError, wardEvoluHost };
 };
