@@ -32,7 +32,6 @@ import {
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
     getExternalComposeOutput,
-    getTxStakeNameByDataHex,
     prepareEthereumTransaction,
     subunitsToUnits,
     tryGetAccountIdentity,
@@ -42,8 +41,10 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import {
+    STAKE_GAS_LIMIT_RESERVE,
     fromGwei,
     fromWei,
+    getTxStakeNameByDataHex,
     isEip1559,
     isEvmApprovalTx,
 } from '@trezor/network-ethereum-suite-common';
@@ -68,7 +69,6 @@ import {
     type WalletSettingsRootState,
     selectAddressDisplayType,
 } from '../settings/walletSettingsReducer';
-import { STAKE_GAS_LIMIT_RESERVE } from '../staking/ethereum/ethereumStakingConstants';
 import { type TransactionsRootState } from '../transactions/transactionsReducerTypes';
 import {
     selectAccountTransactions,

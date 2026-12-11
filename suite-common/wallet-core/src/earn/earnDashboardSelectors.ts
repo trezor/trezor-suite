@@ -7,7 +7,7 @@ import {
     toTokenAddress,
     toTokenSymbol,
 } from '@suite-common/tokens';
-import { getNetworkByYieldXyzId, isEarnYieldClaimSupported } from '@suite-common/wallet-config';
+import { getNetworkByYieldXyzId } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -24,6 +24,7 @@ import {
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { isEarnYieldClaimSupported } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,

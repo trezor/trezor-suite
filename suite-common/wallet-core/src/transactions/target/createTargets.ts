@@ -5,9 +5,9 @@ import {
     type TokenTransfer,
     type Transaction,
 } from '@trezor/blockchain-link-types';
+import { getInstantStakeType } from '@trezor/network-ethereum-suite-common';
 
 import { type InternalTarget, type SimpleTarget, type Target, type TokenTarget } from './Target';
-import { getInstantStakeType } from '../../staking/ethereum/ethereumStaking';
 
 // Filter out internal transfers that are instant staking transactions
 const filteredInternalTransfers = (

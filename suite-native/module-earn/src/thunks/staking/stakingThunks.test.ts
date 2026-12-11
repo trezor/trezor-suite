@@ -11,7 +11,6 @@ import {
     type PushStakeTransactionThunkDeps,
     WALLET_SDK_SOURCE_MOBILE,
     blockchainInitialState,
-    buildStakeData,
     earnTransactionsReducer,
     feesInitialState,
     initialWalletSettingsState,
@@ -29,6 +28,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { buildStakeData } from '@trezor/network-ethereum-suite-common';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';

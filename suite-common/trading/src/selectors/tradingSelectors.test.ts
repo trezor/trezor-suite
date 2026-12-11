@@ -969,13 +969,23 @@ describe('tradingSelectors', () => {
                         notLoadedPayoutTxid,
                         sendAccount.key,
                     ),
-                ).toBe(getTxExplorerUrl(explorerInitialState.eth.default, notLoadedPayoutTxid));
+                ).toBe(
+                    getTxExplorerUrl(
+                        explorerInitialState[receiveAccount.symbol]?.default,
+                        notLoadedPayoutTxid,
+                    ),
+                );
             });
 
             it('links any other transaction to the explorer of the send network', () => {
                 expect(
                     selectTradingTxExplorerUrl(txLocationState, 'otherTxid', sendAccount.key),
-                ).toBe(getTxExplorerUrl(explorerInitialState.btc.default, 'otherTxid'));
+                ).toBe(
+                    getTxExplorerUrl(
+                        explorerInitialState[sendAccount.symbol]?.default,
+                        'otherTxid',
+                    ),
+                );
             });
 
             it('has no link for a payout on a network Suite does not know', () => {

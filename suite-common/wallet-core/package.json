@@ -23,7 +23,6 @@
         "@suite-common/earn-staking-api": "workspace:*",
         "@suite-common/fiat-services": "workspace:*",
         "@suite-common/firmware": "workspace:*",
-        "@suite-common/legacy-network-config": "workspace:*",
         "@suite-common/metadata-types": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/persistent-device-data": "workspace:*",
@@ -74,8 +73,7 @@
         "lodash": "^4.18.1",
         "react": "19.3.0",
         "react-hook-form": "^7.91.0",
-        "react-redux": "9.3.1",
-        "viem": "^2.57.16"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

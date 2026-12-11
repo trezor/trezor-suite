@@ -6,13 +6,13 @@ export {
     type BackendOption,
     type BackendType,
     type Explorer,
+    type Network,
     type NetworkAccount,
     type NetworkFeature,
     type NetworkType,
     type ServerType,
     type TrezorConnectBackendType,
-} from '@suite-common/networks';
-export type { Network } from '@trezor/network-module-suite-common-types';
+} from '@trezor/network-module-suite-common-types';
 
 /**
  * Used for some edge cases where extension of NetworkSymbol is necessary.

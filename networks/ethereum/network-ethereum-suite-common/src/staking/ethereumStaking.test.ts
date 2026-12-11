@@ -3,7 +3,8 @@ import {
     type BlockchainEstimatedFee,
     type BlockchainEstimatedFeeLevel,
 } from '@trezor/blockchain-core';
-import { type AccountInfo, type InternalTransfer, type OkWithDevice } from '@trezor/connect';
+import { type InternalTransfer } from '@trezor/blockchain-link-types';
+import { type AccountInfo, type OkWithDevice } from '@trezor/connect-common';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';

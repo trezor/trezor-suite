@@ -5,11 +5,7 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type SendState,
-    UNSTAKE_INTERCHANGES,
     WALLET_SDK_SOURCE_MOBILE,
-    buildClaimWithdrawRequestData,
-    buildStakeData,
-    buildUnstakeData,
     prepareSendFormReducer,
 } from '@suite-common/wallet-core';
 import {
@@ -23,6 +19,12 @@ import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import {
+    UNSTAKE_INTERCHANGES,
+    buildClaimWithdrawRequestData,
+    buildStakeData,
+    buildUnstakeData,
+} from '@trezor/network-ethereum-suite-common';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';

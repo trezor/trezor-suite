@@ -1,11 +1,18 @@
 import { type NetworkType } from '@suite-common/wallet-config';
 import { MIN_ETH_BALANCE_FOR_FEE_BUFFER } from '@suite-common/wallet-constants';
 import { type Account, type StakeType, type StakingLimits } from '@suite-common/wallet-types';
+import { isStakingSymbol } from '@suite-common/wallet-utils';
 import {
+    MAX_ETH_AMOUNT_FOR_STAKING,
+    MIN_ETH_AMOUNT_FOR_STAKING,
+    MIN_ETH_BALANCE_FOR_STAKING,
+    MIN_ETH_FOR_WITHDRAWALS,
+    MIN_THOD_AMOUNT_FOR_STAKING,
+    MIN_THOD_BALANCE_FOR_STAKING,
+    getEthereumStakingAddressByType,
     isStakeTypeTx,
-    isStakingSymbol,
     signatureToStakeTypeMap,
-} from '@suite-common/wallet-utils';
+} from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedLevels,
     type WalletAccountTransaction,
@@ -34,15 +41,6 @@ import {
     MIN_CARDANO_FOR_WITHDRAWALS,
 } from '../cardano/cardanoStakingConstants';
 import { isCardanoStakingTx, subtypeToStakeTypeMap } from '../cardano/cardanoStakingUtils';
-import { getEthereumStakingAddressByType } from '../ethereum/ethereumStaking';
-import {
-    MAX_ETH_AMOUNT_FOR_STAKING,
-    MIN_ETH_AMOUNT_FOR_STAKING,
-    MIN_ETH_BALANCE_FOR_STAKING,
-    MIN_ETH_FOR_WITHDRAWALS,
-    MIN_THOD_AMOUNT_FOR_STAKING,
-    MIN_THOD_BALANCE_FOR_STAKING,
-} from '../ethereum/ethereumStakingConstants';
 import {
     MAX_TRON_AMOUNT_FOR_STAKING,
     MIN_TRON_AMOUNT_FOR_STAKING,

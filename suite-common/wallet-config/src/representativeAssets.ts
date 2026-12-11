@@ -1,13 +1,16 @@
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { type networks } from './legacyNetworks';
 
 export type RepresentativeAsset = {
     symbol: string;
     contract?: string;
 };
 
+type LegacyNetworkKey = keyof typeof networks;
+
 // Keyed by the networks the legacy config defines, so a typo in a key is still caught.
-const representativeAssets: Partial<Record<LegacyNetworkSymbol, readonly RepresentativeAsset[]>> = {
+const representativeAssets: Partial<Record<LegacyNetworkKey, readonly RepresentativeAsset[]>> = {
     btc: [{ symbol: 'BTC' }],
     eth: [
         { symbol: 'ETH' },
@@ -145,5 +148,4 @@ const representativeAssets: Partial<Record<LegacyNetworkSymbol, readonly Represe
 
 export const getRepresentativeAssets = (
     networkSymbol: NetworkSymbol,
-): readonly RepresentativeAsset[] =>
-    representativeAssets[networkSymbol as LegacyNetworkSymbol] ?? [];
+): readonly RepresentativeAsset[] => representativeAssets[networkSymbol as LegacyNetworkKey] ?? [];

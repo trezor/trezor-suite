@@ -5,17 +5,9 @@ import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type EthereumGetCurrentNonceThunkState,
-    MIN_ETH_AMOUNT_FOR_STAKING,
-    MIN_ETH_BALANCE_FOR_STAKING,
-    MIN_ETH_FOR_WITHDRAWALS,
-    UNSTAKE_INTERCHANGES,
     type WalletSettingsRootState,
     calculateStakeFormTransaction,
     composeStakingTransaction,
-    getStakeTxGasLimit,
-    prepareClaimEthTx,
-    prepareStakeEthTx,
-    prepareUnstakeEthTx,
     selectAddressDisplayType,
     stakeActions,
 } from '@suite-common/wallet-core';
@@ -29,7 +21,18 @@ import {
 } from '@suite-common/wallet-types';
 import { calculateTotalGasCost, getAccountIdentity } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
-import { fromEther, fromGwei } from '@trezor/network-ethereum-suite-common';
+import {
+    MIN_ETH_AMOUNT_FOR_STAKING,
+    MIN_ETH_BALANCE_FOR_STAKING,
+    MIN_ETH_FOR_WITHDRAWALS,
+    UNSTAKE_INTERCHANGES,
+    fromEther,
+    fromGwei,
+    getStakeTxGasLimit,
+    prepareClaimEthTx,
+    prepareStakeEthTx,
+    prepareUnstakeEthTx,
+} from '@trezor/network-ethereum-suite-common';
 import {
     type PrecomposedTransaction,
     type PrecomposedTransactionFinal,

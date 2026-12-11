@@ -6,10 +6,12 @@ import { messages } from '@suite/intl';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { EARN_YIELD_CLAIM_PROVIDER } from '@suite-common/wallet-config';
 import { type TransactionReviewOutput as TransactionReviewOutputType } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import type { EvmTransactionPurpose } from '@trezor/network-ethereum-suite-common';
+import {
+    EARN_YIELD_CLAIM_PROVIDER,
+    type EvmTransactionPurpose,
+} from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';

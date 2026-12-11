@@ -10,17 +10,19 @@ import {
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
-    UNSTAKE_INTERCHANGES,
     WALLET_SDK_SOURCE_MOBILE,
-    buildUnstakeData,
-    getEthereumStakingAddressByType,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
-import { fromEther } from '@trezor/network-ethereum-suite-common';
+import {
+    UNSTAKE_INTERCHANGES,
+    buildUnstakeData,
+    fromEther,
+    getEthereumStakingAddressByType,
+} from '@trezor/network-ethereum-suite-common';
 
 import { type EarnFormValues } from '../../utils/earn/earnFormSchema';
 import { isNetworkFeeAboveAmount } from '../../utils/earn/isNetworkFeeAboveAmount';
