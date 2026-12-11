@@ -15,6 +15,7 @@ import { notImplementedGetter } from '@suite-common/extra-dependencies';
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
+import { createTaggedSentryReporter } from '@suite-common/sentry';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
@@ -31,6 +32,7 @@ import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/stora
 import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
 import { createSuiteNativeNetworksCompositionRoot } from '@suite-native-app/networks';
 import { createSuiteSyncNativeCompositionRoot } from '@suite-native-app/suite-sync';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type ConnectSettings, type GetTrezorConnectPrivilegedDep, initLog } from '@trezor/connect';
 import { asGetter, toGetter } from '@trezor/dependency-injection';
 import { resolveConnectPath } from '@trezor/env-utils';
@@ -111,7 +113,13 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
 
     const staking = createStakingCompositionRoot({
         platform: 'mobile',
-        adapters: createStakingProductsCompositionRoot({ queryClient }),
+        adapters: createStakingProductsCompositionRoot({
+            queryClient,
+            getTrezorConnect: deps.getTrezorConnect,
+            getTrezorBlockchain: () => TrezorBlockchain,
+            platform: 'mobile',
+            errorReporter: createTaggedSentryReporter(),
+        }),
         providers: stakingProviders,
         deviceAccess: createNativeStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,

@@ -7,6 +7,12 @@
         { "path": "../react-query" },
         { "path": "../wallet-constants" },
         {
+            "path": "../../packages/blockchain-core"
+        },
+        {
+            "path": "../../packages/connect-common"
+        },
+        {
             "path": "../../networks/cardano/network-cardano-suite-common"
         },
         {
@@ -24,6 +30,9 @@
         { "path": "../wallet-types" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         { "path": "../../packages/requirements" }
     ]

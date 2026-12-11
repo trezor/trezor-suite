@@ -16,8 +16,12 @@ import {
     syncAllStakingPositionsThunk,
 } from '@suite-common/earn-staking';
 import { mockStakingDeviceAccess, mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
+import { mockStakingErrorReporter } from '@suite-common/earn-staking-common/mocks';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- this oracle runs the real products beside the real core, which only the app package may import together
 import {
+    type StakingProductsBlockchainMethod,
+    type StakingProductsCompositionRootDeps,
+    type StakingProductsConnectMethod,
     createStakingProductsCompositionRoot,
     stakingProviders,
 } from '@suite-common/earn-staking-products';
@@ -45,6 +49,9 @@ import {
     mockSolanaStakingAccount,
     mockTronStakingAccount,
 } from '@suite-common/wallet-types/mocks';
+import type { GetTrezorBlockchain } from '@trezor/blockchain-core';
+import type { GetTrezorConnect } from '@trezor/connect';
+import { mockNotExpected } from '@trezor/dependency-injection';
 import { asNetworkSymbols } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -156,7 +163,19 @@ const createState = async () => {
         },
     };
     const queryClient = mockStakingQueryClient({ productInfo });
-    const adapters = createStakingProductsCompositionRoot({ queryClient });
+    // The read side reaches neither the device nor a backend.
+    const productsDeps: StakingProductsCompositionRootDeps = {
+        queryClient,
+        getTrezorConnect:
+            mockNotExpected<GetTrezorConnect<StakingProductsConnectMethod>>('getTrezorConnect'),
+        getTrezorBlockchain:
+            mockNotExpected<GetTrezorBlockchain<StakingProductsBlockchainMethod>>(
+                'getTrezorBlockchain',
+            ),
+        platform: 'desktop',
+        errorReporter: mockStakingErrorReporter(),
+    };
+    const adapters = createStakingProductsCompositionRoot(productsDeps);
     const { services } = createTestCompositionRoot<Deps, State>({
         reducer: {
             earn: combineReducers({ staking: stakingReducer }),

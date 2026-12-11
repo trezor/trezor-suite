@@ -8,8 +8,14 @@ import {
     createSolanaStakingApi,
     createTronStakingApi,
 } from '@suite-common/earn-staking-api';
-import type { StakingProductAdapter } from '@suite-common/earn-staking-common';
+import type {
+    StakingErrorReporterDep,
+    StakingPlatform,
+    StakingProductAdapter,
+} from '@suite-common/earn-staking-common';
 import type { QueryClientDep } from '@suite-common/react-query';
+import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
+import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createCardanoEverstakeNativeProduct } from './products/cardano/everstake-native/product';
@@ -112,7 +118,25 @@ const createTronStakingProducts = (
     }),
 ];
 
-export type StakingProductsCompositionRootDeps = QueryClientDep;
+export type StakingProductsConnectMethod =
+    | 'ethereumSignTransaction'
+    | 'solanaSignTransaction'
+    | 'cardanoComposeTransaction'
+    | 'cardanoSignTransaction'
+    | 'tronComposeTransaction'
+    | 'tronSignTransaction';
+
+export type StakingProductsBlockchainMethod =
+    'estimateFee' | 'getAccountInfo' | 'getInfo' | 'pushTransaction';
+
+/* eslint-disable local-rules/no-unused-intersection-members -- temporary until the kit PRs consume the write-side deps, the error reporter last (P3.4) */
+export type StakingProductsCompositionRootDeps = QueryClientDep &
+    GetTrezorConnectDep<StakingProductsConnectMethod> &
+    GetTrezorBlockchainDep<StakingProductsBlockchainMethod> &
+    StakingErrorReporterDep & {
+        platform: StakingPlatform;
+    };
+/* eslint-enable local-rules/no-unused-intersection-members */
 
 export const createStakingProductsCompositionRoot = (
     deps: StakingProductsCompositionRootDeps,

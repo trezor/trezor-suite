@@ -47,6 +47,7 @@
         {
             "path": "../../suite-common/refer-a-friend"
         },
+        { "path": "../../suite-common/sentry" },
         {
             "path": "../../suite-common/suite-rbf-labels-migrations"
         },
@@ -124,6 +125,9 @@
         },
         {
             "path": "../../suite-native/transaction-management"
+        },
+        {
+            "path": "../../packages/blockchain-core"
         },
         { "path": "../../packages/connect" },
         {

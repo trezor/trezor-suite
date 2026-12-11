@@ -155,6 +155,11 @@ export type {
     StakingSigningDevice,
     StakingStepParams,
 } from './stakingProductAdapter';
+export type {
+    StakingErrorReportContext,
+    StakingErrorReporter,
+    StakingErrorReporterDep,
+} from './stakingErrorReporter';
 export {
     getStakingAssetSymbol,
     STAKING_ASSET_SYMBOL_PATTERN,
