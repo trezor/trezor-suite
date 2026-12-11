@@ -1,7 +1,6 @@
 import { useIntl } from 'react-intl';
 
 import { BaseCurrencyValue } from '@suite/amount';
-import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { useCurrencyAmountParts } from '@suite-common/formatters';
 import type { TokenAddress } from '@suite-common/tokens';
@@ -27,41 +26,41 @@ export const PriceTicker = ({
         ? `${currencySymbol}${currencySymbolSeparator}-`
         : `-${currencySymbolSeparator}${currencySymbol}`;
 
+    // A market price is public, so discreet mode does not hide it.
     return (
-        <HiddenPlaceholder>
-            <BaseCurrencyValue
-                amount="1"
-                symbol={symbol}
-                tokenAddress={contractAddress}
-                showLoadingSkeleton={showLoadingSkeleton}
-                fiatRateFormatterOptions={{
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 4,
-                }}
-            >
-                {({ rate, timestamp }) =>
-                    rate && timestamp ? (
-                        <Tooltip
-                            maxWidth={285}
-                            placement="top"
-                            content={
-                                <Translation
-                                    id="TR_LAST_UPDATE"
-                                    values={{ value: <RelativeTime timestamp={timestamp} /> }}
-                                />
-                            }
-                        >
-                            <Text typographyStyle="body-md" intent="neutral">
-                                {rate}
-                            </Text>
-                        </Tooltip>
-                    ) : (
+        <BaseCurrencyValue
+            amount="1"
+            symbol={symbol}
+            tokenAddress={contractAddress}
+            showLoadingSkeleton={showLoadingSkeleton}
+            disableHiddenPlaceholder
+            fiatRateFormatterOptions={{
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 4,
+            }}
+        >
+            {({ rate, timestamp }) =>
+                rate && timestamp ? (
+                    <Tooltip
+                        maxWidth={285}
+                        placement="top"
+                        content={
+                            <Translation
+                                id="TR_LAST_UPDATE"
+                                values={{ value: <RelativeTime timestamp={timestamp} /> }}
+                            />
+                        }
+                    >
                         <Text typographyStyle="body-md" intent="neutral">
-                            {pricePlaceholder}
+                            {rate}
                         </Text>
-                    )
-                }
-            </BaseCurrencyValue>
-        </HiddenPlaceholder>
+                    </Tooltip>
+                ) : (
+                    <Text typographyStyle="body-md" intent="neutral">
+                        {pricePlaceholder}
+                    </Text>
+                )
+            }
+        </BaseCurrencyValue>
     );
 };
