@@ -23,6 +23,7 @@ import {
     useRetryFwAuthenticityChecks,
 } from '@suite-common/firmware-authenticity';
 import { selectActiveKillswitchMessage } from '@suite-common/message-system';
+import { getIsFactoryResetDevice } from '@suite-common/suite-utils';
 import { Card } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -114,7 +115,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
 
     const isOnboarding = routerApp === 'onboarding';
     const isStartingOnboarding =
-        isInteractiveDeviceChecksFlowDisplayed && device?.features?.initialized === false;
+        isInteractiveDeviceChecksFlowDisplayed &&
+        (device?.features?.initialized === false || getIsFactoryResetDevice(device));
 
     // Register keyboard handlers for opening/closing Guide using keyboard
     useGuideKeyboard();

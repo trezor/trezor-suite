@@ -1230,16 +1230,15 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
-    // Fresh or factory-reset device always needs Manual Device Check, regardless of persistent device data
-    it('keeps Device active and the sidebar mounted when moving from the manual check to firmware', async () => {
+    it('starts a factory-reset device at manual inspection and advances to firmware when initialized is missing', async () => {
         const { services, unmount } = renderPreloader({
             device: {
                 selectedDevice: mockSuiteDevice(
-                    { mode: 'bootloader', connected: true },
+                    { mode: 'bootloader', firmware: 'none', connected: true },
                     {
                         firmware_present: false,
                         bootloader_mode: true,
-                        initialized: false,
+                        initialized: undefined,
                         internal_model: DeviceModelInternal.T3B1,
                     },
                 ),
