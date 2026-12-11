@@ -20,8 +20,9 @@ export const TradeApi = () => {
         tradeApiServerOptions[0];
 
     const handleChange = (item: { value: TradeServerEnvironment; label: string }) => {
+        queryClient.cancelQueries({ queryKey: tradingQueryKeys.all() });
         dispatch(suiteSettingsActions.setDebugMode({ tradeServerEnvironment: item.value }));
-        queryClient.invalidateQueries({ queryKey: tradingQueryKeys.all() });
+        queryClient.resetQueries({ queryKey: tradingQueryKeys.all() });
     };
 
     return (
