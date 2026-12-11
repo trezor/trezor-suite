@@ -235,7 +235,7 @@ const onCallDevice = async (
     message: CoreCallMessage,
     method: AbstractMethod<any>,
 ): Promise<void> => {
-    const { deviceList, callMethods, sendCoreMessage, logger } = context;
+    const { deviceList, sendCoreMessage, logger } = context;
     const responseID = message.id;
 
     // find device
@@ -252,32 +252,7 @@ const onCallDevice = async (
 
     method.setDevice(device);
 
-    // find pending calls to this device
-    const previousCall = callMethods.filter(
-        call =>
-            call &&
-            call !== method &&
-            call.device?.getUniquePath() === method.device?.getUniquePath(),
-    );
-    if (previousCall.length > 0 && method.overridePreviousCall) {
-        // set flag for each pending method
-        previousCall.forEach(call => {
-            call.overridden = true;
-        });
-        // interrupt potential communication with device. this should throw error in try/catch block below
-        // this error will apply to the last item of pending methods
-        const overrideError = ERRORS.TypedError('Method_Override');
-        await device.interrupt(overrideError); // TODO not necessary to release session here
-
-        // if current method was overridden while waiting for device.override result
-        // return response with status false
-        if (method.overridden) {
-            sendCoreMessage(
-                createResponseMessage(method.responseID, false, { error: overrideError }),
-            );
-            throw overrideError;
-        }
-    } else if (device.currentRun) {
+    if (device.currentRun) {
         if (device.isUnacquired()) {
             // corner case
             // device didn't finish loading for the first time. @see DeviceList._createAndSaveDevice
