@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectCurrentFreshAddress } from '@suite-common/receive';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -64,7 +68,10 @@ export const ReceiveAddressContent = ({
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
     const hasInitializedCurrentFreshAddress = initializedAccountKey === accountKey;
 
     if (hasFirmwareAuthenticityCheckHardFailed) {

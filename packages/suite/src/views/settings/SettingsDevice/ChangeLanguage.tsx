@@ -20,7 +20,9 @@ export const ChangeLanguage = ({ isDeviceLocked }: ChangeLanguageProps) => {
     const { device } = useDevice();
     const { dispatch } = useServices(injectDispatch);
 
-    const supportedDeviceLanguages = useSelector(selectSupportedDeviceLanguages);
+    const supportedDeviceLanguages = useSelector(state =>
+        selectSupportedDeviceLanguages(state, device?.key),
+    );
 
     type OnChangeParams = { value: Locale };
 

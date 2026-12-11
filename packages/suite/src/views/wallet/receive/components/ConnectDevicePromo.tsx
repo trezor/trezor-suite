@@ -1,7 +1,7 @@
 import { type JSX } from 'react';
 
 import { Translation } from '@suite/intl';
-import { selectDeviceInternalModel } from '@suite-common/device';
+import { selectDeviceInternalModel, selectSelectedDeviceKey } from '@suite-common/device';
 import { Banner } from '@trezor/components';
 import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
 import { mapTrezorModelToIcon } from '@trezor/product-components';
@@ -14,7 +14,10 @@ type ConnectDevicePromoProps = {
 };
 
 const ConnectDevicePromo = ({ title, description }: ConnectDevicePromoProps) => {
-    const deviceModelInternal = useSelector(selectDeviceInternalModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModelInternal = useSelector(state =>
+        selectDeviceInternalModel(state, selectedDeviceKey),
+    );
 
     return (
         <Banner

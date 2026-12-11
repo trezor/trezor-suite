@@ -2,7 +2,10 @@ import { useCallback } from 'react';
 
 import { selectIsDeviceInteractionModalActive } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
-import { selectHasDevicePassphraseEntryCapability } from '@suite-common/device';
+import {
+    selectHasDevicePassphraseEntryCapability,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     cancelDiscoveryThunk,
@@ -83,7 +86,10 @@ export const PassphraseModal = ({ device }: PassphraseModalProps) => {
         [device, confirmEmptyPassphrase, dispatch, discovery, onPassphraseConfirm, requestId],
     );
 
-    const offerPassphraseOnDevice = useSelector(selectHasDevicePassphraseEntryCapability);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const offerPassphraseOnDevice = useSelector(state =>
+        selectHasDevicePassphraseEntryCapability(state, selectedDeviceKey),
+    );
 
     if (!device || !discovery?.isAddingHiddenWallet) return null;
 

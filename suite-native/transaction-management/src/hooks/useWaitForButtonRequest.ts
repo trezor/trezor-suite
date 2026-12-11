@@ -5,13 +5,17 @@ import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 
 export const useWaitForButtonRequest = (onButtonRequest: () => void) => {
     const [waitingForButtonRequests, setWaitingForButtonRequests] = useState(false);
     const buttonRequestCount = useSelector(
         (state: DeviceRootState) =>
-            selectDeviceButtonRequestsCodes(state, selectDevicePath(state)).length,
+            selectDeviceButtonRequestsCodes(
+                state,
+                selectDevicePath(state, selectSelectedDeviceKey(state)),
+            ).length,
     );
 
     useEffect(() => {

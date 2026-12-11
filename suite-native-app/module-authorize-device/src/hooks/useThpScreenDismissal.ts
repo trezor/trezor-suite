@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { selectIsDeviceThpLocked } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceThpLocked,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectThpAutoconnectStep, selectThpStep } from '@suite-common/thp';
 import { useOnThpPairingCanceled } from '@suite-native/device-authorization';
 import { useNavigateToInitialScreen } from '@suite-native/navigation';
@@ -13,7 +17,10 @@ export const useThpScreenDismissal = () => {
 
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceThpLocked = useSelector((state: DeviceRootState) =>
+        selectIsDeviceThpLocked(state, selectedDeviceKey),
+    );
 
     useOnThpPairingCanceled(navigateToInitialScreen);
 

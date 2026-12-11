@@ -3,10 +3,12 @@ import { PixelRatio } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import {
+    type DeviceRootState,
     selectDeviceFirmwareVersionArray,
     selectDeviceUpdateFirmwareVersion,
     selectHasBitcoinOnlyFirmware,
     selectIsFirmwareUpgradable,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     Box,
@@ -54,10 +56,19 @@ const firmwareArrowStyle = prepareNativeStyle(utils => {
 export const FirmwareVersionCard = ({ isUpdateRequired, children }: FirmwareVersionCardProps) => {
     const { applyStyle } = useNativeStyles();
 
-    const isFirmwareUpgradable = useSelector(selectIsFirmwareUpgradable);
-    const firmwareVersion = useSelector(selectDeviceFirmwareVersionArray);
-    const updateFirmwareVersion = useSelector(selectDeviceUpdateFirmwareVersion);
-    const isBtcOnly = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isFirmwareUpgradable = useSelector((state: DeviceRootState) =>
+        selectIsFirmwareUpgradable(state, selectedDeviceKey),
+    );
+    const firmwareVersion = useSelector((state: DeviceRootState) =>
+        selectDeviceFirmwareVersionArray(state, selectedDeviceKey),
+    );
+    const updateFirmwareVersion = useSelector((state: DeviceRootState) =>
+        selectDeviceUpdateFirmwareVersion(state, selectedDeviceKey),
+    );
+    const isBtcOnly = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
 
     const inlineAlertTextProps: InlineAlertTextProps = (() => {
         if (isUpdateRequired) {

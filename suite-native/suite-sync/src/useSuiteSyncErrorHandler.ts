@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
 import { type EnsureWalletSuiteSyncOnErrors } from '@suite-common/suite-sync-types';
 import { useTranslate } from '@suite-native/intl';
@@ -12,7 +16,10 @@ import { suiteSyncErrorMessageMap } from './suiteSyncErrorMessages';
 export const useSuiteSyncErrorHandler = () => {
     const { showToast } = useToast();
     const { translate } = useTranslate();
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
 
     const handleSuiteSyncError = (error: EnsureWalletSuiteSyncOnErrors | SuiteSyncUpdateError) => {
         const { type } = error;

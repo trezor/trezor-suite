@@ -4,7 +4,7 @@ import {
     selectHasExperimentalFeature,
     selectIsTestnetNetworksEnabled,
 } from '@suite/settings';
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type Network, partitionNetworksBySupport } from '@suite-common/wallet-config';
 import { selectDeviceSupportedNetworks } from '@suite-common/wallet-core';
@@ -22,7 +22,8 @@ const selectHasExperimentalNetworks = selectHasExperimentalFeature('experimental
 
 export const selectNetworksBySupport = createMemoizedSelector(
     [
-        selectDeviceSupportedNetworks,
+        (state: DeviceRootState & NetworksRootState) =>
+            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
         selectIsDebugModeActive,
         selectHasExperimentalNetworks,
         selectIsTestnetNetworksEnabled,

@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { A } from '@mobily/ts-belt';
 
 import {
+    type DeviceRootState,
     selectDeviceInstances,
     selectIsPortfolioTrackerDevice,
     selectSelectedDevice,
@@ -24,10 +25,14 @@ type WalletListProps = {
 
 export const WalletList = ({ onSelectDevice }: WalletListProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const devices = useSelector(selectDeviceInstances);
     const selectedDevice = useSelector(selectSelectedDevice);
+    const devices = useSelector((state: DeviceRootState) =>
+        selectDeviceInstances(state, selectedDevice?.key),
+    );
     const hasNoDeviceWithEmptyPassphrase = useSelector(selectHasNoDeviceWithEmptyPassphrase);
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDevice?.key),
+    );
     const isSelectable = devices.length > 1 || hasNoDeviceWithEmptyPassphrase;
     const { setIsDeviceManagerVisible } = useDeviceManager();
 

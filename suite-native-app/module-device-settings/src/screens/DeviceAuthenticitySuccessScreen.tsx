@@ -1,13 +1,20 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceName } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceName,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Button, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader, useNavigateToInitialScreen } from '@suite-native/navigation';
 
 export const DeviceAuthenticitySuccessScreen = () => {
     const navigateToInitialScreen = useNavigateToInitialScreen();
-    const deviceName = useSelector(selectDeviceName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceName = useSelector((state: DeviceRootState) =>
+        selectDeviceName(state, selectedDeviceKey),
+    );
 
     return (
         <Screen

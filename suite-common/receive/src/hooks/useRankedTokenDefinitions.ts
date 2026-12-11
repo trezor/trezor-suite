@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { desktopQueryKeys, useQuery } from '@suite-common/react-query';
 import {
     type RankedTokenStructure,
@@ -18,7 +22,10 @@ export const useRankedTokenDefinitions = <TData = RankedTokenStructure>({
     isFetchEnabled,
     select,
 }: UseRankedTokenDefinitionsParams<TData>) => {
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
 
     return useQuery({
         queryKey: desktopQueryKeys.rankedTokenDefinitions(),

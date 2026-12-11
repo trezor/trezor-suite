@@ -1,7 +1,12 @@
 import { isRejected } from '@reduxjs/toolkit';
 
 import { getTransactionCreatedEventPayload, events as sharedEvents } from '@suite-common/analytics';
-import { type DeviceRootState, deviceActions, selectDevicePath } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    deviceActions,
+    selectDevicePath,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
@@ -139,7 +144,7 @@ export const cleanupSendFormThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/cleanupSendFormThunk`,
     ({ accountKey, tokenContract, shouldDeleteDraft = true }, { dispatch, getState }) => {
-        const devicePath = selectDevicePath(getState());
+        const devicePath = selectDevicePath(getState(), selectSelectedDeviceKey(getState()));
 
         dispatch(sendFormActions.dispose());
 

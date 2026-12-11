@@ -10,7 +10,11 @@ import {
 import { selectIsRegionRestricted } from '@suite/regions';
 import { type Route, isTradingRoute, selectRouteName } from '@suite/router';
 import { selectIsAppsEmbeddingAvailable } from '@suite-app/apps-embedding-demo';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectHasUnseenTransactionNotifications } from '@suite-common/toast-notifications';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -58,7 +62,10 @@ export const Navigation = ({ children }: NavigationProps) => {
     const startRoute: Route['name'] = 'suite-index';
 
     const isHomeTableActive = useIsAssetFirstHome();
-    const isBtcOnly = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBtcOnly = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAppsEmbeddingAvailable = useSelector(selectIsAppsEmbeddingAvailable);
 

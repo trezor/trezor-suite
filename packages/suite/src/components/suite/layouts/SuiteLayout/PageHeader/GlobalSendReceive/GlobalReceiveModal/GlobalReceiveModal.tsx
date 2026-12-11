@@ -4,7 +4,11 @@ import { useSelector } from 'react-redux';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { ReceiveTokenMetadataProvider, useGlobalReceiveAssets } from '@suite-common/receive';
 import { type TradingAssetOption } from '@suite-common/trading';
@@ -45,7 +49,10 @@ export const GlobalReceiveModal = ({
     onCancel,
     onSubmit,
 }: GlobalReceiveModalProps) => {
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
     const accounts = useSelector(selectAccounts);
     const enabledNetworks = useSelector(selectEnabledNetworks);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);

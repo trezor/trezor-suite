@@ -9,6 +9,7 @@ import { DeviceModelInternal } from '@trezor/device-utils';
 import { selectHomeScreenState } from './homescreenSelectors';
 
 const TEST_SESSION_ID = 'address@hash:0' as const;
+const TEST_DEVICE_KEY = 'device_key';
 
 const defaultPreloadedState: Record<string, unknown> = {
     appSettings: { isDeviceAuthenticityCheckEnabled: true },
@@ -27,6 +28,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         state: { staticSessionId: TEST_SESSION_ID },
                         features: { initialized: true },
@@ -46,6 +48,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: false,
                         state: { staticSessionId: TEST_SESSION_ID },
                         features: { initialized: true },
@@ -65,11 +68,12 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         id: PORTFOLIO_TRACKER_DEVICE_ID,
                         state: { staticSessionId: PORTFOLIO_TRACKER_DEVICE_STATE },
                         features: { unlocked: true },
                     },
-                    devices: [{ id: PORTFOLIO_TRACKER_DEVICE_ID }],
+                    devices: [{ id: PORTFOLIO_TRACKER_DEVICE_ID, key: TEST_DEVICE_KEY }],
                 },
                 wallet: {
                     accounts: [{ deviceState: PORTFOLIO_TRACKER_DEVICE_STATE, visible: true }],
@@ -85,6 +89,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         mode: 'bootloader',
                         features: {
@@ -104,6 +109,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         state: {},
                         features: {
@@ -123,6 +129,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         reconnectRequested: true,
                         features: {
@@ -145,6 +152,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         firmware: 'required',
                         features: {
@@ -165,6 +173,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         firmware: 'required',
                         state: {},
@@ -185,6 +194,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: false,
                         firmware: 'required',
                         state: { staticSessionId: TEST_SESSION_ID },
@@ -207,6 +217,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         state: undefined,
                         features: { initialized: false, internal_model: DeviceModelInternal.T1B1 },
@@ -222,6 +233,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         features: { initialized: false, internal_model: DeviceModelInternal.T3B1 },
                     },
@@ -236,6 +248,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         status: 'thp-locked',
                         features: { initialized: false, internal_model: DeviceModelInternal.T3B1 },
@@ -251,6 +264,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: false,
                         features: { initialized: true },
                         state: {},
@@ -266,6 +280,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: false,
                         features: { initialized: true },
                         state: undefined,
@@ -289,6 +304,7 @@ describe('selectHomeScreenState', () => {
             return buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         id: 'device_id',
                         connected: true,
                         features: {
@@ -300,7 +316,7 @@ describe('selectHomeScreenState', () => {
                         },
                         state: {},
                     },
-                    devices: [{ id: 'device_id' }],
+                    devices: [{ id: 'device_id', key: TEST_DEVICE_KEY }],
                 },
                 persistentDeviceData: { devices: persistentDeviceData },
             });
@@ -332,6 +348,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         connected: true,
                         features: { initialized: true },
                         state: {},
@@ -349,6 +366,7 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         path: '03d8e657',
                         features: { initialized: true, unlocked: true },
                         state: {},
@@ -370,11 +388,15 @@ describe('selectHomeScreenState', () => {
             const state = buildState({
                 device: {
                     selectedDevice: {
+                        key: TEST_DEVICE_KEY,
                         id: PORTFOLIO_TRACKER_DEVICE_ID,
                         features: { initialized: true },
                         state: {},
                     },
-                    devices: [{ id: 'real_device_id' }, { id: PORTFOLIO_TRACKER_DEVICE_ID }],
+                    devices: [
+                        { id: 'real_device_id' },
+                        { id: PORTFOLIO_TRACKER_DEVICE_ID, key: TEST_DEVICE_KEY },
+                    ],
                 },
                 wallet: {
                     settings: { enabledNetworks: ['btc'] },

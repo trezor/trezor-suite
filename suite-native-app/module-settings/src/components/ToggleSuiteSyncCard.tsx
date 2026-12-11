@@ -2,7 +2,11 @@ import { useContext } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
-import { selectDeviceStaticSessionId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStaticSessionId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { injectTurnOffSuiteSync, injectTurnOnSuiteSync } from '@suite-common/suite-sync-types';
 import { useAlert } from '@suite-native/alerts';
@@ -26,7 +30,10 @@ export const ToggleSuiteSyncCard = () => {
 
     const { handleSuiteSyncError } = useSuiteSyncErrorHandler();
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
+        selectDeviceStaticSessionId(state, selectedDeviceKey),
+    );
 
     const showSuiteSyncDisableConfirmationAlert = () => {
         showAlert({

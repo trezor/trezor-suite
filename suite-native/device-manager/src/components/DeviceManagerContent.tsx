@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import {
+    type DeviceRootState,
     PORTFOLIO_TRACKER_DEVICE_ID,
     selectDeviceStaticSessionId,
     selectDeviceThunk,
@@ -13,6 +14,7 @@ import {
     selectIsDeviceInitialized,
     selectIsDeviceProtectedByPassphrase,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
@@ -61,15 +63,26 @@ export const DeviceManagerContent = () => {
     const { applyStyle } = useNativeStyles();
     const [isChangeDeviceRequested, setIsChangeDeviceRequested] = useState(false);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
     const unselectedDevices = useSelector(selectInstacelessUnselectedDevices);
-    const isPassphraseEnabledOnDevice = useSelector(selectIsDeviceProtectedByPassphrase);
+    const isPassphraseEnabledOnDevice = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPassphrase(state, selectedDeviceKey),
+    );
     const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
 
     const hasRunningDiscovery = useSelector(selectHasRunningDiscovery);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, selectedDeviceKey),
+    );
+    const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
+        selectDeviceStaticSessionId(state, selectedDeviceKey),
+    );
 
     const navigation = useNavigation<NavigationProp>();
     const currentRoute = useRoute();

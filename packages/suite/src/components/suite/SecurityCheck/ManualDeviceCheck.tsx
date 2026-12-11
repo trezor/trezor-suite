@@ -14,7 +14,12 @@ import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { selectRecoveryStatus } from '@suite/recovery';
 import { gotoThunk } from '@suite/router';
-import { selectDeviceModel, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { HAS_BRANDED_PLASTIC_WRAP_PACKAGING } from '@suite-common/device-authenticity';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import { Column, H3, Icon, Note, Paragraph, Text, TextButton, Tooltip } from '@trezor/components';
@@ -300,7 +305,10 @@ const UILayoutWithoutFirmware = ({
     dataTestId,
 }: CommonUILayoutProps) => {
     const { isBelowTablet } = useLayoutSize();
-    const deviceModel = useSelector(selectDeviceModel) ?? DeviceModelInternal.UNKNOWN;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel =
+        useSelector((state: DeviceRootState) => selectDeviceModel(state, selectedDeviceKey)) ??
+        DeviceModelInternal.UNKNOWN;
 
     return (
         <BaseLayoutWithFlow

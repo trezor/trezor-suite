@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceProtectedByPassphrase, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceProtectedByPassphrase,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { useToast } from '@suite-native/toasts';
 import TrezorConnect from '@trezor/connect';
 
@@ -11,7 +15,9 @@ export const useTogglePassphrase = () => {
     const { showToast } = useToast();
 
     const device = useSelector(selectSelectedDevice);
-    const isPassphraseEnabled = useSelector(selectIsDeviceProtectedByPassphrase);
+    const isPassphraseEnabled = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPassphrase(state, device?.key),
+    );
 
     const togglePassphrase = async () => {
         if (!device) {

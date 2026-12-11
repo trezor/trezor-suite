@@ -1,7 +1,11 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { noQuotaLeftWarningDismissed } from '@suite-common/suite-sync-quota-manager';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
@@ -14,7 +18,10 @@ export const OutOfQuotaAlert = () => {
     const openLink = useOpenLink();
     const { translate } = useTranslate();
 
-    const deviceId = useSelector(selectDeviceId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
 
     if (!deviceId) return null;
 

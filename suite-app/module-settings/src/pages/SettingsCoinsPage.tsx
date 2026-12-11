@@ -64,8 +64,10 @@ export const SettingsCoinsPage = () => {
         supportedTestnets,
         unsupportedTestnets,
     } = useNetworkSupport();
-    const deviceSupportedNetworkSymbols = useSelector(selectDeviceSupportedNetworks);
     const { device, isLocked } = useDevice();
+    const deviceSupportedNetworkSymbols = useSelector(state =>
+        selectDeviceSupportedNetworks(state, device?.key),
+    );
     const isDeviceLocked = !!device && isLocked();
     const isDiscoveryButtonVisible = useSelector(state =>
         selectShowRediscoverButton(state, device),

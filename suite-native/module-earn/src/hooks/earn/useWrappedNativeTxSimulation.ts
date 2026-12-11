@@ -1,7 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectIsWrappedNativeFlowSupported } from '@suite-common/wallet-core';
 import { useBottomSheetModal } from '@suite-native/atoms';
 
@@ -39,7 +43,10 @@ export const useWrappedNativeTxSimulation = ({
         openModal: openSimulationBottomSheet,
     } = useBottomSheetModal();
 
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const isFirmwareSupported = useSelector(selectIsWrappedNativeFlowSupported);
 
     const handleSubmit = useCallback(() => {

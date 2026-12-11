@@ -69,7 +69,9 @@ const renderEarnSection = ({
 
     return renderWithStoreProvider(<AssetDetailEarnSection />, {
         preloadedState: {
-            device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+            device: {
+                selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } },
+            },
             networks: mockNetworksState([networkSymbol]),
             earn: {
                 staking: mockStakingState({ platform: 'mobile', descriptors: stakingProducts }),

@@ -5,6 +5,7 @@ import {
     selectDeviceStaticSessionId,
     selectHasBitcoinOnlyFirmware,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     formatStakingAmount,
@@ -317,9 +318,9 @@ const byValue =
 // Enabled networks are what discovery looks for on a device. The Portfolio Tracker discovers
 // nothing: its accounts are imported one by one, on networks that setting may not hold.
 const selectAllowedNetworkSymbols = (state: AssetTableState): readonly NetworkSymbol[] =>
-    selectIsPortfolioTrackerDevice(state)
+    selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state))
         ? selectSupportedNetworkSymbols(state)
-        : selectEnabledSupportedNetworks(state);
+        : selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state));
 
 export const selectShownWalletAssetKeys = createMemoizedSelector(
     [selectWalletAssets, selectWalletAssetValues, selectAllowedNetworkSymbols],
@@ -420,7 +421,7 @@ export const selectSmallBalanceSummary = createMemoizedSelector(
 );
 
 export const selectIsHomeAssetTableMenuAvailable = (state: AssetTableState) =>
-    !selectHasBitcoinOnlyFirmware(state);
+    !selectHasBitcoinOnlyFirmware(state, selectSelectedDeviceKey(state));
 
 /** The saved grouping, or the default one while the menu that sets it is not offered. */
 export const selectHomeAssetGrouping = (state: AssetTableState): HomeAssetGrouping =>
@@ -636,7 +637,8 @@ const selectListedWalletAsset = (state: AssetTableState, assetKey: WalletAssetKe
 
 export const selectWalletAssetKey = createMemoizedSelector(
     [
-        selectDeviceStaticSessionId,
+        (state: AssetTableState) =>
+            selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
         (_state: AssetTableState, networkSymbol: NetworkSymbol) => networkSymbol,
         (_state: AssetTableState, _networkSymbol: NetworkSymbol, tokenContract?: TokenAddress) =>
             tokenContract,

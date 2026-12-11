@@ -1,3 +1,4 @@
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingAccessRootState,
     type StakingFiatRootState,
@@ -9,6 +10,7 @@ import {
     selectStakingAccountAmount,
     selectStakingPromoProductDescriptors,
 } from '@suite-common/earn-staking';
+import { type NetworksRootState } from '@suite-common/networks';
 import {
     createStableFiatRateKeys,
     selectBaseCurrency,
@@ -131,7 +133,8 @@ export const selectEarnStakingActivateSymbols = createMemoizedSelector(
     [
         selectState,
         selectEarnStakingPromoDescriptors,
-        selectDeviceSupportedNetworks,
+        (state: DeviceRootState & NetworksRootState) =>
+            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
         selectVisibleDeviceAccounts,
     ],
     (state, descriptors, supportedNetworks, accounts): readonly NetworkSymbol[] =>
@@ -152,7 +155,12 @@ export const selectEarnStakingActivateSymbols = createMemoizedSelector(
 );
 
 export const selectEarnStakingAvailableCount = createMemoizedSelector(
-    [selectEarnStakingPromoDescriptors, selectDeviceSupportedNetworks, selectVisibleDeviceAccounts],
+    [
+        selectEarnStakingPromoDescriptors,
+        (state: DeviceRootState & NetworksRootState) =>
+            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
+        selectVisibleDeviceAccounts,
+    ],
     (descriptors, supportedNetworks, accounts): number =>
         new Set(
             descriptors

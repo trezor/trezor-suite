@@ -115,7 +115,9 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
         selectDeviceAccounts(state),
     );
     const device = useSelector(selectSelectedDevice);
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, device?.key),
+    );
     const enabledDiscoveryNetworkSymbols = useSelector(selectDeviceEnabledDiscoveryNetworkSymbols);
 
     const navigation = useNavigation<AddCoinAccountNavigationProps>();

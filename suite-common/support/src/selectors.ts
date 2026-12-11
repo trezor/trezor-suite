@@ -5,6 +5,7 @@ import {
     selectDeviceInternalModel,
     selectIsDeviceProtectedByPassphrase,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { getSuiteVersion } from '@trezor/env-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -16,11 +17,16 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<DeviceRootState>(
 
 export const selectSupportChatUrl = createMemoizedSelector(
     [
-        selectDeviceInternalModel,
-        selectDeviceFirmwareVersion,
-        selectDeviceFirmwareRevision,
-        selectIsDeviceProtectedByPassphrase,
-        selectIsPortfolioTrackerDevice,
+        (state: DeviceRootState) =>
+            selectDeviceInternalModel(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectDeviceFirmwareVersion(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectDeviceFirmwareRevision(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectIsDeviceProtectedByPassphrase(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)),
         (_state, isSystemInfoShared) => isSystemInfoShared,
     ],
     (

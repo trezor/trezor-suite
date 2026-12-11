@@ -7,7 +7,11 @@ import {
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -57,7 +61,10 @@ export const AssetSettingsWrapAssetAction = ({
     const holdingAccountKeys = useSelector((state: AssetTableState) =>
         selectWalletAssetHoldingAccountKeys(state, assetKey),
     );
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
     const isDevUtilsEnabled = useAtomValue(isDevUtilsEnabledAtom);
     const { isDisabled, content, variant } = useMessageSystemWrappedNative(flow);
     const { isFirmwareSupported, showFirmwareUpdateAlert } = useWrappedNativeFirmwareUpdateAlert();

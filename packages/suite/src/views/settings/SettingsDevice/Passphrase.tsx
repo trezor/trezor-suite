@@ -4,7 +4,11 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
-import { selectIsDeviceProtectedByPassphrase } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceProtectedByPassphrase,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
@@ -18,7 +22,10 @@ interface PassphraseProps {
 }
 
 export const Passphrase = ({ isDeviceLocked }: PassphraseProps) => {
-    const isDeviceProtectedByPassphrase = useSelector(selectIsDeviceProtectedByPassphrase);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceProtectedByPassphrase = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPassphrase(state, selectedDeviceKey),
+    );
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const handleChange = () => {

@@ -15,7 +15,7 @@ import {
 import styled from 'styled-components';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectDeviceDefaultBackupType } from '@suite-common/device';
+import { selectDeviceDefaultBackupType, selectSelectedDeviceKey } from '@suite-common/device';
 import { type BackupType } from '@suite-common/suite-types';
 import { Banner, Text } from '@trezor/components';
 
@@ -74,7 +74,10 @@ export const SelectBackupType = ({
     onOpen,
 }: SelectBackupTypeProps) => {
     const [isOpen, setIsOpen] = useState(false);
-    const deviceDefaultBackupType = useSelector(selectDeviceDefaultBackupType);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceDefaultBackupType = useSelector(state =>
+        selectDeviceDefaultBackupType(state, selectedDeviceKey),
+    );
     const { isBelowTablet } = useLayoutSize();
 
     const isShamirDefault = isShamirBackupType(deviceDefaultBackupType);

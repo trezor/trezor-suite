@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectIsBluetoothSupportedByDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsBluetoothSupportedByDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectBluetoothPermissionStatus } from '@suite-native/bluetooth';
 import {
     ConnectAndUnlockDeviceScreenContent,
@@ -22,7 +26,10 @@ export const DeviceConnectionGuardScreen = ({ onCancel }: DeviceConnectionGuardS
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
     const bluetoothPermissionStatus = useSelector(selectBluetoothPermissionStatus);
-    const isBluetoothSupportedByDevice = useSelector(selectIsBluetoothSupportedByDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBluetoothSupportedByDevice = useSelector((state: DeviceRootState) =>
+        selectIsBluetoothSupportedByDevice(state, selectedDeviceKey),
+    );
 
     const isBluetoothVariantVisible =
         bluetoothPermissionStatus === 'granted' && isBluetoothSupportedByDevice;

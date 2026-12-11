@@ -1,7 +1,7 @@
 import { type RefObject, memo, useMemo } from 'react';
 
 import { type TranslationKey, useTranslation } from '@suite/intl';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import { selectHasBitcoinOnlyFirmware, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectEnabledNetworks } from '@suite-common/wallet-core';
 import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -33,7 +33,10 @@ export const AssetSearchWithNetworkFilter = memo(function AssetSearchWithNetwork
     onNetworkFilterOpen,
     shouldResetSearchOnNetworkChange = true,
 }: AssetSearchWithNetworkFilterProps) {
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector(state =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
 
     const [search, setSearch] = useSearchFilter();
     const [networkFilter, setNetworkFilter] = useNetworkFilter({

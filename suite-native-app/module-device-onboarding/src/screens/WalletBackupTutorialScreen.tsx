@@ -4,7 +4,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceDefaultBackupType, selectIsDeviceInitialized } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceDefaultBackupType,
+    selectIsDeviceInitialized,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type BackupType } from '@suite-common/suite-types';
 import {
     type DeviceOnboardingStackParamList,
@@ -34,9 +39,14 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 export const WalletBackupTutorialScreen = () => {
     const currentStepIndex = useSharedValue(0);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, selectedDeviceKey),
+    );
 
-    const defaultBackupType = useSelector(selectDeviceDefaultBackupType);
+    const defaultBackupType = useSelector((state: DeviceRootState) =>
+        selectDeviceDefaultBackupType(state, selectedDeviceKey),
+    );
     const [selectedBackupType, setSelectedBackupType] = useState<BackupType>(defaultBackupType);
 
     const navigation = useNavigation<NavigationProps>();

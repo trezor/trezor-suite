@@ -1,4 +1,4 @@
-import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey, selectDevices } from '@suite-common/device';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { BITCOIN_ONLY_SYMBOLS } from '@suite-common/suite-constants';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -73,7 +73,7 @@ export const selectSupportedNetworkByDevice = (
 };
 
 export const selectDeviceSupportedNetworks = createMemoizedSelector(
-    [selectSelectedDevice, selectSupportedNetworkSymbols],
+    [selectDeviceByKey, selectSupportedNetworkSymbols],
     selectSupportedNetworkByDevice,
 );
 

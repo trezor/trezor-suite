@@ -5,9 +5,11 @@ import { useSelector } from 'react-redux';
 import { useSetAtom } from 'jotai';
 
 import {
+    type DeviceRootState,
     selectHasDeviceFirmwareInstalled,
     selectIsDeviceInitialized,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type PersistentDeviceDataRootState,
@@ -39,7 +41,10 @@ type DeviceVisualCheckScreenContentProps = {
 };
 
 const DeviceVisualCheckScreenContent = ({ deviceModel }: DeviceVisualCheckScreenContentProps) => {
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
+    );
     const coinLabel = useCoinLabel();
 
     return (
@@ -83,10 +88,14 @@ export const DeviceVisualCheckScreen = ({
 >) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const { deviceModel } = params;
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
-    const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
     const device = useSelector(selectSelectedDevice);
     const deviceId = device?.id;
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, device?.key),
+    );
+    const isDeviceInitialized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInitialized(state, device?.key),
+    );
     const shouldDoDeviceVisualCheck = useSelector((state: PersistentDeviceDataRootState) =>
         selectDeviceNeedsManualCheck(state, device),
     );

@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectIsThpDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsThpDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
@@ -9,7 +13,10 @@ import { AutoConnectCard } from '../components/AutoConnectCard';
 import { ForgetDeviceCard } from '../components/ForgetDeviceCard';
 
 export const DeviceConnectionScreen = () => {
-    const isThpDevice = useSelector(selectIsThpDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isThpDevice = useSelector((state: DeviceRootState) =>
+        selectIsThpDevice(state, selectedDeviceKey),
+    );
 
     return (
         <Screen

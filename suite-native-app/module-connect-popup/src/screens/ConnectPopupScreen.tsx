@@ -13,6 +13,7 @@ import {
     selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Box } from '@suite-native/atoms';
@@ -33,13 +34,18 @@ export const ConnectPopupScreen = () => {
     const navigation = useNavigation();
 
     const { dispatch } = useServices(injectDispatch);
-    const deviceConnectedAndAuthorized = useSelector(selectIsDeviceConnectedAndAuthorized);
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
+    );
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
     const validDevice = deviceConnectedAndAuthorized && !isPortfolioTrackerDevice;
     const discoveryActive = useSelector(selectHasRunningDiscovery);
     const popupCall = useSelector(selectConnectPopupCall);
     const buttonRequests = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsByPath(state, selectDevicePath(state)),
+        selectDeviceButtonRequestsByPath(state, selectDevicePath(state, selectedDeviceKey)),
     );
     const [addressConfirmation, setAddressConfirmation] = useState<
         (ConnectPopupCall & { state: 'address-confirmation' }) | null

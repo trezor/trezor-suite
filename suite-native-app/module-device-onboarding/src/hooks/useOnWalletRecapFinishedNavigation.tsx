@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceProtectedByPin } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceProtectedByPin,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type DeviceOnboardingStackParamList,
     DeviceOnboardingStackRoutes,
@@ -22,7 +26,10 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 export const useOnWalletRecapFinishedNavigation = () => {
     const navigation = useNavigation<NavigationProps>();
 
-    const isDeviceProtectedByPin = useSelector(selectIsDeviceProtectedByPin);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceProtectedByPin = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPin(state, selectedDeviceKey),
+    );
 
     const { onDeviceOnboardingFinishedNavigation } = useOnDeviceOnboardingFinishedNavigation();
 

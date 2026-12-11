@@ -3,7 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceStaticSessionId, selectIsDeviceInViewOnlyMode } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStaticSessionId,
+    selectIsDeviceInViewOnlyMode,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { toTokenAddress } from '@suite-common/tokens';
 import type { TradingAssetOption } from '@suite-common/trading';
@@ -44,8 +49,13 @@ export const useReceiveNavigation = ({
 
     const accounts = useSelector(selectAccounts);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
-    const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
+        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+    );
+    const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
+        selectDeviceStaticSessionId(state, selectedDeviceKey),
+    );
     const areDebugOnlyNetworksEnabled = useSelector((state: FeatureFlagsRootState) =>
         selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
     );

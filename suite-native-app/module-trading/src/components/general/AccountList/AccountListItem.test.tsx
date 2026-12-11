@@ -35,6 +35,7 @@ const defaultOverrides: PreloadedStatePartial<State> = {
     device: {
         devices: [],
         selectedDevice: {
+            key: 'device-key',
             state: {
                 staticSessionId: DEVICE_SESSION_ID,
             },

@@ -6,6 +6,7 @@ const mockSelectDeviceButtonRequestsCodes = jest.fn().mockReturnValue([]);
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
+    selectSelectedDeviceKey: () => undefined,
     selectDevicePath: () => undefined,
     selectDeviceButtonRequestsCodes: () => mockSelectDeviceButtonRequestsCodes(),
 }));

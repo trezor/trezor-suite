@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import {
+    type DeviceRootState,
     acquireDeviceThunk,
     deviceActions,
     selectHasDeviceFirmwareInstalled,
@@ -60,18 +61,30 @@ export const useDetectDeviceError = () => {
     const navigation = useNavigation<NavigationProps>();
 
     const selectedDevice = useSelector(selectSelectedDevice);
-    const isUnacquiredDevice = useSelector(selectIsUnacquiredDevice);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
-    const isConnectedDeviceUninitialized = useSelector(selectIsConnectedDeviceUninitialized);
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    const isUnacquiredDevice = useSelector((state: DeviceRootState) =>
+        selectIsUnacquiredDevice(state, selectedDevice?.key),
+    );
+    const isDeviceThpLocked = useSelector((state: DeviceRootState) =>
+        selectIsDeviceThpLocked(state, selectedDevice?.key),
+    );
+    const isConnectedDeviceUninitialized = useSelector((state: DeviceRootState) =>
+        selectIsConnectedDeviceUninitialized(state, selectedDevice?.key),
+    );
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDevice?.key),
+    );
     const isNoPhysicalDeviceConnected = useSelector(selectIsNoPhysicalDeviceConnected);
     const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
     const isFirmwareInstallationRunning = useSelector(selectIsFirmwareInstallationRunning);
-    const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
+    const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
+        selectHasDeviceFirmwareInstalled(state, selectedDevice?.key),
+    );
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
     const isDeviceSetupSupported = useSelector(selectIsDeviceSetupSupported);
     const shouldShowAutoEjectAlert = useSelector(selectShouldShowAutoEjectAlert);
-    const isDevicePinLocked = useSelector(selectIsDevicePinLocked);
+    const isDevicePinLocked = useSelector((state: DeviceRootState) =>
+        selectIsDevicePinLocked(state, selectedDevice?.key),
+    );
 
     const isFirmwareUpdateRequired = useSelector(selectIsFirmwareUpdateRequiredInApp);
     const deviceError = useSelector(selectDeviceError);

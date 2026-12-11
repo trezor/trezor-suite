@@ -4,6 +4,7 @@ import { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
 import {
+    type DeviceRootState,
     getPassphraseMaxLength,
     selectHasDevicePassphraseEntryCapability,
     selectSelectedDevice,
@@ -54,8 +55,8 @@ export const PassphraseForm = ({
 
     const device = useSelector(selectSelectedDevice);
     const requestId = useSelector(selectPassphraseRequestId);
-    const hasDevicePassphraseEntryCapability = useSelector(
-        selectHasDevicePassphraseEntryCapability,
+    const hasDevicePassphraseEntryCapability = useSelector((state: DeviceRootState) =>
+        selectHasDevicePassphraseEntryCapability(state, device?.key),
     );
 
     const passphraseMaxLength = getPassphraseMaxLength(device);

@@ -1,7 +1,7 @@
 import { selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
-import { selectIsDeviceProtectedByPassphrase } from '@suite-common/device';
+import { selectIsDeviceProtectedByPassphrase, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Box,
     CardList,
@@ -227,7 +227,10 @@ const ShortcutSectionBlock = ({ titleId, items }: ShortcutSection) => (
 
 export const GuideShortcuts = () => {
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
-    const isPassphraseProtectionEnabled = useSelector(selectIsDeviceProtectedByPassphrase);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPassphraseProtectionEnabled = useSelector(state =>
+        selectIsDeviceProtectedByPassphrase(state, selectedDeviceKey),
+    );
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { dispatch } = useServices(injectDispatch);
 

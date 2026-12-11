@@ -4,6 +4,7 @@ import {
     deviceActions,
     selectIsPortfolioTrackerDevice,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { geolocationActions, selectCountryCode } from '@suite-common/geolocation';
 import {
@@ -38,7 +39,10 @@ export const messageSystemMiddleware = createMiddleware((action, { next, dispatc
 
     if (isAnyOfMessageSystemAffectingActions(action)) {
         const config = selectMessageSystemConfig(getState());
-        const device = selectIsPortfolioTrackerDevice(getState())
+        const device = selectIsPortfolioTrackerDevice(
+            getState(),
+            selectSelectedDeviceKey(getState()),
+        )
             ? undefined
             : selectSelectedDevice(getState());
         const enabledNetworks = selectDeviceEnabledDiscoveryNetworkSymbols(getState());

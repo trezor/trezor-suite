@@ -3,6 +3,7 @@ import { A, pipe } from '@mobily/ts-belt';
 import { LANGUAGES, type Locale } from '@suite-common/locale';
 import {
     type BackupType,
+    type DeviceKey,
     type TrezorDevice,
     type TrezorDeviceWithState,
 } from '@suite-common/suite-types';
@@ -54,6 +55,25 @@ export const selectDevicesCount = (state: DeviceRootState) => selectDevices(stat
 
 export const selectSelectedDevice = (state: DeviceRootState) => state.device.selectedDevice;
 
+export const selectSelectedDeviceKey = (state: DeviceRootState) => selectSelectedDevice(state)?.key;
+
+// Selectors of one device take its key instead of reading the selected device, because the
+// selection can change while a component or flow still works with the device it started with.
+export const selectDeviceByKey = (
+    state: DeviceRootState,
+    deviceKey: DeviceKey | undefined,
+): TrezorDevice | undefined => {
+    if (!deviceKey) return undefined;
+
+    // `selectedDevice` is a copy that observeSelectedDeviceThunk syncs from `devices` after each
+    // device action, so the two can differ for a moment. Callers passing the selected key read the
+    // copy, as they did when these selectors read the selected device.
+    const selectedDevice = selectSelectedDevice(state);
+    if (selectedDevice?.key === deviceKey) return selectedDevice;
+
+    return selectDevices(state).find(device => device.key === deviceKey);
+};
+
 export const selectIsAnyDeviceSelected = createMemoizedSelector(
     [selectSelectedDevice],
     device => !!device,
@@ -64,19 +84,16 @@ export const selectSimulatedEntropyCheckFail = (state: DeviceRootState) =>
     state.device.simulatedEntropyCheckFail;
 
 export const selectIsDeviceUnlocked = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => !!device?.features?.unlocked,
 );
 
-const selectDeviceType = createMemoizedSelector([selectSelectedDevice], device => device?.type);
+const selectDeviceType = createMemoizedSelector([selectDeviceByKey], device => device?.type);
 
-export const selectDevicePath = createMemoizedSelector(
-    [selectSelectedDevice],
-    device => device?.path,
-);
+export const selectDevicePath = createMemoizedSelector([selectDeviceByKey], device => device?.path);
 
 const selectDeviceFeatures = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.features,
 );
 
@@ -96,7 +113,7 @@ export const selectIsBluetoothSupportedByDevice = createMemoizedSelector(
 );
 
 export const selectIsDeviceApiTypeBluetooth = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => !!device && getIsDeviceDescriptorApiTypeBluetooth(device),
 );
 
@@ -136,7 +153,7 @@ export const selectDeviceLanguage = createMemoizedSelector(
 );
 
 const selectAvailableDeviceTranslations = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.availableTranslations ?? {},
 );
 
@@ -182,7 +199,7 @@ export const selectDeviceButtonRequestsCodes = createMemoizedSelector(
 );
 
 const selectDeviceMode = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.mode ?? null,
 );
 
@@ -202,17 +219,17 @@ export const selectIsDeviceInitialized = createMemoizedSelector(
 );
 
 export const selectIsDeviceConnected = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => !!device?.connected,
 );
 
 export const selectIsDeviceConnectedViaBluetooth = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => getIsDeviceConnectedViaBluetooth(device),
 );
 
 export const selectIsThpDevice = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device && getIsThpDevice(device),
 );
 
@@ -243,11 +260,11 @@ export const selectIsDeviceConnectedViaBluetoothLowOnBattery = createMemoizedSel
 );
 
 export const selectIsConnectedDeviceUninitialized = createMemoizedSelector(
-    [selectSelectedDevice, selectIsDeviceInitialized],
+    [selectDeviceByKey, selectIsDeviceInitialized],
     (device, isDeviceInitialized) => device && !isDeviceInitialized,
 );
 
-const selectDeviceState = createMemoizedSelector([selectSelectedDevice], device => device?.state);
+const selectDeviceState = createMemoizedSelector([selectDeviceByKey], device => device?.state);
 
 export const selectIsDeviceAuthorized = createMemoizedSelector(
     [selectDeviceState],
@@ -261,7 +278,7 @@ export const selectIsDeviceConnectedAndAuthorized = createMemoizedSelector(
 );
 
 export const selectDeviceInternalModel = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.features?.internal_model,
 );
 
@@ -284,17 +301,17 @@ export const selectDeviceByStaticSessionId = createMemoizedSelector(
 );
 
 export const selectDeviceUnavailableCapabilities = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.unavailableCapabilities,
 );
 
 export const selectHasDevicePassphraseEntryCapability = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     getHasPassphraseEntryCapability,
 );
 
 export const selectDeviceStatus = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device && getStatus(device),
 );
 
@@ -335,19 +352,16 @@ export const selectWasFwHashCheckOtherErrorLastTime = createMemoizedSelector(
 );
 
 export const selectIsPortfolioTrackerDevice = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.id === PORTFOLIO_TRACKER_DEVICE_ID,
 );
 
 export const selectDeviceLabel = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.features?.label,
 );
 
-export const selectDeviceName = createMemoizedSelector(
-    [selectSelectedDevice],
-    device => device?.name,
-);
+export const selectDeviceName = createMemoizedSelector([selectDeviceByKey], device => device?.name);
 
 export const selectDeviceLabelOrNameById = createMemoizedSelector(
     [selectDeviceById],
@@ -360,7 +374,7 @@ export const selectSelectedDeviceLabelOrName = createMemoizedSelector(
 );
 
 export const selectDeviceId = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     selectedDevice => selectedDevice?.id ?? null,
 );
 
@@ -391,7 +405,7 @@ export const selectStandardWalletByDeviceId = createMemoizedSelector(
 );
 
 /**
- * Selects a discovered standard wallet session of currently selected device. Returns null if it doesn't exist, or exists without state.
+ * Selects a discovered standard wallet session of the device. Returns null if it doesn't exist, or exists without state.
  */
 export const selectStandardWallet = createMemoizedSelector(
     [selectDevices, selectDeviceId],
@@ -417,16 +431,17 @@ export const selectDeviceModelById = createMemoizedSelector(
     },
 );
 
-export const selectDeviceModel = createMemoizedSelector([selectSelectedDevice], selectedDevice =>
+export const selectDeviceModel = createMemoizedSelector([selectDeviceByKey], selectedDevice =>
     selectedDevice ? getDeviceInternalModel(selectedDevice) : null,
 );
 
 export const selectDeviceModelWithFlagshipFallback = (
     state: DeviceRootState,
-): DeviceModelInternal => getDeviceModelWithFlagshipFallback(selectSelectedDevice(state));
+    deviceKey: DeviceKey | undefined,
+): DeviceModelInternal => getDeviceModelWithFlagshipFallback(selectDeviceByKey(state, deviceKey));
 
 export const selectFirmwareReleaseConfig = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.firmwareReleaseConfigInfo ?? null,
 );
 
@@ -435,12 +450,12 @@ export const selectIsFirmwareUpgradable = createMemoizedSelector(
     deviceReleaseInfo => deviceReleaseInfo?.isNewer ?? false,
 );
 
-export const selectDeviceFirmwareVersion = createMemoizedSelector([selectSelectedDevice], device =>
+export const selectDeviceFirmwareVersion = createMemoizedSelector([selectDeviceByKey], device =>
     getFirmwareVersion(device),
 );
 
 export const selectDeviceFirmwareVersionArray = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => getFirmwareVersionArray(device),
 );
 
@@ -469,17 +484,17 @@ export const selectHasOnlyPortfolioDevice = createMemoizedSelector(
 );
 
 export const selectHasDeviceFirmwareInstalled = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => !!device && device.firmware !== 'none',
 );
 
 export const selectIsFirmwareUpdateRequired = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => !!device && device.firmware === 'required',
 );
 
 export const selectIsDeviceRemembered = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     getIsDeviceRemembered,
 );
 
@@ -515,7 +530,7 @@ export const selectIsDeviceInViewOnlyMode = createMemoizedSelector(
 );
 
 export const selectIsDeviceUsingPassphrase = createMemoizedSelector(
-    [selectIsDeviceProtectedByPassphrase, selectSelectedDevice],
+    [selectIsDeviceProtectedByPassphrase, selectDeviceByKey],
     (isDeviceProtectedByPassphrase, device) => {
         const shouldTreatAsPassphraseProtected = (device?.instance ?? 1) > 1;
 
@@ -533,12 +548,12 @@ export const selectPhysicalDevicesGrouppedById = createMemoizedSelector(
 );
 
 export const selectDeviceStaticSessionId = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => device?.state?.staticSessionId ?? null,
 );
 
 export const selectDeviceInstances = createMemoizedSelector(
-    [selectSelectedDevice, selectDevices],
+    [selectDeviceByKey, selectDevices],
     (device, allDevices) => {
         if (!device) {
             return [];
@@ -554,12 +569,12 @@ export const selectNumberOfDeviceInstances = createMemoizedSelector(
 );
 
 export const selectInstacelessUnselectedDevices = createMemoizedSelector(
-    [selectDeviceId, selectDevices],
+    [state => selectDeviceId(state, selectSelectedDeviceKey(state)), selectDevices],
     (deviceId, allDevices) =>
         pipe(getSortedDevicesWithoutInstances(allDevices, deviceId), returnStableArrayIfEmpty),
 );
 
-export const selectHasBitcoinOnlyFirmware = createMemoizedSelector([selectSelectedDevice], device =>
+export const selectHasBitcoinOnlyFirmware = createMemoizedSelector([selectDeviceByKey], device =>
     hasBitcoinOnlyFirmware(device),
 );
 
@@ -581,14 +596,20 @@ export const selectShouldOfferUpdateFirmware = createMemoizedSelector(
     },
 );
 
-export const selectDeviceUpdateFirmwareVersion = (state: DeviceRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectDeviceUpdateFirmwareVersion = (
+    state: DeviceRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
 
     return device ? getFwUpdateVersion(device) : null;
 };
 
-export const selectFirmwareChangelog = (state: DeviceRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectFirmwareChangelog = (
+    state: DeviceRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
 
     return device?.firmwareReleaseConfigInfo?.release.changelog;
 };
@@ -620,12 +641,12 @@ export const selectDeviceDefaultBackupType = createMemoizedSelector(
     },
 );
 
-export const selectDeviceFirmwareRevision = createMemoizedSelector([selectSelectedDevice], device =>
+export const selectDeviceFirmwareRevision = createMemoizedSelector([selectDeviceByKey], device =>
     getFirmwareRevision(device),
 );
 
 export const selectIsDevicePinLocked = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     selectedDevice => selectedDevice && getStatus(selectedDevice) === 'device-pin-locked',
 );
 
@@ -640,6 +661,6 @@ export const selectAllDeviceStaticIds = createMemoizedSelector([selectDevices], 
 );
 
 export const selectIsReconnectRequested = createMemoizedSelector(
-    [selectSelectedDevice],
+    [selectDeviceByKey],
     device => !!device?.reconnectRequested,
 );

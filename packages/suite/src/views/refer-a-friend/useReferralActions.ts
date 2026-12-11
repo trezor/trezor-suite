@@ -1,7 +1,11 @@
 import { useSelector } from 'react-redux';
 
 import { useTranslation } from '@suite/intl';
-import { selectDeviceId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     deriveReferralKeyThunk,
     joinReferralProgramThunk,
@@ -17,7 +21,10 @@ type ReferralActionThunk =
     | typeof leaveReferralProgramThunk;
 
 export const useReferralActions = () => {
-    const deviceId = useSelector(selectDeviceId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
 
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();

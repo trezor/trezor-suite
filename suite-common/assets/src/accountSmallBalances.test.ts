@@ -68,6 +68,7 @@ const createState = (rates: Record<string, { rate: number; usdRate: number }>) =
         earn: { staking: mockStakingState({ positions: { [adaAccount.key]: [ADA_DELEGATED] } }) },
         device: {
             selectedDevice: {
+                key: 'device-key',
                 state: { staticSessionId: ALICE },
                 firmwareType: FirmwareType.Universal,
             },

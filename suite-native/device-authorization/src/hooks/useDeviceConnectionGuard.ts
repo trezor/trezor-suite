@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectIsDeviceConnectedAndThpUnlocked } from '@suite-native/device';
 
 import { useDeviceReadyEvents } from './useDeviceReadyEvents';
@@ -11,7 +15,10 @@ import { useDeviceReadyEvents } from './useDeviceReadyEvents';
 export const useDeviceConnectionGuard = () => {
     const { emitDeviceReadyEvent } = useDeviceReadyEvents();
 
-    const [wasDeviceInitiallyConnected] = useState(useSelector(selectIsDeviceConnected));
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const [wasDeviceInitiallyConnected] = useState(
+        useSelector((state: DeviceRootState) => selectIsDeviceConnected(state, selectedDeviceKey)),
+    );
     const isDeviceConnectedAndThpUnlocked = useSelector(selectIsDeviceConnectedAndThpUnlocked);
 
     // There are two situations we need to distinguish because of THP devices:

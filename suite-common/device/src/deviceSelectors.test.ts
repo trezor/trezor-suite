@@ -6,6 +6,7 @@ import { DeviceModelInternal } from '@trezor/device-utils';
 import { type DeviceRootState, deviceReducerInitialState } from './deviceReducer';
 import {
     selectDeviceModelWithFlagshipFallback,
+    selectSelectedDeviceKey,
     selectStandardWalletByDeviceId,
     selectStandardWalletDescriptorByDeviceId,
 } from './deviceSelectors';
@@ -40,7 +41,9 @@ describe(selectDeviceModelWithFlagshipFallback.name, () => {
             },
         };
 
-        expect(selectDeviceModelWithFlagshipFallback(state)).toBe(DeviceModelInternal.T3T1);
+        expect(selectDeviceModelWithFlagshipFallback(state, selectSelectedDeviceKey(state))).toBe(
+            DeviceModelInternal.T3T1,
+        );
     });
 
     it('returns the flagship model when the model of the selected device cannot be read', () => {
@@ -54,7 +57,9 @@ describe(selectDeviceModelWithFlagshipFallback.name, () => {
             },
         };
 
-        expect(selectDeviceModelWithFlagshipFallback(state)).toBe(DEFAULT_FLAGSHIP_MODEL);
+        expect(selectDeviceModelWithFlagshipFallback(state, selectSelectedDeviceKey(state))).toBe(
+            DEFAULT_FLAGSHIP_MODEL,
+        );
     });
 
     it('returns the flagship model when no device is selected', () => {
@@ -65,7 +70,9 @@ describe(selectDeviceModelWithFlagshipFallback.name, () => {
             },
         };
 
-        expect(selectDeviceModelWithFlagshipFallback(state)).toBe(DEFAULT_FLAGSHIP_MODEL);
+        expect(selectDeviceModelWithFlagshipFallback(state, selectSelectedDeviceKey(state))).toBe(
+            DEFAULT_FLAGSHIP_MODEL,
+        );
     });
 });
 

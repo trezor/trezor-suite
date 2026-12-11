@@ -3,7 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceStaticSessionId, selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStaticSessionId,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import {
     type WithSuiteSyncAndDeviceState,
@@ -51,8 +56,13 @@ export const useTurnOnSuiteSyncGuard = () => {
                 RootStackParamList
             >
         >();
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
+        selectDeviceStaticSessionId(state, selectedDeviceKey),
+    );
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
 
     const interaction = useSelector((state: WithSuiteSyncAndDeviceState & MessageSystemRootState) =>
         selectSuiteSyncInteraction(state, deviceStaticSessionId),

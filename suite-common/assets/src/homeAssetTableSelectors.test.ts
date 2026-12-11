@@ -177,6 +177,7 @@ const createState = ({
         },
         device: {
             selectedDevice: {
+                key: 'device-key',
                 id: isPortfolioTracker ? PORTFOLIO_TRACKER_DEVICE_ID : undefined,
                 state: { staticSessionId: ALICE },
                 firmwareType: hasBitcoinOnlyFirmware

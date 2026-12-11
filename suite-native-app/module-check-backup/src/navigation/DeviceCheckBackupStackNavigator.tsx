@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { selectDeviceModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -29,7 +33,10 @@ const DeviceCheckBackupStack = createNativeStackNavigator<DeviceCheckBackupStack
 export const DeviceCheckBackupStackNavigator = () => {
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
 
-    const deviceModel = useSelector(selectDeviceModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    );
     const isUnsupportedDeviceModel =
         deviceModel && checkBackupUnsupportedDeviceModels.includes(deviceModel);
 
