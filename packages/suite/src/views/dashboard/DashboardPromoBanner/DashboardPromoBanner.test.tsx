@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionConfig } from 'framer-motion';
 
@@ -128,9 +128,10 @@ describe('DashboardPromoBanner targeting', () => {
                 await userEvent.click(
                     screen.getByTestId(`@dashboard/promo-banner/carousel-indicator-${index}`),
                 );
-                const cta = await screen.findByTestId(
-                    `@dashboard/promo-banner/${bannerType}/button`,
-                );
+                const cta = screen.getByTestId(`@dashboard/promo-banner/${bannerType}/button`);
+                await waitFor(() => {
+                    expect(cta).toBeVisible();
+                });
                 const href = new URL(cta.getAttribute('href')!);
 
                 expect(href.origin).toBe('https://trezor.io');
@@ -142,29 +143,32 @@ describe('DashboardPromoBanner targeting', () => {
                 if (index > 0) {
                     await waitFor(() => {
                         expect(
-                            screen.queryByTestId(
+                            screen.getByTestId(
                                 `@dashboard/promo-banner/${expectedBanners[index - 1]}/button`,
                             ),
-                        ).not.toBeInTheDocument();
+                        ).not.toBeVisible();
                     });
                 }
             }
 
-            await userEvent.click(screen.getByTestId('@dashboard/promo-banner/close-button'));
+            await userEvent.click(
+                within(
+                    screen.getByTestId(
+                        `@dashboard/promo-banner/carousel-slide/${expectedBanners.at(-1)}`,
+                    ),
+                ).getByTestId('@dashboard/promo-banner/close-button'),
+            );
 
             await waitFor(() => {
                 expect(
-                    screen.queryByTestId(
-                        `@dashboard/promo-banner/${expectedBanners.at(-1)}/button`,
-                    ),
+                    screen.queryByTestId('@dashboard/promo-banner/carousel-indicator'),
                 ).not.toBeInTheDocument();
             });
-            expect(
-                screen.getByTestId(`@dashboard/promo-banner/${expectedBanners[0]}/button`),
-            ).toBeVisible();
-            expect(screen.getAllByRole('button', { name: /Show promo banner/ })).toHaveLength(
-                expectedBanners.length - 1,
-            );
+            for (const bannerType of expectedBanners) {
+                expect(
+                    screen.queryByTestId(`@dashboard/promo-banner/carousel-slide/${bannerType}`),
+                ).not.toBeInTheDocument();
+            }
         },
     );
 });

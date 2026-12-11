@@ -46,23 +46,20 @@ test.describe('Promo banners', { tag: ['@T3T1'] }, () => {
                 }
             });
 
-            await test.step('Close TS7 banner and return to stablecoin yield', async () => {
-                await promoBanner.closeButton('ts7').click();
-                await expect(promoBanner.carouselSlide('ts7')).toBeHidden();
-                await expect(promoBanner.carouselIndicator(1)).toBeHidden();
-                await expect(promoBanner.carouselSlide('defi-yield')).toBeVisible();
-            });
-
             await test.step('Stablecoin yield CTA navigates to Yield section', async () => {
+                await promoBanner.carouselIndicator(0).click();
                 await promoBanner.promoCTAButton('defi-yield').click();
                 await expect(yieldSection.yieldTitle).toBeVisible();
             });
 
-            await test.step('Close last promo banner on dashboard', async () => {
+            await test.step('Closing a banner closes the whole carousel', async () => {
                 await dashboardPage.navigateTo();
                 await expect(promoBanner.carouselSlide('defi-yield')).toBeVisible();
                 await promoBanner.closeButton('defi-yield').click();
-                await expect(promoBanner.carouselSlide('defi-yield')).toBeHidden();
+                // Inactive slides stay mounted but hidden, so only removal proves the whole
+                // carousel closed.
+                await expect(promoBanner.carouselSlide('defi-yield')).not.toBeAttached();
+                await expect(promoBanner.carouselSlide('ts7')).not.toBeAttached();
             });
         },
     );
