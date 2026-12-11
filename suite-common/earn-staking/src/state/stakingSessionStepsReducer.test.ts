@@ -69,6 +69,7 @@ describe('stakingSessionStepsReducer', () => {
             status: 'composed',
             composeAttemptId: attemptId,
             composed,
+            quoteId: attemptId,
             stepOptions: {},
             inputsKey: null,
         });

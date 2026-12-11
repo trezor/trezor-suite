@@ -10,6 +10,7 @@ import { hasStakingStepWithStatus } from '../state/stakingSessionsReducer';
 
 type DiscardStakingSessionParams = {
     sessionKey: StakingSessionKey;
+    sessionId?: string;
 };
 
 export type DiscardStakingSessionThunkState = StakingRootState;
@@ -20,11 +21,15 @@ export const discardStakingSessionThunk = createThunk<
     { state: DiscardStakingSessionThunkState; rejectValue: StakingEngineRejection }
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/discardStakingSession`,
-    ({ sessionKey }, { dispatch, getState, rejectWithValue }) => {
+    ({ sessionKey, sessionId }, { dispatch, getState, rejectWithValue }) => {
         const session = selectStakingSession(getState(), sessionKey);
 
         if (session === null) {
             return rejectWithValue('session-not-found');
+        }
+
+        if (sessionId !== undefined && session.id !== sessionId) {
+            return rejectWithValue('session-replaced');
         }
 
         if (hasStakingStepWithStatus(session, STAKING_IN_FLIGHT_STEP_STATUSES)) {

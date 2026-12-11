@@ -24,6 +24,7 @@ export const mockStakingSessionStep = (
     error: null,
     status: 'pending',
     composeAttemptId: null,
+    stepOptions: null,
     ...overrides,
 });
 
@@ -40,6 +41,7 @@ export const mockStakingSession = (overrides: Partial<StakingSession> = {}): Sta
         }),
         accountKey,
         plan,
+        planKey: null,
         steps: plan.steps.map(step =>
             mockStakingSessionStep({
                 id: step.id,

@@ -27,6 +27,7 @@ const base = getStakingStepBase(mockStakingSessionStep({ id: 'stake', awaitConfi
 const signable = {
     attemptId,
     composed,
+    quoteId: attemptId,
     stepOptions: {},
     inputsKey: null,
     feeLevel: 'normal' as const,
@@ -36,12 +37,13 @@ const signable = {
 };
 
 const stepsByStatus: Record<StakingSessionStepStatus, StakingSessionStep> = {
-    pending: { ...base, status: 'pending', composeAttemptId: attemptId },
+    pending: { ...base, status: 'pending', composeAttemptId: attemptId, stepOptions: null },
     composed: {
         ...base,
         status: 'composed',
         composeAttemptId: attemptId,
         composed,
+        quoteId: attemptId,
         stepOptions: {},
         inputsKey: null,
     },
@@ -61,6 +63,7 @@ const events: Record<StakingStepEvent['type'], StakingStepEvent> = {
         attemptId,
         error: { kind: 'compose-failed', code: null },
     },
+    'compose-abandoned': { type: 'compose-abandoned', attemptId },
     signing: { type: 'signing', attemptId, feeLevel: 'normal', signingStartedAt: 1_000 },
     'signing-details': { type: 'signing-details', attemptId, details: nonce },
     signed: { type: 'signed', attemptId, signed },
@@ -79,6 +82,7 @@ const acceptedFrom: Record<StakingStepEvent['type'], readonly StakingSessionStep
     composing: ['pending', 'composed'],
     composed: ['pending', 'composed'],
     'compose-failed': ['pending', 'composed'],
+    'compose-abandoned': ['pending', 'composed'],
     signing: ['composed'],
     'signing-details': ['signing'],
     signed: ['signing'],
@@ -114,6 +118,7 @@ describe('transitionStakingStep', () => {
             [
                 'composed',
                 'compose-failed',
+                'compose-abandoned',
                 'signing-details',
                 'signed',
                 'cancelled',
@@ -194,11 +199,60 @@ describe('transitionStakingStep', () => {
         });
     });
 
+    it('stops waiting for an abandoned compose attempt, keeping what the step holds', () => {
+        const recomposing = transitionStakingStep(stepsByStatus.composed, {
+            type: 'composing',
+            attemptId: 'attempt-2',
+        });
+
+        expect(transitionStakingStep(stepsByStatus.pending, events['compose-abandoned'])).toEqual({
+            ...stepsByStatus.pending,
+            composeAttemptId: null,
+        });
+        expect(
+            recomposing === null
+                ? null
+                : transitionStakingStep(recomposing, {
+                      type: 'compose-abandoned',
+                      attemptId: 'attempt-2',
+                  }),
+        ).toEqual(stepsByStatus.composed);
+    });
+
     it('keeps a compose failure on the step and drops stale levels', () => {
         expect(transitionStakingStep(stepsByStatus.composed, events['compose-failed'])).toEqual({
             ...stepsByStatus.pending,
+            stepOptions: {},
             error: { kind: 'compose-failed', code: null },
         });
+    });
+
+    it('keeps the options of the last quote through failed composes', () => {
+        const votes = mockStakingVoteAllocation({ TLuganodes: '3000000' });
+        const composedWithVotes = transitionStakingStep(stepsByStatus.pending, {
+            ...events.composed,
+            stepOptions: { votes },
+        } as StakingStepEvent);
+
+        if (composedWithVotes === null) throw new Error('The composed step was refused.');
+
+        const failed = transitionStakingStep(composedWithVotes, events['compose-failed']);
+        const signing = transitionStakingStep(composedWithVotes, events.signing);
+
+        expect(failed).toMatchObject({ status: 'pending', stepOptions: { votes } });
+        expect(
+            failed === null ? null : transitionStakingStep(failed, events['compose-failed']),
+        ).toMatchObject({ status: 'pending', stepOptions: { votes } });
+        expect(
+            signing === null
+                ? null
+                : transitionStakingStep(signing, {
+                      type: 'sign-failed',
+                      attemptId,
+                      code: 'composed-step-stale',
+                      isAccountStale: true,
+                  }),
+        ).toMatchObject({ status: 'pending', stepOptions: { votes } });
     });
 
     it('starts signing only at a final level, with the attempt and the deadline', () => {
@@ -246,6 +300,28 @@ describe('transitionStakingStep', () => {
         expect(cancelled).toMatchObject({ status: 'composed', inputsKey: 'fee-25' });
         expect(transitionStakingStep(stepsByStatus.pending, events.composed)).toMatchObject({
             inputsKey: null,
+        });
+    });
+
+    it('names the quote by the compose that produced it, until a newer one lands', () => {
+        const recomposing = transitionStakingStep(stepsByStatus.composed, {
+            type: 'composing',
+            attemptId: 'attempt-2',
+        });
+        const recomposed =
+            recomposing === null
+                ? null
+                : transitionStakingStep(recomposing, {
+                      type: 'composed',
+                      attemptId: 'attempt-2',
+                      composed,
+                  });
+
+        expect(recomposing).toMatchObject({ composeAttemptId: 'attempt-2', quoteId: attemptId });
+        expect(recomposed).toMatchObject({ status: 'composed', quoteId: 'attempt-2' });
+        expect(transitionStakingStep(stepsByStatus.signed, events.cancelled)).toMatchObject({
+            status: 'composed',
+            quoteId: attemptId,
         });
     });
 
@@ -309,7 +385,8 @@ describe('transitionStakingStep', () => {
             ...base,
             status: 'pending',
             composeAttemptId: null,
-            error: { kind: 'sign-failed', code: 'composed-step-stale' },
+            stepOptions: {},
+            error: { kind: 'sign-failed', code: 'composed-step-stale', isAccountStale: true },
         });
     });
 
@@ -326,6 +403,23 @@ describe('transitionStakingStep', () => {
         expect(transitionStakingStep(failedBroadcast as never, events.broadcasting)).toEqual(
             stepsByStatus.broadcasting,
         );
+    });
+
+    it('drops the signature of a broadcast the account no longer allows, marked stale', () => {
+        expect(
+            transitionStakingStep(stepsByStatus.broadcasting, {
+                type: 'broadcast-failed',
+                attemptId,
+                code: 'composed-step-stale',
+                isAccountStale: true,
+            }),
+        ).toEqual({
+            ...base,
+            status: 'pending',
+            composeAttemptId: null,
+            stepOptions: {},
+            error: { kind: 'broadcast-failed', code: 'composed-step-stale', isAccountStale: true },
+        });
     });
 
     it('awaits confirmation only when the step asks for it', () => {

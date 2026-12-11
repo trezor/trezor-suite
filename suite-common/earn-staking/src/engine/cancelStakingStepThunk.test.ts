@@ -49,7 +49,9 @@ const signedState = stakingReducer(
 const isStakingAction = (action: unknown) =>
     Object.values(stakingActions).some(creator => creator.match(action));
 
-const run = async (staking: StakingState) => {
+const signingAttempt = { sessionId: session.id, stepId: 'stake', attemptId };
+
+const run = async (staking: StakingState, attempt = signingAttempt) => {
     const state: CancelStakingStepThunkState = {
         earn: { staking },
         wallet: { accounts: [account] },
@@ -69,7 +71,7 @@ const run = async (staking: StakingState) => {
     };
     const getState = () => state;
     const { actions, dispatch } = createMockDispatch({ getState, extra });
-    const result = await cancelStakingStepThunk({ sessionKey })(dispatch, getState, extra);
+    const result = await cancelStakingStepThunk({ sessionKey, attempt })(dispatch, getState, extra);
 
     return { actions: actions.filter(isStakingAction), result, deviceAccess, analytics };
 };
@@ -94,6 +96,21 @@ describe('cancelStakingStepThunk', () => {
             type: events.transactionCancelEvent.name,
             payload: { txType: 'stake', networkSymbol: 'eth', stage: 'review' },
         });
+    });
+
+    it.each([
+        { name: 'another session', attempt: { ...signingAttempt, sessionId: 'session-other' } },
+        { name: 'an older signing', attempt: { ...signingAttempt, attemptId: 'attempt-0' } },
+    ])('leaves the signing alone when asked to cancel $name', async ({ attempt }) => {
+        const signing = await run(signingState, attempt);
+        const signed = await run(signedState, attempt);
+
+        expect(signing.result.payload).toBe('attempt-superseded');
+        expect(signing.actions).toEqual([]);
+        expect(signing.deviceAccess.cancel).not.toHaveBeenCalled();
+        expect(signed.result.payload).toBe('attempt-superseded');
+        expect(signed.actions).toEqual([]);
+        expect(signed.analytics.report).not.toHaveBeenCalled();
     });
 
     it('rejects a step that is neither signing nor signed', async () => {

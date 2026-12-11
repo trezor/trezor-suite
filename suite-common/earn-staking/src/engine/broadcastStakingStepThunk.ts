@@ -1,6 +1,9 @@
+import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
+    type SignedStakingStep,
     type StakingBroadcastResult,
+    type StakingPendingTransaction,
     stakingBroadcastResultSchema,
 } from '@suite-common/earn-staking-common';
 import {
@@ -22,6 +25,8 @@ import {
     selectRawNetworkFeeInfo,
     transactionsActions,
 } from '@suite-common/wallet-core';
+import type { Account } from '@suite-common/wallet-types';
+import { isSignedByAccount } from '@trezor/network-ethereum-suite-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import type { StakingDep } from '../stakingServices';
@@ -42,7 +47,7 @@ import {
     selectStakingStepContext,
     selectStakingStepStatus,
 } from '../state/stakingSessionSelectors';
-import { isStakingReviewStep } from '../state/stakingSessionStep';
+import { type StakingSigningAttempt, isStakingReviewStep } from '../state/stakingSessionStep';
 import { transitionStakingStep } from '../state/stakingStepTransition';
 
 const stakingBroadcastTxidSchema = stakingBroadcastResultSchema.pick({ txid: true });
@@ -80,10 +85,36 @@ const parseBroadcastResult = ({
     };
 };
 
-export type StakingSigningAttempt = {
-    sessionId: string;
+type GetSignedPlaceholderParams = {
+    pendingTransaction: StakingPendingTransaction | null;
+    signedStep: SignedStakingStep;
+    descriptor: Account['descriptor'];
     stepId: string;
-    attemptId: string;
+};
+
+// The send form takes the next EVM nonce from the account's own pending transactions, so an EVM
+// placeholder must be the account's, under the nonce it was signed with; any other is dropped.
+const getSignedPlaceholder = ({
+    pendingTransaction,
+    signedStep,
+    descriptor,
+    stepId,
+}: GetSignedPlaceholderParams): StakingPendingTransaction | null => {
+    if (pendingTransaction === null || signedStep.details?.kind !== 'ethereum') {
+        return pendingTransaction;
+    }
+
+    const isSignedPlaceholder =
+        pendingTransaction.ethereumSpecific?.nonce === Number(signedStep.details.nonce) &&
+        isSignedByAccount({ details: pendingTransaction.details, descriptor });
+
+    if (!isSignedPlaceholder) {
+        console.warn(`Staking step ${stepId} placeholder dropped: not the signed transaction`);
+
+        return null;
+    }
+
+    return pendingTransaction;
 };
 
 type BroadcastStakingStepParams = {
@@ -97,7 +128,9 @@ export type BroadcastStakingStepThunkState = TrackStakingStepConfirmationThunkSt
     WalletSettingsRootState &
     MevProtectionRootState;
 
-export type BroadcastStakingStepThunkDeps = WithServices<StakingDep & QueryClientDep> &
+export type BroadcastStakingStepThunkDeps = WithServices<
+    StakingDep & QueryClientDep & AnalyticsDep
+> &
     TrackStakingStepConfirmationThunkDeps;
 
 export const broadcastStakingStepThunk = createThunk<
@@ -187,7 +220,13 @@ export const broadcastStakingStepThunk = createThunk<
         if (!broadcast.success) {
             warnStakingAdapterFailure(`step ${step.id} broadcast`, broadcast);
 
-            dispatch(stakingActions.stepBroadcastFailed({ ...attempt, code: broadcast.code }));
+            dispatch(
+                stakingActions.stepBroadcastFailed({
+                    ...attempt,
+                    code: broadcast.code,
+                    isAccountStale: broadcast.isAccountStale,
+                }),
+            );
 
             dispatch(
                 transactionsActions.transactionBroadcastStatus({ account, flow, status: 'error' }),
@@ -200,12 +239,24 @@ export const broadcastStakingStepThunk = createThunk<
                 }),
             );
 
-            dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
+            dispatch(
+                fetchAndUpdateAccountThunk({
+                    accountKey: account.key,
+                    ...(broadcast.isAccountStale ? { forceFullRefresh: true } : {}),
+                }),
+            );
 
             return rejectWithValue('adapter-failed');
         }
 
-        const { txid, pendingTransaction } = broadcast.payload;
+        const { txid } = broadcast.payload;
+
+        const pendingTransaction = getSignedPlaceholder({
+            pendingTransaction: broadcast.payload.pendingTransaction,
+            signedStep: broadcastingStep.signed,
+            descriptor: account.descriptor,
+            stepId: step.id,
+        });
 
         dispatch(stakingActions.stepBroadcast({ ...attempt, txid }));
 
@@ -250,6 +301,24 @@ export const broadcastStakingStepThunk = createThunk<
             }
         }
 
+        // The push went out, so the broadcast is reported, but an account removed meanwhile gets
+        // no Earn tracking and no toast.
+        if (currentAccount === null) {
+            extra.services.analytics.report({
+                type: events.transactionBroadcastStatusEvent.name,
+                payload: {
+                    stage: 'broadcast',
+                    status: 'success',
+                    networkSymbol: account.symbol,
+                    flow,
+                    isCancellation: false,
+                    isRbf: false,
+                },
+            });
+
+            return { txid };
+        }
+
         await dispatch(
             notifyEarnTransactionBroadcastThunk({
                 account,
@@ -258,10 +327,6 @@ export const broadcastStakingStepThunk = createThunk<
                 flow,
             }),
         );
-
-        if (currentAccount === null) {
-            return { txid };
-        }
 
         if (step.awaitConfirmation) {
             dispatch(trackStakingStepConfirmationThunk({ sessionKey, stepId: step.id }));

@@ -40,11 +40,15 @@ const awaiting = stakingReducer(
 const isStakingAction = (action: unknown) =>
     Object.values(stakingActions).some(creator => creator.match(action));
 
-const run = async (staking: StakingState, key = sessionKey) => {
+const run = async (staking: StakingState, key = sessionKey, sessionId?: string) => {
     const state: DiscardStakingSessionThunkState = { earn: { staking } };
     const getState = () => state;
     const { actions, dispatch } = createMockDispatch({ getState });
-    const result = await discardStakingSessionThunk({ sessionKey: key })(dispatch, getState, {});
+    const result = await discardStakingSessionThunk({ sessionKey: key, sessionId })(
+        dispatch,
+        getState,
+        {},
+    );
 
     return { actions: actions.filter(isStakingAction), result };
 };
@@ -67,6 +71,19 @@ describe('discardStakingSessionThunk', () => {
         const { actions, result } = await run(staking);
 
         expect(result.payload).toBe('step-in-flight');
+        expect(actions).toEqual([]);
+    });
+
+    it('discards the session it was given', async () => {
+        const { actions } = await run(idle, sessionKey, session.id);
+
+        expect(actions).toEqual([stakingActions.sessionDiscarded({ sessionKey })]);
+    });
+
+    it('leaves a session another plan started under the same key', async () => {
+        const { actions, result } = await run(idle, sessionKey, 'session-of-another-form');
+
+        expect(result.payload).toBe('session-replaced');
         expect(actions).toEqual([]);
     });
 

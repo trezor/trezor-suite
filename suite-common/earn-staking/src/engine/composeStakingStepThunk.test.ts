@@ -426,6 +426,36 @@ describe('composeStakingStepThunk', () => {
         ]);
     });
 
+    it('drops what an aborted attempt composes and stops the step waiting for it', async () => {
+        let release: (step: ComposedStakingStep) => void = () => {};
+        const { store, actions } = initStore({
+            composeStep: mock(
+                () =>
+                    new Promise<ComposedStakingStep>(resolve => {
+                        release = resolve;
+                    }),
+            ),
+            staking: composedState(),
+        });
+        const request = compose(store);
+
+        await Promise.resolve();
+        request.abort();
+        release(mockComposedStakingStep({ validityMs: 24_000 }));
+        await request;
+        await new Promise(process.nextTick);
+
+        expect(actions).toEqual([
+            stakingActions.stepComposing(anyAttempt),
+            stakingActions.stepComposeAbandoned(anyAttempt),
+        ]);
+        expect(getStep(store)).toMatchObject({
+            status: 'composed',
+            composed,
+            composeAttemptId: attemptId,
+        });
+    });
+
     it('rejects an unknown session', async () => {
         const { store, adapter, actions } = initStore();
         const result = await compose(store, {
@@ -543,7 +573,7 @@ describe('composeStakingStepThunk', () => {
         });
     });
 
-    it('refreshes the account when the adapter refuses on a stale account state', async () => {
+    it('refreshes the account and marks the step stale when the adapter refuses on a stale state', async () => {
         const { store } = initStore({
             composeStep: mock(() =>
                 Promise.reject(
@@ -556,7 +586,7 @@ describe('composeStakingStepThunk', () => {
 
         expect(getStep(store)).toMatchObject({
             status: 'pending',
-            error: { kind: 'compose-failed', code: 'nothing-to-claim' },
+            error: { kind: 'compose-failed', code: 'nothing-to-claim', isAccountStale: true },
         });
         expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({
             accountKey: account.key,
@@ -574,6 +604,10 @@ describe('composeStakingStepThunk', () => {
         await compose(failing);
 
         expect(fetchAndUpdateAccountThunk).not.toHaveBeenCalled();
+        expect(getStep(failing)?.error).toEqual({
+            kind: 'compose-failed',
+            code: 'gas-estimate-failed',
+        });
     });
 
     it('drops the result when the session was replaced meanwhile', async () => {

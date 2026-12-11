@@ -7,7 +7,6 @@ import { isNotUndefined } from '@trezor/utils';
 import type { StakingRootState } from './stakingReducer';
 import type { StakingSessionKey } from './stakingSessionKey';
 import {
-    STAKING_ACTIVE_STEP_STATUSES,
     type StakingAwaitingStep,
     type StakingReviewStep,
     type StakingSessionStep,
@@ -16,7 +15,7 @@ import {
     getStakingStepTransactions,
     isStakingReviewStep,
 } from './stakingSessionStep';
-import { type StakingSession, hasStakingStepWithStatus } from './stakingSessionsReducer';
+import { type StakingSession, isStakingSessionActive } from './stakingSessionsReducer';
 
 export type StakingReview = {
     session: StakingSession;
@@ -60,7 +59,7 @@ export const selectIsStakingSessionActive = (
 ): boolean => {
     const session = selectStakingSession(state, sessionKey);
 
-    return session !== null && hasStakingStepWithStatus(session, STAKING_ACTIVE_STEP_STATUSES);
+    return session !== null && isStakingSessionActive(session);
 };
 
 export type AwaitingStakingStep = {

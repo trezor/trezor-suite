@@ -24,6 +24,7 @@ export type StakingStepEvent =
           inputsKey?: string;
       }
     | { type: 'compose-failed'; attemptId: string; error: StakingStepError }
+    | { type: 'compose-abandoned'; attemptId: string }
     | {
           type: 'signing';
           attemptId: string;
@@ -37,7 +38,7 @@ export type StakingStepEvent =
     | { type: 'expired'; attemptId: string }
     | { type: 'broadcasting'; attemptId: string }
     | { type: 'broadcast'; attemptId: string; txid: string }
-    | { type: 'broadcast-failed'; attemptId: string; code: string | null }
+    | { type: 'broadcast-failed'; attemptId: string; code: string | null; isAccountStale?: boolean }
     | { type: 'replacement-broadcast'; txid: string; isCancellation: boolean }
     | { type: 'confirmed'; txid: string }
     | { type: 'failed'; txid: string; error: StakingStepError };
@@ -60,6 +61,7 @@ const toComposed = (
     status: 'composed',
     composeAttemptId: null,
     composed: step.composed,
+    quoteId: step.quoteId,
     stepOptions: step.stepOptions,
     inputsKey: step.inputsKey,
 });
@@ -100,6 +102,7 @@ export const transitionStakingStep = (
                 status: 'composed',
                 composeAttemptId: event.attemptId,
                 composed: event.composed,
+                quoteId: event.attemptId,
                 stepOptions: event.stepOptions ?? NO_STEP_OPTIONS,
                 inputsKey: event.inputsKey ?? null,
             };
@@ -114,6 +117,17 @@ export const transitionStakingStep = (
                 error: event.error,
                 status: 'pending',
                 composeAttemptId: event.attemptId,
+                stepOptions: step.stepOptions,
+            };
+        }
+        case 'compose-abandoned': {
+            if (step.status !== 'pending' && step.status !== 'composed') return null;
+
+            if (step.composeAttemptId !== event.attemptId) return null;
+
+            return {
+                ...step,
+                composeAttemptId: step.status === 'composed' ? step.quoteId : null,
             };
         }
         case 'signing': {
@@ -129,6 +143,7 @@ export const transitionStakingStep = (
                 status: 'signing',
                 attemptId: event.attemptId,
                 composed: step.composed,
+                quoteId: step.quoteId,
                 stepOptions: step.stepOptions,
                 inputsKey: step.inputsKey,
                 feeLevel: event.feeLevel,
@@ -150,6 +165,7 @@ export const transitionStakingStep = (
                 status: 'signed',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                quoteId: step.quoteId,
                 stepOptions: step.stepOptions,
                 inputsKey: step.inputsKey,
                 feeLevel: step.feeLevel,
@@ -177,9 +193,10 @@ export const transitionStakingStep = (
             if (event.isAccountStale) {
                 return {
                     ...getStakingStepBase(step),
-                    error,
+                    error: { ...error, isAccountStale: true },
                     status: 'pending',
                     composeAttemptId: null,
+                    stepOptions: step.stepOptions,
                 };
             }
 
@@ -204,6 +221,7 @@ export const transitionStakingStep = (
                 status: 'broadcasting',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                quoteId: step.quoteId,
                 stepOptions: step.stepOptions,
                 inputsKey: step.inputsKey,
                 feeLevel: step.feeLevel,
@@ -238,12 +256,27 @@ export const transitionStakingStep = (
         case 'broadcast-failed': {
             if (step.status !== 'broadcasting' || step.attemptId !== event.attemptId) return null;
 
+            const error: StakingStepError = { kind: 'broadcast-failed', code: event.code };
+
+            // The account no longer allows the signed transaction, so pushing it again cannot
+            // succeed: the step drops it and is prepared again, as after a stale signing.
+            if (event.isAccountStale) {
+                return {
+                    ...getStakingStepBase(step),
+                    error: { ...error, isAccountStale: true },
+                    status: 'pending',
+                    composeAttemptId: null,
+                    stepOptions: step.stepOptions,
+                };
+            }
+
             return {
                 ...getStakingStepBase(step),
-                error: { kind: 'broadcast-failed', code: event.code },
+                error,
                 status: 'signed',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                quoteId: step.quoteId,
                 stepOptions: step.stepOptions,
                 inputsKey: step.inputsKey,
                 feeLevel: step.feeLevel,

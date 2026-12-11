@@ -8,9 +8,11 @@ import type { StakingEngineRejection } from './stakingEngineRejection';
 import { type StakingRootState, stakingActions } from '../state/stakingReducer';
 import type { StakingSessionKey } from '../state/stakingSessionKey';
 import { selectStakingStepContext } from '../state/stakingSessionSelectors';
+import { type StakingSigningAttempt, isStakingReviewStep } from '../state/stakingSessionStep';
 
 type CancelStakingStepParams = {
     sessionKey: StakingSessionKey;
+    attempt: StakingSigningAttempt;
 };
 
 export type CancelStakingStepThunkState = StakingRootState & AccountsRootState;
@@ -27,14 +29,22 @@ export const cancelStakingStepThunk = createThunk<
     }
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/cancelStakingStep`,
-    ({ sessionKey }, { dispatch, getState, extra, rejectWithValue }) => {
+    ({ sessionKey, attempt }, { dispatch, getState, extra, rejectWithValue }) => {
         const stepContext = selectStakingStepContext(getState(), sessionKey);
 
         if (!stepContext.success) {
             return rejectWithValue(stepContext.rejection);
         }
 
-        const { step, account } = stepContext.context;
+        const { session, step, account } = stepContext.context;
+
+        if (
+            attempt.sessionId !== session.id ||
+            attempt.stepId !== step.id ||
+            (isStakingReviewStep(step) && attempt.attemptId !== step.attemptId)
+        ) {
+            return rejectWithValue('attempt-superseded');
+        }
 
         if (step.status === 'signing') {
             extra.services.staking.deviceAccess.cancel(step.attemptId, 'tx-cancelled');

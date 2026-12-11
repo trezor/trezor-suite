@@ -93,6 +93,38 @@ const awaitingFreeze = toRootState(
     ].reduce(stakingReducer, signingFreeze.earn.staking),
 );
 
+const doneFreeze = toRootState(
+    stakingReducer(
+        awaitingFreeze.earn.staking,
+        stakingActions.stepConfirmed({ ...freeze, txid: 'tx1' }),
+    ),
+);
+const completeStake = toRootState(
+    [
+        stakingActions.stepComposed({
+            ...freeze,
+            attemptId,
+            stepId: 'vote',
+            composed: mockComposedStakingStep(),
+        }),
+        stakingActions.stepSigning({
+            ...freeze,
+            attemptId,
+            stepId: 'vote',
+            feeLevel: 'normal',
+            signingStartedAt: 3_000,
+        }),
+        stakingActions.stepSigned({
+            ...freeze,
+            attemptId,
+            stepId: 'vote',
+            signed: mockSignedStakingStep(),
+        }),
+        stakingActions.stepBroadcasting({ ...freeze, stepId: 'vote', attemptId }),
+        stakingActions.stepBroadcast({ ...freeze, stepId: 'vote', attemptId, txid: 'tx2' }),
+    ].reduce(stakingReducer, doneFreeze.earn.staking),
+);
+
 describe('staking session selectors', () => {
     it('selects a session by key', () => {
         expect(selectStakingSession(idle, stakeSession.key)).toBe(stakeSession);
@@ -126,41 +158,9 @@ describe('staking session selectors', () => {
     });
 
     it('selects the first step that is not done', () => {
-        const doneFreeze = toRootState(
-            stakingReducer(
-                awaitingFreeze.earn.staking,
-                stakingActions.stepConfirmed({ ...freeze, txid: 'tx1' }),
-            ),
-        );
-        const complete = toRootState(
-            [
-                stakingActions.stepComposed({
-                    ...freeze,
-                    attemptId,
-                    stepId: 'vote',
-                    composed: mockComposedStakingStep(),
-                }),
-                stakingActions.stepSigning({
-                    ...freeze,
-                    attemptId,
-                    stepId: 'vote',
-                    feeLevel: 'normal',
-                    signingStartedAt: 3_000,
-                }),
-                stakingActions.stepSigned({
-                    ...freeze,
-                    attemptId,
-                    stepId: 'vote',
-                    signed: mockSignedStakingStep(),
-                }),
-                stakingActions.stepBroadcasting({ ...freeze, stepId: 'vote', attemptId }),
-                stakingActions.stepBroadcast({ ...freeze, stepId: 'vote', attemptId, txid: 'tx2' }),
-            ].reduce(stakingReducer, doneFreeze.earn.staking),
-        );
-
         expect(selectStakingCurrentStep(idle, stakeSession.key)?.id).toBe('freeze');
         expect(selectStakingCurrentStep(doneFreeze, stakeSession.key)?.id).toBe('vote');
-        expect(selectStakingCurrentStep(complete, stakeSession.key)).toBeNull();
+        expect(selectStakingCurrentStep(completeStake, stakeSession.key)).toBeNull();
         expect(selectStakingCurrentStep(idle, otherSession.key)?.status).toBe('pending');
         expect(getStakingCurrentStep(stakeSession)).toBe(stakeSession.steps[0]);
     });
@@ -170,6 +170,11 @@ describe('staking session selectors', () => {
         expect(selectIsStakingSessionActive(signingFreeze, stakeSession.key)).toBe(true);
         expect(selectIsStakingSessionActive(awaitingFreeze, stakeSession.key)).toBe(true);
         expect(selectIsStakingSessionActive(signedClaimLater, claimSession.key)).toBe(true);
+    });
+
+    it('keeps a plan active between its steps once one is done, and idle once all are', () => {
+        expect(selectIsStakingSessionActive(doneFreeze, stakeSession.key)).toBe(true);
+        expect(selectIsStakingSessionActive(completeStake, stakeSession.key)).toBe(false);
     });
 
     it('selects a step with its session only while it awaits confirmation', () => {
