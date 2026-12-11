@@ -533,7 +533,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
         options: RunOptions,
         abortSignal: AbortSignal,
     ): Promise<void> {
-        // typically when using cancel/override, device might be releasing
+        // typically when using cancel, device might be releasing
         // note: I am tempted to do this check at the beginning of device.acquire but on the other hand I would like
         // to have methods as atomic as possible and shift responsibility for deciding when to call them on the caller
         if (this.releasePromise) {

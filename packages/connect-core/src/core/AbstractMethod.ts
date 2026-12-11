@@ -24,9 +24,7 @@ import { isDebugFirmware } from '../utils/firmwareUtils';
 
 export { DEFAULT_FIRMWARE_RANGE };
 
-export type Payload<M> = Extract<CallMethodParams<CoreMethodKeys>, { method: M }> & {
-    override?: boolean;
-};
+export type Payload<M> = Extract<CallMethodParams<CoreMethodKeys>, { method: M }>;
 export type MethodReturnType<M extends CoreMethodKeys> = CallMethodResponse<M>;
 
 export type DeviceMode =
@@ -111,10 +109,6 @@ export abstract class AbstractMethod<Name extends CoreMethodKeys, Params = undef
 
     public skipFinalReload: boolean;
 
-    public overridePreviousCall: boolean;
-
-    public overridden: boolean;
-
     public readonly name: Name; // method name
 
     public useDevice: boolean; // use device
@@ -149,8 +143,6 @@ export abstract class AbstractMethod<Name extends CoreMethodKeys, Params = undef
         this.deviceState = validateDeviceState(payload.device);
         this.keepSession = typeof payload.keepSession === 'boolean' ? payload.keepSession : false;
         this.skipFinalReload = true;
-        this.overridePreviousCall = false;
-        this.overridden = false;
         this.useEmptyPassphrase =
             typeof payload.device?.useEmptyPassphrase === 'boolean'
                 ? payload.device.useEmptyPassphrase

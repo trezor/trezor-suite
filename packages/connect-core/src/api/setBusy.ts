@@ -12,7 +12,6 @@ export default class SetBusy extends AbstractMethod<'setBusy', PROTO.SetBusy> {
         super(message, params);
         this.useDeviceState = false;
         this.skipFinalReload = false;
-        this.overridePreviousCall = true;
     }
     async run() {
         const cmd = this.getDevice().getCommands();
