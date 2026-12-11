@@ -3,6 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useSetAtom } from 'jotai';
 
+import {
+    type DeviceRootState,
+    selectIsDeviceEntropyCheckSupported,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { selectIsFirmwareUpdateRequiredInApp } from '@suite-native/device';
 import { ConfirmFirmwareUpdateScreenFooter, FirmwareVersionCard } from '@suite-native/firmware';
 import { Translation } from '@suite-native/intl';
@@ -16,13 +21,31 @@ import { updateOnboardingAnalyticsAtom } from '../../atoms';
 import { DeviceOnboardingScreenWithExitButton } from '../components/DeviceOnboardingScreenWithExitButton';
 import { useNavigateToNextScreenAfterFirmwareInstallation } from '../hooks/useNavigateToNextScreenAfterFirmwareInstallation';
 
+/**
+ * Whether the user may skip the offered firmware update and continue the onboarding with the current firmware.
+ * Intentionally slightly differs from Desktop/Web implementation in packages/suite/src/views/onboarding/steps/FirmwareStep/FirmwareInitialStep.tsx:
+ */
+const selectCanSkipFirmwareUpdate = (state: DeviceRootState) => {
+    // Only an optional update ('outdated') can be skipped. 'required' is a distinct firmware status, not a subset
+    // of 'outdated', so firmware which Connect marks as required can never be skipped.
+    if (selectSelectedDevice(state)?.firmware !== 'outdated') return false;
+
+    // Partially overlaps with the firmware 'required' above but the Mobile app has its own minimal supported FW versions, on top of those required by Connect.
+    // Note: Desktop/Web has no app-scoped requirements like that.
+    if (selectIsFirmwareUpdateRequiredInApp(state)) return false;
+
+    // Wallet creation runs the entropy check, so firmware which doesn't support it has to be updated first.
+    // Creation would fail otherwise, see `resetDeviceWithEntropyCheckThunk`.
+    return selectIsDeviceEntropyCheckSupported(state);
+};
+
 export const ConfirmFirmwareUpdateScreen = ({
     navigation,
 }: StackProps<
     DeviceOnboardingStackParamList,
     DeviceOnboardingStackRoutes.ConfirmFirmwareUpdate
 >) => {
-    const isFirmwareUpdateRequired = useSelector(selectIsFirmwareUpdateRequiredInApp);
+    const canSkipFirmwareUpdate = useSelector(selectCanSkipFirmwareUpdate);
 
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
 
@@ -47,12 +70,11 @@ export const ConfirmFirmwareUpdateScreen = ({
             footer={
                 <ConfirmFirmwareUpdateScreenFooter
                     onUpdateConfirmation={handleUpdateConfirmation}
-                    // Skip action is disabled for devices with unsupported (outdated) firmware.
-                    onSkipUpdate={isFirmwareUpdateRequired ? undefined : handleSkipUpdate}
+                    onSkipUpdate={canSkipFirmwareUpdate ? handleSkipUpdate : undefined}
                 />
             }
         >
-            <FirmwareVersionCard isUpdateRequired={isFirmwareUpdateRequired} />
+            <FirmwareVersionCard isUpdateRequired={!canSkipFirmwareUpdate} />
         </DeviceOnboardingScreenWithExitButton>
     );
 };
