@@ -142,6 +142,12 @@ export { StakingPositionDetailPageHeader } from './src/components/earn/staking/p
 export { EarnPositions } from './src/components/earn/positions/EarnPositions';
 export { TronClaim } from './src/components/earn/staking/tron/TronClaim';
 export { TronStakePageHeader } from './src/components/earn/staking/tron/TronStakePageHeader';
+export { LidoClaim } from './src/components/earn/staking/lido/LidoClaim';
+export { LidoFlowLayout } from './src/components/earn/staking/lido/LidoFlowLayout';
+export { LidoStake } from './src/components/earn/staking/lido/LidoStake';
+export { LidoPageHeader } from './src/components/earn/staking/lido/LidoPageHeader';
+export { LidoUnstake } from './src/components/earn/staking/lido/LidoUnstake';
+export { useLidoRouteAccount } from './src/components/earn/staking/lido/useLidoRouteAccount';
 export { useEarnRouteAccount } from './src/components/earn/utils/useEarnRouteAccount';
 export { AccountNotExists } from './src/components/wallet/WalletLayout/AccountException/AccountNotExists';
 export { TronStake } from './src/components/earn/staking/tron/TronStake';

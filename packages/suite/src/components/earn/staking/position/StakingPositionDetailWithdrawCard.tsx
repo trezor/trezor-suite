@@ -28,6 +28,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { StakingPositionAmount } from './StakingPositionAmount';
 import { getStakingPositionOperationState } from './getStakingPositionOperationState';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
+import { useNavigateToLidoRoute } from '../lido/useNavigateToLidoRoute';
 
 type GetWithdrawableAmountParams = {
     position: StakingPosition | null;
@@ -56,9 +57,11 @@ export const StakingPositionDetailWithdrawCard = () => {
 
     const { account, descriptor, position } = useStakingPositionDetail();
 
-    // Tron withdraws its unfrozen TRX on its own page; the other
-    // networks claim the unstaked principal in the claim modal.
+    // Tron withdraws its unfrozen TRX and Lido claims its withdrawals on their own pages; the
+    // other products claim the unstaked principal in the claim modal.
     const isTron = descriptor.networkType === 'tron';
+    const isLido = descriptor.providerId === 'lido';
+    const navigateToLidoRoute = useNavigateToLidoRoute(account);
 
     const access = useStakingAccess(descriptor.id);
 
@@ -97,6 +100,12 @@ export const StakingPositionDetailWithdrawCard = () => {
 
         if (withdraw.isFirmwareOutdated) {
             openFirmwareModal(isTron ? 'TR_EARN_TRON_WITHDRAW_TITLE' : 'TR_STAKE_CLAIM');
+
+            return;
+        }
+
+        if (isLido) {
+            navigateToLidoRoute('earn-lido-claim');
 
             return;
         }

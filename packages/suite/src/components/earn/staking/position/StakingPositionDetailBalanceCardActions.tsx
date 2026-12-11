@@ -25,6 +25,7 @@ import { getStakingPositionOperationState } from './getStakingPositionOperationS
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 import { useStakingPositionStake } from './useStakingPositionStake';
 import { EarnPositionBalanceCardActions } from '../../common/position/EarnPositionBalanceCardActions';
+import { useNavigateToLidoRoute } from '../lido/useNavigateToLidoRoute';
 
 type StakingPositionDetailBalanceCardActionsProps = {
     /** The Cardano provider update the balance card resolved; idle on any other network. */
@@ -52,6 +53,8 @@ export const StakingPositionDetailBalanceCardActions = ({
 
     const isCardano = descriptor.networkType === 'cardano';
     const isTron = descriptor.networkType === 'tron';
+    const isLido = descriptor.providerId === 'lido';
+    const navigateToLidoRoute = useNavigateToLidoRoute(account);
 
     const unstake = getStakingPositionOperationState({ position, access, operation: 'unstake' });
     const unstakeAvailability = unstake.availability;
@@ -62,6 +65,12 @@ export const StakingPositionDetailBalanceCardActions = ({
 
         if (unstake.isFirmwareOutdated) {
             openFirmwareModal('TR_EARN_TRON_UNSTAKE_TITLE');
+
+            return;
+        }
+
+        if (isLido) {
+            navigateToLidoRoute('earn-lido-unstake');
 
             return;
         }

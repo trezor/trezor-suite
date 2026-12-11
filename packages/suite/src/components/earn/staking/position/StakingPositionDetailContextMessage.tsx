@@ -15,8 +15,14 @@ const MESSAGE_SYSTEM_STAKING_SYMBOL: Record<StakingNetworkType, StakingNetworkSy
 };
 
 // What the message system says about staking on the chain of the position, such as an outage.
+// Those messages speak of the pooled staking of the chain, so the page of Lido, which is switched
+// by its own features, does not show them.
 export const StakingPositionDetailContextMessage = () => {
     const { descriptor } = useStakingPositionDetail();
+
+    if (descriptor.providerId === 'lido') {
+        return null;
+    }
 
     return (
         <ContextMessage

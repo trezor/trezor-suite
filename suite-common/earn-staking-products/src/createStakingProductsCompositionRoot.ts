@@ -20,6 +20,10 @@ import {
     CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
 } from './products/cardano/messageSystemFeatures';
 import { createEthereumEverstakePooledProduct } from './products/ethereum/everstake-pooled/product';
+import {
+    type EthereumLidoLiquidProductDeps,
+    createEthereumLidoLiquidProduct,
+} from './products/ethereum/lido-liquid/product';
 import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/solana/everstake-native/messageSystemFeatures';
 import { createSolanaEverstakeNativeProduct } from './products/solana/everstake-native/product';
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
@@ -112,12 +116,22 @@ const createTronStakingProducts = (
     }),
 ];
 
-export type StakingProductsCompositionRootDeps = QueryClientDep;
+export type StakingProductsCompositionRootDeps = QueryClientDep & {
+    lido?: EthereumLidoLiquidProductDeps;
+};
 
 export const createStakingProductsCompositionRoot = (
     deps: StakingProductsCompositionRootDeps,
 ): readonly StakingProductAdapter[] => [
     ...createEthereumStakingProducts(createEthereumStakingApi(deps)),
+    ...(deps.lido
+        ? [
+              createEthereumLidoLiquidProduct({
+                  networkSymbol: asNetworkSymbol('eth'),
+                  ...deps.lido,
+              }),
+          ]
+        : []),
     ...createSolanaStakingProducts(createSolanaStakingApi(deps)),
     ...createCardanoStakingProducts(createCardanoStakingApi(deps)),
     ...createTronStakingProducts(createTronStakingApi(deps)),

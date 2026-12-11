@@ -1,6 +1,8 @@
 import {
+    type StakingAccountData,
     type StakingProductAdapter,
     type StakingProductDescriptor,
+    stakingAmountSchema,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import {
@@ -449,6 +451,116 @@ describe('syncStakingPositionsThunk', () => {
 
         expect(result.type).toBe(syncStakingPositionsThunk.rejected.type);
         expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([]);
+    });
+
+    describe('with a product that reads data for the account', () => {
+        const accountData: StakingAccountData = {
+            kind: 'withdrawal-queue',
+            unstaking: stakingAmountSchema.parse('5'),
+            withdrawable: stakingAmountSchema.parse('7'),
+        };
+        const accountDataKey = commonQueryKeys.stakingAccountData(ethAccount.key, eth.id);
+
+        it('syncs at once without the data and again with what the product read', async () => {
+            const adapter = createAdapter(eth, {
+                fetchAccountData: mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(() =>
+                    Promise.resolve(accountData),
+                ),
+            });
+            const { actions } = await run(createState(), createDeps([adapter]));
+
+            expect(adapter.fetchAccountData).toHaveBeenCalledWith({ account: ethAccount });
+            expect(adapter.getPosition).toHaveBeenNthCalledWith(1, {
+                account: ethAccount,
+                productInfo: null,
+                transactions: [],
+            });
+            expect(adapter.getPosition).toHaveBeenNthCalledWith(2, {
+                account: ethAccount,
+                productInfo: null,
+                transactions: [],
+                accountData,
+            });
+            expect(actions.filter(stakingActions.positionsSynced.match)).toHaveLength(2);
+        });
+
+        it('syncs at once with the data read last', async () => {
+            const adapter = createAdapter(eth, {
+                fetchAccountData: mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(() =>
+                    Promise.resolve(accountData),
+                ),
+            });
+            const queryClient = mockStakingQueryClient();
+            queryClient.setQueryData(accountDataKey, accountData);
+
+            await run(createState(), createDeps([adapter], queryClient));
+
+            expect(adapter.getPosition).toHaveBeenNthCalledWith(1, {
+                account: ethAccount,
+                productInfo: null,
+                transactions: [],
+                accountData,
+            });
+        });
+
+        it('keeps the data read last when the product fails to read', async () => {
+            const adapter = createAdapter(eth, {
+                fetchAccountData: mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(() =>
+                    Promise.reject(new Error('Backend is down')),
+                ),
+            });
+            const queryClient = mockStakingQueryClient();
+            queryClient.setQueryData(accountDataKey, accountData);
+
+            const { actions, result } = await run(
+                createState(),
+                createDeps([adapter], queryClient),
+            );
+
+            expect(result.type).toBe(syncStakingPositionsThunk.fulfilled.type);
+            expect(queryClient.getQueryData(accountDataKey)).toEqual(accountData);
+            expect(actions.filter(stakingActions.positionsSynced.match)).toHaveLength(1);
+        });
+
+        it('rejects data that does not match the contract and keeps the data read last', async () => {
+            const adapter = createAdapter(eth, {
+                fetchAccountData: mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(() =>
+                    Promise.resolve({ ...accountData, unstaking: '-1' as never }),
+                ),
+            });
+            const queryClient = mockStakingQueryClient();
+            queryClient.setQueryData(accountDataKey, accountData);
+
+            await run(createState(), createDeps([adapter], queryClient));
+
+            expect(queryClient.getQueryData(accountDataKey)).toEqual(accountData);
+        });
+
+        it('leaves the positions to a later sync of the account', async () => {
+            let resolveAccountData: (data: StakingAccountData) => void = () => {};
+            const adapter = createAdapter(eth, {
+                fetchAccountData: mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(
+                    () =>
+                        new Promise<StakingAccountData>(resolve => {
+                            resolveAccountData = resolve;
+                        }),
+                ),
+            });
+            const state = createState();
+            const deps = createDeps([adapter]);
+
+            const earlier = run(state, deps);
+            const later = run(state, deps);
+            resolveAccountData(accountData);
+
+            const [{ actions: earlierActions }, { actions: laterActions }] = await Promise.all([
+                earlier,
+                later,
+            ]);
+
+            expect(earlierActions.filter(stakingActions.positionsSynced.match)).toHaveLength(1);
+            expect(laterActions.filter(stakingActions.positionsSynced.match)).toHaveLength(2);
+        });
     });
 });
 

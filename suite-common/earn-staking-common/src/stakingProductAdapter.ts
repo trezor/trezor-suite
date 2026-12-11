@@ -1,4 +1,5 @@
 import type { StakingAccount } from './stakingAccount';
+import type { StakingAccountData } from './stakingAccountData';
 import type { StakingAmount } from './stakingAmount';
 import type { StakingCustomFee, StakingFeeLevelLabel } from './stakingFeeLevels';
 import type { StakingOperation, StakingOperationOptions } from './stakingOperation';
@@ -18,10 +19,19 @@ export type FetchProductInfoParams = {
     abortSignal?: AbortSignal;
 };
 
+// A read for an account is cached by the account's key and sent under its device's identity.
+export type StakingPositionAccount = StakingAccount & { key: string; deviceState: string };
+
+export type FetchAccountDataParams = {
+    account: StakingPositionAccount;
+};
+
 export type GetPositionParams = {
     account: StakingAccount;
     productInfo: StakingProductInfo | null;
     transactions: readonly StakingTransaction[];
+    /** What `fetchAccountData` read last; absent until it has, and for a product without it. */
+    accountData?: StakingAccountData;
 };
 
 export type GetTransactionsParams = {
@@ -78,6 +88,11 @@ export type StakingProductAdapter = {
     fetchProductInfo: (params: FetchProductInfoParams) => Promise<StakingProductInfo>;
     getPosition: (params: GetPositionParams) => StakingPosition | null;
     getTransactions: (params: GetTransactionsParams) => StakingProductTransactions;
+    /**
+     * Reads what the position needs and the account does not carry. A product that tells its
+     * position from the account alone has none.
+     */
+    fetchAccountData?: (params: FetchAccountDataParams) => Promise<StakingAccountData>;
     getAmountBounds: (params: GetAmountBoundsParams) => StakingAmountBounds;
     planOperation: (params: PlanOperationParams) => Promise<StakingPlan>;
     composeStep: (params: ComposeStepParams) => Promise<ComposedStakingStep>;

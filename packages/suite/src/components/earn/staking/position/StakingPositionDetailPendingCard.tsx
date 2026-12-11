@@ -17,7 +17,8 @@ const TEST_ID = '@earn/staking-position/pending-card';
 // An Ethereum deposit waits in the validators queue and a Solana stake account warms up for an
 // epoch before either earns. Tron freezes at once, so it shows the card only while a first freeze
 // confirms and nothing is staked yet; the chain reports the stake before the transaction
-// confirms, and from then on the balance says it all. Cardano has an activation card of its own.
+// confirms, and from then on the balance says it all. A Lido stake returns its token within the
+// transaction, so it only confirms. Cardano has an activation card of its own.
 export const StakingPositionDetailPendingCard = () => {
     const { account, descriptor, position } = useStakingPositionDetail();
 
@@ -36,6 +37,7 @@ export const StakingPositionDetailPendingCard = () => {
     const isEthereum = descriptor.networkType === 'ethereum';
     const isSolana = descriptor.networkType === 'solana';
     const isTron = descriptor.networkType === 'tron';
+    const isLido = descriptor.providerId === 'lido';
 
     if ((!isEthereum && !isSolana && !isTron) || position === null) {
         return null;
@@ -92,7 +94,7 @@ export const StakingPositionDetailPendingCard = () => {
                     data-testid={`${TEST_ID}/transaction-step`}
                 />
 
-                {!isTron && (
+                {!isTron && !isLido && (
                     <StepList.Item
                         state={isStakeConfirming ? 'default' : 'active'}
                         title={entryStepTitle}
