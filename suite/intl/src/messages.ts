@@ -11900,12 +11900,12 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_BONUS_REWARDS',
         defaultMessage: 'Bonus rewards',
     },
-    TR_EARN_YIELD_STATUS: {
-        id: 'TR_EARN_YIELD_STATUS',
+    TR_EARN_STATUS: {
+        id: 'TR_EARN_STATUS',
         defaultMessage: 'Status',
     },
-    TR_EARN_YIELD_COMPLETED: {
-        id: 'TR_EARN_YIELD_COMPLETED',
+    TR_EARN_COMPLETED: {
+        id: 'TR_EARN_COMPLETED',
         defaultMessage: 'Completed',
     },
     TR_EARN_YIELD_DEPOSITED: {

@@ -23,12 +23,12 @@ export const EarnFlowStatusCard = ({
                 padding={{ vertical: 16, horizontal: 20 }}
             >
                 <Text typographyStyle="body-md">
-                    <Translation id="TR_EARN_YIELD_STATUS" />
+                    <Translation id="TR_EARN_STATUS" />
                 </Text>
                 <Row alignItems="center" gap={8}>
                     <Icon as={CheckCircleFilledIcon} intent="brand" />
                     <Text data-testid={statusTestId} typographyStyle="body-md" intent="brand">
-                        <Translation id="TR_EARN_YIELD_COMPLETED" />
+                        <Translation id="TR_EARN_COMPLETED" />
                     </Text>
                 </Row>
             </Row>
