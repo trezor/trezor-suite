@@ -1,9 +1,8 @@
 import { useProviderMetadataChangeEffect } from './useProviderMetadataChangeEffect';
 import { getProviderMetadataFixture } from '../reducers/__fixtures__/providerMetadata';
-import { initialState } from '../reducers/tradingCommonReducer';
 import {
     createBuyCatalog,
-    createExchangeInfoState,
+    createExchangeCatalog,
     createSellCatalog,
     createTradingTestState,
     renderHookWithTradingStore,
@@ -82,13 +81,8 @@ describe('useProviderMetadataChangeEffect', () => {
         const { result } = renderHookWithTradingStore(
             () => useProviderMetadataChangeEffect('exchange', 'exchangeProvider', true),
             {
-                preloadedState: createTradingTestState({
-                    exchange: {
-                        ...initialState.exchange,
-                        exchangeInfo: createExchangeInfoState({
-                            exchangeProvider: mockProviderMetadataChangeNow,
-                        }),
-                    },
+                exchangeCatalog: createExchangeCatalog({
+                    exchangeProvider: mockProviderMetadataChangeNow,
                 }),
             },
         );

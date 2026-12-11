@@ -12,11 +12,9 @@ import { type Dispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { TRADE_API_RELOAD_DATA_AFTER_MS } from '../../constants';
-import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import { tradeApi } from '../../tradeApi';
 import { type TradingType } from '../../types';
-import { loadExchangeInfoThunk } from '../exchange/loadExchangeInfoThunk';
 
 export const TRADING_CATALOGS = ['info', 'buy', 'sell', 'exchange'] as const;
 
@@ -26,10 +24,7 @@ export type TradingCatalog = (typeof TRADING_CATALOGS)[number];
  * The catalogs that the store still holds, which `loadTradingCatalog` loads.
  * The others have moved to their own query, which their hooks and readers load.
  */
-export const TRADING_STORE_CATALOGS = [
-    'info',
-    'exchange',
-] as const satisfies readonly TradingCatalog[];
+export const TRADING_STORE_CATALOGS = ['info'] as const satisfies readonly TradingCatalog[];
 
 export type TradingStoreCatalog = (typeof TRADING_STORE_CATALOGS)[number];
 
@@ -73,7 +68,7 @@ const getCatalogStaleTime = <TQueryFnData, TError, TData, TQueryKey extends Quer
 /**
  * Offline, a load fails fast into the empty fallbacks of `tradeApi` instead of pausing.
  * Only an unexpected error rejects a load, and retrying a bug does not fix it.
- * Structural sharing would deep-compare the multi-megabyte swap catalog and keep a second copy of it.
+ * Structural sharing would deep-compare the multi-megabyte coin info and keep a second copy of it.
  */
 const CATALOG_QUERY_OPTIONS = {
     staleTime: getCatalogStaleTime,
@@ -143,14 +138,6 @@ export const loadTradingCatalog = (
                         dispatch(tradingActions.saveInfo(info));
                     }
                 },
-            });
-        case 'exchange':
-            return loadCatalog({
-                ...context,
-                catalog,
-                fetchCatalog: () => dispatch(loadExchangeInfoThunk()).unwrap(),
-                saveCatalog: exchangeInfo =>
-                    dispatch(tradingExchangeActions.saveExchangeInfo(exchangeInfo)),
             });
         default:
             return exhaustive(catalog);

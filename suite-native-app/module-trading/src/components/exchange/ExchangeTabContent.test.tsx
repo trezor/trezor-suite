@@ -32,9 +32,8 @@ jest.mock('@react-navigation/native', () => ({
 describe('ExchangeTab', () => {
     beforeEach(() => {
         mockUseTradingExchangeData = jest.fn(() => ({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
+            isLoading: true,
+            hasProviders: false,
         }));
     });
 
@@ -64,11 +63,10 @@ describe('ExchangeTab', () => {
         expect(screen.getByText("It's not you, it's us.")).toBeOnTheScreen();
     };
 
-    it('should render Exchange skeleton when isLoading is true', async () => {
+    it('should render Exchange skeleton while the exchange catalog loads', async () => {
         mockUseTradingExchangeData.mockReturnValue({
             isLoading: true,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
+            hasProviders: false,
         });
 
         await renderExchangeTab();
@@ -76,23 +74,10 @@ describe('ExchangeTab', () => {
         expectSkeleton();
     });
 
-    it('should render Exchange skeleton when lastLoadedTimestamp is 0', async () => {
+    it('should render Exchange form once the exchange catalog lists providers', async () => {
         mockUseTradingExchangeData.mockReturnValue({
             isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
-        });
-
-        await renderExchangeTab();
-
-        expectSkeleton();
-    });
-
-    it('should render Exchange form when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded true', async () => {
-        mockUseTradingExchangeData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: true,
+            hasProviders: true,
         });
 
         await renderExchangeTab();
@@ -100,11 +85,10 @@ describe('ExchangeTab', () => {
         expectExchangeForm();
     });
 
-    it('should render server error info when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded false', async () => {
+    it('should render server error info when the exchange catalog lists no providers', async () => {
         mockUseTradingExchangeData.mockReturnValue({
             isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
+            hasProviders: false,
         });
 
         await renderExchangeTab();
@@ -116,8 +100,7 @@ describe('ExchangeTab', () => {
         const refetch = jest.fn();
         mockUseTradingExchangeData.mockReturnValue({
             isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
+            hasProviders: false,
             refetch,
         });
 

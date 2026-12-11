@@ -1,5 +1,3 @@
-import type { CryptoId } from 'invity-api';
-
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { selectTradingExchangeQuotes } from '@suite-common/trading';
@@ -16,7 +14,6 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectExchangeBuyTradeableAssets,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
 } from './exchangeSelectors';
@@ -109,73 +106,6 @@ describe('exchangeSelectors', () => {
             });
 
             expect(selectExchangeSelectedReceiveAccount(state)).toBeUndefined();
-        });
-    });
-
-    describe('selectExchangeBuyTradeableAssets', () => {
-        it('should select only coins with exchange set to true', () => {
-            expect(selectExchangeBuyTradeableAssets(state)).toEqual([
-                expect.objectContaining({ cryptoId: 'bitcoin' }),
-                expect.objectContaining({ cryptoId: 'ethereum' }),
-                expect.objectContaining({
-                    cryptoId: 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                }),
-            ]);
-        });
-
-        it('should be stable', () => {
-            const first = selectExchangeBuyTradeableAssets(state);
-            const second = selectExchangeBuyTradeableAssets(state);
-
-            expect(first).toBe(second);
-        });
-
-        it('should be empty array when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectExchangeBuyTradeableAssets(state)).toEqual([]);
-        });
-
-        it('should be empty array when cryptoIds are not set', () => {
-            state.wallet.trading.exchange.exchangeInfo = undefined;
-
-            expect(selectExchangeBuyTradeableAssets(state)).toEqual([]);
-        });
-
-        it('should filter out coins with invalid network symbols', () => {
-            // Add a coin with an invalid symbol that doesn't map to a network
-            state.wallet.trading.exchange.exchangeInfo!.buyCryptoIds = [
-                'ethereum',
-                'bitcoin',
-                'invalid-crypto-id',
-            ] as CryptoId[];
-            state.wallet.trading.info.coins = {
-                ...state.wallet.trading.info.coins,
-                'invalid-crypto-id': {
-                    symbol: 'invalid',
-                    name: 'Invalid Coin',
-                    coingeckoId: 'invalid',
-                    services: {
-                        buy: true,
-                        sell: true,
-                        exchange: true,
-                    },
-                },
-            };
-
-            const result = selectExchangeBuyTradeableAssets(state);
-
-            expect(result).toEqual([
-                expect.objectContaining({ cryptoId: 'bitcoin' }),
-                expect.objectContaining({ cryptoId: 'ethereum' }),
-            ]);
-            expect(result).not.toContainEqual(
-                expect.objectContaining({ cryptoId: 'invalid-crypto-id' }),
-            );
-        });
-
-        describe.skip('debug-only networks', () => {
-            // There are currently no debug only networks. Skipping
         });
     });
 

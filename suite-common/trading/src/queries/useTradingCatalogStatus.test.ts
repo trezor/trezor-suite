@@ -12,6 +12,7 @@ import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
 import { getTradingBuyCatalogQueryOptions } from './catalogs/useTradingBuyCatalogQuery';
+import { getTradingExchangeCatalogQueryOptions } from './catalogs/useTradingExchangeCatalogQuery';
 import { getTradingSellCatalogQueryOptions } from './catalogs/useTradingSellCatalogQuery';
 import { useTradingCatalogStatus } from './useTradingCatalogStatus';
 import { mockTradingQueryClient } from '../../mocks';
@@ -128,7 +129,7 @@ describe('useTradingCatalogStatus', () => {
 
         await act(() => loadCatalog(services, 'info'));
         jest.spyOn(Date, 'now').mockReturnValue(LOADED_AT + 1);
-        await act(() => loadCatalog(services, 'exchange'));
+        await act(() => services.queryClient.query(getTradingExchangeCatalogQueryOptions()));
 
         expect(result.current).toEqual({ isLoading: false, lastLoadedTimestamp: LOADED_AT });
     });
@@ -143,10 +144,10 @@ describe('useTradingCatalogStatus', () => {
         const pendingExchangeList = createDeferred<[]>();
         jest.mocked(tradeApi.getExchangeList).mockReturnValueOnce(pendingExchangeList.promise);
         const { result } = renderCatalogStatus(services);
-        let exchangeLoad = Promise.resolve();
+        let exchangeLoad: Promise<unknown> = Promise.resolve();
 
         act(() => {
-            exchangeLoad = loadCatalog(services, 'exchange');
+            exchangeLoad = services.queryClient.query(getTradingExchangeCatalogQueryOptions());
         });
 
         expect(result.current).toEqual({ isLoading: true, lastLoadedTimestamp: 0 });

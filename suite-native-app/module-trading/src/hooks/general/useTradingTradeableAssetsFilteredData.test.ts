@@ -1,6 +1,6 @@
 import { act } from '@suite-native/test-utils-store';
-import { btcAsset, ethAsset, usdcAsset } from '@suite-native/trading-fixtures';
-import { selectExchangeBuyTradeableAssets } from '@suite-native/trading-state';
+import { btcAsset, ethAsset, getExchangeCatalog, usdcAsset } from '@suite-native/trading-fixtures';
+import { selectCatalogTradeableAssets } from '@suite-native/trading-state';
 
 import { useTradingTradeableAssetsFilteredData } from './useTradingTradeableAssetsFilteredData';
 import { renderHookWithTradingProvider } from '../../test-utils/tradingTestUtils';
@@ -20,9 +20,13 @@ jest.mock('../exchange/useExchangeFormContext', () => ({
 }));
 
 describe('useTradingTradeableAssetsFilteredData', () => {
+    const exchangeCatalogBuyCryptoIds = getExchangeCatalog().buyCryptoIds;
+    const selectTradeableAssets = (state: Parameters<typeof selectCatalogTradeableAssets>[0]) =>
+        selectCatalogTradeableAssets(state, exchangeCatalogBuyCryptoIds);
+
     const renderUseTradingTradeableAssetsFilteredData = () =>
         renderHookWithTradingProvider(
-            () => useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets),
+            () => useTradingTradeableAssetsFilteredData(selectTradeableAssets),
             { tradeType: 'exchange' },
         );
 

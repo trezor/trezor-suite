@@ -1,6 +1,7 @@
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
 import { TradingTokenMetadataProvider } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Form } from '@suite-native/forms';
@@ -10,7 +11,12 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { btcAsset, mercuryoFixedWorstQuote, usdcAsset } from '@suite-native/trading-fixtures';
+import {
+    btcAsset,
+    getExchangeCatalog,
+    mercuryoFixedWorstQuote,
+    usdcAsset,
+} from '@suite-native/trading-fixtures';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 
 import { ExchangeReceiveContent } from './ExchangeReceiveContent';
@@ -31,28 +37,25 @@ const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = 
     networks: { networkModuleRepository: mockNetworkModuleRepository() },
 };
 
+const createExchangeQueryClient = () =>
+    mockTradingQueryClient({
+        exchangeCatalog: { ...getExchangeCatalog(), buyCryptoIds: new Set() },
+    });
+
 describe('ExchangeReceiveContent', () => {
     let form: ExchangeFormType;
+    let queryClient: ReturnType<typeof createExchangeQueryClient>;
     const preloadedState = createTradingPreloadedState({
         tradeType: 'exchange',
         overrides: {
             featureFlags: createTradingFeatureFlags(),
-            wallet: {
-                trading: {
-                    exchange: {
-                        exchangeInfo: {
-                            buyCryptoIds: [],
-                        },
-                    },
-                },
-            },
         },
     });
 
     const renderForm = () =>
         renderHookWithStoreProvider(() => useExchangeForm(), {
             preloadedState,
-            services,
+            services: { ...services, queryClient },
         });
 
     const renderExchangeReceiveContent = () =>
@@ -61,6 +64,7 @@ describe('ExchangeReceiveContent', () => {
             services: {
                 ...services,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
+                queryClient,
             },
             wrapper: ({ children }) => (
                 <TradingTokenMetadataProvider>
@@ -70,6 +74,7 @@ describe('ExchangeReceiveContent', () => {
         });
 
     beforeEach(async () => {
+        queryClient = createExchangeQueryClient();
         const { result } = await renderForm();
         form = result.current;
     });

@@ -147,12 +147,6 @@ const buyList: BuyListResponse = {
     defaultAmountsOfFiatCurrencies: {} as FiatCurrenciesProps,
 };
 
-const exchangeInfo = {
-    providerInfos: { changelly: changellyProvider },
-    buyCryptoIds: [],
-    sellCryptoIds: [],
-};
-
 const buildState = (trades: TradingTransaction[] = [exchange]): MockSuiteState => ({
     ...mockInitialAppState,
     device: { ...mockInitialAppState.device, selectedDevice },
@@ -162,7 +156,6 @@ const buildState = (trades: TradingTransaction[] = [exchange]): MockSuiteState =
         trading: {
             ...tradingInitialState,
             info: { ...tradingInitialState.info, coins },
-            exchange: { ...tradingInitialState.exchange, exchangeInfo },
             trades,
         },
     },
@@ -262,15 +255,8 @@ describe('useTradingHistoryExport', () => {
         expect(csvContent).toBe(`${EXPECTED_HEADER}\n${EXPECTED_ROW}`);
     });
 
-    it("loads the catalogs of the trades' sections before naming their providers", async () => {
-        const state = buildState();
-        const { exportTradeHistory } = renderExport({
-            ...state,
-            wallet: {
-                ...state.wallet,
-                trading: { ...state.wallet.trading, exchange: tradingInitialState.exchange },
-            },
-        });
+    it("loads only the catalogs of the trades' sections before naming their providers", async () => {
+        const { exportTradeHistory } = renderExport();
 
         const getBuyList = jest
             .spyOn(tradeApi, 'getBuyList')
@@ -305,6 +291,18 @@ describe('useTradingHistoryExport', () => {
         const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
 
         expect(getProviderNames(csvContent)).toEqual(['mercuryo']);
+    });
+
+    it('names the swap providers by their ids when the exchange catalog fails to load', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        jest.spyOn(tradeApi, 'getExchangeList').mockRejectedValue(new Error('Unavailable'));
+        const { exportTradeHistory } = renderExport();
+
+        exportTradeHistory();
+
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(getProviderNames(csvContent)).toEqual(['changelly']);
     });
 
     it('reports the export as pending until the catalogs load', async () => {

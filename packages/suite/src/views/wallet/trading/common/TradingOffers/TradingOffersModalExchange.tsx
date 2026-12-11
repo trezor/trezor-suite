@@ -12,8 +12,8 @@ import {
     TRADING_FORM_PROVIDER_SELECT,
     type TradingExchangeFormProps,
     type TradingTradeType,
-    selectGroupedExchangeQuotes,
     selectTradingExchangeQuotesRequest,
+    useGroupedExchangeQuotes,
 } from '@suite-common/trading';
 import { Box, Column, Modal, SubTabs } from '@trezor/components';
 import { exhaustive } from '@trezor/type-utils';
@@ -45,7 +45,7 @@ type TradingOffersModalExchangeProps = {
 export const TradingOffersModalExchange = ({ onClose }: TradingOffersModalExchangeProps) => {
     const [activeFilter, setActiveFilter] = useState<ExchangeProviderFilter>('all');
     const { getValues, setValue } = useFormContext<TradingExchangeFormProps>();
-    const { fixed, float } = useSelector(selectGroupedExchangeQuotes);
+    const { fixed, float } = useGroupedExchangeQuotes();
     const isDexOnly = useSelector(selectTradingExchangeQuotesRequest)?.dex === 'exclusively';
 
     const handleSelect = useCallback(

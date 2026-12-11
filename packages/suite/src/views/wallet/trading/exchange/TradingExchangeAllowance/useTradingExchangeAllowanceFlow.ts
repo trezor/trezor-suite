@@ -10,18 +10,16 @@ import { type EventInstance } from '@suite-common/analytics';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingFormAccountRootState,
-    type TradingRootState,
     getApprovalFlowSteps,
     isApprovalConfirmed,
     parseCryptoId,
     requiresErc20Approval,
     selectTradingExchangeFormValues,
-    selectTradingExchangeProviders,
     selectTradingExchangeSelectedQuote,
-    selectTradingProviderByNameAndTradeType,
     selectTradingSendAccount,
     tradingExchangeActions,
     useTradingExchangeAllowance,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { getDisplaySymbol } from '@suite-common/wallet-config';
 import { useAllowanceTxTracking } from '@suite-common/wallet-core';
@@ -47,11 +45,9 @@ export const useTradingExchangeAllowanceFlow = () => {
         selectTradingSendAccount(state, 'exchange'),
     );
     const quote = useSelector(selectTradingExchangeSelectedQuote);
-    const providerInfo = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, quote?.exchange, 'exchange'),
-    );
+    const exchangeProviders = useTradingExchangeProviders();
+    const providerInfo = quote?.exchange ? exchangeProviders?.[quote.exchange] : undefined;
     const formValues = useSelector(selectTradingExchangeFormValues);
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
     const [hasRevoked, setHasRevoked] = useState(false);
 
     const { allowanceKey, currentAllowance, chainAllowance, isFirstReadRunning } =

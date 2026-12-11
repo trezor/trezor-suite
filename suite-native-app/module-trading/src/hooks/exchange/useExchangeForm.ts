@@ -8,9 +8,10 @@ import {
     exchangeThunks,
     requiresTokenApproval,
     selectTradingExchangeAmountLimits,
-    selectTradingExchangeProviders,
     selectTradingExchangeQuotes,
     selectTradingExchangeQuotesRequest,
+    useGroupedExchangeQuotes,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletSettingsRootState, selectIsAmountInSats } from '@suite-common/wallet-core';
@@ -22,7 +23,6 @@ import {
     exchangeActions,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
-    selectGroupedExchangeQuotes,
 } from '@suite-native/trading-state';
 import type {
     ExchangeFormType,
@@ -44,8 +44,8 @@ import { useSendAccountAssetBalance } from '../general/form/useSendAccountAssetB
 import { useSendAccountChangeEffect } from '../general/form/useSendAccountChangeEffect';
 
 const useExchangeQuotesChangeEffect = ({ getValues, setValue }: ExchangeFormType) => {
-    const providers = useSelector(selectTradingExchangeProviders);
-    const quoteGroups = useSelector(selectGroupedExchangeQuotes);
+    const providers = useTradingExchangeProviders();
+    const quoteGroups = useGroupedExchangeQuotes();
 
     useEffect(() => {
         const setQuote = (quote: ExchangeTrade | undefined) => setValue('quote', quote);

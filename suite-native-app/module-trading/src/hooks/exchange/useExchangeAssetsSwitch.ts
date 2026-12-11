@@ -5,8 +5,8 @@ import { type NetworksRootState, selectNetworkConfig } from '@suite-common/netwo
 import {
     canSwitchExchangeAssets,
     getUnusedAddressFromAccount,
-    selectTradingExchangeBuyCryptoIds,
-    selectTradingExchangeSellCryptoIds,
+    useTradingExchangeBuySupportedCryptoIds,
+    useTradingExchangeSellSupportedCryptoIds,
 } from '@suite-common/trading';
 import { selectDeviceEnabledDiscoveryNetworkSymbols } from '@suite-native/discovery';
 import { useWatch } from '@suite-native/forms';
@@ -22,8 +22,8 @@ import { setExchangeSendCryptoAmount } from '../../utils/exchange/exchangeSendAm
 
 export const useExchangeAssetsSwitch = (form: ExchangeFormType) => {
     const { dispatch } = useServices(injectDispatch);
-    const sellCryptoIds = useSelector(selectTradingExchangeSellCryptoIds);
-    const buyCryptoIds = useSelector(selectTradingExchangeBuyCryptoIds);
+    const sellCryptoIds = useTradingExchangeSellSupportedCryptoIds();
+    const buyCryptoIds = useTradingExchangeBuySupportedCryptoIds();
     const enabledNetworkSymbols = useSelector(selectDeviceEnabledDiscoveryNetworkSymbols);
 
     const [sendAsset, sendAccount, receiveAsset, receiveAccount, receiveCryptoAmount] = useWatch({

@@ -3,6 +3,7 @@ import type { Coins, CryptoId, Platforms } from 'invity-api';
 import {
     type TradingBuyCatalog,
     type TradingBuyState,
+    type TradingExchangeCatalog,
     type TradingExchangeState,
     type TradingSellCatalog,
     type TradingSellState,
@@ -70,6 +71,28 @@ export const getSellCatalog = (): TradingSellCatalog => ({
     country: 'CZ',
 });
 
+export const getExchangeCatalog = (): TradingExchangeCatalog => ({
+    providerInfos: {
+        ['invity']: exchangeInvity,
+        ['mercuryo']: exchangeMercuryo,
+        ['cexdirect']: exchangeCexdirect,
+        ['1inchfusion']: exchangeOneInchFusion,
+        ['1inchfusionplus']: exchangeOneInchFusionPlus,
+    },
+    buyCryptoIds: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+    sellCryptoIds: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'ethereum--0xWithoutObjectInCoinsInfo',
+        'eos',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+});
+
 const getInitializedBuyState = () =>
     ({
         ...tradingInitialState.buy,
@@ -87,27 +110,6 @@ const getInitializedBuyState = () =>
 const getInitializedExchangeState = () =>
     ({
         ...tradingInitialState.exchange,
-        exchangeInfo: {
-            providerInfos: {
-                ['invity']: exchangeInvity,
-                ['mercuryo']: exchangeMercuryo,
-                ['cexdirect']: exchangeCexdirect,
-                ['1inchfusion']: exchangeOneInchFusion,
-                ['1inchfusionplus']: exchangeOneInchFusionPlus,
-            },
-            buyCryptoIds: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-            sellCryptoIds: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'ethereum--0xWithoutObjectInCoinsInfo',
-                'eos',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-        },
         amountLimits: {
             currency: 'BTC',
             minCrypto: '0.0001',

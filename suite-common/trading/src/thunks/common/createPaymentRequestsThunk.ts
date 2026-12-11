@@ -22,11 +22,11 @@ import {
 import { type GetPurchaseAddressThunkState, getPurchaseAddressThunk } from './getPurchaseAddress';
 import { type GetRefundAddressThunkState, getRefundAddressThunk } from './getRefundAddress';
 import { TRADING_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingExchangeProviders } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { getCachedTradingSellProvider } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingCoinSymbolByCryptoId,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeReceiveAddress,
     selectTradingExchangeSelectedQuote,
@@ -90,7 +90,7 @@ export const createPaymentRequestsThunk = createThunk<
             switch (type) {
                 case 'exchange': {
                     const quote = selectTradingExchangeSelectedQuote(getState());
-                    const providers = selectTradingExchangeProviders(getState());
+                    const providers = getCachedTradingExchangeProviders(extra.services.queryClient);
                     const receiveDisplaySymbol = selectTradingCoinSymbolByCryptoId(
                         getState(),
                         quote?.receive,

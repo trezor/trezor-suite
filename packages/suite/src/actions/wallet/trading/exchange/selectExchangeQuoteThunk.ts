@@ -3,11 +3,12 @@ import { type ExchangeTrade } from 'invity-api';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
 import {
+    type SelectExchangeQuoteThunkDeps as SelectCommonExchangeQuoteThunkDeps,
     type TradingRootState,
     cryptoIdToNetworkSymbolAndContractAddress,
     exchangeThunks,
+    getCachedTradingExchangeProvider,
     selectTradingCoinSymbolByCryptoId,
-    selectTradingExchangeInfo,
     selectTradingExchangeQuotesRequest,
 } from '@suite-common/trading';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -21,7 +22,9 @@ type SelectExchangeQuoteThunkProps = {
 
 export type SelectExchangeQuoteThunkState = GotoThunkState & TradingRootState;
 
-type SelectExchangeQuoteThunkDeps = GotoThunkDeps & WithServices<DesktopAnalyticsDep>;
+type SelectExchangeQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonExchangeQuoteThunkDeps &
+    WithServices<DesktopAnalyticsDep>;
 
 export const selectExchangeQuoteThunk = createThunk<
     void,
@@ -30,13 +33,11 @@ export const selectExchangeQuoteThunk = createThunk<
 >(
     'trading/exchange/selectQuoteWithAnalytics',
     async ({ quote, exchangeType, rateType, fractionButton }, { dispatch, getState, extra }) => {
-        const exchangeInfo = selectTradingExchangeInfo(getState());
         const quotesRequest = selectTradingExchangeQuotesRequest(getState());
-
-        const provider =
-            exchangeInfo?.providerInfos && quote.exchange
-                ? exchangeInfo.providerInfos[quote.exchange]
-                : null;
+        const provider = getCachedTradingExchangeProvider(
+            extra.services.queryClient,
+            quote.exchange,
+        );
 
         if (!quotesRequest || !provider) {
             return;

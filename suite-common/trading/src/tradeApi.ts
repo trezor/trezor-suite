@@ -213,19 +213,8 @@ class TradeApi {
         }
     };
 
-    getExchangeList = async (): Promise<ExchangeListResponse> => {
-        try {
-            const response = await this.request(this.EXCHANGE_LIST, {}, 'GET');
-
-            if (response) {
-                return response;
-            }
-        } catch (error) {
-            console.error('[getExchangeList]', error);
-        }
-
-        return [];
-    };
+    getExchangeList = (): Promise<ExchangeListResponse> =>
+        this.request(this.EXCHANGE_LIST, {}, 'GET');
 
     getExchangeQuotes = async (
         params: ExchangeTradeQuoteRequest,

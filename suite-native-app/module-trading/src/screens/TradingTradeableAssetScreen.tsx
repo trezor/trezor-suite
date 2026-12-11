@@ -8,11 +8,11 @@ import {
     ScreenHeader,
     type TradingStackRoutes,
 } from '@suite-native/navigation';
-import { selectExchangeBuyTradeableAssets } from '@suite-native/trading-state';
 import { type TradeableAsset, type TradingStackScreenProps } from '@suite-native/trading-types';
 
 import { TradeableAssetList } from '../components/general/TradeableAssetList/TradeableAssetList';
 import { useSelectBuyTradeableAssets } from '../hooks/buy/useBuyCatalogSelectors';
+import { useSelectExchangeBuyTradeableAssets } from '../hooks/exchange/useExchangeCatalogSelectors';
 import { useTradingTradeableAssetsFilteredData } from '../hooks/general/useTradingTradeableAssetsFilteredData';
 
 export type TradingTradeableAssetScreenProps =
@@ -48,6 +48,7 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
 };
 
 const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
+    const selectExchangeBuyAssets = useSelectExchangeBuyTradeableAssets();
     const {
         filteredData,
         filterSymbol,
@@ -55,7 +56,7 @@ const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListP
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets);
+    } = useTradingTradeableAssetsFilteredData(selectExchangeBuyAssets);
 
     return (
         <TradeableAssetList

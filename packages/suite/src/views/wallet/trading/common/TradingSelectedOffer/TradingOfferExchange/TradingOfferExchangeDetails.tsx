@@ -8,7 +8,6 @@ import {
     getTradeBridgeSpeedOptions,
     selectTradingDisplayComposedFee,
     selectTradingExchangeFormStep,
-    selectTradingExchangeInfo,
     selectTradingExchangeReceiveAccountKey,
 } from '@suite-common/trading';
 import { networksCollection } from '@suite-common/wallet-config';
@@ -53,7 +52,6 @@ export const TradingOfferExchangeDetails = ({
     networkFeeEdit,
 }: TradingOfferExchangeDetailsProps) => {
     const formStep = useSelector(selectTradingExchangeFormStep);
-    const exchangeInfo = useSelector(selectTradingExchangeInfo);
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
     const networkFee = useSelector(state => selectTradingDisplayComposedFee(state, exchangeQuote));
@@ -73,9 +71,7 @@ export const TradingOfferExchangeDetails = ({
 
     const provider =
         providers && exchangeQuote.exchange ? providers[exchangeQuote.exchange] : undefined;
-    const providerName = exchange
-        ? exchangeInfo?.providerInfos[exchange]?.companyName || exchangeQuote.exchange
-        : undefined;
+    const providerName = exchange ? provider?.companyName || exchangeQuote.exchange : undefined;
     const rateType = provider?.isFixedRate ? 'fixed' : 'floating';
     const dexSlippage = exchangeQuote.isDex ? exchangeQuote.swapSlippage : undefined;
     const bridgeSpeed = getTradeBridgeSpeed(exchangeQuote);

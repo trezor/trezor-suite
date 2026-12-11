@@ -31,7 +31,12 @@ import {
     mergePreloadedState,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getBuyCatalog, getSellCatalog, getWalletState } from '@suite-native/trading-fixtures';
+import {
+    getBuyCatalog,
+    getExchangeCatalog,
+    getSellCatalog,
+    getWalletState,
+} from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 
 export type { PreloadedStatePartial } from '@suite-native/test-utils-store';
@@ -89,6 +94,7 @@ export const renderWithTradingHistoryProvider = <TServices extends object>(
     const queryClient = mockTradingQueryClient({
         buyCatalog: getBuyCatalog(),
         sellCatalog: getSellCatalog(),
+        exchangeCatalog: getExchangeCatalog(),
     });
 
     return renderWithStoreProvider(element, {

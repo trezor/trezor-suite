@@ -6,12 +6,11 @@ import styled from 'styled-components';
 import { Translation } from '@suite/intl';
 import {
     type TradingTradeType,
-    selectTradingExchangeProviders,
+    useTradingExchangeProviders,
     useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 import { CardList, Column, Skeleton, Text } from '@trezor/components';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import { isTradingExchangeContext } from '#src/utils/wallet/trading/tradingTypingUtils';
 
@@ -36,7 +35,9 @@ type TradingOffersModalItemProps = {
 const TradingOffersModalItemInner = ({ quote, onSelect }: TradingOffersModalItemProps) => {
     const context = useTradingFormContext();
     const providers = useTradingProvidersByTradeType(context.type);
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
+    const exchangeProviders = useTradingExchangeProviders({
+        enabled: context.type === 'exchange',
+    });
     const {
         form: {
             state: { isFormLoading },

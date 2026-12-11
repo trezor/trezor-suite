@@ -4,12 +4,10 @@ import { CSV_NEWLINE, CSV_SEPARATOR, sanitizeCsvValue } from '@trezor/utils';
 
 import { getTradeOperationData } from './tradeOperationUtils';
 import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
-import {
-    selectTradingCoinSymbolByCryptoId,
-    selectTradingProviderCompanyName,
-} from '../selectors/tradingSelectors';
+import { selectTradingCoinSymbolByCryptoId } from '../selectors/tradingSelectors';
 import { type TradingTransaction, type TradingType } from '../types';
 import { cryptoIdToNetwork, isBuyTrade, isExchangeTrade } from '../utils';
 
@@ -119,11 +117,12 @@ export const buildTradingHistoryCsv =
     };
 
 /**
- * The catalogs that live in their own query, which the export loads before it runs.
+ * The catalogs of the trade types, which the export loads before it runs.
  */
 export type TradingHistoryCsvQueryCatalogs = {
     buy: TradingBuyCatalog | undefined;
     sell: TradingSellCatalog | undefined;
+    exchange: TradingExchangeCatalog | undefined;
 };
 
 export const prepareTradingHistoryCsv =
@@ -136,8 +135,5 @@ export const prepareTradingHistoryCsv =
         buildTradingHistoryCsv(labels)(trades, {
             getCoinSymbol: cryptoId => selectTradingCoinSymbolByCryptoId(state, cryptoId),
             getProviderName: (name, tradeType) =>
-                tradeType === 'exchange'
-                    ? selectTradingProviderCompanyName(state, name, tradeType)
-                    : ((name && queryCatalogs[tradeType]?.providerInfos[name]?.companyName) ??
-                      name),
+                (name && queryCatalogs[tradeType]?.providerInfos[name]?.companyName) ?? name,
         });

@@ -25,7 +25,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { hasExistingAllowance } from './exchangeAllowanceUtils';
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN } from '../../constants';
-import { type ExchangeInfo } from '../../reducers/exchangeReducer';
+import { type TradingExchangeCatalog } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingExchangeAmountLimitProps } from '../../types';
 import { cryptoIdToNetwork, getUnusedAddressFromAccount, parseCryptoId } from '../../utils';
 
@@ -106,10 +106,13 @@ const isQuoteError = (quote: ExchangeTrade): boolean => {
     return false;
 };
 
-const fixedRateCexQuotes = (quotes: ExchangeTrade[], exchangeInfo: ExchangeInfo | undefined) =>
+const fixedRateCexQuotes = (
+    quotes: ExchangeTrade[],
+    exchangeCatalog: TradingExchangeCatalog | undefined,
+) =>
     quotes.filter(
         q =>
-            exchangeInfo?.providerInfos[q.exchange || '']?.isFixedRate &&
+            exchangeCatalog?.providerInfos[q.exchange || '']?.isFixedRate &&
             !q.isDex &&
             !isQuoteError(q),
     );
