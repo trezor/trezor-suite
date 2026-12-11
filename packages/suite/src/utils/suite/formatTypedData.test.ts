@@ -1,0 +1,164 @@
+import { type EthereumSignTypedDataTypes } from '@trezor/connect-common';
+
+import { formatTypedDataStruct, formatTypedMessage } from './formatTypedData';
+
+const mailTypes = (members: EthereumSignTypedDataTypes['EIP712Domain']) => ({
+    EIP712Domain: [{ name: 'name', type: 'string' }],
+    Mail: members,
+});
+
+describe('utils/suite/formatTypedData', () => {
+    it.each([
+        ['0,5', 'note: 0,5'],
+        ['pay 1,000 USDC', 'note: pay 1,000 USDC'],
+        ['[verified] {admin}', 'note: [verified] {admin}'],
+        ['say "hi"', 'note: say "hi"'],
+        ['[]', 'note: []'],
+    ])('shows the string %j whole', (note, expected) => {
+        const types = mailTypes([{ name: 'note', type: 'string' }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { note })).toBe(expected);
+    });
+
+    it('escapes characters that would start another line or read as an escape', () => {
+        const types = mailTypes([{ name: 'note', type: 'string' }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { note: 'a\nb c\\nd' })).toBe(
+            'note: a\\nb\\u2028c\\\\nd',
+        );
+    });
+
+    it.each([
+        ['\u202E0001', 'note: \\u202e0001'],
+        ['a\u2066b\u2069', 'note: a\\u2066b\\u2069'],
+        ['a\u200Bb\uFEFF', 'note: a\\u200bb\\ufeff'],
+        ['a\u{E0041}b', 'note: a\\udb40\\udc41b'],
+        ['a\u3164b', 'note: a\\u3164b'],
+        ['a\uFE00b', 'note: a\\ufe00b'],
+        ['a\u{E0100}b', 'note: a\\udb40\\udd00b'],
+    ])('escapes the format characters in %j that hide or reorder text', (note, expected) => {
+        const types = mailTypes([{ name: 'note', type: 'string' }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { note })).toBe(expected);
+    });
+
+    it('shows an array of structs as items starting with "- "', () => {
+        const types = {
+            ...mailTypes([{ name: 'items', type: 'Item[]' }]),
+            Item: [
+                { name: 'a', type: 'uint8' },
+                { name: 'b', type: 'uint8' },
+            ],
+        };
+
+        expect(
+            formatTypedDataStruct(types, 'Mail', {
+                items: [
+                    { a: 1, b: 2 },
+                    { a: 3, b: 4 },
+                ],
+            }),
+        ).toBe(['items:', '  - a: 1', '    b: 2', '  - a: 3', '    b: 4'].join('\n'));
+    });
+
+    it('shows an empty array and a struct without members as [] and {}', () => {
+        const types = {
+            ...mailTypes([
+                { name: 'list', type: 'uint8[]' },
+                { name: 'empty', type: 'Empty' },
+            ]),
+            Empty: [],
+        };
+
+        expect(formatTypedDataStruct(types, 'Mail', { list: [], empty: { hidden: 1 } })).toBe(
+            'list: []\nempty: {}',
+        );
+    });
+
+    it('shows only the declared members, in the declared order', () => {
+        const types = {
+            EIP712Domain: [
+                { name: 'name', type: 'string' },
+                { name: 'version', type: 'string' },
+            ],
+        };
+
+        expect(
+            formatTypedDataStruct(types, 'EIP712Domain', {
+                chainId: 1,
+                version: '2',
+                name: 'Permit',
+            }),
+        ).toBe('name: Permit\nversion: 2');
+    });
+
+    it('shows a fixed-size array only up to its size, and `Type[0]` as dynamic', () => {
+        const types = mailTypes([
+            { name: 'fixed', type: 'uint8[2]' },
+            { name: 'dynamic', type: 'uint8[0]' },
+        ]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { fixed: [1, 2, 3], dynamic: [1, 2, 3] })).toBe(
+            ['fixed:', '  - 1', '  - 2', 'dynamic:', '  - 1', '  - 2', '  - 3'].join('\n'),
+        );
+    });
+
+    it('shows a name declared again with another type whole, as one line', () => {
+        const types = mailTypes([
+            { name: 'to', type: 'string' },
+            { name: 'to', type: 'string[]' },
+        ]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { to: ['a', 'b'] })).toBe('to: ["a","b"]');
+    });
+
+    it.each([
+        [true, 'true'],
+        [false, 'false'],
+        ['false', 'true'],
+        ['0', 'true'],
+        [0, 'false'],
+        ['', 'false'],
+    ])('shows the bool %j as the device signs it, %s', (approved, expected) => {
+        const types = mailTypes([{ name: 'approved', type: 'bool' }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { approved })).toBe(`approved: ${expected}`);
+    });
+
+    it('shows a value that does not fit its type as its JSON, without escaping it again', () => {
+        const types = mailTypes([{ name: 'to', type: 'Person' }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { to: ['say "hi"\n \u2066'] })).toBe(
+            'to: ["say \\"hi\\"\\n\\u2028\\u2066"]',
+        );
+    });
+
+    it('shows a self-referencing type nested thousands of levels deep without throwing', () => {
+        const types = mailTypes([
+            { name: 'value', type: 'uint8' },
+            { name: 'next', type: 'Mail' },
+        ]);
+        let message: Record<string, unknown> = { value: 0 };
+        for (let level = 1; level < 3000; level++) {
+            message = { value: level, next: message };
+        }
+
+        const lines = formatTypedDataStruct(types, 'Mail', message).split('\n');
+
+        expect(lines[0]).toBe('value: 2999');
+        expect(lines.at(-1)).toMatch(/^ +next: \{"value":2966,"next":\{/);
+    });
+
+    it('shows an empty message when the primary type is EIP712Domain', () => {
+        const types = mailTypes([{ name: 'note', type: 'string' }]);
+
+        expect(
+            formatTypedMessage({
+                types,
+                primaryType: 'EIP712Domain',
+                domain: {},
+                message: { note: 'hi' },
+            }),
+        ).toBe('');
+    });
+});
