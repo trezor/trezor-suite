@@ -31,6 +31,7 @@
         "@suite-common/wallet-utils": "workspace:*",
         "@suite/account": "workspace:*",
         "@suite/address": "workspace:*",
+        "@suite/analytics": "workspace:*",
         "@suite/assets": "workspace:*",
         "@suite/debug": "workspace:*",
         "@suite/device": "workspace:*",

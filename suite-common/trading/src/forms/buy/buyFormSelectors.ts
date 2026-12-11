@@ -1,3 +1,5 @@
+import { type CryptoId } from 'invity-api';
+
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
 import { type NetworksRootState, selectNetworkConfigs } from '@suite-common/networks';
@@ -106,6 +108,28 @@ export const selectBuyFormQuote = (state: BuyFormSelectorState) =>
         paymentMethod: selectBuyFormPaymentMethod(state),
     });
 
+const getBuyFormAssetOption = (
+    cryptoId: CryptoId,
+    coins: ReturnType<typeof selectTradingCoins>,
+    platforms: ReturnType<typeof selectTradingInfo>['platforms'],
+    networkConfigs: ReturnType<typeof selectNetworkConfigs>,
+) => {
+    const coinInfo = coins?.[cryptoId];
+
+    if (!coinInfo) {
+        return undefined;
+    }
+
+    return (
+        createAssetOption({
+            cryptoId,
+            coinInfo,
+            platformInfo: platforms?.[cryptoId],
+            networkConfigs,
+        }) ?? undefined
+    );
+};
+
 export const selectBuyFormAsset = createMemoizedSelector(
     [
         selectBuyFormCryptoId,
@@ -113,23 +137,18 @@ export const selectBuyFormAsset = createMemoizedSelector(
         state => selectTradingInfo(state).platforms,
         selectNetworkConfigs,
     ],
-    (cryptoId, coins, platforms, networkConfigs) => {
-        const coinInfo = coins?.[cryptoId];
-
-        if (!coinInfo) {
-            return undefined;
-        }
-
-        return (
-            createAssetOption({
-                cryptoId,
-                coinInfo,
-                platformInfo: platforms?.[cryptoId],
-                networkConfigs,
-            }) ?? undefined
-        );
-    },
+    getBuyFormAssetOption,
 );
+
+export const selectBuyFormAssetDecimals = (state: BuyFormSelectorState, cryptoId: CryptoId) =>
+    getNetworkDecimalsWithFallback(
+        getBuyFormAssetOption(
+            cryptoId,
+            selectTradingCoins(state),
+            selectTradingInfo(state).platforms,
+            selectNetworkConfigs(state),
+        )?.networkSymbol,
+    );
 
 export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
     !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');

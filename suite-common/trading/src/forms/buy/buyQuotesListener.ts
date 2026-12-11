@@ -5,6 +5,8 @@ import {
     isAnyOf,
 } from '@reduxjs/toolkit';
 
+import { updateFiatRatesThunk } from '@suite-common/wallet-core';
+
 import {
     type BuyFormSelectorState,
     selectBuyFormIsOpen,
@@ -19,6 +21,11 @@ import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelect
 import { buyThunks } from '../../thunks/buy';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
+
+const isDebouncedQuotesChange = isAnyOf(
+    buyFormActions.amountChanged,
+    updateFiatRatesThunk.fulfilled,
+);
 
 type BuyQuotesListenerDispatch = ThunkDispatch<
     BuyFormSelectorState,
@@ -64,7 +71,7 @@ buyQuotesListenerMiddleware.startListening({
 
         api.dispatch(buyFormActions.quotesFetchStarted());
 
-        if (buyFormActions.amountChanged.match(action)) {
+        if (isDebouncedQuotesChange(action)) {
             await api.delay(BUY_QUOTES_DEBOUNCE_MS);
         }
 

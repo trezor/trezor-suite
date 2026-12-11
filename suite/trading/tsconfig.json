@@ -42,6 +42,7 @@
         },
         { "path": "../account" },
         { "path": "../address" },
+        { "path": "../analytics" },
         { "path": "../assets" },
         { "path": "../debug" },
         { "path": "../device" },

@@ -1,7 +1,10 @@
+import { type CryptoId } from 'invity-api';
+
 import { type AccountKey } from '@suite-common/wallet-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    selectBuyFormAssetDecimals,
     selectBuyFormCanUseExternalAddress,
     selectBuyFormNetworkSymbol,
     selectBuyFormReceive,
@@ -10,6 +13,7 @@ import { buyFormActions } from './buyFormSlice';
 import {
     type OpenBuyFormThunkDeps,
     type RestoreBuyFormReceiveAddressThunkState,
+    changeBuyFormAssetThunk,
     openBuyFormThunk,
     restoreBuyFormReceiveAddressThunk,
 } from './buyFormThunks';
@@ -27,6 +31,7 @@ jest.mock('../../selectors/tradingSelectors', () => ({
 }));
 
 jest.mock('./buyFormSelectors', () => ({
+    selectBuyFormAssetDecimals: jest.fn(),
     selectBuyFormCanUseExternalAddress: jest.fn(),
     selectBuyFormNetworkSymbol: jest.fn(),
     selectBuyFormReceive: jest.fn(),
@@ -37,6 +42,22 @@ const persistedAddress = 'rPersistedAddress';
 
 afterEach(() => {
     jest.clearAllMocks();
+});
+
+describe(changeBuyFormAssetThunk.typePrefix, () => {
+    it('changes the asset with the decimals the form validates against', async () => {
+        const cryptoId = 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as CryptoId;
+        jest.mocked(selectBuyFormAssetDecimals).mockReturnValue(18);
+        const dispatch = jest.fn();
+        const getState = jest.fn();
+
+        await changeBuyFormAssetThunk(cryptoId)(dispatch, getState, {});
+
+        expect(selectBuyFormAssetDecimals).toHaveBeenCalledWith(getState(), cryptoId);
+        expect(dispatch).toHaveBeenCalledWith(
+            buyFormActions.assetChanged({ cryptoId, cryptoDecimals: 18 }),
+        );
+    });
 });
 
 describe(openBuyFormThunk.typePrefix, () => {
