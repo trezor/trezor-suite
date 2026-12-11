@@ -12661,6 +12661,32 @@ export const messages = defineMessages({
         id: 'TR_EARN_LIDO_PAGE_TITLE',
         defaultMessage: 'Lido staking',
     },
+    TR_EARN_LIDO_STEP_IN_QUEUE: {
+        id: 'TR_EARN_LIDO_STEP_IN_QUEUE',
+        defaultMessage: 'In the Lido withdrawal queue',
+    },
+    TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL: {
+        id: 'TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL',
+        defaultMessage: 'Reward accrual',
+    },
+    TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL_VALUE: {
+        id: 'TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL_VALUE',
+        defaultMessage: 'Every day',
+    },
+    TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL_TOOLTIP: {
+        id: 'TR_EARN_LIDO_DETAIL_REWARD_ACCRUAL_TOOLTIP',
+        defaultMessage:
+            'Lido normally updates the exchange rate once a day. Your wstETH balance stays the same and reflects rewards through its value.',
+    },
+    TR_EARN_LIDO_DETAIL_REPRESENTS: {
+        id: 'TR_EARN_LIDO_DETAIL_REPRESENTS',
+        defaultMessage: 'Represents',
+    },
+    TR_EARN_LIDO_REPRESENTS_TOOLTIP: {
+        id: 'TR_EARN_LIDO_REPRESENTS_TOOLTIP',
+        defaultMessage:
+            'What your wstETH is worth in {displaySymbol} at the current Lido rate. It grows as staking rewards are added.',
+    },
     TR_EARN_LIDO_STAKING_IN_A_NUTSHELL: {
         id: 'TR_EARN_LIDO_STAKING_IN_A_NUTSHELL',
         defaultMessage: 'Lido staking in a nutshell',

@@ -18,8 +18,9 @@ import { useStakingPositionDetail } from './useStakingPositionDetail';
 const TEST_ID = '@earn/staking-position/unstaking-card';
 
 // Ethereum and Solana unstake as one amount that leaves the stake over an exit period and then
-// becomes claimable. Tron lists its unfreeze batches in its own card, and Cardano, which returns
-// the stake in the unstake transaction itself, has one for that transaction.
+// becomes claimable. Tron lists its unfreeze batches and Lido its withdrawal requests in their own
+// cards, and Cardano, which returns the stake in the unstake transaction itself, has one for that
+// transaction.
 export const StakingPositionDetailUnstakingCard = () => {
     const { account, descriptor, position } = useStakingPositionDetail();
 
@@ -37,8 +38,14 @@ export const StakingPositionDetailUnstakingCard = () => {
 
     const isEthereum = descriptor.networkType === 'ethereum';
     const isSolana = descriptor.networkType === 'solana';
+    const isLido = descriptor.providerId === 'lido';
 
-    if ((!isEthereum && !isSolana) || position === null || !isPositiveBalance(unstakingAmount)) {
+    if (
+        (!isEthereum && !isSolana) ||
+        isLido ||
+        position === null ||
+        !isPositiveBalance(unstakingAmount)
+    ) {
         return null;
     }
 
