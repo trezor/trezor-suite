@@ -5,4 +5,8 @@ export {
     getWrappedNativeToken,
     isWrappedNativeToken,
 } from './constants/wrappedNativeToken';
-export { ETHEREUM_DATA_MAX_BYTES, ETHEREUM_NONCE_MAX_DIGITS } from './constants/transaction';
+export {
+    ETHEREUM_DATA_MAX_BYTES,
+    ETHEREUM_NONCE_MAX_DIGITS,
+    getFunctionSelectorFromCalldata,
+} from './constants/transaction';

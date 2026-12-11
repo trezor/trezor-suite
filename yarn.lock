@@ -12571,6 +12571,7 @@ __metadata:
     "@suite-common/wallet-types": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
+    "@trezor/network-ethereum": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/network-tron": "workspace:*"
     "@trezor/requirements": "workspace:*"

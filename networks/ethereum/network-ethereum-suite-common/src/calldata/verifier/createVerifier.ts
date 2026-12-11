@@ -1,5 +1,7 @@
 import { type Abi, type AbiFunction, decodeFunctionData, toFunctionSelector } from 'viem';
 
+import { getFunctionSelectorFromCalldata } from '@trezor/network-ethereum/constants';
+
 import { type AbiParamName } from '../types/abi';
 import { type AbiParams, type VerifyIssue, type VerifyResult } from '../types/verifier';
 
@@ -32,7 +34,8 @@ export const createVerifier = <const T extends Abi>(config: { abi: T }) => {
         params: AbiParams<T>,
         fields?: AbiParamName<T>[],
     ): VerifyResult => {
-        if (externalHex.slice(0, 10).toLowerCase() !== selector.toLowerCase()) {
+        const actualSelector = getFunctionSelectorFromCalldata(externalHex);
+        if (actualSelector?.toLowerCase() !== selector.toLowerCase()) {
             return { isValid: false, issues: [{ code: 'SIGNATURE_MISMATCH', field: null }] };
         }
 

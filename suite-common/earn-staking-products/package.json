@@ -18,6 +18,7 @@
         "@suite-common/react-query": "workspace:*",
         "@suite-common/wallet-constants": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",
+        "@trezor/network-ethereum": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/network-tron": "workspace:*",
         "@trezor/type-utils": "workspace:*",
