@@ -9,7 +9,7 @@ import { DevWm, type DevWmSnapshot, type WmClient, toBytes, toHex } from '@trezo
 
 import { InMemoryWardBackend, type WardBackend, loggingBackend } from './backend';
 import { DurableWm, snapshotFileSaver } from './durableWm';
-import { EvoluWardBackend } from './evoluBackend';
+import { RecoveringWardBackend } from './evoluBackend';
 import { WardHost } from './host';
 
 export interface WarddOptions {
@@ -111,7 +111,7 @@ export class Wardd {
             return Promise.reject(new Error('openStore needs the WARD owner secret'));
         }
 
-        return EvoluWardBackend.open({
+        return RecoveringWardBackend.openEvolu({
             wardId: toBytes(params.wardId),
             wardOwnerSecret: params.wardOwnerSecret,
             dataDir: this.opts.dataDir,

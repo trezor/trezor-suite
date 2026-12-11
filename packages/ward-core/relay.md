@@ -19,6 +19,21 @@ neither the token nor the store credential. A separate WARD credential derived f
 credential opens the local Evolu store. Authenticated clients can reuse a store already open in
 the daemon.
 
+## Frames and limits
+
+- A call is `{ id, method, params }`, with a positive integer `id` the client has not used for a
+  call still running, and an object for `params`. Every call ends with one `{ id, result }` or
+  `{ id, error: { code, message } }`. An error about the connection itself carries `id` 0.
+- A device request is `{ id, deviceCall }`, sent under the call it belongs to. The client answers
+  it with `{ id, deviceReply: { name, message } }`, `message` an object.
+- Before `auth`, a line may be at most 4 KiB; after it, 16 MiB. A client has 10 seconds to complete
+  the handshake. A call made before the handshake is answered with `unauthorised`; the third one
+  closes the connection.
+- A frame that breaks these rules, a reused call id, or a device reply that no device request is
+  waiting for is answered with `bad_request`, and the connection is closed. A client that stops
+  reading its replies is disconnected.
+- The service serves at most 64 connections at once.
+
 Connect lets the caller select the endpoint that receives the store credential. It can also
 forward device requests beyond the selected WARD operation. The integration therefore trusts that
 endpoint with both store access and device requests.

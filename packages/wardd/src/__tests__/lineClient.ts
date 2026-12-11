@@ -44,6 +44,11 @@ export class LineClient extends EventEmitter {
         this.socket.write(`${line}\n`);
     }
 
+    /** Writes bytes as they are, with no line end: half a frame, or one that never ends. */
+    sendRaw(data: string) {
+        this.socket.write(data);
+    }
+
     close() {
         this.socket.end();
     }

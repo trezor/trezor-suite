@@ -39,6 +39,64 @@ const DEVICE_REPLY_TIMEOUT_MS = 120_000;
 const CONVERSATION_TIMEOUT_MS = 900_000;
 /** One frame per line; a line longer than this closes the connection. */
 const MAX_LINE_BYTES = 16 * 1024 * 1024;
+/** Before the handshake only `hello` and `auth` are expected, and both are short. */
+const MAX_PREAUTH_LINE_BYTES = 4 * 1024;
+/** A client that has not proved the token by then is disconnected. */
+const HANDSHAKE_TIMEOUT_MS = 10_000;
+/** Calls refused for coming before the handshake, before the connection is closed. */
+const MAX_PREAUTH_REFUSALS = 3;
+const MAX_CONNECTIONS = 64;
+/** Replies a client leaves unread, in bytes, before it is disconnected. */
+const MAX_UNSENT_BYTES = 8 * 1024 * 1024;
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A value from a client, safe to log: printable ASCII, and short. */
+const printable = (value: string) => value.replace(/[^\x20-\x7e]/g, '?').slice(0, 64);
+
+type ReadFrame = { frame: ClientFrame; refusal?: undefined } | { refusal: string };
+
+/**
+ * A line, checked for the frame's shape before anything reads it: a positive integer id, and a
+ * call with a method name and object params, or a device reply with a name and an object message.
+ * Every value a client sends is otherwise untrusted, and reading a field of the wrong type must
+ * not crash wardd.
+ */
+const readFrame = (line: string): ReadFrame => {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(line);
+    } catch {
+        return { refusal: 'not JSON' };
+    }
+    if (!isPlainObject(parsed)) return { refusal: 'a frame is a JSON object' };
+    const { id } = parsed;
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+        return { refusal: 'a frame needs a positive integer id' };
+    }
+    if ('deviceReply' in parsed) {
+        const reply = parsed.deviceReply;
+        if (
+            !isPlainObject(reply) ||
+            typeof reply.name !== 'string' ||
+            (reply.message !== undefined && !isPlainObject(reply.message))
+        ) {
+            return { refusal: 'a deviceReply needs a name and an object message' };
+        }
+
+        return { frame: { id, deviceReply: { name: reply.name, message: reply.message ?? {} } } };
+    }
+    if (typeof parsed.method !== 'string') return { refusal: 'a call needs a method name' };
+    if (parsed.params !== undefined && !isPlainObject(parsed.params)) {
+        return { refusal: 'params must be an object' };
+    }
+
+    // Any name: `handle` answers one wardd does not know with `bad_request`.
+    return {
+        frame: { id, method: parsed.method as RelayCall['method'], params: parsed.params ?? {} },
+    };
+};
 
 /**
  * Where wardd listens: `<data-dir>/wardd.sock`, or on Windows the user's named pipe. The data
@@ -66,15 +124,26 @@ const prepareSocketPath = async (socketPath: string) => {
     const existing = await fs.lstat(socketPath).catch(() => null);
     if (!existing) return;
     if (!existing.isSocket()) throw new Error(`${socketPath} exists and is not a socket`);
-    const live = await new Promise<boolean>(resolve => {
+    // Only a refused connection proves nobody listens: a socket we may not open, or a wardd too
+    // busy to accept, is no stale file to remove.
+    const probed = await new Promise<'live' | 'stale' | string>(resolve => {
         const probe = net.createConnection(socketPath);
         probe.once('connect', () => {
             probe.destroy();
-            resolve(true);
+            resolve('live');
         });
-        probe.once('error', () => resolve(false));
+        probe.once('error', (error: NodeJS.ErrnoException) =>
+            resolve(
+                error.code === 'ECONNREFUSED' || error.code === 'ENOENT'
+                    ? 'stale'
+                    : (error.code ?? 'unknown'),
+            ),
+        );
     });
-    if (live) throw new Error(`another wardd is listening on ${socketPath}`);
+    if (probed === 'live') throw new Error(`another wardd is listening on ${socketPath}`);
+    if (probed !== 'stale') {
+        throw new Error(`cannot tell whether a wardd is listening on ${socketPath} (${probed})`);
+    }
     await fs.unlink(socketPath);
 };
 
@@ -94,6 +163,10 @@ export interface ServerOptions {
      * older state, which the device must refuse. Never on in normal use (`--adversarial-tests`).
      */
     adversarialTests?: boolean;
+    /** How long a client has to prove the pairing token; see `HANDSHAKE_TIMEOUT_MS`. */
+    handshakeTimeoutMs?: number;
+    /** Connections served at once; see `MAX_CONNECTIONS`. */
+    maxConnections?: number;
 }
 
 const short = (hex: unknown) => (typeof hex === 'string' && hex ? `${hex.slice(0, 12)}…` : '-');
@@ -158,7 +231,8 @@ const carriedBy = (message: RelayMessage): string => {
 const describeCall = (call: RelayCall): string => {
     const p = (call.params ?? {}) as Record<string, any>;
     if (call.method === 'serveEntry') {
-        const staged = p.staged?.length ? ` staged=${p.staged.length}` : '';
+        const staged =
+            Array.isArray(p.staged) && p.staged.length ? ` staged=${p.staged.length}` : '';
 
         return ` entry=${short(p.request?.entry_key)}${staged}`;
     }
@@ -212,14 +286,17 @@ export const startServer = async (opts: ServerOptions) => {
         });
     });
     if (process.platform !== 'win32') await fs.chmod(opts.socketPath, 0o600);
+    server.maxConnections = opts.maxConnections ?? MAX_CONNECTIONS;
     const sockets = new Set<net.Socket>();
 
     server.on('connection', socket => {
         const conn = ++connections;
         sockets.add(socket);
         log(`[${conn}] connected`);
-        const isOpen = () => !socket.destroyed && socket.writable;
+        let closing = false;
+        const isOpen = () => !closing && !socket.destroyed && socket.writable;
         let authed = false;
+        let preauthRefusals = 0;
         // set by `hello`: what the client's `auth` proof must equal
         let expectedClientProof: Uint8Array | null = null;
         let host: WardHost | null = null;
@@ -233,7 +310,15 @@ export const startServer = async (opts: ServerOptions) => {
         >();
         const active = new Set<number>();
         const send = (frame: WarddFrame) => {
-            if (isOpen()) socket.write(`${JSON.stringify(frame)}\n`);
+            if (!isOpen()) return;
+            // A client that does not read its replies would have them buffered here without end.
+            if (socket.writableLength > MAX_UNSENT_BYTES) {
+                closing = true;
+                socket.destroy();
+
+                return;
+            }
+            socket.write(`${JSON.stringify(frame)}\n`);
         };
         const fail = (id: number, code: RelayErrorCode, message: string) =>
             send({ id, error: { code, message } });
@@ -254,7 +339,32 @@ export const startServer = async (opts: ServerOptions) => {
             }
         };
 
+        /**
+         * Ends the connection: what was sent is flushed, then the socket is destroyed, so a client
+         * that keeps its side open cannot go on sending. Nothing it sends afterwards is read.
+         */
+        const closeConnection = (reason: string) => {
+            if (closing) return;
+            closing = true;
+            cancelPending(reason);
+            socket.end(() => socket.destroy());
+            setTimeout(() => socket.destroy(), 1_000).unref();
+        };
+        /** Answers a frame that breaks the protocol, and ends the connection. */
+        const refuse = (id: number, code: RelayErrorCode, message: string) => {
+            fail(id, code, message);
+            log(`[${conn}] refused: ${message}`);
+            closeConnection(message);
+        };
+
+        const handshakeTimer = setTimeout(
+            () => refuse(0, 'unauthorised', 'no handshake in time'),
+            opts.handshakeTimeoutMs ?? HANDSHAKE_TIMEOUT_MS,
+        );
+        handshakeTimer.unref();
+
         socket.on('close', () => {
+            clearTimeout(handshakeTimer);
             sockets.delete(socket);
             log(`[${conn}] closed`);
             cancelPending('the client went away');
@@ -308,6 +418,7 @@ export const startServer = async (opts: ServerOptions) => {
                     throw new RelayFailure('unauthorised', 'wrong pairing token');
                 }
                 authed = true;
+                clearTimeout(handshakeTimer);
 
                 return {};
             }
@@ -336,8 +447,7 @@ export const startServer = async (opts: ServerOptions) => {
                         reject(new RelayFailure('device_failure', reason));
                         fail(call.id, 'device_failure', reason);
                         // Reconnect so that a late reply cannot answer a later conversation.
-                        socket.end();
-                        cancelPending(reason);
+                        closeConnection(reason);
                     };
                     if (timeout <= 0) {
                         expire();
@@ -443,74 +553,92 @@ export const startServer = async (opts: ServerOptions) => {
         };
 
         const onLine = (line: string) => {
-            let frame: ClientFrame;
-            try {
-                frame = JSON.parse(line);
-            } catch {
-                return fail(0, 'bad_request', 'not JSON');
-            }
-            if (typeof frame?.id !== 'number') return fail(0, 'bad_request', 'no id');
-            if (!isOpen()) return;
+            const read = readFrame(line);
+            if (read.refusal !== undefined) return refuse(0, 'bad_request', read.refusal);
+            const { frame } = read;
             if ('deviceReply' in frame) {
+                // Strict pairing: a reply nothing waits for means the two sides disagree about
+                // the conversation, so the connection ends rather than guessing.
                 const waiting = takePending(frame.id);
-                if (!waiting) return fail(frame.id, 'bad_request', 'no deviceCall is waiting');
+                if (!waiting) return refuse(frame.id, 'bad_request', 'no deviceCall is waiting');
 
                 return waiting.resolve(frame.deviceReply);
             }
             const { id } = frame;
-            if (active.has(id)) {
-                socket.destroy();
-                cancelPending('call id is already in use');
+            if (active.has(id)) return refuse(id, 'bad_request', 'call id is already in use');
+            const method = printable(frame.method);
+            if (!authed && frame.method !== 'hello' && frame.method !== 'auth') {
+                // Answered, so a client that called too early can still say hello -- a few times.
+                fail(id, 'unauthorised', 'hello and auth first');
+                preauthRefusals++;
+                if (preauthRefusals >= MAX_PREAUTH_REFUSALS) {
+                    closeConnection('too many calls before the handshake');
+                }
 
                 return;
             }
             active.add(id);
-            log(`[${conn}] #${id} ${String(frame.method)}${describeCall(frame)}`);
+            log(`[${conn}] #${id} ${method}${describeCall(frame)}`);
             handle(frame).then(
                 result => {
                     active.delete(id);
-                    log(
-                        `[${conn}] #${id} ${String(frame.method)} ok ${outcome(frame.method, result)}`,
-                    );
+                    log(`[${conn}] #${id} ${method} ok ${outcome(frame.method, result)}`);
                     send({ id, result });
                 },
                 (e: unknown) => {
                     active.delete(id);
+                    // Any other error is `internal`, with its message: a WM's refusal arrives
+                    // that way, and the client acts on what it says. Only this client reads it.
+                    const isRelayFailure = e instanceof RelayFailure;
+                    const detail = e instanceof Error ? e.message : 'not an Error';
                     log(
-                        `[${conn}] #${id} ${String(frame.method)} FAILED ${
-                            e instanceof RelayFailure ? e.code : 'internal'
-                        }: ${e instanceof Error ? e.message : String(e)}`,
+                        `[${conn}] #${id} ${method} FAILED ${isRelayFailure ? e.code : 'internal'}: ${printable(detail)}`,
                     );
                     takePending(id);
-                    if (e instanceof RelayFailure) fail(id, e.code, e.message);
-                    else fail(id, 'internal', e instanceof Error ? e.message : String(e));
-                    // a failed handshake ends the socket; "hello first" leaves it to say hello
-                    if (
-                        (frame.method === 'hello' || frame.method === 'auth') &&
-                        e instanceof RelayFailure
-                    ) {
-                        socket.end();
+                    if (isRelayFailure) fail(id, e.code, e.message);
+                    else fail(id, 'internal', detail.slice(0, 1_000));
+                    // a failed handshake ends the socket
+                    if ((frame.method === 'hello' || frame.method === 'auth') && isRelayFailure) {
+                        closeConnection(detail);
                     }
                 },
             );
         };
 
-        // One frame per line. A line that never ends is refused rather than buffered forever.
-        let buffered = '';
-        socket.setEncoding('utf8');
-        socket.on('data', (chunk: string) => {
-            buffered += chunk;
-            let end = buffered.indexOf('\n');
-            while (end >= 0) {
-                const line = buffered.slice(0, end);
-                buffered = buffered.slice(end + 1);
-                if (line.trim()) onLine(line);
-                end = buffered.indexOf('\n');
+        // One frame per line, read as bytes: each chunk is searched for line ends once, and a line
+        // that grows past the limit -- a few KiB before the handshake -- ends the connection.
+        let parts: Buffer[] = [];
+        let partBytes = 0;
+        socket.on('data', (chunk: Buffer) => {
+            let start = 0;
+            let end = chunk.indexOf(0x0a, start);
+            while (end >= 0 && !closing) {
+                parts.push(chunk.subarray(start, end));
+                const line = Buffer.concat(parts).toString('utf8');
+                parts = [];
+                partBytes = 0;
+                if (line.trim()) {
+                    try {
+                        onLine(line);
+                    } catch (e) {
+                        // Never reached by design; if it is, this connection ends and wardd lives.
+                        log(
+                            `[${conn}] internal error: ${printable(e instanceof Error ? e.message : 'not an Error')}`,
+                        );
+                        refuse(0, 'internal', 'internal error');
+                    }
+                }
+                start = end + 1;
+                end = chunk.indexOf(0x0a, start);
             }
-            if (Buffer.byteLength(buffered) > MAX_LINE_BYTES) {
-                fail(0, 'bad_request', 'frame too long');
-                socket.destroy();
-                cancelPending('frame too long');
+            if (closing) return;
+            if (start < chunk.length) {
+                parts.push(chunk.subarray(start));
+                partBytes += chunk.length - start;
+            }
+            if (partBytes > (authed ? MAX_LINE_BYTES : MAX_PREAUTH_LINE_BYTES)) {
+                parts = [];
+                refuse(0, 'bad_request', 'frame too long');
             }
         });
     });
@@ -520,10 +648,8 @@ export const startServer = async (opts: ServerOptions) => {
         close: () =>
             new Promise<void>(resolve => {
                 for (const client of sockets) client.destroy();
-                server.close(() => {
-                    if (process.platform === 'win32') return resolve();
-                    fs.unlink(opts.socketPath).then(resolve, () => resolve());
-                });
+                // Node removes a unix socket's file itself when its server closes.
+                server.close(() => resolve());
             }),
     };
 };

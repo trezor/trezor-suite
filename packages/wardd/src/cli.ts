@@ -24,13 +24,13 @@
  *
  * With no --token-file, a token is generated into `<data-dir>/token` (mode 0600) and reused.
  */
-import { randomBytes } from 'crypto';
-import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
 
 import { HttpWm, SUITE_SYNC_ENDPOINTS, type SuiteSyncEnvironment } from '@trezor/ward-core';
 
+import { lockDataDir, prepareDataDir, readOrCreateToken } from './dataDir';
+import { isStorageError, markEvoluStoresFailed } from './evoluBackend';
 import { defaultSocketPath, startServer } from './server';
 import { Wardd } from './service';
 
@@ -42,23 +42,21 @@ const value = (name: string) => {
     return i >= 0 ? args[i + 1] : undefined;
 };
 
-const readOrCreateToken = async (dataDir: string, tokenFile?: string) => {
-    if (tokenFile) return (await fs.readFile(tokenFile, 'utf8')).trim();
-    const file = path.join(dataDir, 'token');
-    try {
-        return (await fs.readFile(file, 'utf8')).trim();
-    } catch {
-        const token = randomBytes(32).toString('hex');
-        await fs.writeFile(file, token, { mode: 0o600 });
-
-        return token;
-    }
-};
-
 const main = async () => {
     const memory = flag('memory');
     const dataDir = value('data-dir') ?? path.join(os.homedir(), '.trezor-ward');
-    await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
+    await prepareDataDir(dataDir);
+    const unlock = await lockDataDir(dataDir);
+    // A failing disk ends the affected writes and reopens the stores; anything else is a bug that
+    // ends wardd, as it would without this.
+    process.on('uncaughtException', error => {
+        if (!isStorageError(error)) {
+            console.error(error);
+            process.exit(1);
+        }
+        console.error(`wardd: the local store failed (${error.message}); reopening it`);
+        markEvoluStoresFailed();
+    });
     const verbose = flag('verbose');
     const withoutWm = flag('without-wm');
     if (withoutWm && value('wm')) {
@@ -120,6 +118,7 @@ const main = async () => {
     const stop = async () => {
         await server.close();
         await wardd.close();
+        await unlock();
         process.exit(0);
     };
     process.on('SIGINT', stop);

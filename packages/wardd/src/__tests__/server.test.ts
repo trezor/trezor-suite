@@ -369,3 +369,182 @@ it('releases the wallet after a device reply deadline and lets another client fi
         await server.close();
     }
 });
+
+describe('the wardd socket under hostile input', () => {
+    type Server = Awaited<ReturnType<typeof startServer>>;
+
+    const serve = async (opts: { handshakeTimeoutMs?: number; maxConnections?: number } = {}) =>
+        startServer({
+            wardd: await Wardd.create({ dataDir: null, memory: true }),
+            token: TOKEN,
+            socketPath: tmpSocketPath(),
+            ...opts,
+        });
+
+    /** Sends one raw line; resolves with the next frame and whether the connection then closed. */
+    const exchange = (ws: LineClient, line: string) =>
+        new Promise<{ frame: WarddFrame; isClosed: Promise<boolean> }>(resolve => {
+            const isClosed = new Promise<boolean>(done => {
+                ws.once('close', () => done(true));
+                setTimeout(() => done(false), 1_500).unref();
+            });
+            ws.once('message', data => resolve({ frame: JSON.parse(String(data)), isClosed }));
+            ws.send(line);
+        });
+
+    /** Whether the server still pairs a fresh client. */
+    const isServing = async (server: Server) => {
+        const ws = await open(server.socketPath);
+        const auth = await handshake(ws);
+        ws.close();
+
+        return 'result' in auth;
+    };
+
+    let server: Server;
+    beforeEach(async () => {
+        server = await serve();
+    });
+    afterEach(() => server.close());
+
+    it.each([
+        ['a method that is not a string', '{"id":1,"method":{"toString":1}}'],
+        ['an id that is not a positive integer', '{"id":1.5,"method":"hello"}'],
+        ['params that are not an object', '{"id":1,"method":"hello","params":[1]}'],
+        ['a frame that is not an object', '[1,2,3]'],
+        ['a line that is not JSON', 'x'],
+    ])('closes a connection that sends %s, and keeps serving', async (_what, line) => {
+        const ws = await open(server.socketPath);
+        const { frame, isClosed } = await exchange(ws, line);
+
+        expect(frame).toMatchObject({ id: 0, error: { code: 'bad_request' } });
+        expect(await isClosed).toBe(true);
+        expect(await isServing(server)).toBe(true);
+    });
+
+    it('survives params of the wrong shape after the handshake', async () => {
+        const ws = await open(server.socketPath);
+        await handshake(ws);
+        const odd = {
+            request: { entry_key: { toString: 1 } },
+            staged: { length: { toString: 1 } },
+        };
+
+        expect(await call(ws, 7, 'serveEntry', odd)).toMatchObject({
+            error: { code: 'no_store' },
+        });
+        expect(await call(ws, 8, 'status')).toMatchObject({ error: { code: 'no_store' } });
+        ws.close();
+    });
+
+    it.each([
+        ['null', '{"id":2,"deviceReply":null}'],
+        ['a name that is not a string', '{"id":2,"deviceReply":{"name":{"toString":1}}}'],
+        [
+            'a message that is not an object',
+            '{"id":2,"deviceReply":{"name":"WardSyncAck","message":"x"}}',
+        ],
+    ])('closes on a device reply that is %s, and keeps serving', async (_what, line) => {
+        const ws = await open(server.socketPath);
+        await handshake(ws);
+        // openStore without a wardId asks the device for it: wardd waits for the reply to #2
+        const asked = new Promise(resolve => ws.once('message', resolve));
+        ws.send(JSON.stringify({ id: 2, method: 'openStore', params: {} }));
+        expect(JSON.parse(String(await asked))).toMatchObject({ id: 2, deviceCall: {} });
+
+        const { frame, isClosed } = await exchange(ws, line);
+
+        expect(frame).toMatchObject({ error: { code: 'bad_request' } });
+        expect(await isClosed).toBe(true);
+        expect(await isServing(server)).toBe(true);
+    });
+
+    it('closes on a device reply nothing waits for', async () => {
+        const ws = await open(server.socketPath);
+        await handshake(ws);
+        const reply = '{"id":9,"deviceReply":{"name":"WardSyncAck","message":{}}}';
+        const { frame, isClosed } = await exchange(ws, reply);
+
+        expect(frame).toMatchObject({ id: 9, error: { code: 'bad_request' } });
+        expect(await isClosed).toBe(true);
+    });
+
+    it('answers a reused call id, then closes', async () => {
+        const ws = await open(server.socketPath);
+        await handshake(ws);
+        const asked = new Promise(resolve => ws.once('message', resolve));
+        ws.send(JSON.stringify({ id: 3, method: 'openStore', params: {} }));
+        await asked;
+
+        const { frame, isClosed } = await exchange(ws, '{"id":3,"method":"status"}');
+
+        expect(frame).toMatchObject({ id: 3, error: { code: 'bad_request' } });
+        expect(await isClosed).toBe(true);
+    });
+
+    it('closes after a few calls made before the handshake', async () => {
+        const ws = await open(server.socketPath);
+        const closed = new Promise(resolve => ws.once('close', resolve));
+        for (const id of [1, 2, 3]) {
+            expect(await call(ws, id, 'status')).toMatchObject({
+                error: { code: 'unauthorised' },
+            });
+        }
+        await closed;
+    });
+
+    it('closes a connection whose line grows past a few KiB before the handshake', async () => {
+        const ws = await open(server.socketPath);
+        const refused = new Promise(resolve => ws.once('message', resolve));
+        const closed = new Promise(resolve => ws.once('close', resolve));
+        ws.sendRaw('x'.repeat(5_000));
+
+        expect(JSON.parse(String(await refused))).toMatchObject({
+            error: { code: 'bad_request', message: 'frame too long' },
+        });
+        await closed;
+    });
+
+    it('disconnects a client that does not prove the token in time', async () => {
+        const quick = await serve({ handshakeTimeoutMs: 200 });
+        try {
+            const ws = await open(quick.socketPath);
+            const refused = new Promise(resolve => ws.once('message', resolve));
+            const closed = new Promise(resolve => ws.once('close', resolve));
+
+            expect(JSON.parse(String(await refused))).toMatchObject({
+                error: { code: 'unauthorised' },
+            });
+            await closed;
+        } finally {
+            await quick.close();
+        }
+    });
+
+    it('serves a limited number of connections at once', async () => {
+        const small = await serve({ maxConnections: 2 });
+        try {
+            const held = [await open(small.socketPath), await open(small.socketPath)];
+            const third = await open(small.socketPath);
+            await new Promise(resolve => third.once('close', resolve));
+            held.forEach(ws => ws.close());
+        } finally {
+            await small.close();
+        }
+    });
+
+    it('never takes over a socket it cannot probe', async () => {
+        await fs.chmod(server.socketPath, 0o000);
+        try {
+            await expect(
+                startServer({
+                    wardd: await Wardd.create({ dataDir: null, memory: true }),
+                    token: TOKEN,
+                    socketPath: server.socketPath,
+                }),
+            ).rejects.toThrow(/cannot tell whether a wardd is listening|another wardd/);
+        } finally {
+            await fs.chmod(server.socketPath, 0o600);
+        }
+    });
+});
