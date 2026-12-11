@@ -51,7 +51,7 @@ export {
     buyFormActions,
 } from './forms/buy/buyFormSlice';
 export * from './forms/buy/buyFormSelectors';
-export { openBuyFormThunk } from './forms/buy/buyFormThunks';
+export { changeBuyFormAssetThunk, openBuyFormThunk } from './forms/buy/buyFormThunks';
 export * from './forms/buy/createBuyFormReceiveSelectors';
 export { getBuyFormAsset } from './forms/buy/buyFormCatalogs';
 export {

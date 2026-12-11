@@ -7,6 +7,7 @@ import {
 
 import { type QueryClientDep } from '@suite-common/react-query';
 import { getNetwork } from '@suite-common/wallet-config';
+import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
@@ -27,6 +28,11 @@ import { type HandleBuyRequestThunkProps } from '../../types';
 const BUY_QUOTES_DEBOUNCE_MS = 300;
 
 export type BuyQuotesListenerDeps = WithServices<QueryClientDep>;
+
+const isDebouncedQuotesChange = isAnyOf(
+    buyFormActions.amountChanged,
+    updateFiatRatesThunk.fulfilled,
+);
 
 type BuyQuotesListenerDispatch = ThunkDispatch<
     BuyFormSelectorState,
@@ -97,7 +103,7 @@ export const prepareBuyQuotesListenerMiddleware = (
 
             api.dispatch(buyFormActions.quotesFetchStarted());
 
-            if (buyFormActions.amountChanged.match(action)) {
+            if (isDebouncedQuotesChange(action)) {
                 await api.delay(BUY_QUOTES_DEBOUNCE_MS);
             }
 

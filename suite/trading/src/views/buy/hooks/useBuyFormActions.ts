@@ -8,12 +8,14 @@ import {
     type TradingCountryCode,
     type TradingPaymentMethodProps,
     buyFormActions,
+    changeBuyFormAssetThunk,
 } from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { submitBuyFormThunk } from '../state/buyFormReceiveSelectors';
+import { fillBuyFormAmountLimitThunk } from '../state/buyFormThunks';
 
 export const useBuyFormActions = () => {
     const { dispatch } = useServices(injectDispatch);
@@ -23,7 +25,7 @@ export const useBuyFormActions = () => {
             dispatch(buyFormActions.amountChanged(change)),
         changeBaseCurrencyAmount: (amount: string) =>
             dispatch(buyFormActions.amountChanged({ amount, amountInput: 'baseCurrency' })),
-        changeAsset: (cryptoId: CryptoId) => dispatch(buyFormActions.assetChanged({ cryptoId })),
+        changeAsset: (cryptoId: CryptoId) => dispatch(changeBuyFormAssetThunk(cryptoId)),
         changeReceiveAccount: (accountKey: AccountKey) =>
             dispatch(buyFormActions.receiveAccountChanged({ accountKey })),
         changeReceiveAccountAddress: (change: BuyFormReceiveAccountAddressChange) =>
@@ -38,6 +40,7 @@ export const useBuyFormActions = () => {
             dispatch(buyFormActions.countrySubdivisionChanged(change)),
         changePaymentMethod: (paymentMethod: TradingPaymentMethodProps) =>
             dispatch(buyFormActions.paymentMethodChanged({ paymentMethod })),
+        fillAmountLimit: () => dispatch(fillBuyFormAmountLimitThunk()),
         submit: () => dispatch(submitBuyFormThunk()),
     };
 };

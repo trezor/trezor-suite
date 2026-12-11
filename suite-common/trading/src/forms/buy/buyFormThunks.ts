@@ -1,6 +1,10 @@
+import { type CryptoId } from 'invity-api';
+
 import { type AddressValidatorDep } from '@suite-common/networks';
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { getCachedBuyFormAssetDecimals } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormCanUseExternalAddress,
@@ -16,6 +20,27 @@ import {
 import { isReceiveAddressValid } from '../../utils/exchange/receiveAddressCoherence';
 
 export const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
+
+export type ChangeBuyFormAssetThunkState = BuyFormSelectorState;
+
+export type ChangeBuyFormAssetThunkDeps = WithServices<QueryClientDep>;
+
+export const changeBuyFormAssetThunk = createThunk<
+    void,
+    CryptoId,
+    { state: ChangeBuyFormAssetThunkState; extra: ChangeBuyFormAssetThunkDeps }
+>(`${BUY_FORM_THUNK_PREFIX}/changeAsset`, (cryptoId, { dispatch, getState, extra }) => {
+    dispatch(
+        buyFormActions.assetChanged({
+            cryptoId,
+            cryptoDecimals: getCachedBuyFormAssetDecimals(
+                extra.services.queryClient,
+                getState(),
+                cryptoId,
+            ),
+        }),
+    );
+});
 
 export type RestoreBuyFormReceiveAddressThunkState = BuyFormSelectorState;
 
