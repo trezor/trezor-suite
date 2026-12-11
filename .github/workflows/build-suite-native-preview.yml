@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
         with:
           lfs: true
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version-file: ".nvmrc"
           cache: yarn
@@ -52,7 +52,7 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN_DEVELOP }}
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
+        uses: safedep/pmg@089142e28961c08c6f2bde4c4668ca49a3dfa7d6 # v0.37.0
         continue-on-error: true
         with:
           version: v0.32.0
