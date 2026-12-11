@@ -293,7 +293,7 @@ describe('pushYieldClaimReviewThunk', () => {
         prepareSignedClaimReview(store);
         pushTransactionMock.mockResolvedValue({
             success: false,
-            error: { message: 'could not replace existing tx' },
+            error: { code: 'Backend_Error', message: 'could not replace existing tx' },
         });
 
         const result = await dispatchPush(store);
@@ -302,6 +302,7 @@ describe('pushYieldClaimReviewThunk', () => {
             ok: false,
             error: {
                 error: 'push-transaction-pending-conflict',
+                errorCode: 'Backend_Error',
                 message: 'could not replace existing tx',
             },
         });

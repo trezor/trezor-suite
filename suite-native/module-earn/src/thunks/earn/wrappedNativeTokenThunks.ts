@@ -6,11 +6,14 @@ import {
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import {
+    type PushTransactionError,
+    type SignTransactionError,
     type SynchronizeSentTransactionThunkDeps,
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
     type WrappedNativeFlowType,
     type YieldFlowDisplayToken,
+    getPushTransactionError,
     isEarnSigningCancelled,
     isWrappedNativeFlowSupported,
     selectAddressDisplayType,
@@ -30,20 +33,8 @@ import {
     signYieldTransactionOnDevice,
 } from '../../utils/earn/deviceTransactionUtils';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
-import { getPushErrorType } from '../yield/yieldTransactionThunks';
 
 const WRAPPED_NATIVE_TOKEN_THUNK_PREFIX = `${EARN_MODULE_PREFIX}/wrapped-native-token`;
-
-export type WrappedNativeTokenSignError = {
-    error: 'sign-transaction-failed';
-    errorCode?: string;
-    message?: string;
-};
-
-export type WrappedNativeTokenPushError = {
-    error: 'push-transaction-failed' | 'push-transaction-pending-conflict';
-    message?: string;
-};
 
 /** Everything the push phase needs, returned by the sign thunk and held by the review screen. */
 export type SignedWrappedNativeTokenTransaction = {
@@ -81,7 +72,7 @@ export const signWrappedNativeTokenThunk = createThunk<
     SignedWrappedNativeTokenTransaction,
     SignWrappedNativeTokenPayload,
     {
-        rejectValue: WrappedNativeTokenSignError;
+        rejectValue: SignTransactionError;
         state: SignWrappedNativeTokenThunkState;
         extra: SignWrappedNativeTokenThunkDeps;
     }
@@ -172,7 +163,7 @@ export const pushWrappedNativeTokenThunk = createThunk<
     { txid: string },
     PushWrappedNativeTokenPayload,
     {
-        rejectValue: WrappedNativeTokenPushError;
+        rejectValue: PushTransactionError;
         state: PushWrappedNativeTokenThunkState;
         extra: PushWrappedNativeTokenThunkDeps;
     }
@@ -209,10 +200,7 @@ export const pushWrappedNativeTokenThunk = createThunk<
         );
 
         if (!pushResponse.success) {
-            return rejectWithValue({
-                error: getPushErrorType(pushResponse.error.message),
-                message: pushResponse.error.message,
-            });
+            return rejectWithValue(getPushTransactionError(pushResponse.error));
         }
 
         dispatch(
