@@ -75,12 +75,14 @@ export const useSendFormCompose = ({
 
     const composeDraft = useCallback(
         async (formState: FormState) => {
-            // A fee refresh recomposes the live form, which must not make an invalid form submittable.
+            // Skip composing when the live form already has validation errors (e.g. during a fee refresh).
             if (hasValidationErrors(getErrors())) return;
 
             // start composing without debounce
             setLoading(true);
             setComposedLevels(undefined);
+            composeRequestID.current++;
+            const resultID = composeRequestID.current;
 
             const result = await dispatch(
                 composeSendFormTransactionFeeLevelsThunk({
@@ -95,11 +97,13 @@ export const useSendFormCompose = ({
                 }),
             );
 
-            if (isFulfilled(result)) {
-                setComposedLevels(result.payload);
-            } else {
-                // undefined result will not be processed by useEffect below, reset loader
-                setLoading(false);
+            if (resultID === composeRequestID.current) {
+                if (isFulfilled(result) && !hasValidationErrors(getErrors())) {
+                    setComposedLevels(result.payload);
+                } else {
+                    // undefined result will not be processed by useEffect below, reset loader
+                    setLoading(false);
+                }
             }
         },
         [account, dispatch, getErrors, prison, excludedUtxos, setLoading, state.network, feeInfo],
