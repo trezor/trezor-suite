@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { type BuyFormRootState, buyFormReducer } from './views/buy/state/buyFormSlice';
+import { type BuyFormRootState, buyFormReducer } from './buy/buyFormSlice';
 
 export type TradingFormsState = BuyFormRootState['tradingForms'];
 

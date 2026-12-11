@@ -1,18 +1,21 @@
-import { getPreferredReceiveAccountKey, getUnusedAddressFromAccount } from '@suite-common/trading';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { getAccountAddresses } from '@suite-common/wallet-utils';
 
-import { type ReceiveSelection } from './receiveTypes';
+import { getPreferredReceiveAccountKey } from './receiveAccountUtils';
+import { type ReceiveSelection } from '../types/receiveSelection';
+import { getUnusedAddressFromAccount } from '../utils';
 
 type GetReceiveAccountKeyParams = {
     receive: ReceiveSelection | undefined;
     receiveAccounts: Account[];
+    persistedAccountKey?: AccountKey;
     walletSelectedAccountKey?: AccountKey;
 };
 
 export const getReceiveAccountKey = ({
     receive,
     receiveAccounts,
+    persistedAccountKey,
     walletSelectedAccountKey,
 }: GetReceiveAccountKeyParams): AccountKey | undefined => {
     if (receive?.type === 'external') {
@@ -22,6 +25,7 @@ export const getReceiveAccountKey = ({
     return getPreferredReceiveAccountKey({
         receiveAccounts,
         chosenAccountKey: receive?.accountKey,
+        persistedAccountKey,
         walletSelectedAccountKey,
     });
 };

@@ -1,15 +1,14 @@
 import * as yup from 'yup';
 
+import { type TradingAmountLimitProps } from '../../types';
 import {
     type TradingAmountError,
-    type TradingAmountLimitProps,
     validateTradingAmountDecimals,
     validateTradingAmountIsPositive,
     validateTradingCryptoAmountLimits,
     validateTradingFiatAmountLimits,
-} from '@suite-common/trading';
-
-import { FORM_FIELD_ERROR_PARAM } from './validateFormSchema';
+} from '../../validation/tradingAmountValidation';
+import { FORM_FIELD_ERROR_PARAM } from '../../validation/validateFormSchema';
 
 export type BuyFormValidationValues = {
     amount: string;

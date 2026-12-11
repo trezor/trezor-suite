@@ -1,16 +1,16 @@
 import { selectLanguage } from '@suite/settings';
+import {
+    selectBuyFormAmountError,
+    selectBuyFormBaseCurrencyAmount,
+    selectBuyFormBaseCurrencyRateTicker,
+    selectBuyFormIsAmountLoading,
+} from '@suite-common/trading';
 import { selectBaseCurrency, selectIsBaseCurrencyInSats } from '@suite-common/wallet-core';
 
 import { BaseCurrencyAmountInput } from '../../../components/BaseCurrencyAmountInput/BaseCurrencyAmountInput';
 import { useBaseCurrencyRate } from '../../../hooks/useBaseCurrencyRate';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
-import {
-    selectBuyFormAmountError,
-    selectBuyFormBaseCurrencyAmount,
-    selectBuyFormBaseCurrencyRateTicker,
-    selectBuyFormIsAmountLoading,
-} from '../state/buyFormSelectors';
 
 export const BuyBaseCurrencyAmountField = () => {
     const locale = useBuyFormSelector(selectLanguage);
