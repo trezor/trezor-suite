@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { injectDesktopApi } from '@suite/desktop-app-api';
@@ -7,7 +9,12 @@ import { feedbackRequested } from '@suite/feature-feedback';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { selectExperimentalFeatures, suiteSettingsActions } from '@suite/settings';
-import { Banner, Checkbox, Column, Switch } from '@trezor/components';
+import {
+    Feature,
+    type MessageSystemRootState,
+    selectIsFeatureEnabled,
+} from '@suite-common/message-system';
+import { Banner, Checkbox, Column, Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { WarningIcon } from '@trezor/icons';
 import { SectionItem } from '@trezor/product-components';
@@ -16,7 +23,6 @@ import { EXPERIMENTAL_FEATURES_KB_URL } from '@trezor/urls';
 import { typedObjectKeys } from '@trezor/utils';
 
 import { EXPERIMENTAL_FEATURES } from '#src/constants/suite/experimental';
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 const experimentalFeatures = typedObjectKeys(EXPERIMENTAL_FEATURES).filter(
     feature => !EXPERIMENTAL_FEATURES[feature]?.isDisabled?.(),
@@ -30,7 +36,11 @@ type FeatureLineProps = {
 const FeatureLine = ({ feature, enabledFeatures }: FeatureLineProps) => {
     const services = useServices(injectDesktopApi, injectDispatch);
     const { dispatch } = services;
-    const checked = enabledFeatures.includes(feature);
+    const isSlip24EnabledByMessageSystem = useSelector((state: MessageSystemRootState) =>
+        selectIsFeatureEnabled(state, Feature.trading.slip24, true),
+    );
+    const isUnavailable = feature === 'slip24' && !isSlip24EnabledByMessageSystem;
+    const checked = !isUnavailable && enabledFeatures.includes(feature);
 
     const config = EXPERIMENTAL_FEATURES[feature];
     const { title, description } = config;
@@ -72,11 +82,17 @@ const FeatureLine = ({ feature, enabledFeatures }: FeatureLineProps) => {
                         <Translation id="TR_GO_TO_EXP_FEATURE" />
                     </SectionItem.Button>
                 ) : (
-                    <Checkbox
-                        isChecked={checked}
-                        onChange={onChangeFeature}
-                        data-testid={`@settings/experimental-features/${feature}-checkbox`}
-                    />
+                    <Tooltip
+                        isActive={isUnavailable}
+                        content={<Translation id="TR_EXPERIMENTAL_SLIP24_UNAVAILABLE" />}
+                    >
+                        <Checkbox
+                            isChecked={checked}
+                            isDisabled={isUnavailable}
+                            onChange={onChangeFeature}
+                            data-testid={`@settings/experimental-features/${feature}-checkbox`}
+                        />
+                    </Tooltip>
                 )
             }
         />
