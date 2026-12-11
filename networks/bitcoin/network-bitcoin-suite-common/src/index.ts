@@ -5,6 +5,8 @@ export {
 
 export { networkConfigBySymbol } from './networkConfig';
 
+export { type BitcoinFeeRateTransaction, getBitcoinFeeRate } from './feeRate/getBitcoinFeeRate';
+
 export {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,

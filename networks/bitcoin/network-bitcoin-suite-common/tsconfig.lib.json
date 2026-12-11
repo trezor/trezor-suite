@@ -17,6 +17,7 @@
         {
             "path": "../../../packages/type-utils"
         },
-        { "path": "../../../packages/utils" }
+        { "path": "../../../packages/utils" },
+        { "path": "../../../packages/utxo-lib" }
     ]
 }

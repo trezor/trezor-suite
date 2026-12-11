@@ -182,6 +182,7 @@
         "@trezor/icons": "workspace:*",
         "@trezor/lazy-loading": "workspace:*",
         "@trezor/logger": "workspace:*",
+        "@trezor/network-bitcoin-suite-common": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",
         "@trezor/network-ethereum": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",

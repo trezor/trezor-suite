@@ -29,6 +29,9 @@
         { "path": "../intl" },
         { "path": "../tokens" },
         {
+            "path": "../../networks/bitcoin/network-bitcoin-suite-common"
+        },
+        {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
         {
