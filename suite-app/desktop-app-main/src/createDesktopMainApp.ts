@@ -20,6 +20,7 @@ import { type MainWindowProxy } from './libs/main-window-proxy';
 import { installNavigationLock } from './libs/navigationLock';
 import { hasSwitch } from './libs/process-switches';
 import { isValidProtocol } from './libs/protocol';
+import { handleRendererProtocol, registerRendererScheme } from './libs/renderer-protocol';
 import { restrictDefaultSessionPermissions } from './libs/restrictDefaultSessionPermissions';
 import { MIN_HEIGHT, MIN_WIDTH } from './libs/screen';
 import { initSentry } from './libs/sentry';
@@ -29,6 +30,7 @@ import { initBackgroundModules, initModules } from './modules';
 // todo: why is this separated here? shoudlnt it be part of modules?
 import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
+import { isLegacyOriginStorageMovePending } from './modules/legacy-origin-storage';
 import { mainThreadEmitter } from './modules/module';
 import { init as initTorModule } from './modules/tor';
 
@@ -95,7 +97,11 @@ export const createDesktopMainApp =
         // https://github.com/electron/electron/issues/46538#issuecomment-2808806722
         app.commandLine.appendSwitch('gtk-version', '3');
 
+        registerRendererScheme();
+
         await app.whenReady();
+
+        handleRendererProtocol({ logger: deps.logger });
 
         restrictDefaultSessionPermissions({
             defaultSession: session.defaultSession,
@@ -361,6 +367,7 @@ export const createDesktopMainApp =
                 mainWindow,
                 statePatch,
                 logger: deps.logger,
+                isHandshakeDelayed: isLegacyOriginStorageMovePending,
             });
             deps.mainWindowProxy.once('destroy', cleanup);
             const handshakeResult = await handshake;
