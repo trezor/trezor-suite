@@ -2,6 +2,7 @@
  * The Evolu backend for real (in-memory SQLite): a link round-trips whole, the same link stored
  * twice is one row, and the WARD owner is its own -- not Suite's, and not another wallet's.
  */
+import { createIdFromString } from '@evolu/common';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { promises as fs } from 'fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,13 +11,14 @@ import path from 'path';
 
 import { toHex } from '@trezor/ward-core';
 
-import { type StoredAttestation, type StoredLink } from '../backend';
+import { type StoredAttestation, type StoredLink, linkId } from '../backend';
 import {
     AppendFailed,
     type ErrorStore,
     EvoluWardBackend,
     RecoveringWardBackend,
     type ReopenableBackend,
+    bodiesFromHistory,
     isStorageError,
     markEvoluStoresFailed,
     relayErrorOf,
@@ -52,7 +54,7 @@ const attestation = (toCounter: number): StoredAttestation => ({
 });
 
 describe('EvoluWardBackend', () => {
-    it('stores a link whole, once', async () => {
+    it('stores a link whole, once, and offers every body its record ever held', async () => {
         const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ward-history-'));
         try {
             const backend = await EvoluWardBackend.open({
@@ -70,8 +72,9 @@ describe('EvoluWardBackend', () => {
                 await backend.append(repaired);
                 await backend.append(repaired);
                 const loaded = await backend.load();
-                expect(loaded).toHaveLength(2);
-                expect(loaded).toEqual(expect.arrayContaining([repaired, two]));
+                // A rewritten record offers what it held before too: the replica chooses.
+                expect(loaded).toHaveLength(3);
+                expect(loaded).toEqual(expect.arrayContaining([one, repaired, two]));
             } finally {
                 await backend.close();
             }
@@ -95,7 +98,7 @@ describe('EvoluWardBackend', () => {
         }
     });
 
-    it('keeps one WM attestation per step, the latest, apart from the links', async () => {
+    it('keeps every WM attestation written for a step, apart from the links', async () => {
         const backend = await EvoluWardBackend.open({
             wardId: randomBytes(32),
             wardOwnerSecret: toHex(randomBytes(32)),
@@ -105,15 +108,16 @@ describe('EvoluWardBackend', () => {
             const one = attestation(1);
             await backend.appendAttestation(one);
             await backend.appendAttestation(one);
-            // the same step attested again (a restored WM re-accepting it) replaces the row
+            // the same step attested again (a restored WM re-accepting it) replaces the row's
+            // value; the one before stays offered, and readers take the newest that verifies
             const again = { ...one, timestamp: one.timestamp + 5, nonce: toHex(randomBytes(32)) };
             await backend.appendAttestation(again);
             const other = attestation(2);
             await backend.appendAttestation(other);
             await backend.append(link(1));
-            expect(await backend.loadAttestations()).toHaveLength(2);
+            expect(await backend.loadAttestations()).toHaveLength(3);
             expect(await backend.loadAttestations()).toEqual(
-                expect.arrayContaining([again, other]),
+                expect.arrayContaining([one, again, other]),
             );
             expect(await backend.load()).toHaveLength(1);
         } finally {
@@ -438,5 +442,78 @@ describe('isStorageError', () => {
         expect(isStorageError(full)).toBe(true);
         expect(isStorageError(new TypeError('a bug'))).toBe(false);
         expect(isStorageError({ name: 'SqliteError' })).toBe(false);
+    });
+});
+
+describe('a record another holder of the owner key rewrites', () => {
+    /** Writes `values` to the record of `stored` through Evolu, as a peer's host would. */
+    const peerWrite = (
+        backend: EvoluWardBackend,
+        stored: StoredLink,
+        values: Record<string, unknown>,
+    ) =>
+        new Promise<void>(resolve => {
+            const { evolu } = backend as unknown as {
+                evolu: {
+                    update: (
+                        table: string,
+                        row: Record<string, unknown>,
+                        options: { onComplete: () => void },
+                    ) => unknown;
+                };
+            };
+            evolu.update(
+                'wardLink',
+                { id: createIdFromString(linkId(stored)), ...values },
+                { onComplete: resolve },
+            );
+        });
+
+    it.each([
+        ['given another body', { body: JSON.stringify({ ...link(1), changes: [] }) }],
+        ['marked deleted', { isDeleted: 1 }],
+        ['moved to another wallet', { wardId: toHex(randomBytes(32)) }],
+    ])('still offers what it held when %s', async (_what, values) => {
+        const backend = await EvoluWardBackend.open({
+            wardId: randomBytes(32),
+            wardOwnerSecret: toHex(randomBytes(32)),
+            dataDir: null,
+        });
+        try {
+            const genuine = link(1);
+            await backend.append(genuine);
+
+            await peerWrite(backend, genuine, values);
+
+            expect(await backend.load()).toEqual(expect.arrayContaining([genuine]));
+        } finally {
+            await backend.close();
+        }
+    });
+});
+
+describe('bodiesFromHistory', () => {
+    const entry = (id: string, column: string, value: unknown) => ({
+        table: 'wardLink',
+        id: Uint8Array.from(Buffer.from(id, 'hex')),
+        column,
+        value,
+    });
+
+    it("offers every body of a record that was ever this wallet's, once each, oldest first", () => {
+        const entries = [
+            entry('01', 'wardId', 'ours'),
+            entry('01', 'body', 'a'),
+            entry('01', 'body', 'b'),
+            entry('01', 'wardId', 'theirs'),
+            entry('01', 'body', 'a'),
+            entry('02', 'wardId', 'theirs'),
+            entry('02', 'body', 'c'),
+            { ...entry('03', 'body', 'd'), table: 'wardAttestation' },
+            entry('03', 'wardId', 'ours'),
+        ];
+
+        expect(bodiesFromHistory(entries, 'wardLink', 'ours')).toEqual(['a', 'b']);
+        expect(bodiesFromHistory(entries, 'wardLink', 'theirs')).toEqual(['a', 'b', 'c']);
     });
 });

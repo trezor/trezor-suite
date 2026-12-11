@@ -105,6 +105,38 @@ export const WardSchema = {
 
 const createQuery = createQueryBuilder(WardSchema);
 
+/** A value Evolu's history holds for one column of one record: `table`, `id`, `column`, `value`. */
+export type HistoryEntry = Readonly<Record<string, unknown>>;
+
+/**
+ * The bodies ever written to the records of `table` that belong to `wardId`, without repeats,
+ * in the order of `entries`. A record belongs to the wallet if it was EVER written to it: a later
+ * write naming another wallet does not take it away, and one naming this wallet only adds a
+ * candidate, which any holder of the owner key can do anyway.
+ */
+export const bodiesFromHistory = (
+    entries: readonly HistoryEntry[],
+    table: string,
+    wardId: string,
+): string[] => {
+    const records = new Map<string, { isOurs: boolean; bodies: Set<string> }>();
+    for (const entry of entries) {
+        if (entry.table !== table) continue;
+        const key = entry.id instanceof Uint8Array ? toHex(entry.id) : String(entry.id);
+        let record = records.get(key);
+        if (!record) {
+            record = { isOurs: false, bodies: new Set() };
+            records.set(key, record);
+        }
+        if (entry.column === 'wardId' && entry.value === wardId) record.isOurs = true;
+        if (entry.column === 'body' && typeof entry.value === 'string') {
+            record.bodies.add(entry.value);
+        }
+    }
+
+    return [...records.values()].filter(record => record.isOurs).flatMap(r => [...r.bodies]);
+};
+
 /** What the relay connection reports, for `RelayLink`. Set once the backend exists. */
 interface RelayEvents {
     opened(): void;
@@ -331,6 +363,7 @@ export class EvoluWardBackend implements WardBackend {
         private readonly wardId: string,
         private readonly query: ReturnType<typeof createQuery>,
         private readonly attestationQuery: ReturnType<typeof createQuery>,
+        private readonly historyQuery: ReturnType<typeof createQuery>,
         private readonly unsubscribe: () => void,
         private readonly run: ReturnType<typeof createNodeRun>['run'],
         private readonly errors: ErrorStore,
@@ -385,12 +418,26 @@ export class EvoluWardBackend implements WardBackend {
         const attestationQuery = createQuery(db =>
             db.selectFrom('wardAttestation').selectAll().where('wardId', '=', wardId),
         );
+        // EVERY VALUE EVER WRITTEN to a record's body and wallet, oldest first: what `load` reads.
+        // Evolu keeps one value per column, the last written, and marks rows deleted, so any
+        // holder of the owner key could otherwise replace, delete or move a genuine record on
+        // every host; its history keeps the genuine value whatever is written after it.
+        const historyQuery = createQuery(db =>
+            db
+                .selectFrom('evolu_history')
+                .select(['table', 'id', 'column', 'value'])
+                .where('table', 'in', ['wardLink', 'wardAttestation'])
+                .where('column', 'in', ['body', 'wardId'])
+                .orderBy('timestamp'),
+        );
         // SUBSCRIBED, so rows another host replicates in are in `getQueryRows` without a reload,
         // and a local append's rows are there by the time its `onComplete` fires.
         const unsubscribeLinks = evolu.subscribeQuery(query)(() => {});
         const unsubscribeAttestations = evolu.subscribeQuery(attestationQuery)(() => {});
+        const unsubscribeHistory = evolu.subscribeQuery(historyQuery)(() => {});
         await evolu.loadQuery(query);
         await evolu.loadQuery(attestationQuery);
+        await evolu.loadQuery(historyQuery);
         storedBytes = () =>
             [...evolu.getQueryRows(query), ...evolu.getQueryRows(attestationQuery)].reduce(
                 (sum, row) =>
@@ -420,9 +467,11 @@ export class EvoluWardBackend implements WardBackend {
             wardId,
             query,
             attestationQuery,
+            historyQuery,
             () => {
                 unsubscribeLinks();
                 unsubscribeAttestations();
+                unsubscribeHistory();
                 unsubscribeErrors();
             },
             run,
@@ -433,41 +482,42 @@ export class EvoluWardBackend implements WardBackend {
         );
     }
 
-    load(): Promise<StoredLink[]> {
-        return Promise.resolve(
-            this.evolu
-                .getQueryRows(this.query)
-                .filter(row => !row.isDeleted && typeof row.body === 'string')
-                // A peer's row: unparseable or misshapen, it is left out rather than failing
-                // every rebuild of this wallet on every host (see `isStoredLink`).
-                .flatMap(row => {
-                    try {
-                        const link: unknown = JSON.parse(row.body as string);
+    /** Every body ever written to a record of `table` that belongs to this wallet. */
+    private bodies(table: 'wardLink' | 'wardAttestation'): unknown[] {
+        return bodiesFromHistory(
+            this.evolu.getQueryRows(this.historyQuery),
+            table,
+            this.wardId,
+        ).flatMap(body => {
+            try {
+                return [JSON.parse(body) as unknown];
+            } catch {
+                return [];
+            }
+        });
+    }
 
-                        return isStoredLink(link) ? [link] : [];
-                    } catch {
-                        return [];
-                    }
-                }),
-        );
+    /**
+     * Every link this wallet's records ever held, from Evolu's history: a record rewritten,
+     * marked deleted or moved to another wallet still offers what was written to it before,
+     * and the replica chooses among them (`materialize`). A peer's malformed body is left out
+     * rather than failing every rebuild of this wallet on every host (see `isStoredLink`).
+     */
+    load(): Promise<StoredLink[]> {
+        return Promise.resolve(this.bodies('wardLink').filter(isStoredLink));
     }
 
     append(link: StoredLink): Promise<void> {
         return this.appendRow('wardLink', linkId(link), link.toCounter, JSON.stringify(link));
     }
 
+    /** Every attestation this wallet's records ever held; see `load`. Each is verified where it
+     * is used. */
     loadAttestations(): Promise<StoredAttestation[]> {
         return Promise.resolve(
-            this.evolu
-                .getQueryRows(this.attestationQuery)
-                .filter(row => !row.isDeleted && typeof row.body === 'string')
-                .flatMap(row => {
-                    try {
-                        return [JSON.parse(row.body as string) as StoredAttestation];
-                    } catch {
-                        return [];
-                    }
-                }),
+            this.bodies('wardAttestation').filter(
+                (body): body is StoredAttestation => typeof body === 'object' && body !== null,
+            ),
         );
     }
 
