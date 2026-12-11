@@ -17,6 +17,7 @@ export {
     type UseQueryResult,
     type UseInfiniteQueryResult,
     type InfiniteData,
+    isCancelledError,
     keepPreviousData,
     partialMatchKey,
     skipToken,
