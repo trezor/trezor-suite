@@ -59,6 +59,7 @@ import { WalletPage } from './pageObjects/walletPage';
 import { YieldConsentModal } from './pageObjects/yield/yieldConsentModal';
 import { YieldFlowSection } from './pageObjects/yield/yieldFlowSection';
 import { YieldSection } from './pageObjects/yield/yieldSection';
+import { SuiteToolsFixture } from './suiteTools';
 import { suiteBaseTest } from './testExtends/suiteBaseFixture';
 import { TradingStoreFixture } from './tradingStore';
 
@@ -122,6 +123,7 @@ type Fixtures = {
     };
     promoBanner: PromoBanner;
     lighthouseFlow: LighthouseFlow;
+    suiteTools: SuiteToolsFixture;
 };
 
 const test = suiteBaseTest.extend<Fixtures>({
@@ -327,6 +329,12 @@ const test = suiteBaseTest.extend<Fixtures>({
         // Attaching and auditing must not eat into the test's own timeout.
         { auto: getLighthouseMode() === LighthouseMode.Test, timeout: LIGHTHOUSE_FIXTURE_TIMEOUT },
     ],
+    suiteTools: async ({ page, enableAutomationTools }, use) => {
+        if (!enableAutomationTools) {
+            throw new Error('suiteTools requires test.use({ enableAutomationTools: true }).');
+        }
+        await use(new SuiteToolsFixture(page));
+    },
 });
 
 export { test };

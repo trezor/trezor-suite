@@ -37,6 +37,8 @@ declare global {
         // Needed for Cypress and Playwright
         Playwright?: any;
         store?: any;
+        // The automation tools' gate on web, see docs/tests/automation-tools.md
+        automationTools?: boolean;
     }
 }
 

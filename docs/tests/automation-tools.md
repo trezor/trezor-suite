@@ -63,6 +63,27 @@ tools['suite.ready'].execute({}); // { ready, marks, route }
 await tools['suite.goto'].execute({ routeName: 'settings-index' });
 ```
 
+### In e2e tests
+
+`test.use({ enableAutomationTools: true })` turns the gate on, on web and desktop alike,
+and the `suiteTools` fixture runs a tool by dispatching the event in the page:
+
+```ts
+test.use({ enableAutomationTools: true });
+
+test('...', async ({ suiteTools }) => {
+    await suiteTools.execute('suite.goto', { routeName: 'settings-index' });
+    expect(await suiteTools.execute('suite.state', { path: 'router.route.name' })).toEqual({
+        value: 'settings-index',
+    });
+});
+```
+
+`execute` waits for the tool to be listed, then resolves to its result, typed `unknown`,
+as `page.evaluate` returns it.
+Live objects (`suite.services`, the element of `suite.find`) don't survive that trip, so they are for in-page code only.
+Codesigned builds never answer, so a test that uses the tools cannot run against them.
+
 ## Tools (v1)
 
 Every tool takes one object argument that its zod schema parses first.
