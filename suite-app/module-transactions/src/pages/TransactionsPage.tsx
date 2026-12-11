@@ -117,7 +117,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
             <Layout selectedAccount={selectedAccount}>
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
-                <SolanaLimitedHistoryBanner account={account} />
+                <SolanaLimitedHistoryBanner accounts={[account]} />
                 <SingleAccountTransactionList account={account} symbol={account.symbol} />
             </Layout>
         );

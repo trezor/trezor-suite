@@ -129,6 +129,7 @@ export { useDiscovery } from './src/hooks/suite/useDiscovery';
 export { AssetDetailBalance } from './src/views/home/AssetDetail/AssetDetailBalance';
 export { AssetDetailBalanceSkeleton } from './src/views/home/AssetDetail/AssetDetailBalance';
 export { AssetDetailEarn } from './src/views/home/AssetDetail/AssetDetailEarn';
+export { AssetDetailAccountBanners } from './src/views/home/AssetDetail/AssetDetailAccountBanners/AssetDetailAccountBanners';
 export { AssetDetailHiddenBanner } from './src/views/home/AssetDetail/AssetDetailHiddenBanner';
 export { AssetDetailMarketPrice } from './src/views/home/AssetDetail/AssetDetailMarketPrice';
 export { AssetDetailStakingBanner } from './src/views/home/AssetDetail/AssetDetailStakingBanner';
