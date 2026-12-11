@@ -148,5 +148,4 @@ const representativeAssets: Partial<Record<LegacyNetworkKey, readonly Representa
 
 export const getRepresentativeAssets = (
     networkSymbol: NetworkSymbol,
-): readonly RepresentativeAsset[] =>
-    representativeAssets[networkSymbol as keyof typeof networks] ?? [];
+): readonly RepresentativeAsset[] => representativeAssets[networkSymbol as LegacyNetworkKey] ?? [];
