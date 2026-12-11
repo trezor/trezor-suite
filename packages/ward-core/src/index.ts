@@ -6,3 +6,4 @@ export * from './wm';
 export * from './relay';
 export * from './wmHttp';
 export * from './quota';
+export * from './storeLayout';

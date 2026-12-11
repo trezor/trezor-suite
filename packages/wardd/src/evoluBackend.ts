@@ -54,7 +54,7 @@ import { createNodeJsSqliteDriver } from '@evolu/nodejs';
 import path from 'path';
 import { WebSocket } from 'ws';
 
-import { askOwnerStorage, toBytes, toHex } from '@trezor/ward-core';
+import { type WardStoreSchemaShape, askOwnerStorage, toBytes, toHex } from '@trezor/ward-core';
 
 import {
     type OpenWardBackend,
@@ -108,7 +108,7 @@ export const WardSchema = {
         toCounter: NonNegativeInt,
         body: EvoluString,
     },
-};
+} satisfies WardStoreSchemaShape;
 
 const createQuery = createQueryBuilder(WardSchema);
 
