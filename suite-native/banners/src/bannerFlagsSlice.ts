@@ -2,10 +2,13 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
 import { type DeviceConnectActionPayload } from '@suite-common/device';
 import { type BlackFridayHolidayBannerType } from '@suite-common/suite-constants';
+import { type NetworkType } from '@suite-common/wallet-config';
 import { DEVICE } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export interface BannerFlagsState {
+    isStellarLimitedHistoryBannerClosed: boolean; // banner in asset detail presenting limited history for Stellar
+    isSolanaLimitedHistoryBannerClosed: boolean; // banner in asset detail presenting limited history for Solana
     isGetTrezorBannerClosed: boolean; // promo banner on Home dashboard nudging users without a device to the eShop
     areGetTrezorPromoBannersDisabled: boolean; // permanently disabled once a physical device has ever been connected
     isOnboardingFeedbackBannerEnabled: boolean; // feedback banner on Home dashboard shown after completing device onboarding
@@ -23,6 +26,8 @@ export type BannerFlagsSliceRootState = {
 };
 
 export const bannerFlagsInitialState: BannerFlagsState = {
+    isStellarLimitedHistoryBannerClosed: false,
+    isSolanaLimitedHistoryBannerClosed: false,
     isGetTrezorBannerClosed: false,
     areGetTrezorPromoBannersDisabled: false,
     isOnboardingFeedbackBannerEnabled: false,
@@ -46,6 +51,12 @@ export const bannerFlagsSlice = createSlice({
             if (!state.closedHolidayPromoBannerKeys.includes(payload)) {
                 state.closedHolidayPromoBannerKeys.push(payload);
             }
+        },
+        setIsStellarLimitedHistoryBannerClosed: state => {
+            state.isStellarLimitedHistoryBannerClosed = true;
+        },
+        setIsSolanaLimitedHistoryBannerClosed: state => {
+            state.isSolanaLimitedHistoryBannerClosed = true;
         },
         setIsGetTrezorBannerClosed: state => {
             state.isGetTrezorBannerClosed = true;
@@ -94,6 +105,8 @@ export const bannerFlagsSlice = createSlice({
 });
 
 export const bannerFlagsPersistWhitelist: Array<keyof BannerFlagsState> = [
+    'isStellarLimitedHistoryBannerClosed',
+    'isSolanaLimitedHistoryBannerClosed',
     'isGetTrezorBannerClosed',
     'areGetTrezorPromoBannersDisabled',
     'isOnboardingFeedbackBannerEnabled',
@@ -108,6 +121,16 @@ export const bannerFlagsPersistWhitelist: Array<keyof BannerFlagsState> = [
 
 export const selectClosedHolidayPromoBannerKeys = (state: BannerFlagsSliceRootState) =>
     state.bannerFlags.closedHolidayPromoBannerKeys;
+
+export const selectIsLimitedHistoryBannerVisible = (
+    state: BannerFlagsSliceRootState,
+    networkType: NetworkType,
+) => {
+    if (networkType === 'stellar') return !state.bannerFlags.isStellarLimitedHistoryBannerClosed;
+    if (networkType === 'solana') return !state.bannerFlags.isSolanaLimitedHistoryBannerClosed;
+
+    return false;
+};
 
 export const selectIsGetTrezorBannerClosed = (state: BannerFlagsSliceRootState) =>
     state.bannerFlags.isGetTrezorBannerClosed;
@@ -140,6 +163,8 @@ export const selectIsTokenYieldBannerClosed = (
 
 export const {
     setHolidayPromoBannerClosed,
+    setIsStellarLimitedHistoryBannerClosed,
+    setIsSolanaLimitedHistoryBannerClosed,
     setIsGetTrezorBannerClosed,
     setIsOnboardingFeedbackBannerEnabled,
     setIsDefiYieldPromoBannerClosed,

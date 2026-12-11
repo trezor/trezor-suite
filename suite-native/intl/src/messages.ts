@@ -4957,6 +4957,16 @@ export const messages = {
             ts7Upgrade: 'Your next Trezor',
             button: 'Buy',
         },
+        stellarLimitedHistoryBanner: {
+            title: 'Transaction history is limited to 12 months',
+            description: 'Older transactions are on the blockchain explorer.',
+            confirmButton: 'Got it',
+        },
+        solanaLimitedHistoryBanner: {
+            title: 'Only the most recent 100 transactions per token are shown',
+            description: 'For the full history, view on the blockchain explorer.',
+            confirmButton: 'Got it',
+        },
         defiYieldPromoBanner: {
             title: 'Put your assets to work securely',
             button: 'Get started',
