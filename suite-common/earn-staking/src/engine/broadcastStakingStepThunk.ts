@@ -1,15 +1,25 @@
 import { selectSelectedDevice } from '@suite-common/device';
-import { stakingBroadcastResultSchema } from '@suite-common/earn-staking-common';
+import {
+    type StakingBroadcastResult,
+    stakingBroadcastResultSchema,
+} from '@suite-common/earn-staking-common';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import type { QueryClientDep } from '@suite-common/react-query';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type BlockchainRootState,
+    type FeesRootState,
     type WalletSettingsRootState,
     fetchAndUpdateAccountThunk,
     notifyEarnTransactionBroadcastThunk,
+    selectAccountByKey,
+    selectAccountTransactions,
+    selectBlockchainHeightBySymbol,
     selectIsMevProtectionEnabled,
+    selectRawNetworkFeeInfo,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -20,6 +30,7 @@ import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
 import { getEarnTransactionFlow } from './getEarnTransactionFlow';
 import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
+import { toPendingAccountTransaction } from './toPendingAccountTransaction';
 import {
     type TrackStakingStepConfirmationThunkDeps,
     type TrackStakingStepConfirmationThunkState,
@@ -34,11 +45,55 @@ import {
 import { isStakingReviewStep } from '../state/stakingSessionStep';
 import { transitionStakingStep } from '../state/stakingStepTransition';
 
+const stakingBroadcastTxidSchema = stakingBroadcastResultSchema.pick({ txid: true });
+const stakingBroadcastPendingTransactionSchema =
+    stakingBroadcastResultSchema.shape.pendingTransaction;
+
+type ParseBroadcastResultParams = {
+    result: StakingBroadcastResult;
+    stepId: string;
+};
+
+// The push is irreversible, so only a missing txid fails the step. A malformed placeholder is
+// dropped with its issue paths, never its values; the backend reports the transaction anyway.
+const parseBroadcastResult = ({
+    result,
+    stepId,
+}: ParseBroadcastResultParams): StakingBroadcastResult => {
+    const { txid } = stakingBroadcastTxidSchema.parse(result);
+
+    const pendingTransaction = stakingBroadcastPendingTransactionSchema.safeParse(
+        result.pendingTransaction,
+    );
+
+    if (!pendingTransaction.success) {
+        const issues = pendingTransaction.error.issues
+            .map(issue => `${issue.path.join('.')}:${issue.code}`)
+            .join(', ');
+
+        console.warn(`Staking step ${stepId} placeholder dropped: ${issues}`);
+    }
+
+    return {
+        txid,
+        pendingTransaction: pendingTransaction.success ? pendingTransaction.data : null,
+    };
+};
+
+export type StakingSigningAttempt = {
+    sessionId: string;
+    stepId: string;
+    attemptId: string;
+};
+
 type BroadcastStakingStepParams = {
     sessionKey: StakingSessionKey;
+    attempt: StakingSigningAttempt;
 };
 
 export type BroadcastStakingStepThunkState = TrackStakingStepConfirmationThunkState &
+    BlockchainRootState &
+    FeesRootState &
     WalletSettingsRootState &
     MevProtectionRootState;
 
@@ -55,7 +110,10 @@ export const broadcastStakingStepThunk = createThunk<
     }
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/broadcastStakingStep`,
-    async ({ sessionKey }, { dispatch, getState, extra, rejectWithValue }) => {
+    async (
+        { sessionKey, attempt: reviewedAttempt },
+        { dispatch, getState, extra, rejectWithValue },
+    ) => {
         const stepContext = selectStakingStepContext(getState(), sessionKey);
 
         if (!stepContext.success) {
@@ -83,9 +141,17 @@ export const broadcastStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
+        if (
+            reviewedAttempt.sessionId !== session.id ||
+            reviewedAttempt.stepId !== step.id ||
+            reviewedAttempt.attemptId !== broadcastingStep.attemptId
+        ) {
+            return rejectWithValue('attempt-superseded');
+        }
+
         const attempt = { sessionKey, stepId: step.id, attemptId: broadcastingStep.attemptId };
 
-        if (broadcastingStep.expiresAt !== null && broadcastingStep.expiresAt < Date.now()) {
+        if (broadcastingStep.expiresAt !== null && broadcastingStep.expiresAt <= Date.now()) {
             dispatch(stakingActions.stepExpired(attempt));
 
             return rejectWithValue('step-expired');
@@ -97,23 +163,25 @@ export const broadcastStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
-        const flow = getEarnTransactionFlow(session.plan.operation);
+        const flow = getEarnTransactionFlow(adapter.descriptor, session.plan.operation);
 
         const isMevProtectionEnabled =
             selectIsMevProtectionEnabled(getState()) &&
             selectIsMevProtectionFeatureEnabled(getState());
 
-        // Parsed in production too: a malformed result would otherwise leave the step broadcasting.
+        // Parsed in production too: a result without a txid would otherwise leave the step
+        // broadcasting.
         const broadcast = await callStakingAdapter(async () =>
-            stakingBroadcastResultSchema.parse(
-                await adapter.broadcastStep({
+            parseBroadcastResult({
+                result: await adapter.broadcastStep({
                     ...stepParams,
                     composedStep: broadcastingStep.composed,
                     feeLevel: broadcastingStep.feeLevel,
                     signedStep: broadcastingStep.signed,
                     isMevProtectionEnabled,
                 }),
-            ),
+                stepId: step.id,
+            }),
         );
 
         if (!broadcast.success) {
@@ -125,14 +193,62 @@ export const broadcastStakingStepThunk = createThunk<
                 transactionsActions.transactionBroadcastStatus({ account, flow, status: 'error' }),
             );
 
+            dispatch(
+                notificationsActions.addToast({
+                    type: 'broadcast-tx-error',
+                    error: broadcast.code ?? 'unknown',
+                }),
+            );
+
             dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
 
             return rejectWithValue('adapter-failed');
         }
 
-        const { txid } = broadcast.payload;
+        const { txid, pendingTransaction } = broadcast.payload;
 
         dispatch(stakingActions.stepBroadcast({ ...attempt, txid }));
+
+        // The placeholder shows the operation until the backend reports the transaction; the
+        // transactions reducer deduplicates by txid and drops it at its deadline. It is skipped
+        // once the backend reported the transaction during the push, whose row the later
+        // placeholder would replace, and for an account removed meanwhile.
+        const currentAccount = selectAccountByKey(getState(), account.key);
+
+        const isTransactionKnown = selectAccountTransactions(getState(), account.key).some(
+            transaction => transaction.txid === txid,
+        );
+
+        if (pendingTransaction !== null && currentAccount !== null && !isTransactionKnown) {
+            const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
+
+            try {
+                dispatch(
+                    transactionsActions.addTransaction({
+                        account: currentAccount,
+                        transactions: [
+                            toPendingAccountTransaction({
+                                pendingTransaction,
+                                networkType: adapter.descriptor.networkType,
+                                txid,
+                                // The highest height known: the blockchain's is 0
+                                // until it connects.
+                                blockHeight: Math.max(
+                                    selectBlockchainHeightBySymbol(getState(), account.symbol),
+                                    rawFeeInfo?.blockHeight ?? 0,
+                                ),
+                                blockTime: rawFeeInfo?.blockTime ?? 0,
+                                now: Date.now(),
+                            }),
+                        ],
+                    }),
+                );
+            } catch (error) {
+                const reason = error instanceof Error ? error.name : 'unknown error';
+
+                console.warn(`Staking step ${step.id} placeholder not added: ${reason}`);
+            }
+        }
 
         await dispatch(
             notifyEarnTransactionBroadcastThunk({
@@ -142,6 +258,10 @@ export const broadcastStakingStepThunk = createThunk<
                 flow,
             }),
         );
+
+        if (currentAccount === null) {
+            return { txid };
+        }
 
         if (step.awaitConfirmation) {
             dispatch(trackStakingStepConfirmationThunk({ sessionKey, stepId: step.id }));

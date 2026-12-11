@@ -27,6 +27,7 @@ export * from './pollingUtils';
 export * from './transactionUtils';
 export * from './validationUtils';
 export * from './evmPendingTxUtils';
+export * from './pendingTransactionUtils';
 export * from './AmountTypes';
 export * from './baseCurrency';
 export * from './amountUtils';
