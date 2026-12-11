@@ -10,53 +10,62 @@ const getHDPath = (path: string) => {
 };
 
 describe('bitcoin pathUtils', () => {
-    it('getScriptType', () => {
-        expect(getScriptType(getHDPath("m/44'/1'/0'"))).toEqual('SPENDADDRESS');
-        expect(getScriptType(getHDPath("m/49'/1'/0'"))).toEqual('SPENDP2SHWITNESS');
-        expect(getScriptType(getHDPath("m/84'/1'/0'"))).toEqual('SPENDWITNESS');
-        expect(getScriptType(getHDPath("m/86'/1'/0'"))).toEqual('SPENDTAPROOT');
-        expect(getScriptType(getHDPath("m/10025'/1'/0'/1'"))).toEqual('SPENDTAPROOT'); // slip-25
-        // bip48
-        expect(getScriptType(getHDPath("m/48'/1'/0'"))).toEqual(undefined); // not bip48 path SPENDADDRESS will be used
-        expect(getScriptType(getHDPath("m/48'/1'/0'/0'"))).toEqual('SPENDMULTISIG');
-        expect(getScriptType(getHDPath("m/48'/1'/0'/1'"))).toEqual('SPENDP2SHWITNESS');
-        expect(getScriptType(getHDPath("m/48'/1'/0'/2'"))).toEqual('SPENDWITNESS');
-
-        // defaults
-        expect(getScriptType([])).toEqual(undefined);
-        expect(getScriptType([0])).toEqual(undefined);
+    it.each([
+        { name: "m/44'/1'/0'", path: getHDPath("m/44'/1'/0'"), expected: 'SPENDADDRESS' },
+        { name: "m/49'/1'/0'", path: getHDPath("m/49'/1'/0'"), expected: 'SPENDP2SHWITNESS' },
+        { name: "m/84'/1'/0'", path: getHDPath("m/84'/1'/0'"), expected: 'SPENDWITNESS' },
+        { name: "m/86'/1'/0'", path: getHDPath("m/86'/1'/0'"), expected: 'SPENDTAPROOT' },
+        { name: 'slip-25', path: getHDPath("m/10025'/1'/0'/1'"), expected: 'SPENDTAPROOT' },
+        // not a bip48 path, SPENDADDRESS will be used
+        { name: 'bip48 without script type', path: getHDPath("m/48'/1'/0'"), expected: undefined },
+        { name: 'bip48 multisig', path: getHDPath("m/48'/1'/0'/0'"), expected: 'SPENDMULTISIG' },
+        {
+            name: 'bip48 p2sh-segwit',
+            path: getHDPath("m/48'/1'/0'/1'"),
+            expected: 'SPENDP2SHWITNESS',
+        },
+        { name: 'bip48 segwit', path: getHDPath("m/48'/1'/0'/2'"), expected: 'SPENDWITNESS' },
+        { name: 'empty path', path: [], expected: undefined },
+        { name: 'unknown purpose', path: [0], expected: undefined },
+    ])('getScriptType $name', ({ path, expected }) => {
+        expect(getScriptType(path)).toEqual(expected);
     });
 
-    it('getOutputScriptType', () => {
-        expect(getOutputScriptType(getHDPath("m/44'/1'/0'"))).toEqual('PAYTOADDRESS');
-        expect(getOutputScriptType(getHDPath("m/49'/1'/0'"))).toEqual('PAYTOP2SHWITNESS');
-        expect(getOutputScriptType(getHDPath("m/84'/1'/0'"))).toEqual('PAYTOWITNESS');
-        expect(getOutputScriptType(getHDPath("m/86'/1'/0'"))).toEqual('PAYTOTAPROOT');
-        expect(getOutputScriptType(getHDPath("m/10025'/1'/0'/1'"))).toEqual('PAYTOTAPROOT'); // slip-25
-        // bip48
-        expect(getOutputScriptType(getHDPath("m/48'/1'/0'"))).toEqual(undefined); // not bip48 path SPENDADDRESS will be used
-        expect(getOutputScriptType(getHDPath("m/48'/1'/0'/0'"))).toEqual('PAYTOMULTISIG');
-        expect(getOutputScriptType(getHDPath("m/48'/1'/0'/1'"))).toEqual('PAYTOP2SHWITNESS');
-        expect(getOutputScriptType(getHDPath("m/48'/1'/0'/2'"))).toEqual('PAYTOWITNESS');
-
-        // compatibility for Casa - allow an unhardened 49 path to use PAYTOP2SHWITNESS
-        expect(getOutputScriptType(getHDPath("m/49/1'/0'"))).toEqual('PAYTOP2SHWITNESS');
-        // defaults
-        expect(getOutputScriptType([])).toEqual(undefined);
-        expect(getOutputScriptType([0])).toEqual(undefined);
+    it.each([
+        { name: "m/44'/1'/0'", path: getHDPath("m/44'/1'/0'"), expected: 'PAYTOADDRESS' },
+        { name: "m/49'/1'/0'", path: getHDPath("m/49'/1'/0'"), expected: 'PAYTOP2SHWITNESS' },
+        { name: "m/84'/1'/0'", path: getHDPath("m/84'/1'/0'"), expected: 'PAYTOWITNESS' },
+        { name: "m/86'/1'/0'", path: getHDPath("m/86'/1'/0'"), expected: 'PAYTOTAPROOT' },
+        { name: 'slip-25', path: getHDPath("m/10025'/1'/0'/1'"), expected: 'PAYTOTAPROOT' },
+        // not a bip48 path, PAYTOADDRESS will be used
+        { name: 'bip48 without script type', path: getHDPath("m/48'/1'/0'"), expected: undefined },
+        { name: 'bip48 multisig', path: getHDPath("m/48'/1'/0'/0'"), expected: 'PAYTOMULTISIG' },
+        {
+            name: 'bip48 p2sh-segwit',
+            path: getHDPath("m/48'/1'/0'/1'"),
+            expected: 'PAYTOP2SHWITNESS',
+        },
+        { name: 'bip48 segwit', path: getHDPath("m/48'/1'/0'/2'"), expected: 'PAYTOWITNESS' },
+        // compatibility for Casa
+        { name: 'unhardened 49', path: getHDPath("m/49/1'/0'"), expected: 'PAYTOP2SHWITNESS' },
+        { name: 'empty path', path: [], expected: undefined },
+        { name: 'unknown purpose', path: [0], expected: undefined },
+    ])('getOutputScriptType $name', ({ path, expected }) => {
+        expect(getOutputScriptType(path)).toEqual(expected);
     });
 
-    it('getAccountType', () => {
-        expect(getAccountType(getHDPath("m/44'/1'/0'"))).toEqual('p2pkh');
-        expect(getAccountType(getHDPath("m/48'/1'/0'"))).toEqual('p2pkh'); // NOTE: missing "multisig" account type
-        expect(getAccountType(getHDPath("m/49'/1'/0'"))).toEqual('p2sh');
-        expect(getAccountType(getHDPath("m/84'/1'/0'"))).toEqual('p2wpkh');
-        expect(getAccountType(getHDPath("m/86'/1'/0'"))).toEqual('p2tr');
-        expect(getAccountType(getHDPath("m/10025'/1'/0'/1'"))).toEqual('p2tr'); // NOTE: slip25 should be p2tr type
-
-        // defaults
-        expect(getAccountType([])).toEqual('p2pkh');
-        expect(getAccountType([0])).toEqual('p2pkh');
-        expect(getAccountType(undefined)).toEqual('p2pkh');
+    it.each([
+        { name: "m/44'/1'/0'", path: getHDPath("m/44'/1'/0'"), expected: 'p2pkh' },
+        // NOTE: missing "multisig" account type
+        { name: "m/48'/1'/0'", path: getHDPath("m/48'/1'/0'"), expected: 'p2pkh' },
+        { name: "m/49'/1'/0'", path: getHDPath("m/49'/1'/0'"), expected: 'p2sh' },
+        { name: "m/84'/1'/0'", path: getHDPath("m/84'/1'/0'"), expected: 'p2wpkh' },
+        { name: "m/86'/1'/0'", path: getHDPath("m/86'/1'/0'"), expected: 'p2tr' },
+        { name: 'slip-25', path: getHDPath("m/10025'/1'/0'/1'"), expected: 'p2tr' },
+        { name: 'empty path', path: [], expected: 'p2pkh' },
+        { name: 'unknown purpose', path: [0], expected: 'p2pkh' },
+        { name: 'missing path', path: undefined, expected: 'p2pkh' },
+    ])('getAccountType $name', ({ path, expected }) => {
+        expect(getAccountType(path)).toEqual(expected);
     });
 });
