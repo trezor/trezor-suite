@@ -378,10 +378,13 @@ const wardDelete = async (context: WardCommandContext, device: Device) => {
         );
     }
 
+    // `--local-copy`: any local record -- a pinned copy, an unreadable record -- not only a queued
+    // change. Without it the device leaves a pinned copy alone and answers `missing`.
     const result = await TrezorConnect.wardQueueDeleteEntry({
         device,
         app_id: params.appid ?? DEFAULT_APP_ID,
         identifier: toHex(params.ident),
+        localCopy: params.localCopy ? true : undefined,
     });
 
     if (!result.success) {
@@ -391,10 +394,18 @@ const wardDelete = async (context: WardCommandContext, device: Device) => {
     // `missing` is reported, not thrown: asking about a change that has already been published is an
     // ordinary thing for a caller reconciling its own view of the queue to do.
     if (result.payload.missing) {
-        return { missing: true, note: 'nothing was queued for this key' };
+        return params.localCopy
+            ? { missing: true, note: 'the device held nothing for this key' }
+            : {
+                  missing: true,
+                  note: 'nothing was queued for this key; a copy the device keeps goes only with --local-copy',
+              };
     }
 
-    return { discarded: true };
+    // a discarded change is lost; a removed copy leaves the published entry untouched
+    return result.payload.removed === 'QUEUED_CHANGE' || !result.payload.removed
+        ? { discarded: true }
+        : { removed: result.payload.removed };
 };
 
 const wardRestore = async (context: WardCommandContext, device: Device) => {

@@ -150,11 +150,14 @@ export const HELP = `@trezor/connect CLI arguments:
                                               Puts that change back into the queue. The device
                                                 verifies the MAC before it shows or writes anything.
     --method=ward_delete --queue --appid=example.com --ident=addr1
-                                              Removes what the DEVICE holds for that key: a
-                                                queued change, a pinned copy or an unreadable
-                                                record, each confirmed on its own screen. Reports
-                                                missing when there was none -- that is an answer,
-                                                not an error.
+                                              Discards the change QUEUED on the device for that
+                                                key, confirmed on its screen. Reports missing when
+                                                there was none -- that is an answer, not an error
+                                                -- and a copy the device keeps stays.
+    --local-copy                              ward_delete --queue: remove ANY record the device
+                                                holds for the key -- a queued change, a pinned
+                                                copy or an unreadable record -- each confirmed on
+                                                its own screen. Reports what was removed.
 `;
 
 // Flags whose value must survive EXACTLY as typed. Everything else is lowercased for convenience,
@@ -171,7 +174,7 @@ const VERBATIM_FLAGS = [
     'wardd-token-file',
     'quota-manager',
 ];
-// --compact takes no value, so it needs no place in VERBATIM_FLAGS above.
+// --compact and --local-copy take no value, so they need no place in VERBATIM_FLAGS above.
 
 // read and parse application arguments
 const parseArgv = () => {

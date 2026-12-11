@@ -17,7 +17,7 @@ const makeMethod = (payload: Record<string, unknown>, response: Record<string, u
 const PARAMS = { app_id: 'example.com', identifier: 'aabb' };
 
 describe('WardQueueDeleteEntry', () => {
-    it('sends exactly app_id and identifier', async () => {
+    it('sends exactly app_id and identifier: a queued change only', async () => {
         const { method, typedCall } = makeMethod({ ...PARAMS, device: {} }, {});
 
         await method.run();
@@ -27,12 +27,28 @@ describe('WardQueueDeleteEntry', () => {
             'WardQueueDeleteAck',
             PARAMS,
         );
+        expect(typedCall.mock.calls[0][2].local_copy).toBeUndefined();
     });
 
-    it('returns the empty ack when a local record was removed', async () => {
-        const { method } = makeMethod(PARAMS, {});
+    it('sends `localCopy` as local_copy, for any local record', async () => {
+        const { method, typedCall } = makeMethod({ ...PARAMS, localCopy: true }, {});
 
-        await expect(method.run()).resolves.toEqual({});
+        await method.run();
+
+        expect(typedCall).toHaveBeenCalledWith('WardQueueDeleteEntry', 'WardQueueDeleteAck', {
+            ...PARAMS,
+            local_copy: true,
+        });
+    });
+
+    it('refuses a localCopy that is not a boolean', () => {
+        expect(() => makeMethod({ ...PARAMS, localCopy: 'yes' }, {})).toThrow('localCopy');
+    });
+
+    it('passes what was removed through', async () => {
+        const { method } = makeMethod({ ...PARAMS, localCopy: true }, { removed: 'LOCAL_COPY' });
+
+        await expect(method.run()).resolves.toEqual({ removed: 'LOCAL_COPY' });
     });
 
     it('passes `missing` through rather than turning it into a failure', async () => {

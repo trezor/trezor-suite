@@ -88,12 +88,12 @@ const controller = getController();
         expect(wrongCase).toMatchObject({ success: true, payload: { missing: true } });
 
         // 4. Discard the queued change. This touches no trie -- the change was never published -- it
-        //    just drops the pending record.
+        //    just drops the pending record, and says so: what went was a queued change.
         const discarded = await TrezorConnect.wardQueueDeleteEntry({
             app_id: APP_ID,
             identifier: IDENTIFIER,
         });
-        expect(discarded).toMatchObject({ success: true });
+        expect(discarded).toMatchObject({ success: true, payload: { removed: 'QUEUED_CHANGE' } });
         if (!discarded.success) throw new Error(discarded.error.message);
         expect(discarded.payload.missing).toBeFalsy();
 

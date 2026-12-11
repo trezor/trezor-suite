@@ -36,6 +36,7 @@ export const ENUM_KEYS = [
     'RecoveryType',
     'DisplayRotation',
     'FailureType',
+    'WardLocalRecord',
 ];
 
 // type rule fixes, ideally it should not be here

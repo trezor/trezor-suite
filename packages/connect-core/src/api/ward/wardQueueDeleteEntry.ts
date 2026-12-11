@@ -1,13 +1,15 @@
 import { type PermissionRequest } from '@trezor/connect-common';
-import { MessagesSchema as PROTO } from '@trezor/protobuf';
+import { WardQueueDeleteEntry as WardQueueDeleteEntrySchema } from '@trezor/connect-common/src/types/api/ward/wardQueueDeleteEntry';
+import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
 import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
 
 /**
- * `WardQueueDeleteEntry`: remove what the DEVICE holds for an entry -- a queued change, a pinned
- * copy, or a record this firmware cannot read.
+ * `WardQueueDeleteEntry`: remove what the DEVICE holds for an entry -- a queued change, or with
+ * `localCopy` (`local_copy` on the wire) any local record: a pinned copy, or a record this
+ * firmware cannot read.
  *
  * NOT A WARD DELETION. Nothing here touches the trie: what is removed lives only in the device's
  * own store, so no leaf, root or counter is involved. `wardSetEntry` with an empty value is not the
@@ -15,7 +17,9 @@ import { AbstractMethod } from '../../core/AbstractMethod';
  * session.
  *
  * ONE MESSAGE, A SCREEN PER QUESTION. "Do not publish this change" and "stop keeping this value
- * here" are different questions, so the device asks each on its own screen. This is also the only
+ * here" are different questions, so the device asks each on its own screen -- and the caller says
+ * which it means: without `local_copy` only a queued change goes, so a host draining its queue
+ * never removes a copy the user pinned. The ack's `removed` says what went. This is also the only
  * way a record leaves the device: nothing evicts, expires or cleans up.
  *
  * `missing` IS AN ANSWER, NOT A FAILURE, and the ack carries it rather than the call throwing: a
@@ -29,11 +33,14 @@ export default class WardQueueDeleteEntry extends AbstractMethod<
     constructor(message: MethodMessage<'wardQueueDeleteEntry'>) {
         const { payload } = message;
 
-        Assert(PROTO.WardQueueDeleteEntry, payload);
+        Assert(WardQueueDeleteEntrySchema, payload);
 
         const params = {
             app_id: payload.app_id,
             identifier: payload.identifier,
+            // any local record, not only a queued change; without it the device answers `missing`
+            // for a pinned copy, with no screen
+            local_copy: payload.localCopy,
         };
 
         super(message, params);
