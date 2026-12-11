@@ -12661,6 +12661,19 @@ export const messages = defineMessages({
         id: 'TR_EARN_LIDO_PAGE_TITLE',
         defaultMessage: 'Lido staking',
     },
+    TR_EARN_LIDO_ROW_SUBTITLE: {
+        id: 'TR_EARN_LIDO_ROW_SUBTITLE',
+        defaultMessage: 'Lido Ethereum staking',
+    },
+    TR_EARN_LIDO_ROW_CLAIM_NEEDS_FEE: {
+        id: 'TR_EARN_LIDO_ROW_CLAIM_NEEDS_FEE',
+        defaultMessage:
+            'Your unstaked {displaySymbol} is ready to claim. Add {displaySymbol} to pay the network fee.',
+    },
+    TR_EARN_LIDO_UNSTAKING_TITLE: {
+        id: 'TR_EARN_LIDO_UNSTAKING_TITLE',
+        defaultMessage: 'Unstaking',
+    },
     TR_EARN_LIDO_STEP_IN_QUEUE: {
         id: 'TR_EARN_LIDO_STEP_IN_QUEUE',
         defaultMessage: 'In the Lido withdrawal queue',
