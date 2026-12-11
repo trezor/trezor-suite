@@ -17,6 +17,7 @@ import { TradingQuotesSection } from './quotesSection';
 import { TradingReceiveAccount } from './receiveAccount';
 import { TransactionDetailSidebar } from './transactionDetailSidebar';
 import { tradeEndpoint } from '../../../fixtures/trading';
+import type { TradeDetailState } from '../../../fixtures/trading/tradeDetail';
 import { isWebProject, step, toCompactAmount } from '../../common';
 import { expect } from '../../testExtends/customMatchers';
 import { type PlaywrightTarget } from '../../testExtends/suiteTestOptions';
@@ -46,6 +47,12 @@ type FillSwapFormParams = {
     sellAsset: SellAsset;
     buyAsset: BuyAsset;
     selectReceiveAddress?: () => Promise<void>;
+};
+
+type VerifyTransactionDetailStateParams = {
+    state: TradeDetailState<string>;
+    providerName: string;
+    tradeTypeLabel: string;
 };
 
 type VerifySwapToastParams = {
@@ -97,6 +104,7 @@ export class TradingPage {
     readonly transactionDetail: Locator;
     readonly transactionDetailTxid: Locator;
     readonly transactionDetailModalTxid: Locator;
+    readonly transactionDetailPaymentInterruptionBanner: Locator;
     readonly transactions: TradingTransactionsSection;
 
     // Swap toast notifications
@@ -155,6 +163,9 @@ export class TradingPage {
         this.transactionDetail = this.page.getByTestId('@trading/transaction/detail');
         this.transactionDetailTxid = this.page.getByTestId('@trading/transaction/detail/txid');
         this.transactionDetailModalTxid = this.page.getByTestId('@tx-detail/txid-value');
+        this.transactionDetailPaymentInterruptionBanner = this.page.getByTestId(
+            '@trading/transaction/detail/payment-interruption-banner',
+        );
         this.transactions = new TradingTransactionsSection(page);
 
         // Swap toast notifications
@@ -398,6 +409,36 @@ export class TradingPage {
         // rather than in each of them.
         await expect(this.swapToastSendAmount).toHaveText(toCompactAmount(sendAmount));
         await expect(this.swapToastReceiveAmount).toHaveText(toCompactAmount(receiveAmount));
+    }
+
+    @step()
+    async verifyTransactionDetailState({
+        state,
+        providerName,
+        tradeTypeLabel,
+    }: VerifyTransactionDetailStateParams) {
+        await expect(this.transactionDetail).toBeVisible();
+
+        if (state.headerTranslationKey) {
+            await expect
+                .soft(this.transactionDetailHeader)
+                .toHaveTranslation(state.headerTranslationKey, {
+                    values: { type: tradeTypeLabel },
+                });
+        } else {
+            await expect.soft(this.transactionDetailHeader).toBeHidden();
+        }
+
+        await expect.soft(this.transactionDetailStatus).toHaveTranslation(state.translationKey, {
+            values: state.translationValues?.(providerName),
+        });
+        await expect
+            .soft(this.transactionDetailStatusLink)
+            .toBeVisible({ visible: state.hasStatusLink });
+        await expect.soft(this.transactionDetailTxid).toBeVisible({ visible: state.hasTxid });
+        await expect
+            .soft(this.transactionDetailPaymentInterruptionBanner)
+            .toBeVisible({ visible: state.hasPaymentInterruptionBanner });
     }
 
     // temporary workaround which should be replaced with soon to be merged fixture tradingResponses

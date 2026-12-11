@@ -31,6 +31,14 @@ type FlowResponses<TTrade, TList, TProvider> = {
     provider(exchange: string): Promise<TProvider>;
     /** The display name of one provider in the live list. */
     companyName(exchange: string): Promise<string>;
+    /**
+     * The given provider when the live list offers it, otherwise the first one it offers.
+     * Only providers passing `isEligible` are considered.
+     */
+    preferredProvider(
+        exchange: string,
+        isEligible?: (provider: TProvider) => boolean,
+    ): Promise<TProvider>;
 };
 
 export type TradingResponses = {
@@ -137,11 +145,28 @@ const createFlowResponses = <
         return found;
     };
 
+    const preferredProvider = async (
+        exchange: string,
+        isEligible: (provider: TProvider) => boolean = () => true,
+    ) => {
+        const providers = selectProviders(await listResponse.get()).filter(isEligible);
+        const found = providers.find(item => item.name === exchange) ?? providers[0];
+
+        if (!found) {
+            throw new Error(
+                `The live list from ${endpoints.list} offers no eligible provider (preferred "${exchange}").`,
+            );
+        }
+
+        return found;
+    };
+
     return {
         trade: async () => unwrapTrade(await tradeResponse.get()),
         list: () => listResponse.get(),
         provider,
         companyName: async exchange => (await provider(exchange)).companyName,
+        preferredProvider,
     };
 };
 
