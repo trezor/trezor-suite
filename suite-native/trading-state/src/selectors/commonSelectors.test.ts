@@ -33,6 +33,7 @@ import {
     getEthAccount,
     getExchangeTrade,
     getInitializedTradingState,
+    getSellCatalog,
     getWalletState,
     usdcAsset,
 } from '@suite-native/trading-fixtures';
@@ -771,6 +772,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'sell',
+                getSellCatalog().supportedCryptoCurrencies,
             );
 
             expect(result.length).toBe(1);
@@ -885,6 +887,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'sell',
+                getSellCatalog().supportedCryptoCurrencies,
             );
 
             expect(result).toEqual([]); // No sections with assets
@@ -934,39 +937,6 @@ describe('commonSelectors', () => {
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(1); // Only account asset, no tokens
             expect(result[0]?.data[0]?.symbol).toBe('eth');
-        });
-
-        it('should return empty array for buy trading type', () => {
-            const testDeviceState: StaticSessionId = 'testDevice@x:0';
-            const btcAccount = {
-                ...getBtcAccount(),
-                balance: '100000000', // 1 BTC
-                formattedBalance: '1',
-                visible: true,
-                deviceState: testDeviceState,
-            };
-            const cleanState = getInitializedTradingState('buy');
-
-            const stateWithDevice = {
-                networks,
-                featureFlags: featureFlagsInitialState,
-                wallet: {
-                    trading: cleanState,
-                    accounts: [btcAccount],
-                    settings: { localCurrency: 'usd', enabledNetworks: ['btc'] },
-                    transactions: { transactions: {} },
-                },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
-                tokenDefinitions: {},
-                fiat: { rates: {}, current: 'usd' },
-            } as any;
-
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'buy',
-            );
-
-            expect(result).toEqual([]);
         });
 
         it('should return sections for sell trading type', () => {

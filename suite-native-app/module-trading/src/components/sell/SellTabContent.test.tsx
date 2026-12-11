@@ -34,9 +34,8 @@ jest.mock('../concierge/ConciergeAlert', () => ({
 describe('SellTabContent', () => {
     beforeEach(() => {
         mockUseSellData = jest.fn(() => ({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
+            isLoading: true,
+            hasProviders: false,
         }));
     });
 
@@ -65,11 +64,10 @@ describe('SellTabContent', () => {
         ).toBeOnTheScreen();
     };
 
-    it('should render Sell skeleton when isLoading is true', async () => {
+    it('should render Sell skeleton while the sell catalog loads', async () => {
         mockUseSellData.mockReturnValue({
             isLoading: true,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
+            hasProviders: false,
         });
 
         await renderSellTabContent();
@@ -77,23 +75,10 @@ describe('SellTabContent', () => {
         expectSkeleton();
     });
 
-    it('should render Sell skeleton when lastLoadedTimestamp is 0', async () => {
+    it('should render Sell form once the sell catalog lists providers', async () => {
         mockUseSellData.mockReturnValue({
             isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
-        });
-
-        await renderSellTabContent();
-
-        expectSkeleton();
-    });
-
-    it('should render Sell form when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded true', async () => {
-        mockUseSellData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: true,
+            hasProviders: true,
         });
 
         await renderSellTabContent();
@@ -101,11 +86,10 @@ describe('SellTabContent', () => {
         expectSellForm();
     });
 
-    it('should render server error info when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded false', async () => {
+    it('should render server error info when the sell catalog lists no providers', async () => {
         mockUseSellData.mockReturnValue({
             isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
+            hasProviders: false,
         });
 
         await renderSellTabContent();
@@ -117,8 +101,7 @@ describe('SellTabContent', () => {
         const refetch = jest.fn();
         mockUseSellData.mockReturnValue({
             isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
+            hasProviders: false,
             refetch,
         });
 

@@ -30,6 +30,8 @@ export * from './reducers/tradingReducer';
 export * from './regional';
 export { buyThunks } from './thunks/buy';
 export type { SelectBuyQuoteThunkDeps } from './thunks/buy/selectBuyQuoteThunk';
+export type { HandleSellTradeThunkDeps } from './thunks/sell/handleSellTradeThunk';
+export type { SelectSellQuoteThunkDeps } from './thunks/sell/selectSellQuoteThunk';
 export { tradingThunks } from './thunks/common';
 export type {
     LoadInitialDataThunkDeps,
@@ -106,5 +108,13 @@ export {
     useTradingBuyCatalogCryptoIds,
     useTradingBuyCatalogQuery,
     useTradingCatalogStatus,
+    type TradingSellCatalog,
+    getCachedTradingSellCatalog,
+    getCachedTradingSellProvider,
+    getTradingSellCatalogQueryOptions,
+    hasTradingSellProviders,
+    useTradingSellCatalogCryptoIds,
+    useTradingSellCatalogQuery,
+    useTradingSellProviders,
 } from './queries';
 export * from './utils/currencyUtils';

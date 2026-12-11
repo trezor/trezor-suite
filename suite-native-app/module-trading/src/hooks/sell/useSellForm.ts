@@ -17,11 +17,7 @@ import { truncateDecimals } from '@suite-native/helpers';
 import { useTranslate } from '@suite-native/intl';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import { MAX_CRYPTO_DECIMALS, MAX_FIAT_DECIMALS } from '@suite-native/trading-consts';
-import {
-    selectSellFormDefaultValues,
-    selectSellSelectedSendAccount,
-    sellActions,
-} from '@suite-native/trading-state';
+import { selectSellSelectedSendAccount, sellActions } from '@suite-native/trading-state';
 import {
     type SellFormType,
     type SellFormValidatedValues,
@@ -30,6 +26,7 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useSellFormDefaultValues } from './useSellCatalogSelectors';
 import { sellFormValidationSchema } from '../../utils/sell/sellFormValidationSchema';
 import { type TradingFormWithMetadata } from '../general/form/tradingFormTypes';
 import { useContextForTradingForm } from '../general/form/useContextForTradingForm';
@@ -149,7 +146,7 @@ const useValidations = ({
 };
 
 export const useSellForm = (): TradingFormWithMetadata<SellFormType> => {
-    const defaultValues = useSelector(selectSellFormDefaultValues);
+    const defaultValues = useSellFormDefaultValues();
     const limits = useSelector(selectTradingSellAmountLimits);
     const {
         context,

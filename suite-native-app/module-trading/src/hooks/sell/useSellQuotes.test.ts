@@ -21,7 +21,10 @@ import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useSellForm } from './useSellForm';
 import { useSellQuotes } from './useSellQuotes';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -68,7 +71,7 @@ describe('useSellQuotes', () => {
 
                 return form;
             },
-            { services: { store } },
+            { services: { store, queryClient: createTradingTestQueryClient() } },
         );
 
     afterEach(() => {

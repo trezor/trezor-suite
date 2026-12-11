@@ -3,7 +3,7 @@ import { type SellFiatTrade, type SellFiatTradeQuoteRequest } from 'invity-api';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import {
     type TradingComposedTransactionInfo,
-    type TradingSellInfoSelector,
+    type TradingSellCatalog,
 } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 
@@ -11,7 +11,7 @@ import { createQuoteLink } from '#src/utils/wallet/trading/sellUtils';
 
 export type BuildSellReturnUrlParams = DesktopApiDep<'getHttpReceiverAddress'> & {
     quote: SellFiatTrade;
-    sellInfo: TradingSellInfoSelector | undefined;
+    sellCatalog: TradingSellCatalog | undefined;
     quotesRequest: SellFiatTradeQuoteRequest | undefined;
     account: Account | undefined;
     composedInfo: TradingComposedTransactionInfo;
@@ -20,15 +20,12 @@ export type BuildSellReturnUrlParams = DesktopApiDep<'getHttpReceiverAddress'> &
 export const buildSellReturnUrl = async ({
     desktopApi,
     quote,
-    sellInfo,
+    sellCatalog,
     quotesRequest,
     account,
     composedInfo,
 }: BuildSellReturnUrlParams): Promise<string | undefined> => {
-    const provider =
-        sellInfo?.providerInfos && quote.exchange
-            ? sellInfo.providerInfos[quote.exchange]
-            : undefined;
+    const provider = quote.exchange ? sellCatalog?.providerInfos[quote.exchange] : undefined;
 
     if (!quotesRequest || !provider || !account) {
         return undefined;

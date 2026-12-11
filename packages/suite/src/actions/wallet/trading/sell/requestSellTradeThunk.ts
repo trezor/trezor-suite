@@ -1,10 +1,12 @@
 import { type SellFiatTrade } from 'invity-api';
 
 import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
+    type HandleSellTradeThunkDeps,
     type TradingFormAccountRootState,
+    getCachedTradingSellCatalog,
     selectTradingComposedTransactionInfo,
-    selectTradingSellInfo,
     selectTradingSellQuotesRequest,
     selectTradingSendAccount,
     sellThunks,
@@ -19,7 +21,10 @@ type RequestSellTradeThunkParams = { quote: SellFiatTrade };
 
 export type RequestSellTradeThunkState = TradingFormAccountRootState;
 
-export type RequestSellTradeThunkDeps = WithServices<DesktopApiDep<'getHttpReceiverAddress'>>;
+export type RequestSellTradeThunkDeps = WithServices<
+    DesktopApiDep<'getHttpReceiverAddress'> & QueryClientDep
+> &
+    HandleSellTradeThunkDeps;
 
 export const requestSellTradeThunk = createThunk<
     void,
@@ -36,7 +41,7 @@ export const requestSellTradeThunk = createThunk<
         desktopApi: extra.services.desktopApi,
         quote,
         account,
-        sellInfo: selectTradingSellInfo(getState()),
+        sellCatalog: getCachedTradingSellCatalog(extra.services.queryClient),
         quotesRequest: selectTradingSellQuotesRequest(getState()),
         composedInfo: selectTradingComposedTransactionInfo(getState()),
     });

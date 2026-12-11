@@ -1,3 +1,4 @@
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Form } from '@suite-native/forms';
@@ -19,11 +20,13 @@ import {
     type PreloadedStatePartial,
     type TradingTestPreloadedState,
     createTradingPreloadedState,
+    createTradingTestQueryClient,
 } from '../../../test-utils/tradingTestUtils';
 
 const reportMock = jest.fn();
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & QueryClientDep = {
     analytics: mockNativeAnalytics(reportMock),
+    queryClient: createTradingTestQueryClient(),
 };
 
 describe('SellProviderPicker', () => {

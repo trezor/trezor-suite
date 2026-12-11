@@ -10,14 +10,14 @@ import {
     cryptoIdToNetworkSymbolAndContractAddress,
     selectTradingComposedTransactionInfo,
     selectTradingDisplayComposedFee,
-    selectTradingProviderCompanyName,
     selectTradingSellActiveTrade,
     selectTradingSellFormStep,
     selectTradingSellIsLoading,
-    selectTradingSellProviders,
     selectTradingSellQuotesRequest,
     selectTradingSellSelectedQuote,
     sellUtils,
+    useTradingProviderCompanyName,
+    useTradingSellProviders,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Card, Column, H2, Skeleton, Text } from '@trezor/components';
@@ -53,7 +53,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const formStep = useSelector(selectTradingSellFormStep);
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const trade = useSelector(selectTradingSellActiveTrade);
-    const providers = useSelector(selectTradingSellProviders);
+    const providers = useTradingSellProviders();
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
@@ -72,9 +72,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     });
 
     const selectedTrade = trade?.data ?? selectedQuote;
-    const providerName = useSelector((state: TradingRootState) =>
-        selectTradingProviderCompanyName(state, selectedTrade?.exchange, 'sell'),
-    );
+    const providerName = useTradingProviderCompanyName(selectedTrade?.exchange, 'sell');
     const { selectedBankAccount, selectBankAccount } = useTradingSellBankAccountSelection(
         selectedTrade?.bankAccounts,
         trade?.data.bankAccount,

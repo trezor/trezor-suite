@@ -27,8 +27,8 @@ import { useTradingDefaultSellAsset } from '../common/useTradingDefaultSellAsset
 export const useTradingSellFormDefaultValues = (
     accountKey: AccountKey | undefined,
     cryptoId: CryptoId | undefined,
-    sellInfoCountry: TradingCountryCode | undefined,
-    sellInfoCountrySubdivision?: string,
+    sellCatalogCountry: TradingCountryCode | undefined,
+    sellCatalogCountrySubdivision?: string,
 ): TradingSellFormDefaultValuesProps => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
 
@@ -36,8 +36,8 @@ export const useTradingSellFormDefaultValues = (
         accountKey,
         cryptoId,
     });
-    const country = !isTorEnabled ? sellInfoCountry : regional.UNKNOWN_COUNTRY;
-    const countrySubdivision = !isTorEnabled ? sellInfoCountrySubdivision : undefined;
+    const country = !isTorEnabled ? sellCatalogCountry : regional.UNKNOWN_COUNTRY;
+    const countrySubdivision = !isTorEnabled ? sellCatalogCountrySubdivision : undefined;
     const defaultCountry = useMemo(() => getDefaultCountry(country), [country]);
 
     const defaultSubdivision = useMemo(

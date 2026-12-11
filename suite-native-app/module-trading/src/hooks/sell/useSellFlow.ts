@@ -4,10 +4,10 @@ import { useSelector } from 'react-redux';
 import type { BankAccount, SellFiatTrade, SellFiatTradeResponse } from 'invity-api';
 
 import {
-    selectTradingSellInfo,
     selectTradingSellSelectedQuote,
     sellThunks,
     sellUtils,
+    useTradingSellProviders,
 } from '@suite-common/trading';
 import { buildTradingUrl, useBrowserAuth } from '@suite-native/trading-browser-auth';
 import { selectSellSelectedSendAccount } from '@suite-native/trading-state';
@@ -18,7 +18,7 @@ import { useTradingTransaction } from '../general/useTradingTransaction';
 
 export const useSellFlow = () => {
     const { dispatch } = useServices(injectDispatch);
-    const sellInfo = useSelector(selectTradingSellInfo);
+    const sellProviders = useTradingSellProviders();
 
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
 
@@ -137,17 +137,17 @@ export const useSellFlow = () => {
         }
 
         // empty quoteId means the partner requests login first, requestTrade to get login screen
+        const provider = selectedQuote.exchange
+            ? sellProviders?.[selectedQuote.exchange]
+            : undefined;
+
         if (
-            (sellInfo &&
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    quote: selectedQuote,
-                    sellInfo,
-                })) ||
+            sellUtils.needToRegisterOrVerifyBankAccount({ quote: selectedQuote, provider }) ||
             !selectedQuote.quoteId
         ) {
             await doSellTrade(selectedQuote);
         }
-    }, [selectedQuote, sellInfo, doSellTrade]);
+    }, [selectedQuote, sellProviders, doSellTrade]);
 
     return {
         txnErrorString,

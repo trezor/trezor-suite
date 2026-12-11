@@ -17364,7 +17364,6 @@ __metadata:
     "@trezor/redux-utils": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
-    "@trezor/utils": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"
     react-native: "npm:0.88.1"
   languageName: unknown

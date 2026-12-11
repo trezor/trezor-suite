@@ -1,5 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type BuyListResponse, type FiatCurrenciesProps } from 'invity-api';
+import { type BuyListResponse, type FiatCurrenciesProps, type SellListResponse } from 'invity-api';
 
 import { type QueryClientDep, tradingQueryKeys } from '@suite-common/react-query';
 import {
@@ -12,6 +12,7 @@ import { mockActionType } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
 import { getTradingBuyCatalogQueryOptions } from './catalogs/useTradingBuyCatalogQuery';
+import { getTradingSellCatalogQueryOptions } from './catalogs/useTradingSellCatalogQuery';
 import { useTradingCatalogStatus } from './useTradingCatalogStatus';
 import { mockTradingQueryClient } from '../../mocks';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
@@ -36,6 +37,10 @@ const buyList: BuyListResponse = {
     country: 'CZ',
     providers: [],
     defaultAmountsOfFiatCurrencies: {} as FiatCurrenciesProps,
+};
+const sellList: SellListResponse = {
+    country: 'CZ',
+    providers: [],
 };
 const tradingReducer = prepareTradingReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -71,6 +76,7 @@ describe('useTradingCatalogStatus', () => {
         jest.mocked(tradeApi.getApiServerUrl).mockReturnValue(SERVER_URL);
         jest.mocked(tradeApi.getInfo).mockResolvedValue(info);
         jest.mocked(tradeApi.getBuyList).mockResolvedValue(buyList);
+        jest.mocked(tradeApi.getSellList).mockResolvedValue(sellList);
         jest.mocked(tradeApi.getExchangeList).mockResolvedValue([]);
     });
 
@@ -131,8 +137,8 @@ describe('useTradingCatalogStatus', () => {
         const services = initServices();
         await Promise.all([
             loadCatalog(services, 'info'),
-            loadCatalog(services, 'sell'),
             services.queryClient.query(getTradingBuyCatalogQueryOptions()),
+            services.queryClient.query(getTradingSellCatalogQueryOptions()),
         ]);
         const pendingExchangeList = createDeferred<[]>();
         jest.mocked(tradeApi.getExchangeList).mockReturnValueOnce(pendingExchangeList.promise);

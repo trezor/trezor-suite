@@ -1,14 +1,15 @@
 import { isRejected } from '@reduxjs/toolkit';
 import { type SellFiatTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_SELL_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { tradingSellActions } from '../../reducers/sellReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
-    selectTradingSellProviders,
     selectTradingSellSelectedQuote,
     selectTradingTradeApiKey,
 } from '../../selectors/tradingSelectors';
@@ -19,6 +20,7 @@ import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
 import { buildRecomposeInputsFromTrade } from '../common/buildRecomposeInputsFromTrade';
 import {
+    type RecomposeAndSignTxThunkDeps,
     type RecomposeAndSignTxThunkProps,
     type RecomposeAndSignTxThunkState,
 } from '../common/recomposeAndSignTxThunk';
@@ -36,10 +38,17 @@ export type SendSellTransactionThunkProps = {
 
 export type SendSellTransactionThunkState = TradingRootState & RecomposeAndSignTxThunkState;
 
+export type SendSellTransactionThunkDeps = WithServices<QueryClientDep> &
+    RecomposeAndSignTxThunkDeps;
+
 export const sendSellTransactionThunk = createThunk<
     undefined,
     SendSellTransactionThunkProps,
-    { rejectValue: TradingError; state: SendSellTransactionThunkState }
+    {
+        rejectValue: TradingError;
+        state: SendSellTransactionThunkState;
+        extra: SendSellTransactionThunkDeps;
+    }
 >(
     `${TRADING_SELL_THUNK_PREFIX}/sendTransaction`,
     async (
@@ -52,10 +61,10 @@ export const sendSellTransactionThunk = createThunk<
             nextStep,
             signAndPushSendFormTransaction,
         },
-        { dispatch, getState, rejectWithValue },
+        { dispatch, getState, rejectWithValue, extra },
     ) => {
         const selectedQuote = selectTradingSellSelectedQuote(getState());
-        const providers = selectTradingSellProviders(getState());
+        const providers = getCachedTradingSellCatalog(extra.services.queryClient)?.providerInfos;
         const selectedTrade = trade ?? selectedQuote;
         // destinationAddress may be set by useTradingWatchTrade hook to the trade object
         const destinationAddress = selectedTrade?.destinationAddress ?? trade?.destinationAddress;

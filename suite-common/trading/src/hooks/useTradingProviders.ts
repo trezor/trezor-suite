@@ -7,32 +7,48 @@ import {
     useTradingBuyCatalogCryptoIds,
     useTradingBuyCatalogQuery,
 } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import {
+    type TradingSellCatalog,
+    useTradingSellCatalogCryptoIds,
+    useTradingSellCatalogQuery,
+} from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
 import {
     selectTradingBuySupportedCryptoIds,
     selectTradingProvidersByTradeType,
-    selectTradingSupportedFiatCurrenciesByTradeType,
+    selectTradingSellSupportedCryptoIds,
 } from '../selectors/tradingSelectors';
 import { type TradingType } from '../types';
 
-const getProviderInfos = (buyCatalog: TradingBuyCatalog) => buyCatalog.providerInfos;
+const getProviderInfos = (catalog: TradingBuyCatalog | TradingSellCatalog) => catalog.providerInfos;
 
-const getSupportedFiatCurrencies = (buyCatalog: TradingBuyCatalog) =>
-    buyCatalog.supportedFiatCurrencies;
+const getSupportedFiatCurrencies = (catalog: TradingBuyCatalog | TradingSellCatalog) =>
+    catalog.supportedFiatCurrencies;
 
 /**
- * The providers of a section's catalog: the buy catalog comes from its query, the others from the store.
+ * The providers of a section's catalog: the buy and sell catalogs come from their queries, the exchange one from the store.
  */
 export const useTradingProvidersByTradeType = (type: TradingType | undefined) => {
     const { data: buyProviders } = useTradingBuyCatalogQuery({
         select: getProviderInfos,
         enabled: type === 'buy',
     });
-    const storeProviders = useSelector((state: TradingRootState) =>
-        type && type !== 'buy' ? selectTradingProvidersByTradeType(state, type) : undefined,
+    const { data: sellProviders } = useTradingSellCatalogQuery({
+        select: getProviderInfos,
+        enabled: type === 'sell',
+    });
+    const exchangeProviders = useSelector((state: TradingRootState) =>
+        type === 'exchange' ? selectTradingProvidersByTradeType(state, type) : undefined,
     );
 
-    return type === 'buy' ? buyProviders : storeProviders;
+    switch (type) {
+        case 'buy':
+            return buyProviders;
+        case 'sell':
+            return sellProviders;
+        default:
+            return exchangeProviders;
+    }
 };
 
 export const useTradingProviderByNameAndTradeType = (
@@ -54,11 +70,19 @@ export const useTradingSupportedFiatCurrenciesByTradeType = (type: TradingType) 
         select: getSupportedFiatCurrencies,
         enabled: type === 'buy',
     });
-    const storeFiatCurrencies = useSelector((state: TradingRootState) =>
-        type === 'buy' ? undefined : selectTradingSupportedFiatCurrenciesByTradeType(state, type),
-    );
+    const { data: sellFiatCurrencies } = useTradingSellCatalogQuery({
+        select: getSupportedFiatCurrencies,
+        enabled: type === 'sell',
+    });
 
-    return type === 'buy' ? buyFiatCurrencies : storeFiatCurrencies;
+    switch (type) {
+        case 'buy':
+            return buyFiatCurrencies;
+        case 'sell':
+            return sellFiatCurrencies;
+        default:
+            return undefined;
+    }
 };
 
 /**
@@ -69,5 +93,16 @@ export const useTradingBuySupportedCryptoIds = () => {
 
     return useSelector((state: TradingRootState & NetworksRootState) =>
         selectTradingBuySupportedCryptoIds(state, buyCatalogCryptoIds),
+    );
+};
+
+/**
+ * The crypto ids of the sell catalog that the coin info lists on a supported network.
+ */
+export const useTradingSellSupportedCryptoIds = () => {
+    const sellCatalogCryptoIds = useTradingSellCatalogCryptoIds();
+
+    return useSelector((state: TradingRootState & NetworksRootState) =>
+        selectTradingSellSupportedCryptoIds(state, sellCatalogCryptoIds),
     );
 };

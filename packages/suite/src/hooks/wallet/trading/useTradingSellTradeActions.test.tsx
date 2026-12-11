@@ -6,8 +6,13 @@ import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type QueryClientDep, QueryClientProvider } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { mockBankAccount, mockSellFiatTrade } from '@suite-common/trading/mocks';
+import {
+    mockBankAccount,
+    mockSellFiatTrade,
+    mockTradingQueryClient,
+} from '@suite-common/trading/mocks';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -147,7 +152,6 @@ const buildState = (overrides: StateOverrides = {}) => {
                     isFromRedirect: false,
                     transactionId: undefined,
                     tradingAccountKey: accountKey,
-                    sellInfo: undefined,
                 },
                 buy: { tradingAccountKey: undefined },
                 exchange: { tradingAccountKey: undefined },
@@ -158,7 +162,8 @@ const buildState = (overrides: StateOverrides = {}) => {
 
 type UseTradingSellTradeActionsServices = DesktopAnalyticsDep &
     DesktopApiDep<'getHttpReceiverAddress'> &
-    SuiteRouterHistoryDep;
+    SuiteRouterHistoryDep &
+    QueryClientDep;
 
 const renderActions = (overrides?: StateOverrides) => {
     const state = buildState(overrides);
@@ -178,10 +183,14 @@ const renderActions = (overrides?: StateOverrides) => {
             analytics: mockDesktopAnalytics(),
             suiteRouterHistory: { ...mockSuiteRouterHistory(), navigate: jest.fn() },
             desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
+            queryClient: mockTradingQueryClient(),
         }),
     });
     const { result } = renderHookWithStoreProvider(() => useTradingSellTradeActions(), {
         services,
+        wrapper: ({ children }) => (
+            <QueryClientProvider client={services.queryClient}>{children}</QueryClientProvider>
+        ),
     });
 
     const { getActions } = services.store;

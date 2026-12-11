@@ -1,6 +1,5 @@
-import { useSelector } from 'react-redux';
-
-import { selectSellSupportedFiatCurrenciesList } from '@suite-native/trading-state';
+import { useTradingSellCatalogQuery } from '@suite-common/trading';
+import { getSellSupportedFiatCurrencyItems } from '@suite-native/trading-state';
 
 import {
     FiatCurrencySheet,
@@ -10,7 +9,9 @@ import {
 export type SellFiatCurrencySheetProps = Omit<FiatCurrencySheetProps, 'supportedFiatCurrencies'>;
 
 export const SellFiatCurrencySheet = (props: SellFiatCurrencySheetProps) => {
-    const supportedCurrencies = useSelector(selectSellSupportedFiatCurrenciesList);
+    const { data: supportedCurrencies = [] } = useTradingSellCatalogQuery({
+        select: getSellSupportedFiatCurrencyItems,
+    });
 
     return <FiatCurrencySheet {...props} supportedFiatCurrencies={supportedCurrencies} />;
 };

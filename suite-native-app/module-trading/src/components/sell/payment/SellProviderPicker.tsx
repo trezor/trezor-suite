@@ -5,10 +5,9 @@ import type { SellFiatTrade } from 'invity-api';
 
 import { invariant } from '@suite-common/suite-utils';
 import {
-    type TradingRootState as TradingRootStateCommon,
-    selectTradingProviderByNameAndTradeType,
     selectTradingSellIsLoading,
-    selectTradingSellProviders,
+    useTradingProviderByNameAndTradeType,
+    useTradingSellProviders,
 } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox } from '@suite-native/atoms';
@@ -35,9 +34,7 @@ const SellProviderPickerRight = ({ isLoading, selectedValue }: SellProviderPicke
     const { translate } = useTranslate();
     const { exchange } = selectedValue ?? {};
 
-    const provider = useSelector((state: TradingRootStateCommon) =>
-        selectTradingProviderByNameAndTradeType(state, exchange, 'sell'),
-    );
+    const provider = useTradingProviderByNameAndTradeType(exchange, 'sell');
 
     if (isLoading) {
         return <OverviewValueSkeleton />;
@@ -60,7 +57,7 @@ export const SellProviderPicker = () => {
     const { translate } = useTranslate();
     const { analytics } = useServices(injectNativeAnalytics);
     const form = useSellFormContext();
-    const providers = useSelector(selectTradingSellProviders);
+    const providers = useTradingSellProviders();
     const isLoading = useSelector(selectTradingSellIsLoading);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =
         useSheetControls(form, 'quote');

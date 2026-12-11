@@ -28,11 +28,7 @@ jest.mock('@suite-common/device', () => ({
 }));
 
 jest.mock('../../hooks/sell/useSellData', () => ({
-    useSellData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
+    useSellData: () => ({ isLoading: false, hasProviders: true }),
 }));
 
 jest.mock('../concierge/ConciergeAlert', () => ({
