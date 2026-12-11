@@ -1,12 +1,14 @@
 import { useSelector } from 'react-redux';
 
 import { BaseCurrencyValue } from '@suite/amount';
+import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { formatStakingAmount, useStakingRate } from '@suite-common/earn-staking';
 import {
     type StakingPosition,
     type StakingProductDescriptor,
     getStakingPositionAmount,
+    hasUnvaluedLiquidStakingBalance,
 } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
@@ -66,11 +68,23 @@ export const StakingPositionCard = ({
 
     if (!account) return null;
 
-    const icon = <TokenIcon networkSymbol={networkSymbol} size={40} />;
+    const liquidToken = position.details?.kind === 'liquid-token' ? position.details : null;
+    const icon = (
+        <TokenIcon
+            networkSymbol={networkSymbol}
+            contractAddress={liquidToken?.contract}
+            size={40}
+        />
+    );
 
-    const fiatAmount = <BaseCurrencyValue amount={stakingBalance} symbol={account.symbol} />;
+    const isValueUnavailable = hasUnvaluedLiquidStakingBalance(position);
+    const fiatAmount = isValueUnavailable ? (
+        <Translation id="TR_EARN_N_A" />
+    ) : (
+        <BaseCurrencyValue amount={stakingBalance} symbol={account.symbol} />
+    );
 
-    const cryptoAmount = (
+    const cryptoAmount = !isValueUnavailable && (
         <CryptoAmountFormatter
             value={stakingBalance}
             symbol={account.symbol}
