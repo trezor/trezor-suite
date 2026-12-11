@@ -4,9 +4,15 @@
     "include": ["./src"],
     "references": [
         {
+            "path": "../../../packages/blockchain-core"
+        },
+        {
             "path": "../../../packages/blockchain-link-types"
         },
         { "path": "../../../packages/calldata" },
+        {
+            "path": "../../../packages/connect-common"
+        },
         {
             "path": "../../../packages/device-utils"
         },
@@ -19,6 +25,12 @@
         {
             "path": "../../../packages/type-utils"
         },
-        { "path": "../../../packages/utils" }
+        { "path": "../../../packages/utils" },
+        {
+            "path": "../../../packages/dependency-injection"
+        },
+        {
+            "path": "../../network-module/network-module-types"
+        }
     ]
 }

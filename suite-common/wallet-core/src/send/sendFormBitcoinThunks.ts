@@ -1,50 +1,32 @@
-import { BITCOIN_ONLY_SYMBOLS } from '@suite-common/suite-constants';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { BTC_LOCKTIME_SEQUENCE, BTC_RBF_SEQUENCE } from '@suite-common/wallet-constants';
-import { type Account, AddressDisplayOptions, type FormState } from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import {
-    datetimeToLocktime,
     formatNetworkAmount,
     getBitcoinComposeOutputs,
     getUnusedChangeAddress,
     getUtxoOutpoint,
     hasNetworkFeatures,
-    isRbfBumpFeeTransaction,
-    restoreOrigOutputsOrder,
 } from '@suite-common/wallet-utils';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, {
     type ComposeUtxo,
     DEFAULT_SORTING_STRATEGY,
     type FeeLevel,
-    type Params,
-    type SignTransaction,
-    type SignedTransaction,
 } from '@trezor/connect';
-import { type RawTransaction, asCoinSymbol, getPreviousTxids } from '@trezor/connect-common';
+import { asCoinSymbol } from '@trezor/connect-common';
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
-import { BigNumber, isArrayMember } from '@trezor/utils';
+import { BigNumber } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
-import {
-    type ComposeFeeLevelsError,
-    type ComposeTransactionThunkArguments,
-    type SignTransactionError,
-    type SignTransactionThunkArguments,
-} from './sendFormTypes';
-import { type BlockchainRootState, selectConsensusBranchId } from '../blockchain/blockchainReducer';
+import { type ComposeFeeLevelsError, type ComposeTransactionThunkArguments } from './sendFormTypes';
 import {
     type WalletSettingsRootState,
-    selectAddressDisplayType,
     selectAreSatsAmountUnit,
-    selectBitcoinAmountUnit,
 } from '../settings/walletSettingsReducer';
-import { type TransactionsRootState } from '../transactions/transactionsReducerTypes';
-import { selectAccountTransactions } from '../transactions/transactionsSelectors';
 
 type GetSequenceParams = { account: Account; formValues: FormState };
 
@@ -285,149 +267,5 @@ export const composeBitcoinTransactionFeeLevelsThunk = createThunk<
         });
 
         return resultLevels;
-    },
-);
-
-type SignBitcoinSendFormTransactionThunkState = TransactionsRootState &
-    WalletSettingsRootState &
-    BlockchainRootState;
-
-export const signBitcoinSendFormTransactionThunk = createThunk<
-    SignedTransaction,
-    SignTransactionThunkArguments,
-    {
-        rejectValue: SignTransactionError;
-        state: SignBitcoinSendFormTransactionThunkState;
-    }
->(
-    `${SEND_MODULE_PREFIX}/signBitcoinSendFormTransactionThunk`,
-    async (
-        { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
-        { getState, rejectWithValue },
-    ) => {
-        const bitcoinAmountUnit = selectBitcoinAmountUnit(getState());
-        const addressDisplayType = selectAddressDisplayType(getState());
-
-        // transactionInfo needs some additional changes:
-        const signEnhancement: Partial<SignTransaction> = {};
-
-        if (formState.bitcoinLocktimeBlockHeight) {
-            signEnhancement.locktime = new BigNumber(
-                formState.bitcoinLocktimeBlockHeight,
-            ).toNumber();
-        } else if (formState.bitcoinLocktimeDatetime) {
-            signEnhancement.locktime = datetimeToLocktime(formState.bitcoinLocktimeDatetime);
-        }
-
-        if (formState.rbfParams?.type === 'bitcoin' && formState.rbfParams?.locktime) {
-            signEnhancement.locktime = formState.rbfParams.locktime;
-        }
-
-        const coin = asCoinSymbol(selectedAccount.symbol);
-        const refTxids = getPreviousTxids(precomposedTransaction.inputs, coin);
-
-        if (
-            formState.rbfParams?.type === 'bitcoin' &&
-            isRbfBumpFeeTransaction(precomposedTransaction) &&
-            precomposedTransaction.useNativeRbf
-        ) {
-            const { txid, utxo, outputs } = formState.rbfParams;
-
-            // add orig transaction into ref transactions
-            refTxids.push(txid);
-
-            // override inputs and outputs of precomposed transaction
-            // NOTE: RBF inputs/outputs required are to be in the same exact order as in original tx (covered by TrezorConnect.composeTransaction.sortStrategy='none param)
-            // possible variations:
-            // it's possible to add new utxo not related to the original tx at the end of the list
-            // it's possible to add change-output if it not exists in original tx AND new utxo was added/used
-            // it's possible to remove original change-output completely (give up all as a fee)
-            // it's possible to decrease external output in favour of fee
-            signEnhancement.inputs = precomposedTransaction.inputs.map((input, i) => {
-                if (utxo[i]) {
-                    return { ...input, orig_index: i, orig_hash: txid };
-                }
-
-                return input;
-            });
-            // NOTE: Rearranging of original outputs is not supported by the FW. Restoring original order.
-            // edge-case: original tx have change-output on index 0 while new tx doesn't have change-output at all
-            // or it's moved to the last position by @trezor/connect composeTransaction process.
-            signEnhancement.outputs = restoreOrigOutputsOrder(
-                precomposedTransaction.outputs,
-                outputs,
-                txid,
-            );
-        }
-
-        let refTxs;
-        if (refTxids.length) {
-            const transactions = selectAccountTransactions(getState(), selectedAccount.key);
-            const localTxMap = Object.fromEntries(transactions.map(tx => [tx.txid, tx.hex]));
-            // NOTE: Apart from RBF case, tx hexes will never be in reducer, so almost all the ref transactions will be fetched anyway
-            const missingTxs = refTxids.filter(txid => !localTxMap[txid]);
-            const fetchedTxs =
-                // Fetching would reveal coinjoin account transactions to the backend.
-                selectedAccount.accountType !== 'coinjoin' && missingTxs.length
-                    ? await TrezorBlockchain.getRawTransactions({
-                          coin: asCoinSymbol(selectedAccount.symbol),
-                          txs: missingTxs,
-                      }).then(response => (response.success ? response.payload : []))
-                    : [];
-
-            const fetchedTxMap = Object.fromEntries(fetchedTxs.map(tx => [tx.txid, tx.hex]));
-
-            refTxs = refTxids
-                .map(txid => ({ txid, hex: localTxMap[txid] || fetchedTxMap[txid] }))
-                .filter((tx): tx is RawTransaction => !!tx.hex);
-        }
-
-        if (hasNetworkFeatures(selectedAccount, 'amount-unit')) {
-            signEnhancement.amountUnit = bitcoinAmountUnit;
-        }
-
-        if (selectedAccount.unlockPath) {
-            signEnhancement.unlockPath = selectedAccount.unlockPath;
-        }
-
-        // Of Suite's networks, only Zcash takes a branch ID; firmware rejects it for the others.
-        if (selectedAccount.symbol === 'zec') {
-            signEnhancement.branchId = selectConsensusBranchId(getState(), selectedAccount.symbol);
-        }
-
-        if (isArrayMember(selectedAccount.symbol, BITCOIN_ONLY_SYMBOLS)) {
-            // nVersion, use 2 as it enables BIP68 + seems to be the most commonly used (= harder to fingerprint the Trezor)
-            signEnhancement.version = 2;
-        }
-
-        const signPayload: Params<SignTransaction> = {
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
-            inputs: precomposedTransaction.inputs,
-            outputs: precomposedTransaction.outputs,
-            account: {
-                addresses: selectedAccount.addresses,
-                transactions: refTxs,
-            },
-            coin,
-            chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
-            ...signEnhancement,
-            paymentRequests,
-        };
-
-        const response = await TrezorConnect.signTransaction(signPayload);
-        if (!response.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
-        }
-
-        return response.payload;
     },
 );

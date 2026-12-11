@@ -260,6 +260,9 @@
         { "path": "../lazy-loading" },
         { "path": "../logger" },
         {
+            "path": "../../networks/bitcoin/network-bitcoin-suite-common"
+        },
+        {
             "path": "../../networks/cardano/network-cardano-suite-common"
         },
         {
@@ -276,6 +279,9 @@
         },
         {
             "path": "../../networks/ripple/network-ripple"
+        },
+        {
+            "path": "../../networks/ripple/network-ripple-suite-common"
         },
         {
             "path": "../../networks/solana/network-solana"

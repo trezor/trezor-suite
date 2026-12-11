@@ -14,11 +14,15 @@
     "dependencies": {
         "@noble/hashes": "^2.0.1",
         "@scure/base": "^2.0.0",
+        "@suite-common/suite-constants": "workspace:*",
+        "@suite-common/wallet-constants": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/network-bitcoin-assets": "workspace:*",
         "@trezor/network-bitcoin-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
+        "@trezor/protobuf": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*"
     }

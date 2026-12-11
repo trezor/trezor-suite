@@ -1,5 +1,6 @@
 export {
     type RippleSuiteCommonNetworkModule,
+    type RippleSuiteCommonNetworkModuleDeps,
     createRippleSuiteCommonNetworkModule,
 } from './RippleNetworkSuiteCommonNetworkModule';
 

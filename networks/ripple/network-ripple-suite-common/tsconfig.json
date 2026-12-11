@@ -3,10 +3,17 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../packages/connect-common"
+        },
+        {
             "path": "../../network-module/suite-common/suite-common-types"
         },
         { "path": "../network-ripple" },
         { "path": "../network-ripple-assets" },
-        { "path": "../network-ripple-types" }
+        { "path": "../network-ripple-types" },
+        {
+            "path": "../../../packages/type-utils"
+        },
+        { "path": "../../../packages/utils" }
     ]
 }

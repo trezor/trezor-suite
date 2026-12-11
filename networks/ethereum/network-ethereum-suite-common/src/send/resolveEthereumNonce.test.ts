@@ -1,22 +1,96 @@
-import { TrezorBlockchain } from '@trezor/blockchain-core';
-import { type RbfTransactionParams } from '@trezor/network-module-suite-common-types';
+import { createMockDeps, mock } from '@trezor/dependency-injection';
+import {
+    type RbfTransactionParamsEthereum,
+    type SignTransactionAccount,
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type EthAccount, FOREIGN_SIGNER, ethAccount, evmTx } from './__fixtures__/evmFixtures';
-import { resolveEthereumNonce } from './sendFormEthereumThunks';
+import {
+    type ResolveEthereumNonceDeps,
+    type ResolveEthereumNonceParams,
+    createResolveEthereumNonce,
+} from './resolveEthereumNonce';
 
-const rbf = (ethereumNonce: number) =>
-    ({ type: 'ethereum', ethereumNonce }) as unknown as RbfTransactionParams;
+const FOREIGN_SIGNER = '0x0F6666bC699aec39b846E898473e9CAec5a6b821';
+const eth = asNetworkSymbol('eth');
 
-const accountWithNonce = (nonce: number): EthAccount =>
-    ({ ...ethAccount, misc: { nonce: nonce.toString() } }) as EthAccount;
+const ethAccount: SignTransactionAccount = {
+    symbol: eth,
+    accountType: 'normal',
+    deviceState: 'state@x:0',
+    descriptor: asAccountDescriptor('0x1111111111111111111111111111111111111111'),
+    path: "m/44'/60'/0'/0/0",
+};
 
-describe('resolveEthereumNonce', () => {
-    let getAccountInfo: jest.SpyInstance;
+type EvmTxOptions = {
+    confirmed?: boolean;
+    type?: string;
+    signer?: string;
+};
+
+const evmTx = (
+    nonce: number,
+    { confirmed = true, type = 'sent', signer = ethAccount.descriptor }: EvmTxOptions = {},
+): WalletAccountTransaction =>
+    ({
+        type,
+        txid: `0x${nonce}`,
+        blockHeight: confirmed ? 100 : 0,
+        descriptor: ethAccount.descriptor,
+        details: {
+            vin: [
+                {
+                    n: 0,
+                    isAddress: true,
+                    addresses: [signer],
+                    isAccountOwned: signer === ethAccount.descriptor || undefined,
+                },
+            ],
+            vout: [],
+        },
+        ethereumSpecific: {
+            status: confirmed ? 1 : -1,
+            nonce,
+            gasLimit: 21000,
+            gasUsed: confirmed ? 21000 : undefined,
+            gasPrice: '0',
+        },
+    }) as unknown as WalletAccountTransaction;
+
+const rbf = (ethereumNonce: number): RbfTransactionParamsEthereum => ({
+    type: 'ethereum',
+    txid: `0x${ethereumNonce}`,
+    outputs: [],
+    ethereumNonce,
+    transactionData: '',
+    gasPrice: '20',
+    maxFeePerGas: '20',
+    maxPriorityFeePerGas: '2',
+});
+
+const accountWithNonce = (nonce: number): SignTransactionAccount => ({
+    ...ethAccount,
+    misc: { nonce: nonce.toString() },
+});
+
+describe(createResolveEthereumNonce.name, () => {
+    let getAccountInfo: ReturnType<
+        typeof mock<ReturnType<ResolveEthereumNonceDeps['getTrezorBlockchain']>['getAccountInfo']>
+    >;
+
+    const resolveEthereumNonce = (params: ResolveEthereumNonceParams) =>
+        createResolveEthereumNonce(
+            createMockDeps<ResolveEthereumNonceDeps>({
+                getTrezorBlockchain: () => ({ getAccountInfo }),
+            }),
+        )(params);
 
     beforeEach(() => {
-        getAccountInfo = jest
-            .spyOn(TrezorBlockchain, 'getAccountInfo')
-            .mockResolvedValue({ success: true, payload: { misc: { nonce: '0' } } } as any);
+        getAccountInfo = mock<
+            ReturnType<ResolveEthereumNonceDeps['getTrezorBlockchain']>['getAccountInfo']
+        >(() => Promise.resolve({ success: true, payload: { misc: { nonce: '0' } } } as any));
         jest.spyOn(console, 'warn').mockImplementation(() => {});
     });
 

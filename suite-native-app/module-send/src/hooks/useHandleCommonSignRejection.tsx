@@ -5,10 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectIsDeviceRemembered } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
-import {
-    type SignTransactionError,
-    type SignTransactionTimeoutError,
-} from '@suite-common/wallet-core';
+import { type SignTransactionTimeoutError } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
     type RootStackParamList,
@@ -16,6 +13,7 @@ import {
     SendStackRoutes,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
+import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { TRANSPORT_ERROR } from '@trezor/transport-common';
 
 import { useShowDeviceDisconnectedAlert } from './useShowDeviceDisconnectedAlert';

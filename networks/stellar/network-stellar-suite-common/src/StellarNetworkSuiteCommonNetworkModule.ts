@@ -8,10 +8,18 @@ import { supportedStellarNetworks } from '@trezor/network-stellar-types';
 import { stellarValidator } from './addressValidator/stellarAddressValidator';
 import { getStellarTokenLogoAddresses } from './getStellarTokenLogoAddresses';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
+import {
+    type StellarSignTransactionDeps,
+    createStellarSignTransaction,
+} from './send/signStellarTransaction';
+
+export type StellarSuiteCommonNetworkModuleDeps = StellarSignTransactionDeps;
 
 export type StellarSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
-export const createStellarSuiteCommonNetworkModule = (): StellarSuiteCommonNetworkModule =>
+export const createStellarSuiteCommonNetworkModule = (
+    deps: StellarSuiteCommonNetworkModuleDeps,
+): StellarSuiteCommonNetworkModule =>
     createNetworkModule(supportedStellarNetworks, {
         icon: {
             ...stellarAssets,
@@ -21,4 +29,5 @@ export const createStellarSuiteCommonNetworkModule = (): StellarSuiteCommonNetwo
         addressValidator: stellarValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction: createStellarSignTransaction(deps),
     });

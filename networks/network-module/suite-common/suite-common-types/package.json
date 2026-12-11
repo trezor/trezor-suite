@@ -21,6 +21,7 @@
         "@trezor/device-utils": "workspace:*",
         "@trezor/network-assets-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
+        "@trezor/protobuf": "workspace:*",
         "@trezor/type-utils": "workspace:*"
     }
 }

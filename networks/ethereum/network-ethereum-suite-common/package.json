@@ -13,6 +13,7 @@
     },
     "dependencies": {
         "@noble/hashes": "^2.0.1",
+        "@suite-common/wallet-constants": "workspace:*",
         "@suite-common/tokens": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
@@ -23,8 +24,12 @@
         "@trezor/network-ethereum-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
+        "@trezor/protobuf": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "viem": "^2.57.16"
+    },
+    "devDependencies": {
+        "@trezor/dependency-injection": "workspace:*"
     }
 }

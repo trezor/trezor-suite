@@ -1,18 +1,12 @@
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import {
     formatMaxOutputAmount,
     getUnusedChangeAddress,
     isTestnet,
     transformUserOutputs,
 } from '@suite-common/wallet-utils';
-import TrezorConnect, { PROTO, type PrecomposedTransactionFinalCardano } from '@trezor/connect';
-import {
-    getAddressParameters,
-    getDerivationType,
-    getNetworkId,
-    getProtocolMagic,
-} from '@trezor/network-cardano-suite-common';
+import TrezorConnect from '@trezor/connect';
+import { getAddressParameters } from '@trezor/network-cardano-suite-common';
 import {
     type PrecomposedLevelsCardano,
     type PrecomposedTransactionCardano,
@@ -20,20 +14,11 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
-import {
-    type ComposeFeeLevelsError,
-    type ComposeTransactionThunkArguments,
-    type SignTransactionError,
-    type SignTransactionThunkArguments,
-} from './sendFormTypes';
+import { type ComposeFeeLevelsError, type ComposeTransactionThunkArguments } from './sendFormTypes';
 import {
     type BlockchainRootState,
     selectCardanoProtocolParameters,
 } from '../blockchain/blockchainReducer';
-import {
-    type WalletSettingsRootState,
-    selectAddressDisplayType,
-} from '../settings/walletSettingsReducer';
 
 type ComposeCardanoTransactionFeeLevelsThunkState = BlockchainRootState;
 
@@ -148,73 +133,5 @@ export const composeCardanoTransactionFeeLevelsThunk = createThunk<
         });
 
         return resultLevels;
-    },
-);
-
-type SignCardanoTransactionThunkArguments = Omit<
-    SignTransactionThunkArguments,
-    'formState' | 'precomposedTransaction' | 'accountStatus'
-> & {
-    precomposedTransaction: PrecomposedTransactionFinalCardano;
-};
-
-type SignCardanoSendFormTransactionThunkState = WalletSettingsRootState;
-
-export const signCardanoSendFormTransactionThunk = createThunk<
-    { serializedTx: string },
-    SignCardanoTransactionThunkArguments,
-    {
-        rejectValue: SignTransactionError;
-        state: SignCardanoSendFormTransactionThunkState;
-    }
->(
-    `${SEND_MODULE_PREFIX}/signCardanoSendFormTransactionThunk`,
-    async (
-        { precomposedTransaction, selectedAccount, device, paymentRequests },
-        { getState, rejectWithValue },
-    ) => {
-        const { symbol, accountType } = selectedAccount;
-
-        if (selectedAccount.networkType !== 'cardano')
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Account network type is not Cardano.',
-            });
-
-        const payment_req = paymentRequests?.[0];
-        const addressDisplayType = selectAddressDisplayType(getState());
-
-        // todo: add chunkify once we allow it for Cardano
-        const response = await TrezorConnect.cardanoSignTransaction({
-            signingMode: PROTO.CardanoTxSigningMode.ORDINARY_TRANSACTION,
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
-            inputs: precomposedTransaction.inputs,
-            outputs: precomposedTransaction.outputs,
-            unsignedTx: precomposedTransaction.unsignedTx,
-            tagCborSets: true,
-            testnet: isTestnet(symbol),
-            protocolMagic: getProtocolMagic(symbol),
-            networkId: getNetworkId(),
-            fee: precomposedTransaction.fee,
-            ttl: precomposedTransaction.ttl?.toString(),
-            derivationType: getDerivationType(accountType),
-            payment_req,
-            chunkify: addressDisplayType == AddressDisplayOptions.CHUNKED,
-        });
-
-        if (!response.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
-        }
-
-        return { serializedTx: response.payload.serializedTx };
     },
 );

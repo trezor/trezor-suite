@@ -1,3 +1,4 @@
+export type { NetworkSuiteModuleApi } from './NetworkSuiteModuleApi';
 export {
     type GetSignVerify,
     type GetSignVerifyDep,

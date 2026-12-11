@@ -1,6 +1,4 @@
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { getNetwork } from '@suite-common/wallet-config';
-import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     asAmountUnit,
@@ -10,31 +8,26 @@ import {
     subunitsToUnits,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
-import { asCoinSymbol } from '@trezor/connect-common';
 import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { TRON_MAX_FEE_LIMIT_SUN } from '@trezor/network-tron/constants';
 import * as tronUtils from '@trezor/network-tron/utils';
+import {
+    buildTransferContract,
+    buildTriggerContract,
+    resolveCalldata,
+} from '@trezor/network-tron-suite-common';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import {
-    type WalletSettingsRootState,
-    selectAddressDisplayType,
-} from '../../settings/walletSettingsReducer';
 import { SEND_MODULE_PREFIX } from '../sendFormConstants';
 import {
     type ComposeFeeLevelsError,
     type ComposeTransactionThunkArguments,
-    type SignTransactionError,
-    type SignTransactionThunkArguments,
 } from '../sendFormTypes';
-import { buildTransferContract, buildTriggerContract } from './buildContract';
 import { calculate } from './calculate';
 import { estimateContractCallFeeLevel } from './feeLevel';
 import { isNewTronAccount } from './isNewTronAccount';
-import { resolveCalldata } from './resolveCalldata';
 import { type EstimateFeeLevel } from './types';
 
 type ComposeTronTransactionFeeLevelsThunkState = void;
@@ -236,148 +229,5 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
                           estimatedFeeLimit: tx.fee,
                       },
         };
-    },
-);
-
-type SignTronSendFormTransactionThunkState = WalletSettingsRootState;
-
-export const signTronSendFormTransactionThunk = createThunk<
-    { serializedTx: string },
-    SignTransactionThunkArguments,
-    { rejectValue: SignTransactionError; state: SignTronSendFormTransactionThunkState }
->(
-    `${SEND_MODULE_PREFIX}/signTronSendFormTransactionThunk`,
-    async (
-        { formState, precomposedTransaction, selectedAccount, device },
-        { getState, rejectWithValue },
-    ) => {
-        if (selectedAccount.networkType !== 'tron') {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Invalid network type.',
-            });
-        }
-
-        const blockchainInfo = await TrezorBlockchain.getInfo({
-            coin: asCoinSymbol(selectedAccount.symbol),
-            identity: getAccountIdentity(selectedAccount),
-        });
-        if (!blockchainInfo.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Failed to fetch blockchain info.',
-            });
-        }
-
-        const { blockHash, blockHeight } = blockchainInfo.payload;
-        const { token } = precomposedTransaction;
-        const [output] = formState.outputs;
-
-        if (!output) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Missing transaction output.',
-            });
-        }
-
-        const network = getNetwork(selectedAccount.symbol);
-        const amountInSubunits = unitsToSubunits({
-            value: asAmountUnit(new BigNumber(output.amount)),
-            decimals: token ? token.decimals : network.decimals,
-        }).toString();
-
-        const userCallDataHex = formState.transactionData
-            ? formState.transactionData.replace(/^0x/, '')
-            : '';
-
-        const feeLimitSource = formState.feeLimit || precomposedTransaction.fee;
-        const feeLimitSun =
-            (token || userCallDataHex) && feeLimitSource ? Number(feeLimitSource) : undefined;
-
-        const ownerHex = tronUtils.tronAddressToHex(selectedAccount.descriptor);
-        const recipientHex = token
-            ? tronUtils.tronAddressToHex(token.contract)
-            : tronUtils.tronAddressToHex(output.address);
-
-        if (!ownerHex || !recipientHex) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Invalid address checksum.',
-            });
-        }
-
-        const calldata = resolveCalldata({
-            token,
-            outputAddress: output.address,
-            amountInSubunits,
-            userCallDataHex,
-        });
-
-        if ('error' in calldata) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: calldata.error,
-            });
-        }
-
-        const contract =
-            calldata.data !== null
-                ? buildTriggerContract({ ownerHex, recipientHex, data: calldata.data })
-                : buildTransferContract({ ownerHex, recipientHex, amount: amountInSubunits });
-
-        const noteHex = formState.destinationTag
-            ? Buffer.from(formState.destinationTag, 'utf8').toString('hex')
-            : undefined;
-
-        const composed = await TrezorConnect.tronComposeTransaction({
-            contract,
-            blockHash,
-            blockHeight,
-            fee_limit: feeLimitSun,
-            data: noteHex || undefined,
-        });
-
-        if (!composed.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: composed.error.message,
-            });
-        }
-
-        const { ref_block_bytes, ref_block_hash, expiration, timestamp } = composed.payload;
-
-        const signed = await TrezorConnect.tronSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
-            path: selectedAccount.path,
-            ref_block_bytes,
-            ref_block_hash,
-            expiration,
-            timestamp,
-            fee_limit: feeLimitSun,
-            data: noteHex || undefined,
-            contract: [contract],
-            chunkify: selectAddressDisplayType(getState()) === AddressDisplayOptions.CHUNKED,
-        });
-
-        if (!signed.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: signed.error.message,
-            });
-        }
-
-        if (!signed.payload.serializedTx) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Failed to serialize transaction.',
-            });
-        }
-
-        return { serializedTx: signed.payload.serializedTx };
     },
 );

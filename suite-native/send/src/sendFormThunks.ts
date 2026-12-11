@@ -15,7 +15,7 @@ import {
     type PushSendFormTransactionThunkState,
     type PushTransactionError,
     type SendRootState,
-    type SignTransactionError,
+    type SignTransactionThunkDeps,
     type SignTransactionThunkState,
     type SignTransactionTimeoutError,
     enhancePrecomposedTransactionThunk,
@@ -39,18 +39,23 @@ import {
     addTransactionLabelingThunk,
 } from '@suite-native/transaction-management';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
-import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 import { isNotNull, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './constants';
 
-export type SignTransactionNativeThunkState = SendRootState &
+export type SignTransactionNativeThunkState = AccountsRootState &
+    SendRootState &
     EnhancePrecomposedTransactionThunkState &
     SignTransactionThunkState;
 
-export type SignTransactionNativeThunkDeps = EnhancePrecomposedTransactionThunkDeps;
+export type SignTransactionNativeThunkDeps = EnhancePrecomposedTransactionThunkDeps &
+    SignTransactionThunkDeps;
 
 export const signTransactionNativeThunk = createThunk<
     BlockbookTransaction | undefined,
