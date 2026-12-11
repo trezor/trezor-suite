@@ -216,6 +216,10 @@ if (
         excludedPlugins.push('@rozenite/mmkv-plugin');
     }
 
+    if (process.env.EXPO_PUBLIC_IS_ROZENITE_TANSTACK_QUERY_DEVTOOLS_ENABLED === 'false') {
+        excludedPlugins.push('@rozenite/tanstack-query-plugin');
+    }
+
     // enable Rozenite plugins only in debug build
     exportedConfig = withRozenite(configWithStorybook, {
         enabled: true,

@@ -8991,6 +8991,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@rozenite/tanstack-query-plugin@npm:^2.1.0":
+  version: 2.1.0
+  resolution: "@rozenite/tanstack-query-plugin@npm:2.1.0"
+  dependencies:
+    "@rozenite/agent-bridge": "npm:2.1.0"
+    "@rozenite/agent-shared": "npm:2.1.0"
+    "@rozenite/plugin-bridge": "npm:2.1.0"
+    fast-deep-equal: "npm:^3.1.3"
+  peerDependencies:
+    "@tanstack/react-query": ^5.0.0
+    react: "*"
+    react-native: "*"
+  checksum: 10/1ad51db027354a3e87962be966f907238c5f233f26e9dce6a7ed7c52e7de416db86b6e70ceae03778ec1071f15c93983b98381bd685d8c3836f14f42068c41f9
+  languageName: node
+  linkType: hard
+
 "@rozenite/tools@npm:2.1.0":
   version: 2.1.0
   resolution: "@rozenite/tools@npm:2.1.0"
@@ -13777,6 +13793,7 @@ __metadata:
     "@rozenite/network-activity-plugin": "npm:^2.1.0"
     "@rozenite/performance-monitor-plugin": "npm:^2.1.0"
     "@rozenite/redux-devtools-plugin": "npm:^2.1.0"
+    "@rozenite/tanstack-query-plugin": "npm:^2.1.0"
     "@sentry/react-native": "npm:8.29.0"
     "@shopify/flash-list": "npm:2.3.2"
     "@shopify/react-native-skia": "npm:2.14.0"
@@ -13851,6 +13868,7 @@ __metadata:
     "@suite-native/trading-consts": "workspace:*"
     "@suite-native/trading-residence": "workspace:*"
     "@suite-native/trading-shared": "workspace:*"
+    "@tanstack/react-query": "npm:5.105.0"
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/bundler-security": "workspace:*"
     "@trezor/connect": "workspace:*"

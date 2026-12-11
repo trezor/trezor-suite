@@ -2,6 +2,7 @@
     "ignore-patterns": ["libDev", "lib"],
     "ignores": [
         "@rozenite/redux-devtools-plugin",
+        "@tanstack/react-query",
         "@react-native-async-storage/async-storage",
         "@react-native-community/netinfo",
         "@react-navigation/native",
