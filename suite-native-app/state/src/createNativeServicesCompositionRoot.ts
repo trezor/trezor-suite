@@ -101,6 +101,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         dispatch: deps.dispatch,
         getState: deps.getState,
         getTrezorConnect: deps.getTrezorConnect,
+        getDefinitionsChannel: () => undefined,
         analytics,
     });
 

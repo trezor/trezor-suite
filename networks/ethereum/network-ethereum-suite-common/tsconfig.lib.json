@@ -19,6 +19,9 @@
         {
             "path": "../../../packages/connect-common"
         },
+        {
+            "path": "../../../packages/device-utils"
+        },
         { "path": "../network-ethereum" },
         { "path": "../network-ethereum-assets" },
         { "path": "../network-ethereum-types" },

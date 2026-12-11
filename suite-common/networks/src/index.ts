@@ -119,6 +119,14 @@ export {
 } from './createIsWrappedNativeToken';
 
 export {
+    createEnhancePrecomposedTransaction,
+    injectEnhancePrecomposedTransaction,
+    type EnhancePrecomposedTransaction,
+    type EnhancePrecomposedTransactionDeps,
+    type EnhancePrecomposedTransactionDep,
+} from './createEnhancePrecomposedTransaction';
+
+export {
     createSignTransaction,
     type SignTransaction,
     type SignTransactionDeps,

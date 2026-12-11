@@ -16,6 +16,8 @@ const { cliApp } = createCliCompositionRoot({
     getAccountTransactions: () => [],
     getBlockchainUrl: () => undefined,
     storeResolvedEthereumNonce: () => {},
+    getDefinitionsChannel: () => undefined,
+    fetch,
     logger,
 });
 

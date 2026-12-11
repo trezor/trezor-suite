@@ -87,9 +87,9 @@ const dispatchCancel = () => {
                 SignAndPushEvmCancelTransactionThunkDeps['services']['networks']
             >({
                 getAccountSyncInterval: null,
+                enhancePrecomposedTransaction: null,
                 signTransaction: null,
             }),
-            getDebugSettings: asGetter(() => ({})),
             getIsWindowVisible: asGetter(() => true),
             getTradedAccountKeys: asGetter(() => []),
         }),
