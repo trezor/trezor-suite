@@ -9,7 +9,6 @@ This chapter contains information about tests.
 - [regtest](./regtest.md)
 - [automation tools](./automation-tools.md)
 - [@suite-native/test-utils](./suite-native-test-utils.md)
-- [Suite Native E2E performance](./suite-native-e2e-performance.md)
 - [Performance history](./perf-history.md)
 - [@suite-common/test-utils](./suite-common-test-utils.md)
 

@@ -43,9 +43,6 @@
             "path": "../../suite-native/navigation"
         },
         {
-            "path": "../../suite-native/performance-metrics"
-        },
-        {
             "path": "../../packages/dependency-injection"
         },
         {

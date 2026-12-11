@@ -8,11 +8,13 @@ import {
 
 const document: PerfBaselineDocument = {
     updatedAt: '2026-09-18T00:12:00.000Z',
-    platform: 'android',
+    platform: 'desktop',
     branch: 'develop',
     commitId: 'abc1234',
     run: '1840',
-    measurements: { home: { 'rn:ttffMs': 380, 'rn:ttiMs': 900 } },
+    measurements: {
+        home: { 'browser:totalBlockingTimeMs': 380, 'browser:interactionDurationMs': 900 },
+    },
 };
 
 const respondWith = (status: number, body: string) => () =>
@@ -49,37 +51,37 @@ describe('fetchStoreText', () => {
 describe('fetchBaselineDocument', () => {
     it('loads a sealed baseline', async () => {
         await expect(
-            fetchBaselineDocument('android', 'develop', respondWith(200, JSON.stringify(document))),
+            fetchBaselineDocument('desktop', 'develop', respondWith(200, JSON.stringify(document))),
         ).resolves.toMatchObject({ status: 'loaded', document });
     });
 
     it('treats a missing object as "no baseline yet", not as an error', async () => {
         await expect(
-            fetchBaselineDocument('android', 'develop', respondWith(404, '')),
+            fetchBaselineDocument('desktop', 'develop', respondWith(404, '')),
         ).resolves.toMatchObject({ status: 'absent' });
     });
 
     it('reports a server error without throwing', async () => {
         await expect(
-            fetchBaselineDocument('android', 'develop', respondWith(500, '')),
+            fetchBaselineDocument('desktop', 'develop', respondWith(500, '')),
         ).resolves.toMatchObject({ status: 'unavailable', reason: 'HTTP 500' });
     });
 
     it('reports malformed json without throwing', async () => {
         await expect(
-            fetchBaselineDocument('android', 'develop', respondWith(200, 'not json')),
+            fetchBaselineDocument('desktop', 'develop', respondWith(200, 'not json')),
         ).resolves.toMatchObject({ status: 'unavailable' });
     });
 
     it('reports a document of the wrong shape without throwing', async () => {
         await expect(
-            fetchBaselineDocument('android', 'develop', respondWith(200, '{"nope":1}')),
+            fetchBaselineDocument('desktop', 'develop', respondWith(200, '{"nope":1}')),
         ).resolves.toMatchObject({ status: 'unavailable', reason: 'malformed baseline document' });
     });
 
     it('reports a rejected request without throwing', async () => {
         await expect(
-            fetchBaselineDocument('android', 'develop', () =>
+            fetchBaselineDocument('desktop', 'develop', () =>
                 Promise.reject(new Error('timed out')),
             ),
         ).resolves.toMatchObject({ status: 'unavailable', reason: 'timed out' });
@@ -88,8 +90,12 @@ describe('fetchBaselineDocument', () => {
 
 describe('mergeStoredBaseline', () => {
     const committed = {
-        home: { 'rn:ttffMs': 500, 'rn:ttiMs': 1100, 'rn:fidMs': 40 },
-        send: { 'rn:ttffMs': 600 },
+        home: {
+            'browser:totalBlockingTimeMs': 500,
+            'browser:interactionDurationMs': 1100,
+            'browser:longTaskCount': 40,
+        },
+        send: { 'browser:totalBlockingTimeMs': 600 },
     };
 
     it('keeps the committed numbers when nothing is served', () => {
@@ -98,8 +104,12 @@ describe('mergeStoredBaseline', () => {
 
     it('lets the served numbers win per metric and keeps the rest', () => {
         expect(mergeStoredBaseline(committed, document)).toEqual({
-            home: { 'rn:ttffMs': 380, 'rn:ttiMs': 900, 'rn:fidMs': 40 },
-            send: { 'rn:ttffMs': 600 },
+            home: {
+                'browser:totalBlockingTimeMs': 380,
+                'browser:interactionDurationMs': 900,
+                'browser:longTaskCount': 40,
+            },
+            send: { 'browser:totalBlockingTimeMs': 600 },
         });
     });
 
@@ -107,8 +117,8 @@ describe('mergeStoredBaseline', () => {
         expect(
             mergeStoredBaseline(committed, {
                 ...document,
-                measurements: { receive: { 'rn:ttffMs': 300 } },
+                measurements: { receive: { 'browser:totalBlockingTimeMs': 300 } },
             }),
-        ).toMatchObject({ receive: { 'rn:ttffMs': 300 } });
+        ).toMatchObject({ receive: { 'browser:totalBlockingTimeMs': 300 } });
     });
 });

@@ -11,16 +11,16 @@ export const STORE_ORIGIN = 'https://dev.suite.sldev.cz';
 /** Years of history at a handful of measurements per run; bounds the read-modify-write. */
 const INDEX_LINE_LIMIT = 20000;
 
-export type PerfPlatform = 'web' | 'desktop' | 'android' | 'ios';
+export type PerfPlatform = 'web' | 'desktop';
 
 /**
  * What the stored artifact is, so a reader knows how to open it: `lhr` and `flow-result` render as
- * Lighthouse HTML, the two `*-report` kinds are our own comparison documents.
+ * Lighthouse HTML, and `browser-report` is our own comparison document.
  */
-export type PerfArtifactKind = 'lhr' | 'flow-result' | 'native-report' | 'browser-report';
+export type PerfArtifactKind = 'lhr' | 'flow-result' | 'browser-report';
 
-/** Namespaced by the instrument: `browser:` in-page, `rn:` React Native, `lh:` Lighthouse. */
-export type PerfStoredMetricKey = `${'browser' | 'rn' | 'lh'}:${string}`;
+/** Namespaced by the instrument: `browser:` in-page, `lh:` Lighthouse. */
+export type PerfStoredMetricKey = `${'browser' | 'lh'}:${string}`;
 
 /** Null means not measured. */
 export type PerfStoredMetrics = Record<PerfStoredMetricKey, number | null>;
@@ -33,7 +33,7 @@ export type PerfArtifact = {
 };
 
 export type PerfMeasurement = {
-    /** Lighthouse flow name on web, screen name on mobile. */
+    /** Scenario or Lighthouse flow name. */
     scenario: string;
     /** Tells two measurements of one scenario in one run apart: a device model, a locale. */
     variant?: string;

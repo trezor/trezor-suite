@@ -3,7 +3,7 @@
 A performance report tells you what one run measured; it cannot tell you whether that is worse than
 last week. The history lives as plain objects in the S3 bucket CI already writes to — **no server,
 no database, nothing to operate** — and it is shared by every platform we measure: the web and
-desktop e2e runs and the mobile Detox runs.
+desktop e2e runs.
 
 ## Layout
 
@@ -16,8 +16,8 @@ s3://dev.suite.sldev.cz/e2e/perf/v1/
 └── dashboard/index.html                          ← the page that reads all of the above
 ```
 
-`<platform>` is `web`, `desktop`, `android` or `ios`. It sits high in the key so retention can differ
-per platform, and so a merged view is a concatenation of index files.
+`<platform>` is `web` or `desktop`. It sits high in the key so retention can differ per platform,
+and so a merged view is a concatenation of index files.
 
 Every object is world-readable over `https://dev.suite.sldev.cz/e2e/perf/v1/<key>`, so **reading the history
 needs no credentials** — fetch the index, and download an artifact only when you want the detail
@@ -27,26 +27,24 @@ behind a point. Writing uses the `gh_actions_trezor_suite_dev_deploy` role CI al
 
 Unified is the envelope: identity, index row, key scheme, baseline document and upload bundle, all
 in `@trezor/perf-e2e`. Platform-specific is the artifact, stored as produced and labelled with a
-`kind`, because a Lighthouse report and a Detox report are not the same document and flattening them
-would throw away what makes each one worth opening.
+`kind`, because a Lighthouse report and our comparison report are not the same document and
+flattening them would throw away what makes each one worth opening.
 
 | `blob.kind`          | Written by        | Opened with                                               |
 | -------------------- | ----------------- | --------------------------------------------------------- |
 | `browser-report`     | web & desktop e2e | the numbers in the row; the document holds the comparison |
-| `native-report`      | Android/iOS Detox | same                                                      |
 | `lhr`, `flow-result` | Lighthouse runs   | Lighthouse's own `generateReport(lhr, 'html')`, offline   |
 
 Metric keys are namespaced by the instrument, never the platform: `browser:` for our in-page
-instrumentation (which also runs inside Electron), `rn:` for the React Native numbers, `lh:` for
-Lighthouse audits. Nothing can accidentally compare a mobile time-to-interactive with a web total
-blocking time, while one trend query and one delta implementation serve all of them.
+instrumentation (which also runs inside Electron), `lh:` for Lighthouse audits. Nothing can
+accidentally compare a Lighthouse audit with an in-page number, while one trend query and one delta
+implementation serve all of them.
 
 ## How a run publishes
 
-Shards never write to the store. Each one leaves an artifact — `perf-history-<target>-<group>` for
-the browser platforms, `android-perf-report-<shard>` for mobile — and a single `Publish performance
-history` job per workflow downloads them, maps them through the adapter for that platform and uploads
-the bundle.
+Shards never write to the store. Each one leaves a `perf-history-<target>-<group>` artifact, and a
+single `Publish performance history` job per workflow downloads them, maps them through the
+adapter for that platform and uploads the bundle.
 
 Three properties keep this correct without a database:
 
@@ -190,16 +188,16 @@ nothing untraced on a platform leaves that platform's previous baseline in place
 
 ## Wallet credentials
 
-The e2e runs hold wallet credentials in their environment (`PASSPHRASE`, `PASSPHRASE_LIVE`,
-`TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE`, …), and everything performance code writes leaves the
-runner: S3 is public, and the per-scenario report and the Lighthouse report are attached to the test
-in Currents. So every writer passes its output through `findLeakedCredential`
-(`packages/perf-e2e/src/credentialGuard.ts`) first: the history and flow files, the per-scenario
-attachment, the Lighthouse report, the desktop job summary, the pull request comment and the
-Android report. An output holding the value of any variable named like a passphrase or a mnemonic,
+The e2e runs hold wallet credentials in their environment (`PASSPHRASE`, `PASSPHRASE_LIVE`, …), and
+everything performance code writes leaves the runner: S3 is public, and the per-scenario report and
+the Lighthouse report are attached to the test in Currents. So every writer passes its output
+through `findLeakedCredential` (`packages/perf-e2e/src/credentialGuard.ts`) first: the history and
+flow files, the per-scenario attachment, the Lighthouse report, the desktop job summary and the pull
+request comment.
+An output holding the value of any variable named like a passphrase or a mnemonic,
 raw or JSON-, URL- or HTML-encoded, is dropped with a `::warning` that names the variable, never the
-value. Base64 payloads such as screenshots are not searched. The publish job and the Android
-summary step hold no credentials, so they cannot check; the writers are the only gate.
+value. Base64 payloads such as screenshots are not searched. The publish job holds no
+credentials, so it cannot check; the writers are the only gate.
 
 ## Where things live
 
