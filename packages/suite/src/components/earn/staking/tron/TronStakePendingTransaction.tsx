@@ -1,14 +1,11 @@
 import { type ReactNode } from 'react';
 
-import { Address } from '@suite/address';
-import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { useServices } from '@trezor/dependency-injection';
-import {
-    PENDING_TRANSACTION_TIME_ESTIMATE_SECONDS,
-    PendingTransactionInfo,
-} from '@trezor/product-components';
+import { PENDING_TRANSACTION_TIME_ESTIMATE_SECONDS } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
+
+import { EarnPendingTransaction } from '#src/components/earn/common/EarnPendingTransaction';
 
 import { useTronStakeContext } from './TronStakeContext';
 
@@ -26,24 +23,15 @@ export const TronStakePendingTransaction = ({ title }: TronStakePendingTransacti
     }
 
     return (
-        <PendingTransactionInfo
+        <EarnPendingTransaction
+            txid={pendingTxid}
             title={title}
-            txidLabel={<Translation id="TR_EXCHANGE_APPROVAL_FORM_TRANSACTION_ID" />}
-            txidComponent={
-                <Address
-                    isTruncated
-                    isChunked={false}
-                    value={pendingTxid}
-                    intent="brand"
-                    typographyStyle="body-md"
-                />
-            }
             timeEstimateSeconds={PENDING_TRANSACTION_TIME_ESTIMATE_SECONDS}
-            onTxClick={() =>
+            onTxClick={txid =>
                 dispatch(
                     openModal({
                         type: 'transaction-detail',
-                        txid: pendingTxid,
+                        txid,
                         descriptor: account.descriptor,
                         symbol: account.symbol,
                         deviceState: account.deviceState,
