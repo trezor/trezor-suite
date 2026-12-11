@@ -92,7 +92,7 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
                                 values={{
                                     minAmount: CryptoAmountFormatter.format(
                                         formatStakingAmount({
-                                            amount: stakingLimits.minStakeAmount,
+                                            amount: stakingLimits.minBalanceForStaking,
                                             networkSymbol: account.symbol,
                                         }),
                                         {
