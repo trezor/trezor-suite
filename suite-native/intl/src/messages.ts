@@ -3039,8 +3039,8 @@ export const messages = {
         noBalance: {
             staking: {
                 title: 'Get {displaySymbol} to start staking',
-                subtitle:
-                    'You need at least {minAmount} {displaySymbol} plus network fees in your account. When it arrives, you can start staking immediately.',
+                subtitleWithMinimumBalance:
+                    'You need at least {minAmount} {displaySymbol} in your account, network fees included. When it arrives, you can start staking immediately.',
                 subtitleWithoutMinimum:
                     'Receive {displaySymbol} in this account. Once it arrives, you can stake right away.',
             },

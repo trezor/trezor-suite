@@ -6,6 +6,7 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 
 import {
     type StakingRootState,
+    hasEnoughBalanceForStaking,
     selectStakeableStakingProductDescriptorBySymbol,
 } from '@suite-common/earn-staking';
 import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
@@ -39,7 +40,6 @@ import { useEarnDeviceStatus } from '../../hooks/earn/useEarnDeviceStatus';
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 import { useStakingForm } from '../../hooks/staking/useStakingForm';
 import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';
-import { isBalanceBelowStakingMinimum } from '../../utils/staking/isBalanceBelowStakingMinimum';
 
 export const StakingFormScreen = () => {
     const route = useRoute<RouteProp<RootStackParamList, RootStackRoutes.StakingForm>>();
@@ -84,7 +84,8 @@ export const StakingFormScreen = () => {
     const showNoBalance =
         !!stakingForm &&
         !isSubmitted &&
-        isBalanceBelowStakingMinimum({
+        stakingLimits !== null &&
+        !hasEnoughBalanceForStaking({
             availableBalance: stakingForm.account.availableBalance,
             limits: stakingLimits,
         });

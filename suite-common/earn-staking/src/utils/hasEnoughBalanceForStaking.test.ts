@@ -16,6 +16,26 @@ describe('hasEnoughBalanceForStaking', () => {
         );
     });
 
+    // Solana-shaped limits: a 1 SOL stake, a 0.005 SOL fee buffer and 0.02 SOL kept for later fees.
+    // The minimum stake plus the fee buffer, the rule the mobile gate used to read, falls short.
+    it.each([
+        { name: 'the minimum stake plus the fee buffer', balance: '1005000000', expected: false },
+        { name: 'one lamport below the threshold', balance: '1019999999', expected: false },
+        { name: 'the threshold', balance: '1020000000', expected: true },
+    ])('is $expected at $name', ({ balance, expected }) => {
+        const solanaLimits = {
+            ...limits,
+            minStakeAmount: stakingAmountSchema.parse('1000000000'),
+            feeBufferBalance: stakingAmountSchema.parse('5000000'),
+            minWithdrawalAmount: stakingAmountSchema.parse('20000000'),
+            minBalanceForStaking: stakingAmountSchema.parse('1020000000'),
+        };
+
+        expect(
+            hasEnoughBalanceForStaking({ availableBalance: balance, limits: solanaLimits }),
+        ).toBe(expected);
+    });
+
     it('is met by any balance where the product asks for nothing around the stake', () => {
         const noLimits = { ...limits, minBalanceForStaking: stakingAmountSchema.parse('0') };
 
