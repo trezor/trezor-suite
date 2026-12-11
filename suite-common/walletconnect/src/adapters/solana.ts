@@ -4,8 +4,17 @@ import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type MevProtectionRootState,
+    selectIsMevProtectionFeatureEnabled,
+} from '@suite-common/mev';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    type WalletSettingsRootState,
+    selectAccounts,
+    selectIsMevProtectionEnabled,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -105,7 +114,10 @@ const solanaSignTransactionThunk = createThunk<
     },
 );
 
-export type SolanaRequestThunkState = SolanaSignTransactionThunkState & WalletConnectStateRootState;
+export type SolanaRequestThunkState = SolanaSignTransactionThunkState &
+    WalletConnectStateRootState &
+    MevProtectionRootState &
+    WalletSettingsRootState;
 
 export type SolanaRequestThunkDeps = SolanaSignTransactionThunkDeps;
 
@@ -151,9 +163,13 @@ const solanaRequestThunk = createThunk<
                 solanaSignTransactionThunk({ session, transaction, origin, isDevnet }),
             ).unwrap();
 
+            const isMevProtectionEnabled = selectIsMevProtectionEnabled(getState());
+            const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
+
             const pushResponse = await TrezorBlockchain.pushTransaction({
                 coin: isDevnet ? 'dsol' : 'sol',
                 tx: signResponse.transaction,
+                disableAlternativeRPC: !isMevProtectionEnabled || !isMevProtectionFeatureEnabled,
             });
             if (!pushResponse.success) {
                 console.error('eth_sendTransaction push error', pushResponse);

@@ -31,6 +31,10 @@
             "path": "../../networks/stellar/network-stellar"
         },
         { "path": "../../packages/redux-utils" },
-        { "path": "../../packages/utils" }
+        { "path": "../../packages/utils" },
+        { "path": "../message-system" },
+        {
+            "path": "../../packages/dependency-injection"
+        }
     ]
 }

@@ -39,5 +39,9 @@
         "@walletconnect/core": "^2.25.0",
         "@walletconnect/types": "^2.25.0",
         "@walletconnect/utils": "^2.25.0"
+    },
+    "devDependencies": {
+        "@suite-common/message-system": "workspace:*",
+        "@trezor/dependency-injection": "workspace:*"
     }
 }
