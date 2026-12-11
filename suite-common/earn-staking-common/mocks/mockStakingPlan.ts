@@ -16,5 +16,6 @@ export const mockStakingPlan = (overrides: Partial<StakingPlan> = {}): StakingPl
     amount: stakingAmountSchema.parse('1000000000000000000'),
     options: {},
     steps: [mockStakingStep()],
+    targets: [],
     ...overrides,
 });

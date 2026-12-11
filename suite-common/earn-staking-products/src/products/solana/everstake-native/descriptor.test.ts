@@ -39,6 +39,7 @@ describe('createSolanaNativeDelegationDescriptor', () => {
             },
             messageSystemFeatures: {},
             minFirmware: {},
+            transactionFlows: { withdraw: 'claim' },
             isCountedInAccountTotals: true,
         });
     });

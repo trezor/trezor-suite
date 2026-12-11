@@ -44,6 +44,7 @@ export const createSolanaEverstakeNativeProductDescriptor = ({
         },
         messageSystemFeatures,
         minFirmware: {},
+        transactionFlows: { withdraw: 'claim' },
         isCountedInAccountTotals: true,
     });
 };

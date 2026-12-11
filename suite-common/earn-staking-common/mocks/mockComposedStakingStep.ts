@@ -21,5 +21,6 @@ export const mockSignedStakingStep = (
 ): SignedStakingStep => ({
     serializedTx:
         '0x02f8700180843b9aca00850430e2340083035b6094d523794c879d9ec028960a231f866758e405be34',
+    details: null,
     ...overrides,
 });

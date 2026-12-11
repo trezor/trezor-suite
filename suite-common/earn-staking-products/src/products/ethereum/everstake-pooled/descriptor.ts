@@ -48,6 +48,7 @@ export const createEthereumEverstakePooledProductDescriptor = ({
                 ? ETHEREUM_EVERSTAKE_POOLED_PRODUCT_MESSAGE_SYSTEM_FEATURES
                 : {},
         minFirmware: {},
+        transactionFlows: { withdraw: 'claim' },
         isCountedInAccountTotals: true,
     });
 };
