@@ -4,43 +4,8 @@ import type { EthereumTransaction, EthereumTransactionEIP1559 } from '@trezor/co
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { BigNumber } from '@trezor/utils';
 
-import { Calldata } from '../calldata/calldata';
-
-const GWEI_DECIMALS = 9;
-const ETHER_DECIMALS = 18;
-
-const toBN = (value: string, shift = 0): BigNumber => {
-    const bn = new BigNumber(value);
-
-    if (bn.isNaN()) throw new Error(`Value '${value}' is invalid (not a number)`);
-    if (bn.isNegative()) throw new Error(`Value '${value}' is invalid (negative)`);
-    if (!bn.isFinite()) throw new Error(`Value '${value}' is invalid (infinity)`);
-
-    const shifted = bn.shiftedBy(shift);
-    if (!shifted.isInteger())
-        throw new Error(`Value '${value}' is invalid (more than ${shift} decimal places)`);
-
-    return shifted;
-};
-
-const toHex = (value: BigNumber): `0x${string}` => `0x${value.toString(16)}`;
-
-const padLeftEven = (hex: string): string => (hex.length % 2 !== 0 ? `0${hex}` : hex);
-
-const sanitizeHex = ($hex: string): string => {
-    const hex = $hex.toLowerCase().startsWith('0x') ? $hex.substring(2) : $hex;
-    if (hex === '') return '';
-
-    return `0x${padLeftEven(hex)}`;
-};
-
-const strip = (str: string): string => {
-    if (str.startsWith('0x')) {
-        return padLeftEven(str.substring(2, str.length));
-    }
-
-    return padLeftEven(str);
-};
+import { fromEther, fromGwei, fromIntegerString } from '../ethConverter';
+import { isEvmApprovalTx, sanitizeHex, strip } from '../ethUtils';
 
 const convertAmountUnitsToSubunits = (amount: string, decimals: number): string => {
     try {
@@ -55,13 +20,12 @@ const convertAmountUnitsToSubunits = (amount: string, decimals: number): string 
     }
 };
 
-const getSerializedAmount = (amount?: string) =>
-    amount ? toHex(toBN(amount, ETHER_DECIMALS)) : '0x00';
+const getSerializedAmount = (amount?: string) => (amount ? fromEther(amount).toWei('hex') : '0x00');
 
 const getSerializedErc20Transfer = (token: TokenInfo, to: string, amount: string) => {
     const erc20recipient = strip(to).padStart(64, '0');
     const tokenAmount = convertAmountUnitsToSubunits(amount, token.decimals);
-    const erc20amount = toHex(toBN(tokenAmount)).substring(2).padStart(64, '0');
+    const erc20amount = fromIntegerString(tokenAmount).toHex().substring(2).padStart(64, '0');
 
     return `0x${ERC20_TRANSFER}${erc20recipient}${erc20amount}`;
 };
@@ -89,8 +53,8 @@ export const prepareEthereumTransaction = (
         to: txInfo.to,
         value: getSerializedAmount(txInfo.amount),
         chainId: txInfo.chainId,
-        nonce: toHex(toBN(txInfo.nonce)),
-        gasLimit: toHex(toBN(txInfo.gasLimit)),
+        nonce: fromIntegerString(txInfo.nonce).toHex(),
+        gasLimit: fromIntegerString(txInfo.gasLimit).toHex(),
         payment_req: txInfo.payment_req,
     };
 
@@ -98,13 +62,13 @@ export const prepareEthereumTransaction = (
         result = {
             ...commonTxData,
             gasPrice: undefined,
-            maxFeePerGas: toHex(toBN(txInfo.maxFeePerGas, GWEI_DECIMALS)),
-            maxPriorityFeePerGas: toHex(toBN(txInfo.maxPriorityFeePerGas || '0', GWEI_DECIMALS)),
+            maxFeePerGas: fromGwei(txInfo.maxFeePerGas).toWei('hex'),
+            maxPriorityFeePerGas: fromGwei(txInfo.maxPriorityFeePerGas || '0').toWei('hex'),
         } satisfies EthereumTransactionEIP1559;
     } else if (txInfo.gasPrice) {
         result = {
             ...commonTxData,
-            gasPrice: toHex(toBN(txInfo.gasPrice, GWEI_DECIMALS)),
+            gasPrice: fromGwei(txInfo.gasPrice).toWei('hex'),
             maxFeePerGas: undefined,
             maxPriorityFeePerGas: undefined,
         } satisfies EthereumTransaction;
@@ -117,7 +81,7 @@ export const prepareEthereumTransaction = (
     }
 
     if (txInfo.token) {
-        const isApprovalTx = Calldata.evm.erc20.approve.decode(txInfo.data) !== null;
+        const isApprovalTx = isEvmApprovalTx(txInfo.data);
 
         if (txInfo.data && txInfo.data !== '0x' && !isApprovalTx) {
             result.data = sanitizeHex(txInfo.data);
