@@ -1,13 +1,12 @@
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { goBackThunk } from '@suite/router';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
-import { Button, IconButton } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
+import { EarnHowItWorksButton } from '#src/components/earn/common/EarnHowItWorksButton';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 
 import { getStakingEarnProvider } from './getStakingEarnProvider';
@@ -19,7 +18,6 @@ const HOW_IT_WORKS_TEST_ID = '@earn/staking-position/page-header/how-it-works-bu
 // on its network works, as the DeFi Yield pages do.
 export const StakingPositionDetailPageHeader = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { translationString } = useTranslation();
     const { isBelowTablet } = useLayoutSize();
     const { account, descriptor: shownDescriptor } = useStakingRouteProductDescriptor();
 
@@ -58,26 +56,12 @@ export const StakingPositionDetailPageHeader = () => {
         );
     };
 
-    const howItWorks = isBelowTablet ? (
-        <IconButton
-            icon={InfoIcon}
-            intent="neutral"
-            priority="secondary"
-            size="large"
-            aria-label={translationString('TR_EARN_HOW_IT_WORKS')}
+    const howItWorks = (
+        <EarnHowItWorksButton
+            isCompact={isBelowTablet}
             onClick={onHowItWorksClick}
             data-testid={HOW_IT_WORKS_TEST_ID}
-            tooltip={{ content: <Translation id="TR_EARN_HOW_IT_WORKS" /> }}
         />
-    ) : (
-        <Button
-            intent="neutral"
-            priority="secondary"
-            onClick={onHowItWorksClick}
-            data-testid={HOW_IT_WORKS_TEST_ID}
-        >
-            <Translation id="TR_EARN_HOW_IT_WORKS" />
-        </Button>
     );
 
     return (

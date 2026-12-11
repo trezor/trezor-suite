@@ -1,5 +1,5 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { type EarnParams } from '@suite/router';
 import { events } from '@suite-common/analytics';
@@ -11,13 +11,12 @@ import {
 } from '@suite-common/suite-types/src/staking';
 import { getYieldVaultContractAddress } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { Button, IconButton } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { InfoIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
+import { EarnHowItWorksButton } from '#src/components/earn/common/EarnHowItWorksButton';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 
 import { useYieldBackNavigation } from '../hooks/useYieldBackNavigation';
@@ -56,7 +55,6 @@ export const YieldPageHeader = ({
     isInvalid,
 }: YieldPageHeaderProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { translationString } = useTranslation();
     const { isBelowTablet } = useLayoutSize();
     const vaultName = vault?.metadata.name;
     const hasVaultIdentity = !isInvalid && !!account && !!vaultName;
@@ -122,28 +120,13 @@ export const YieldPageHeader = ({
         fallbackIcon
     );
 
-    const howItWorks = isBelowTablet ? (
-        <IconButton
-            icon={InfoIcon}
-            intent="neutral"
-            priority="secondary"
-            size="large"
-            aria-label={translationString('TR_EARN_HOW_IT_WORKS')}
+    const howItWorks = (
+        <EarnHowItWorksButton
+            isCompact={isBelowTablet}
             onClick={onHowItWorksClick}
             isDisabled={!account || !vault}
             data-testid="@yield/page-header/how-it-works-button"
-            tooltip={{ content: <Translation id="TR_EARN_HOW_IT_WORKS" /> }}
         />
-    ) : (
-        <Button
-            intent="neutral"
-            priority="secondary"
-            onClick={onHowItWorksClick}
-            isDisabled={!account || !vault}
-            data-testid="@yield/page-header/how-it-works-button"
-        >
-            <Translation id="TR_EARN_HOW_IT_WORKS" />
-        </Button>
     );
 
     return (
