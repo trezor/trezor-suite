@@ -51,6 +51,7 @@ import { type GetBinFilesBaseUrlDep, type ReloadAppDep } from '@suite-common/sui
 import { type ThpHostNameDep, selectThpCredentials } from '@suite-common/thp';
 import { selectTradedAccountKeys } from '@suite-common/trading';
 import {
+    createFetchLidoWithdrawalBalances,
     createTransactionRetriever,
     fetchAllTransactionsForAccountThunk,
     fetchTransactionsPageThunk,
@@ -197,7 +198,14 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
 
     const staking = createStakingCompositionRoot({
         platform: 'desktop',
-        adapters: createStakingProductsCompositionRoot({ queryClient }),
+        adapters: createStakingProductsCompositionRoot({
+            queryClient,
+            lido: {
+                getTrezorBlockchain: () => TrezorBlockchain,
+                fetch: globalThis.fetch.bind(globalThis),
+                fetchWithdrawalBalances: createFetchLidoWithdrawalBalances(queryClient),
+            },
+        }),
         providers: stakingProviders,
         deviceAccess: createStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,

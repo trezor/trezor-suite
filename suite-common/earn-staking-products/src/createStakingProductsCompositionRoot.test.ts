@@ -10,7 +10,7 @@ import {
     mockCardanoStakingAccount,
     mockSolanaStakingAccount,
 } from '@suite-common/wallet-types/mocks';
-import { createMockDeps } from '@trezor/dependency-injection';
+import { createMockDeps, mockNotExpected } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createStakingProductsCompositionRoot } from './createStakingProductsCompositionRoot';
@@ -72,6 +72,21 @@ describe('createStakingProductsCompositionRoot', () => {
             ['eth:eth:everstake:pooled', '10000000000000000'],
             ['thod:thod:everstake:pooled', '100000000000000000'],
         ]);
+    });
+
+    it('registers the Lido product once it is given its dependencies, under a provider of the registry', () => {
+        const adaptersWithLido = createStakingProductsCompositionRoot({
+            queryClient: createQueryClient({ shouldRefetchOnEvents: false }),
+            lido: {
+                getTrezorBlockchain: mockNotExpected('getTrezorBlockchain'),
+                fetch: mockNotExpected('fetch'),
+                fetchWithdrawalBalances: mockNotExpected('fetchWithdrawalBalances'),
+            },
+        });
+        expect(adaptersWithLido.map(adapter => adapter.descriptor.id)).toContain(
+            'eth:eth:lido:liquid',
+        );
+        expect(stakingProviders.map(({ id }) => id)).toContain('lido');
     });
 
     it('names only providers of the registry, which a product has to be registered with', () => {
