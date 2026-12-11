@@ -67,8 +67,14 @@ describe('IOGroup', () => {
             <IOGroup tx={bitcoinTransaction} inputs={inputs} outputs={[]} />,
         );
 
-        const bitcoinAddressUrl = getExplorerUrl(explorerInitialState.btc.default, 'address');
-        const ethereumAddressUrl = getExplorerUrl(explorerInitialState.eth.default, 'address');
+        const bitcoinAddressUrl = getExplorerUrl(
+            explorerInitialState[bitcoinAccount.symbol]?.default,
+            'address',
+        );
+        const ethereumAddressUrl = getExplorerUrl(
+            explorerInitialState[ethereumAccount.symbol]?.default,
+            'address',
+        );
 
         expect(bitcoinAddressUrl).not.toBe(ethereumAddressUrl);
         expect(screen.getByRole('link')).toHaveAttribute(

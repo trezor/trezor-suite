@@ -16,6 +16,7 @@ import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { FormattedNftAmount } from './FormattedNftAmount';
 import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockInitialAppState';
 
+const polSymbol = asNetworkSymbol('pol');
 const ethereumAccount = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
     descriptor: asAccountDescriptor('ethDescriptor'),
@@ -54,15 +55,14 @@ describe('FormattedNftAmount', () => {
 
         renderWithProviders(
             services,
-            <FormattedNftAmount
-                transfer={nftTransfer}
-                networkSymbol={asNetworkSymbol('pol')}
-                isWithLink
-            />,
+            <FormattedNftAmount transfer={nftTransfer} networkSymbol={polSymbol} isWithLink />,
         );
 
-        const polygonNftUrl = getExplorerUrl(explorerInitialState.pol.default, 'nft');
-        const ethereumNftUrl = getExplorerUrl(explorerInitialState.eth.default, 'nft');
+        const polygonNftUrl = getExplorerUrl(explorerInitialState[polSymbol]?.default, 'nft');
+        const ethereumNftUrl = getExplorerUrl(
+            explorerInitialState[ethereumAccount.symbol]?.default,
+            'nft',
+        );
 
         expect(polygonNftUrl).not.toBe(ethereumNftUrl);
         expect(screen.getByRole('link')).toHaveAttribute(

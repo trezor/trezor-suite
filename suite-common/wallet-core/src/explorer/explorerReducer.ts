@@ -51,13 +51,16 @@ export const prepareExplorerReducer = createReducerWithExtraDeps(
         builder
             .addCase(explorerActions.setExplorer, (state, action) => {
                 const { symbol, explorer } = action.payload;
-                const defaultExplorer = state[symbol].default;
+                const explorerItem = state[symbol];
+                if (!explorerItem) return;
+
+                const defaultExplorer = explorerItem.default;
                 const normalizedExplorer = explorer && normalizeExplorer(explorer);
                 const isDefaultExplorer = typedObjectKeys(defaultExplorer).every(
                     key => normalizedExplorer?.[key] === defaultExplorer[key],
                 );
 
-                state[symbol].custom = !isDefaultExplorer ? normalizedExplorer : undefined;
+                explorerItem.custom = !isDefaultExplorer ? normalizedExplorer : undefined;
             })
             .addCase(extra.actionTypes.storageLoad, extra.reducers.storageLoadExplorer);
     },
