@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import styled, { css } from 'styled-components';
 
@@ -16,6 +16,7 @@ import { openSwitchDeviceDialogThunk } from '#src/actions/wallet/addWalletThunk'
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectRecentlyConnectedDevice } from '#src/selectors/suite/suiteSelectors';
 import { useResponsiveContext } from '#src/support/suite/ResponsiveContext';
+import { getDeviceStatusLabel } from '#src/views/suite/SwitchDevice/DeviceItem/getDeviceStatusLabel';
 
 import { SidebarDeviceStatus } from './SidebarDeviceStatus';
 import { ExpandedSidebarOnly } from '../Sidebar/ExpandedSidebarOnly';
@@ -69,9 +70,16 @@ const RecentlyConnectedDeviceTooltipContent = () => {
     const { dispatch } = useServices(injectDispatch);
 
     const recentlyConnectedDevice = useSelector(selectRecentlyConnectedDevice);
-    // deviceName must stay at initial value to prevent flickering, because the tooltip disappearing animation takes some time.
-    const deviceNameRef = useRef(recentlyConnectedDevice?.name);
-    if (deviceNameRef.current === undefined) return null;
+    // The device is already gone while the tooltip fades out, so keep the last one to prevent flickering.
+    const lastDeviceRef = useRef(recentlyConnectedDevice);
+    useEffect(() => {
+        if (recentlyConnectedDevice) lastDeviceRef.current = recentlyConnectedDevice;
+    }, [recentlyConnectedDevice]);
+
+    const device = recentlyConnectedDevice ?? lastDeviceRef.current;
+    if (device === undefined) return null;
+
+    const statusLabel = getDeviceStatusLabel(device);
 
     const handleClick = () => {
         dispatch(openSwitchDeviceDialogThunk());
@@ -80,7 +88,7 @@ const RecentlyConnectedDeviceTooltipContent = () => {
 
     return (
         <Box onClick={handleClick}>
-            {deviceNameRef.current} <Translation id="TR_CONNECTED" />
+            {device.name} · <Translation id={statusLabel?.translationId ?? 'TR_CONNECTED'} />
         </Box>
     );
 };
