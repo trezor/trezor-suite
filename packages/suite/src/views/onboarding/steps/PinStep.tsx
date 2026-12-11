@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { Translation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { selectModal, selectModalRequestId } from '@suite/modal';
-import { OnboardingCard } from '@suite/onboarding-components';
+import { OnboardingCard, type OnboardingCardProps } from '@suite/onboarding-components';
 import { selectDeviceButtonRequestsByPath, selectSelectedDevice } from '@suite-common/device';
-import { Button, Column } from '@trezor/components';
+import { Column } from '@trezor/components';
 import TrezorConnect, { UI_RESPONSE } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { LockKeyIcon } from '@trezor/icons';
@@ -16,11 +16,78 @@ import { PinMatrix } from '#src/components/suite/PinMatrix/PinMatrix';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { PinSetupTips } from './PinSetupTips';
+
+type PinSetupStatus = 'initial' | 'enter-pin' | 'repeat-pin';
+
+const PIN_MATRIX_HEADING_ID = {
+    initial: 'TR_PIN_HEADING_INITIAL',
+    'enter-pin': 'TR_PIN_HEADING_FIRST',
+    'repeat-pin': 'TR_PIN_HEADING_REPEAT',
+} as const satisfies Record<PinSetupStatus, TranslationKey>;
+
+type PinStepCardProps = Pick<
+    OnboardingCardProps,
+    'heading' | 'description' | 'innerActions' | 'outerActions'
+>;
+
+const getPinStepCardProps = ({
+    status,
+    isPINMatrixVisible,
+    showSetupActions,
+    onConfirmPin,
+    onCreatePin,
+    onSkipPin,
+}: {
+    status: PinSetupStatus;
+    isPINMatrixVisible: boolean;
+    showSetupActions: boolean;
+    onConfirmPin: () => void;
+    onCreatePin: () => void;
+    onSkipPin: () => void;
+}): PinStepCardProps => {
+    if (isPINMatrixVisible) {
+        return {
+            heading: <Translation id={PIN_MATRIX_HEADING_ID[status]} />,
+            description: <Translation id="TR_PIN_SUBHEADING" />,
+            innerActions: (
+                <OnboardingCard.Button onClick={onConfirmPin} data-testid="@pin/submit-button">
+                    <Translation id="TR_CONFIRM" />
+                </OnboardingCard.Button>
+            ),
+            outerActions: undefined,
+        };
+    }
+
+    if (showSetupActions) {
+        return {
+            heading: <Translation id="TR_PIN_SETUP_HEADING" />,
+            description: <Translation id="TR_PIN_SETUP_PURPOSE" />,
+            innerActions: (
+                <OnboardingCard.Button
+                    onClick={onCreatePin}
+                    data-testid="@onboarding/set-pin-button"
+                >
+                    <Translation id="TR_SET_PIN" />
+                </OnboardingCard.Button>
+            ),
+            outerActions: (
+                <OnboardingCard.SecondaryButton
+                    data-testid="@onboarding/skip-button"
+                    onClick={onSkipPin}
+                >
+                    <Translation id="TR_SKIP" />
+                </OnboardingCard.SecondaryButton>
+            ),
+        };
+    }
+
+    return {};
+};
+
 export const PinStep = () => {
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
-    const [status, setStatus] = useState<'initial' | 'enter-pin' | 'repeat-pin' | 'success'>(
-        'initial',
-    );
+    const [status, setStatus] = useState<PinSetupStatus | 'success'>('initial');
     const [pin, setPin] = useState('');
     const device = useSelector(selectSelectedDevice);
     const buttonRequests = useSelector(state =>
@@ -84,7 +151,7 @@ export const PinStep = () => {
 
     // First button request that will pop out of the device is "ButtonRequest_ProtectCall" (T1B1) or "ButtonRequest_Other", requesting us to confirm enabling PIN
     // buttonRequests will be cleared on cancelling the confirmation prompt on the device, turning this condition to false.
-    const showConfirmationPrompt = buttonRequests.find(
+    const showConfirmationPrompt = buttonRequests.some(
         b => b.code === 'ButtonRequest_Other' || b.code === 'ButtonRequest_ProtectCall',
     );
 
@@ -112,59 +179,38 @@ export const PinStep = () => {
         return null;
     }
 
-    // 'initial', 'enter-pin', 'repeat-pin' states
+    const isPINMatrixVisible = showPinMatrix || status === 'repeat-pin';
+    const showSetupActions = !showConfirmationPrompt;
+
     return (
         <>
             {showSkipConfirmation && (
                 <SkipStepConfirmation onCancel={() => setShowSkipConfirmation(false)} />
             )}
-            <OnboardingCard
-                icon={LockKeyIcon}
-                heading={
-                    <>
-                        {status === 'initial' && <Translation id="TR_PIN_HEADING_INITIAL" />}
-                        {status === 'enter-pin' && <Translation id="TR_PIN_HEADING_FIRST" />}
-                        {status === 'repeat-pin' && <Translation id="TR_PIN_HEADING_REPEAT" />}
-                    </>
-                }
-                description={<Translation id="TR_PIN_SUBHEADING" />}
-                innerActions={
-                    // "Create a pin" button to start the process, continue button after the pin is set (as outerAction), no primary CTA during the setup procedure on T2T1
-                    !showConfirmationPrompt && (
-                        <OnboardingCard.Button
-                            data-testid="@onboarding/set-pin-button"
-                            onClick={createPin}
-                        >
-                            <Translation id="TR_SET_PIN" />
-                        </OnboardingCard.Button>
-                    )
-                }
-                outerActions={
-                    // show skip button only if we are not done yet with setting up the pin (state is other than success state)
-                    // and if confirmation prompt is not active (I guess there is no point showing back btn which can't be clicked because it is under the modal)
-                    !showConfirmationPrompt && (
-                        <OnboardingCard.SecondaryButton
-                            data-testid="@onboarding/skip-button"
-                            onClick={skipPin}
-                        >
-                            <Translation id="TR_SKIP" />
-                        </OnboardingCard.SecondaryButton>
-                    )
-                }
-                device={device}
-                isConfirmedOnDevice={!!showConfirmationPrompt}
-                isActionAbortable={true}
-            >
-                {/* // device requested showing a pin matrix, show the matrix also on "repeat-pin" status until we get fail or success response from the device */}
-                {(showPinMatrix || status === 'repeat-pin') && (
-                    <Column gap={16} alignItems="center">
-                        <PinMatrix pin={pin} setPin={setPin} onSubmit={handlePinSubmit} />
-                        <Button onClick={handlePinSubmit} data-testid="@pin/submit-button">
-                            <Translation id="TR_CONFIRM" />
-                        </Button>
+            <Column justifyContent="center">
+                <OnboardingCard
+                    icon={LockKeyIcon}
+                    device={device}
+                    isConfirmedOnDevice={showConfirmationPrompt}
+                    isActionAbortable={true}
+                    {...getPinStepCardProps({
+                        status,
+                        isPINMatrixVisible,
+                        showSetupActions,
+                        onConfirmPin: handlePinSubmit,
+                        onCreatePin: createPin,
+                        onSkipPin: skipPin,
+                    })}
+                >
+                    <Column alignItems="center">
+                        {isPINMatrixVisible ? (
+                            <PinMatrix pin={pin} setPin={setPin} onSubmit={handlePinSubmit} />
+                        ) : (
+                            <PinSetupTips />
+                        )}
                     </Column>
-                )}
-            </OnboardingCard>
+                </OnboardingCard>
+            </Column>
         </>
     );
 };
