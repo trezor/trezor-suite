@@ -365,44 +365,51 @@ const onCallDevice = async (
  * the process. Due to this it can't be handled just like regular methods using onCall function. In
  * onCall, disconnecting device means that call immediately returns error.
  */
-const onFirmwareUpdate = (context: CoreContext, message: CoreCallMessage<'firmwareUpdate'>) => {
+const onFirmwareUpdate = async (
+    context: CoreContext,
+    message: CoreCallMessage<'firmwareUpdate'>,
+) => {
     const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
 
-    assertDeviceListConnected(deviceList);
+    let tempDevice: Device | undefined;
+    try {
+        tempDevice = selectDevice(context, { path: message.payload.device?.path });
+    } catch (error) {
+        sendCoreMessage(createResponseMessage(message.id, false, { error }));
+        throw error;
+    }
 
-    const sendCoreMessageWithCallId = createSendCoreMessageWithCallId(
-        sendCoreMessage,
-        message.payload.callId,
-    );
-    const registerEvents = registerDeviceEvents(context);
-    // The device gets a new path with every reboot. Respond with the last one whose
-    // events reached the host, like device calls respond with the device they ran on.
-    let lastDevice: Device | undefined;
-    const getLastDeviceIdentity = () => (lastDevice ? getDeviceIdentity(lastDevice) : undefined);
+    const device = tempDevice;
+    // The device gets a new path with every reboot. The update ends on the only device of its kind,
+    // as it finds the device after each reboot, and answers with it like device calls answer with
+    // the device they ran on.
+    const getEndDevice = () => deviceList.getOnlyDevice(device.descriptor.apiType) ?? device;
 
-    return onCallFirmwareUpdate({
+    return await onCallFirmwareUpdate({
+        device,
         params: message.payload,
         context: {
             deviceList,
-            postMessage: sendCoreMessageWithCallId,
-            selectDevice: path => selectDevice(context, { path }),
+            postMessage: createSendCoreMessageWithCallId(sendCoreMessage, message.payload.callId),
             log: logger,
             abortSignal: signal,
-            registerEvents: device => {
-                lastDevice = device;
-                registerEvents(device);
-            },
+            registerEvents: registerDeviceEvents(context),
             uiPromises,
         },
     })
         .then(payload => {
             sendCoreMessage(
-                createResponseMessage(message.id, true, payload, getLastDeviceIdentity()),
+                createResponseMessage(message.id, true, payload, getDeviceIdentity(getEndDevice())),
             );
         })
         .catch(error => {
             sendCoreMessage(
-                createResponseMessage(message.id, false, { error }, getLastDeviceIdentity()),
+                createResponseMessage(
+                    message.id,
+                    false,
+                    { error },
+                    getDeviceIdentity(getEndDevice()),
+                ),
             );
             throw error;
         });
