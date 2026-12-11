@@ -137,8 +137,8 @@ const test = suiteBaseTest.extend<Fixtures>({
     guidePanel: async ({ page }, use) => {
         await use(new GuidePanel(page));
     },
-    walletPage: async ({ page }, use) => {
-        await use(new WalletPage(page));
+    walletPage: async ({ page, tradingResponses }, use) => {
+        await use(new WalletPage(page, tradingResponses));
     },
     onboardingPage: async ({ page, device, devicePrompt, analyticsSection, settingsPage }, use) => {
         await use(new OnboardingPage(page, device, devicePrompt, analyticsSection, settingsPage));

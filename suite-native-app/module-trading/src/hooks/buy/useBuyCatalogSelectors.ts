@@ -1,34 +1,25 @@
 import { useSelector } from 'react-redux';
 
-import { useTradingBuyCatalogCryptoIds, useTradingBuyCatalogQuery } from '@suite-common/trading';
 import {
-    selectBuyFormDefaultValues,
-    selectCatalogTradeableAssets,
-} from '@suite-native/trading-state';
+    useTradingBuyCatalogQuery,
+    useTradingBuySupportedCryptoIds,
+    useTradingCoins,
+} from '@suite-common/trading';
+import { selectBuyFormDefaultValues } from '@suite-native/trading-state';
 
-type CatalogTradeableAssetsState = Parameters<typeof selectCatalogTradeableAssets>[0];
+import { useCatalogTradeableAssets } from '../general/useCatalogTradeableAssets';
+
 type BuyFormDefaultValuesState = Parameters<typeof selectBuyFormDefaultValues>[0];
 
-/**
- * The buy tradeable assets selector bound to the crypto ids of the buy catalog query.
- */
-export const useSelectBuyTradeableAssets = () => {
-    const buyCatalogCryptoIds = useTradingBuyCatalogCryptoIds();
-
-    return (state: CatalogTradeableAssetsState) =>
-        selectCatalogTradeableAssets(state, buyCatalogCryptoIds);
-};
-
-export const useBuyTradeableAssets = () => {
-    const selectBuyAssets = useSelectBuyTradeableAssets();
-
-    return useSelector(selectBuyAssets);
-};
+export const useBuyTradeableAssets = () =>
+    useCatalogTradeableAssets(useTradingBuySupportedCryptoIds());
 
 export const useBuyFormDefaultValues = () => {
     const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const hasCoins = !!useTradingCoins();
 
+    // The form waits for the coin info too, which its default asset needs.
     return useSelector((state: BuyFormDefaultValuesState) =>
-        selectBuyFormDefaultValues(state, buyCatalog),
+        selectBuyFormDefaultValues(state, hasCoins ? buyCatalog : undefined),
     );
 };

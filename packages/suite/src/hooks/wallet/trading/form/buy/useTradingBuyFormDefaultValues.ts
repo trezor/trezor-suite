@@ -11,9 +11,9 @@ import {
     getDefaultCountrySubdivision,
     getSupportedFiatCurrencyWithFallback,
     regional,
-    selectTradingCoins,
     toTradingCountryCode,
     useTradingAssets,
+    useTradingCoins,
 } from '@suite-common/trading';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 
@@ -25,7 +25,7 @@ export const useTradingBuyFormDefaultValues = (
     buyCatalog: TradingBuyCatalog | undefined,
 ): TradingBuyFormDefaultValuesProps => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
-    const coins = useSelector(selectTradingCoins);
+    const coins = useTradingCoins();
     const { createAssetOptionFromCryptoId } = useTradingAssets();
 
     const country = !isTorEnabled ? buyCatalog?.buyInfo.country : regional.UNKNOWN_COUNTRY;

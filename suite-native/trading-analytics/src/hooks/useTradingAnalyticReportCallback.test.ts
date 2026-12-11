@@ -12,6 +12,7 @@ import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
     banxaCreditCardSellQuote,
     getExchangeCatalog,
+    getInfoCatalog,
     getWalletState,
     mercuryoFixedWorstQuote,
 } from '@suite-native/trading-fixtures';
@@ -23,7 +24,10 @@ const services: NativeAnalyticsDep & {
     queryClient: ReturnType<typeof mockTradingQueryClient>;
 } = {
     analytics: mockNativeAnalytics(reportMock),
-    queryClient: mockTradingQueryClient({ exchangeCatalog: getExchangeCatalog() }),
+    queryClient: mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
+        exchangeCatalog: getExchangeCatalog(),
+    }),
 };
 
 describe('useTradingAnalyticReportCallback', () => {

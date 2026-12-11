@@ -1,13 +1,14 @@
 import { type SellFiatTrade, type SellFiatTradeQuoteRequest } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Network } from '@suite-common/wallet-config';
 import { convertAmountSubunitsToUnits } from '@suite-common/wallet-utils';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_DEFAULT_SELL_FLOWS, TRADING_SELL_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { tradingSellActions } from '../../reducers/sellReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
-import { selectTradingCoinSymbolByCryptoId } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import {
     type HandleSellRequestThunkProps,
@@ -84,18 +85,21 @@ const getQuoteRequestData = ({
 
 export type HandleSellRequestThunkState = TradingRootState;
 
+export type HandleSellRequestThunkDeps = WithServices<QueryClientDep>;
+
 export const handleSellRequestThunk = createThunk<
     SellFiatTrade[],
     HandleSellRequestThunkProps,
     {
         rejectValue: string;
         state: HandleSellRequestThunkState;
+        extra: HandleSellRequestThunkDeps;
     }
 >(
     `${TRADING_SELL_THUNK_PREFIX}/handleRequest`,
     async (
         { formValues, network, shouldSendInSats, composeRequestCallback },
-        { dispatch, getState, fulfillWithValue, rejectWithValue, signal },
+        { dispatch, fulfillWithValue, rejectWithValue, signal, extra },
     ) => {
         const requestData = getQuoteRequestData({
             formValues,
@@ -138,7 +142,7 @@ export const handleSellRequestThunk = createThunk<
         }
 
         const currency =
-            selectTradingCoinSymbolByCryptoId(getState(), requestData.cryptoCurrency) ??
+            getCachedTradingCoinSymbol(extra.services.queryClient, requestData.cryptoCurrency) ??
             requestData.cryptoCurrency;
         const limits = sellUtils.getAmountLimits({
             request: requestData,

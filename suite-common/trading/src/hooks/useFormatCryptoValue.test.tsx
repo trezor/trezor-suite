@@ -7,7 +7,8 @@ import { joinAmountWithSymbol } from '@suite-common/formatters';
 import { MockedFormatterProvider } from '@suite-common/formatters/mocks';
 
 import { type UseFormatCryptoValueParams, useFormatCryptoValue } from './useFormatCryptoValue';
-import { createTradingTestState, renderHookWithTradingStore } from '../test-utils/testUtils';
+import { mockTradingInfoCatalog } from '../../mocks';
+import { renderHookWithTradingStore } from '../test-utils/testUtils';
 
 const FormattersProvider = ({ children }: PropsWithChildren) => (
     <IntlProvider locale="en">
@@ -36,7 +37,7 @@ const coins = {
 describe('useFormatCryptoValue', () => {
     const renderUseFormatCryptoValue = (params?: UseFormatCryptoValueParams) =>
         renderHookWithTradingStore(() => useFormatCryptoValue(params), {
-            preloadedState: createTradingTestState({ info: { coins, platforms: undefined } }),
+            infoCatalog: mockTradingInfoCatalog({ coins }),
             wrapper: FormattersProvider,
         });
 

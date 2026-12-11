@@ -1,15 +1,10 @@
-import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
-
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTradingBuyCatalogQuery } from '../queries/catalogs/useTradingBuyCatalogQuery';
 import { useTradingExchangeCatalogQuery } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { useTradingSellCatalogQuery } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
 import { selectTradingDetailData } from '../selectors/tradingSelectors';
-import { tradingThunks } from '../thunks/common';
 import { type TradingType } from '../types';
 import type {
     TradingTradeInfoMapProps,
@@ -34,11 +29,6 @@ export const useTradingDetailData = <T extends TradingType>(
     });
     const queryCatalogs = { buy: buyCatalog, sell: sellCatalog, exchange: exchangeCatalog };
     const info = queryCatalogs[tradeType] as TradingTradeInfoMapProps[T] | undefined;
-    const { dispatch } = useServices(injectDispatch);
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: tradeType }));
-    }, [dispatch, tradeType]);
 
     return {
         trade,

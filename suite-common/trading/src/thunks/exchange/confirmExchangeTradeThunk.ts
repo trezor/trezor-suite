@@ -1,17 +1,18 @@
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import {
     type ValidateExchangeReceiveAddressThunkDeps,
     validateExchangeReceiveAddressThunk,
 } from './validateExchangeReceiveAddressThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeAccountKey,
     selectTradingExchangeQuotesRequest,
     selectTradingExchangeReceiveAccountKey,
@@ -39,7 +40,8 @@ export type ConfirmExchangeTradeThunkProps = {
 
 export type ConfirmExchangeTradeThunkState = TradingRootState;
 
-export type ConfirmExchangeTradeThunkDeps = ValidateExchangeReceiveAddressThunkDeps;
+export type ConfirmExchangeTradeThunkDeps = ValidateExchangeReceiveAddressThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const confirmExchangeTradeThunk = createThunk<
     ExchangeTrade | undefined,
@@ -63,10 +65,10 @@ export const confirmExchangeTradeThunk = createThunk<
             processResponseData,
             nextStep,
         },
-        { dispatch, getState, signal, rejectWithValue },
+        { dispatch, getState, signal, rejectWithValue, extra },
     ) => {
         const getCoinSymbol = (cryptoId: CryptoId) =>
-            selectTradingCoinSymbolByCryptoId(getState(), cryptoId);
+            getCachedTradingCoinSymbol(extra.services.queryClient, cryptoId);
 
         triggerAnalyticsTradeConfirmation();
 

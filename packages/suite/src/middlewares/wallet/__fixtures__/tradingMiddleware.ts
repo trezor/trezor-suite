@@ -10,7 +10,9 @@ const BTC_ACCOUNT_PARAMS: WalletParams = {
 
 export const tradingMiddlewareFixtures = {
     TRADING_BUY_ROUTE: createRouterStateMockForRoute('wallet-trading-buy'),
+    TRADING_BUY_DETAIL_ROUTE: createRouterStateMockForRoute('wallet-trading-buy-detail'),
     TRADING_SELL_ROUTE: createRouterStateMockForRoute('wallet-trading-sell'),
+    TRADING_SELL_CONFIRM_ROUTE: createRouterStateMockForRoute('wallet-trading-sell-confirm'),
     TRADING_EXCHANGE_ROUTE: createRouterStateMockForRoute(
         'wallet-trading-exchange',
         BTC_ACCOUNT_PARAMS,
@@ -21,6 +23,10 @@ export const tradingMiddlewareFixtures = {
     ),
     TRADING_EXCHANGE_APPROVAL_ROUTE: createRouterStateMockForRoute(
         'wallet-trading-exchange-approval',
+        BTC_ACCOUNT_PARAMS,
+    ),
+    TRADING_EXCHANGE_DETAIL_ROUTE: createRouterStateMockForRoute(
+        'wallet-trading-exchange-detail',
         BTC_ACCOUNT_PARAMS,
     ),
     TRADING_REDIRECT_ROUTE: createRouterStateMockForRoute('wallet-trading-redirect'),

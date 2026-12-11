@@ -24,6 +24,7 @@ import {
     tokenDefinitionsInitialState,
 } from '@suite-common/token-definitions';
 import {
+    type TradingInfoCatalog,
     type TradingRootStateWithDeviceAndAccounts,
     TradingTokenMetadataProvider,
     type TradingType,
@@ -67,6 +68,7 @@ import {
 import {
     getBuyCatalog,
     getExchangeCatalog,
+    getInfoCatalog,
     getSellCatalog,
     getWalletState,
 } from '@suite-native/trading-fixtures';
@@ -142,8 +144,11 @@ type TradingProviderOptions = {
 /**
  * A query client holding the trading catalogs, which their screens read from their queries.
  */
-export const createTradingTestQueryClient = () =>
+export const createTradingTestQueryClient = ({
+    infoCatalog = getInfoCatalog(),
+}: { infoCatalog?: TradingInfoCatalog } = {}) =>
     mockTradingQueryClient({
+        infoCatalog,
         buyCatalog: getBuyCatalog(),
         sellCatalog: getSellCatalog(),
         exchangeCatalog: getExchangeCatalog(),

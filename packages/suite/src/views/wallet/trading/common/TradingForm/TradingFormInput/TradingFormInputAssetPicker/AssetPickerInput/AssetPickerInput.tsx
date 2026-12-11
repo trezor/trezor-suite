@@ -6,11 +6,10 @@ import {
     type TRADING_FORM_CRYPTO_CURRENCY_SELECT,
     type TRADING_FORM_RECEIVE_CRYPTO_CURRENCY_SELECT,
     type TRADING_FORM_SEND_CRYPTO_CURRENCY_SELECT,
-    TRADING_SECTION_CATALOGS,
     type TradingBuyFormProps,
     type TradingExchangeFormProps,
     type TradingSellFormProps,
-    useTradingCatalogStatus,
+    useIsTradingSectionCatalogLoading,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
@@ -50,7 +49,7 @@ export const AssetPickerInput = memo(function AssetPickerInputInner({
     const value = watch(name);
     const { translationString } = useTranslation();
     const { type } = useTradingFormContext();
-    const { isLoading } = useTradingCatalogStatus(TRADING_SECTION_CATALOGS[type]);
+    const isLoading = useIsTradingSectionCatalogLoading(type);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const isBusy = isLoading || isDiscoveryRunning;
 

@@ -18,6 +18,7 @@ import {
     type TradingTransactionSell,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -120,7 +121,6 @@ const buildState = (trades: TradingTransaction[]): MockSuiteState => ({
         accounts: [btcAccount],
         trading: {
             ...tradingInitialState,
-            info: { ...tradingInitialState.info, coins },
             trades,
         },
     },
@@ -141,6 +141,7 @@ const renderList = (trades: TradingTransaction[]) => {
     return renderWithProviders(
         { ...services, networks: { networkIcon } },
         <TradingTransactionsList />,
+        { queryClient: mockTradingQueryClient({ infoCatalog: mockTradingInfoCatalog({ coins }) }) },
     );
 };
 

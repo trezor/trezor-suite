@@ -1,11 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
-import { useSelector } from 'react-redux';
 
-import {
-    type TradingRootState,
-    type TradingType,
-    selectTradingCoinInfoByCryptoId,
-} from '@suite-common/trading';
+import { type TradingType, useTradingCoinInfo } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { coinInfoToTradeableAsset } from '@suite-native/trading-atoms';
 import { type TradeableAsset } from '@suite-native/trading-types';
@@ -80,9 +75,7 @@ export const useDefaultSendAssetPreselection = ({
         myAssets,
         TRADING_FORM_DEFAULT_ASSETS[tradingType].send,
     );
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, ownedAsset?.cryptoId),
-    );
+    const coinInfo = useTradingCoinInfo(ownedAsset?.cryptoId);
 
     const preselection =
         ownedAsset && coinInfo

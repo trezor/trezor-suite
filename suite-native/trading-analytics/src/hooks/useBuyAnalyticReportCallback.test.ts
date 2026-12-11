@@ -1,3 +1,4 @@
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
@@ -7,6 +8,7 @@ import {
 } from '@suite-native/test-utils-store';
 import {
     cexdirectCreditCardBuyQuote,
+    getInfoCatalog,
     getWalletState,
     mercuryoApplePayBuyQuote,
 } from '@suite-native/trading-fixtures';
@@ -14,8 +16,11 @@ import {
 import { useBuyAnalyticReportCallback } from './useBuyAnalyticReportCallback';
 
 const reportMock = jest.fn();
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & {
+    queryClient: ReturnType<typeof mockTradingQueryClient>;
+} = {
     analytics: mockNativeAnalytics(reportMock),
+    queryClient: mockTradingQueryClient({ infoCatalog: getInfoCatalog() }),
 };
 
 describe('useBuyAnalyticReportCallback', () => {

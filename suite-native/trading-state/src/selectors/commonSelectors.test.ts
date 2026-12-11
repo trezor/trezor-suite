@@ -640,10 +640,9 @@ describe('commonSelectors', () => {
             } as any;
 
             expect(
-                selectAccountsWithTokensToSellSectionList(
-                    stateWithDevice,
-                    getExchangeCatalog().sellCryptoIds,
-                ),
+                selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                    ...getExchangeCatalog().sellCryptoIds,
+                ]),
             ).toEqual([]);
         });
 
@@ -670,10 +669,9 @@ describe('commonSelectors', () => {
                 featureFlags: featureFlagsInitialState,
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBeGreaterThan(0);
             expect(result[0]).toEqual(
@@ -711,10 +709,9 @@ describe('commonSelectors', () => {
             } as any;
 
             expect(
-                selectAccountsWithTokensToSellSectionList(
-                    stateWithDevice,
-                    getExchangeCatalog().sellCryptoIds,
-                ),
+                selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                    ...getExchangeCatalog().sellCryptoIds,
+                ]),
             ).toEqual([]);
         });
 
@@ -776,10 +773,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getSellCatalog().supportedCryptoCurrencies,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getSellCatalog().supportedCryptoCurrencies,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(2); // Account + 2 tokens with positive balance
@@ -834,10 +830,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(1); // Only token, no account asset
@@ -890,10 +885,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getSellCatalog().supportedCryptoCurrencies,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getSellCatalog().supportedCryptoCurrencies,
+            ]);
 
             expect(result).toEqual([]); // No sections with assets
         });
@@ -934,10 +928,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(1); // Only account asset, no tokens
@@ -969,10 +962,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]).toEqual(
@@ -998,10 +990,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             const accountAsset = result[3]?.data[0];
             expect(accountAsset?.symbol).toBe('base');
@@ -1042,10 +1033,9 @@ describe('commonSelectors', () => {
                 featureFlags: featureFlagsInitialState,
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.sectionData.symbol).toBe('btc');
@@ -1097,10 +1087,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(2); // Account + 2 tokens with positive balance
@@ -1180,10 +1169,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data).toEqual([
@@ -1243,10 +1231,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionList(
-                stateWithDevice,
-                getExchangeCatalog().sellCryptoIds,
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data).toEqual([

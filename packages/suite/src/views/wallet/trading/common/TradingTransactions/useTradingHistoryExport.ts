@@ -5,21 +5,14 @@ import { useMutation, useQueryClient } from '@suite-common/react-query';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    TRADING_SECTION_CATALOGS,
     type TradingHistoryCsvColumnLabels,
     type TradingRootStateWithDeviceAndAccounts,
-    type TradingType,
-    getTradingBuyCatalogQueryOptions,
-    getTradingExchangeCatalogQueryOptions,
-    getTradingSellCatalogQueryOptions,
-    isTradingStoreCatalog,
+    fetchTradingHistoryCsvCatalogs,
     prepareTradingHistoryCsv,
     selectDeviceTradingTradesOrderedByDate,
-    tradingThunks,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
-import { unique } from '@trezor/utils';
 
 import { getExportedFileName } from '#src/utils/wallet/exportTransactionsUtils';
 
@@ -57,31 +50,10 @@ export const useTradingHistoryExport = () => {
 
     const exportTradeHistory = async () => {
         const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
-        const hasTradesOfType = (tradeType: TradingType) =>
-            trades.some(trade => trade.tradeType === tradeType);
-        const [buyCatalog, sellCatalog, exchangeCatalog] = await Promise.all([
-            hasTradesOfType('buy')
-                ? queryClient.query(getTradingBuyCatalogQueryOptions()).catch(() => undefined)
-                : undefined,
-            hasTradesOfType('sell')
-                ? queryClient.query(getTradingSellCatalogQueryOptions()).catch(() => undefined)
-                : undefined,
-            hasTradesOfType('exchange')
-                ? queryClient.query(getTradingExchangeCatalogQueryOptions()).catch(() => undefined)
-                : undefined,
-            dispatch(
-                tradingThunks.loadTradingCatalogsThunk({
-                    catalogs: unique(
-                        trades.flatMap(trade => TRADING_SECTION_CATALOGS[trade.tradeType]),
-                    ).filter(isTradingStoreCatalog),
-                }),
-            ),
-        ]);
-
+        const catalogs = await fetchTradingHistoryCsvCatalogs(queryClient, trades);
         const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
-            store.getState(),
             trades,
-            { buy: buyCatalog, sell: sellCatalog, exchange: exchangeCatalog },
+            catalogs,
         );
 
         triggerWebDownloadFile(

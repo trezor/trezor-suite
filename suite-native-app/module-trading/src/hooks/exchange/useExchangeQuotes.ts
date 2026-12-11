@@ -6,9 +6,10 @@ import {
     type TradingRootState,
     cryptoIdToNetwork,
     exchangeThunks,
-    selectTradingBtcSwapComposeTemplate,
+    getTradingBtcSwapComposeTemplate,
     selectTradingExchangeIsLoading,
     selectTradingExchangeQuotes,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import {
     type FeesRootState,
@@ -44,6 +45,9 @@ export const useExchangeQuotes = ({ getValues, control }: ExchangeFormType) => {
     );
     const quotes = useSelector(selectTradingExchangeQuotes);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
+    const { data: btcSwapComposeTemplate } = useTradingInfoCatalogQuery({
+        select: getTradingBtcSwapComposeTemplate,
+    });
 
     const errorEntries = Object.values(errors);
     const hasOnlyAmountLimitErrors =
@@ -85,7 +89,7 @@ export const useExchangeQuotes = ({ getValues, control }: ExchangeFormType) => {
                     ? () =>
                           getBitcoinExchangeFromAddress({
                               account: selectedSendAccount,
-                              btcSwapComposeTemplate: selectTradingBtcSwapComposeTemplate(state),
+                              btcSwapComposeTemplate,
                               feeInfo: selectConvertedNetworkFeeInfo(
                                   state,
                                   selectedSendAccount.symbol,

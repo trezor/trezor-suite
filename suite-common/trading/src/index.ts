@@ -22,6 +22,8 @@ export * from './hooks/useDexExchangeTxSimulation';
 export * from './hooks/usePreferredCurrencyUsdThreshold';
 export * from './hooks/useBoundTradingAccount';
 export * from './hooks/useTradingProviders';
+export * from './hooks/useIsTradingSectionCatalogLoading';
+export * from './hooks/usePrefetchTradingCatalogs';
 export * from './tradeApi';
 export * from './reducers/buyReducer';
 export * from './reducers/exchangeReducer';
@@ -34,17 +36,6 @@ export type { SelectExchangeQuoteThunkDeps } from './thunks/exchange/selectExcha
 export type { HandleSellTradeThunkDeps } from './thunks/sell/handleSellTradeThunk';
 export type { SelectSellQuoteThunkDeps } from './thunks/sell/selectSellQuoteThunk';
 export { tradingThunks } from './thunks/common';
-export type {
-    LoadInitialDataThunkDeps,
-    LoadInitialDataThunkState,
-} from './thunks/common/loadInitialDataThunk';
-export type { LoadTradingCatalogsThunkDeps } from './thunks/common/loadTradingCatalogsThunk';
-export {
-    TRADING_CATALOGS,
-    TRADING_SECTION_CATALOGS,
-    TRADING_STORE_CATALOGS,
-    isTradingStoreCatalog,
-} from './thunks/common/tradingCatalogs';
 export { exchangeThunks } from './thunks/exchange';
 export { sellThunks } from './thunks/sell';
 export * from './thunks/common/buildRecomposeInputsFromTrade';
@@ -108,7 +99,6 @@ export {
     useIsTradingBuyAvailableForNetworkSymbol,
     useTradingBuyCatalogCryptoIds,
     useTradingBuyCatalogQuery,
-    useTradingCatalogStatus,
     type TradingSellCatalog,
     getCachedTradingSellCatalog,
     getCachedTradingSellProvider,
@@ -128,5 +118,17 @@ export {
     useTradingExchangeCatalogSellCryptoIds,
     useTradingExchangeProvider,
     useTradingExchangeProviders,
+    type TradingInfoCatalog,
+    getCachedTradingBtcSwapComposeTemplate,
+    getCachedTradingCoinInfo,
+    getCachedTradingCoinSymbol,
+    getCachedTradingInfoCatalog,
+    getCachedTradingSymbolAndContractAddress,
+    getTradingBtcSwapComposeTemplate,
+    getTradingInfoCatalogQueryOptions,
+    useTradingCoinInfo,
+    useTradingCoins,
+    useTradingCoinSymbol,
+    useTradingInfoCatalogQuery,
 } from './queries';
 export * from './utils/currencyUtils';

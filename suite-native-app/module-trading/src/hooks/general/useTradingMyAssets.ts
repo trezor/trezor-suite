@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import {
     type TradingType,
+    useTradingCatalogSupportedCryptoIds,
     useTradingExchangeCatalogSellCryptoIds,
     useTradingSellCatalogCryptoIds,
 } from '@suite-common/trading';
@@ -16,11 +17,11 @@ export const useTradingMyAssets = (tradingType: Exclude<TradingType, 'buy'>) => 
     const exchangeCatalogSellCryptoIds = useTradingExchangeCatalogSellCryptoIds({
         enabled: !isSell,
     });
+    const sellSupportedCryptoIds = useTradingCatalogSupportedCryptoIds(
+        isSell ? sellCatalogCryptoIds : exchangeCatalogSellCryptoIds,
+    );
 
     return useSelector((state: CombinedSelectorsRootState) =>
-        selectAccountsWithTokensToSellSectionList(
-            state,
-            isSell ? sellCatalogCryptoIds : exchangeCatalogSellCryptoIds,
-        ),
+        selectAccountsWithTokensToSellSectionList(state, sellSupportedCryptoIds),
     );
 };

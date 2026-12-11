@@ -1,21 +1,12 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworksRootState } from '@suite-common/networks';
 import { usePreferredCurrencyUsdThreshold } from '@suite-common/trading';
-import { type FeatureFlagsRootState } from '@suite-native/feature-flags';
-import { type TradingRootState, selectTradeableAssetBalances } from '@suite-native/trading-state';
+import { selectTradeableAssetBalances } from '@suite-native/trading-state';
 import { type TradeableAsset } from '@suite-native/trading-types';
 
 import { useTradeableAssetsFilteredData } from './useTradeableAssetsFilteredData';
 
-type TradeableAssetsSelector = (
-    state: TradingRootState & FeatureFlagsRootState & NetworksRootState,
-) => TradeableAsset[];
-
-export const useTradingTradeableAssetsFilteredData = (
-    selectTradeableAssets: TradeableAssetsSelector,
-) => {
-    const assets = useSelector(selectTradeableAssets);
+export const useTradingTradeableAssetsFilteredData = (assets: TradeableAsset[]) => {
     const assetBalances = useSelector(selectTradeableAssetBalances);
     const preferredCurrencyUsdThreshold = usePreferredCurrencyUsdThreshold();
 

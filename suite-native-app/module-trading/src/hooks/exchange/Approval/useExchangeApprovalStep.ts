@@ -4,10 +4,9 @@ import { useSelector } from 'react-redux';
 import type { DexApprovalType, ExchangeTrade } from 'invity-api';
 
 import {
-    type TradingRootState,
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeSelectedQuote,
     tradingExchangeActions,
+    useTradingCoinSymbol,
 } from '@suite-common/trading';
 import { DEFAULT_BACK_NAVIGATION_ACTIONS, useOnNavigationRemove } from '@suite-native/navigation';
 import { useExchangeAnalyticsStepReport } from '@suite-native/trading-analytics';
@@ -60,9 +59,7 @@ export const useExchangeApprovalStep = ({
         onApprovalTypeChange,
     } = useApprovalFlow();
 
-    const coinSymbol = useSelector((state: TradingRootState) =>
-        selectTradingCoinSymbolByCryptoId(state, quote?.send),
-    );
+    const coinSymbol = useTradingCoinSymbol(quote?.send);
 
     const {
         fee,

@@ -11,7 +11,10 @@ import {
     ExchangeConfirmationHeader,
     type ExchangeConfirmationHeaderProps,
 } from './ExchangeConfirmationHeader';
-import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState;
 
@@ -22,7 +25,7 @@ describe('ExchangeConfirmationHeader', () => {
 
     const renderHeader = (props: ExchangeConfirmationHeaderProps) =>
         renderWithStoreProvider(<ExchangeConfirmationHeader {...props} />, {
-            services: { store },
+            services: { store, queryClient: createTradingTestQueryClient() },
         });
 
     beforeEach(() => {

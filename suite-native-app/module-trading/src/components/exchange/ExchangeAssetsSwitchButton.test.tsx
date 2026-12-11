@@ -16,6 +16,7 @@ import {
     ethAsset,
     ethOnBaseAsset,
     getExchangeCatalog,
+    getInfoCatalog,
 } from '@suite-native/trading-fixtures';
 import { type ExchangeFormValues, type TradeableAsset } from '@suite-native/trading-types';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -71,6 +72,7 @@ const renderSwitchButton = async ({
         overrides: { wallet: { settings: { enabledNetworks } } },
     });
     const queryClient = mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
         exchangeCatalog: {
             ...getExchangeCatalog(),
             ...(sellCryptoIds && { sellCryptoIds: new Set(sellCryptoIds) }),

@@ -12,12 +12,11 @@ import {
     TRADING_FORM_OUTPUT_FIAT,
     TRADING_FORM_RECEIVE_CRYPTO_CURRENCY_SELECT,
     TRADING_FORM_SEND_CRYPTO_CURRENCY_SELECT,
-    TRADING_SECTION_CATALOGS,
     type TradingExchangeFormProps,
     type TradingExchangeType,
     type TradingFormAccountRootState,
     selectTradingSendAccount,
-    useTradingCatalogStatus,
+    useIsTradingSectionCatalogLoading,
     useTradingExchangeBuySupportedCryptoIds,
     useTradingExchangeSellSupportedCryptoIds,
 } from '@suite-common/trading';
@@ -57,7 +56,7 @@ import { TradingReceiveAddress } from '../TradingSelectedOffer/TradingReceiveAdd
 export const TradingExchangeFormInputs = () => {
     const context = useTradingFormContext<TradingExchangeType>();
 
-    const { isLoading } = useTradingCatalogStatus(TRADING_SECTION_CATALOGS[context.type]);
+    const isLoading = useIsTradingSectionCatalogLoading(context.type);
 
     const {
         type,

@@ -1,33 +1,27 @@
-import { useEffect } from 'react';
-
 import {
     hasTradingExchangeProviders,
-    tradingThunks,
     useTradingExchangeCatalogQuery,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 export const useExchangeData = () => {
-    const { dispatch } = useServices(injectDispatch);
+    const { isLoading: isInfoCatalogLoading, refetch: refetchInfoCatalog } =
+        useTradingInfoCatalogQuery();
     const {
         data: hasProviders = false,
-        isPending,
-        isFetching,
+        isLoading,
+        isRefetching,
         refetch: refetchExchangeCatalog,
     } = useTradingExchangeCatalogQuery({ select: hasTradingExchangeProviders });
 
-    useEffect(() => {
-        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'] }));
-    }, [dispatch]);
-
     const refetch = () => {
-        dispatch(tradingThunks.loadTradingCatalogsThunk({ catalogs: ['info'], forceReload: true }));
+        refetchInfoCatalog();
         refetchExchangeCatalog();
     };
 
     return {
-        isLoading: !hasProviders && (isPending || isFetching),
+        // First load, or a retry from the offline screen; a background reload keeps the form.
+        isLoading: isInfoCatalogLoading || (!hasProviders && (isLoading || isRefetching)),
         hasProviders,
         refetch,
     };

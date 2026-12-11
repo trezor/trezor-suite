@@ -21,7 +21,6 @@ import {
     cryptoIdToNetworkSymbol,
     isFinalStatus,
     selectDeviceTradingTrades,
-    selectTradingCatalogSupportedCryptoIds,
     selectTradingIsSlip24Allowed,
     selectTradingIsSlip24SellAllowed,
     selectTradingTradeByOrderId,
@@ -211,8 +210,7 @@ export const selectAccountsWithTokensToSellSectionList = createCombinedMemoizedS
         selectTokenDefinitions,
         selectCurrentFiatRates,
         selectBaseCurrency,
-        (state, catalogCryptoIds: ReadonlySet<CryptoId> | undefined) =>
-            selectTradingCatalogSupportedCryptoIds(state, catalogCryptoIds),
+        (_, sellCryptoIds: readonly CryptoId[]) => sellCryptoIds,
         selectSupportedNetworkSymbols,
     ],
     (accounts, tokenDefinitions, fiatRates, localCurrency, sellCryptoIds, supportedNetworks) => {

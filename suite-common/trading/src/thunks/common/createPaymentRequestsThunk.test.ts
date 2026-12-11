@@ -1,5 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type CryptoId, type ExchangeTradeSigned } from 'invity-api';
+import { type CoinInfo, type Coins, type CryptoId, type ExchangeTradeSigned } from 'invity-api';
 
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -20,7 +20,7 @@ import {
 import { getNonceThunk } from './getNonce';
 import { getPurchaseAddressThunk } from './getPurchaseAddress';
 import { getRefundAddressThunk } from './getRefundAddress';
-import { mockTradingQueryClient } from '../../../mocks';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '../../../mocks';
 import { type TradingExchangeCatalog } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { initialState } from '../../reducers/tradingCommonReducer';
@@ -183,15 +183,13 @@ describe('createPaymentRequestsThunk', () => {
 
     const mockNonce = 'test-nonce-123';
     const mockMac = 'test-mac-456';
-    const mockInfoCoins = {
-        coins: {
-            bitcoin: {
-                symbol: 'BTC',
-                name: 'Bitcoin',
-                decimals: 8,
-            },
-        },
-    };
+    const mockCoin = (symbol: string): CoinInfo => ({
+        symbol,
+        name: symbol,
+        coingeckoId: symbol.toLowerCase(),
+        services: { buy: true, sell: true, exchange: true },
+    });
+    const mockSellCoins: Coins = { bitcoin: mockCoin('BTC') };
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -226,7 +224,7 @@ describe('createPaymentRequestsThunk', () => {
         });
     });
 
-    const createMockStore = (preloadedState = {}) =>
+    const createMockStore = (preloadedState = {}, coins: Coins = { litecoin: mockCoin('LTC') }) =>
         createTestCompositionRoot<CreatePaymentRequestsThunkDeps, CreatePaymentRequestsThunkState>({
             reducer: combineReducers({
                 device: (): DeviceReducerState => ({
@@ -244,19 +242,13 @@ describe('createPaymentRequestsThunk', () => {
                     accounts: [mockAccount],
                     trading: {
                         ...initialState,
-                        info: {
-                            coins: {
-                                litecoin: {
-                                    symbol: 'LTC',
-                                },
-                            },
-                        },
                         ...preloadedState,
                     },
                 },
             },
             services: () => ({
                 queryClient: mockTradingQueryClient({
+                    infoCatalog: mockTradingInfoCatalog({ coins }),
                     sellCatalog: mockSellCatalog,
                     exchangeCatalog: mockExchangeCatalog,
                 }),
@@ -506,12 +498,14 @@ describe('createPaymentRequestsThunk', () => {
             // Setup mocks
             tradeApi.getSignedTrade = () => Promise.resolve(mockSignedSellTrade as any);
 
-            const store = createMockStore({
-                sell: {
-                    selectedQuote: mockSellQuote,
+            const store = createMockStore(
+                {
+                    sell: {
+                        selectedQuote: mockSellQuote,
+                    },
                 },
-                info: mockInfoCoins,
-            });
+                mockSellCoins,
+            );
 
             // Execute thunk
             const result = await store.dispatch(
@@ -532,22 +526,24 @@ describe('createPaymentRequestsThunk', () => {
             tradeApi.getSignedTrade = jest.fn().mockResolvedValue(mockSignedSellTrade);
 
             const tradeApiKey = 'trade-api-key';
-            const store = createMockStore({
-                sell: {
-                    selectedQuote: { ...mockSellQuote, orderId: 'sell-order-123' },
-                },
-                info: mockInfoCoins,
-                trades: [
-                    {
-                        tradeType: 'sell',
-                        date: '2026-10-30',
-                        key: 'sell-order-123',
-                        data: mockSellQuote,
-                        sendAccountKey: mockAccount.key,
-                        apiKey: tradeApiKey,
+            const store = createMockStore(
+                {
+                    sell: {
+                        selectedQuote: { ...mockSellQuote, orderId: 'sell-order-123' },
                     },
-                ],
-            });
+                    trades: [
+                        {
+                            tradeType: 'sell',
+                            date: '2026-10-30',
+                            key: 'sell-order-123',
+                            data: mockSellQuote,
+                            sendAccountKey: mockAccount.key,
+                            apiKey: tradeApiKey,
+                        },
+                    ],
+                },
+                mockSellCoins,
+            );
 
             const result = await store.dispatch(
                 createPaymentRequestsThunk({
@@ -632,12 +628,14 @@ describe('createPaymentRequestsThunk', () => {
                     refundAddress: undefined,
                 } as any);
 
-            const store = createMockStore({
-                sell: {
-                    selectedQuote: mockSellQuote,
+            const store = createMockStore(
+                {
+                    sell: {
+                        selectedQuote: mockSellQuote,
+                    },
                 },
-                info: mockInfoCoins,
-            });
+                mockSellCoins,
+            );
 
             const result = await store.dispatch(
                 createPaymentRequestsThunk({
@@ -708,12 +706,14 @@ describe('createPaymentRequestsThunk', () => {
 
             tradeApi.getSignedTrade = () => Promise.resolve(mockSignedSellTrade as any);
 
-            const store = createMockStore({
-                sell: {
-                    selectedQuote: mockSellQuote,
+            const store = createMockStore(
+                {
+                    sell: {
+                        selectedQuote: mockSellQuote,
+                    },
                 },
-                info: mockInfoCoins,
-            });
+                mockSellCoins,
+            );
 
             const result = await store.dispatch(
                 createPaymentRequestsThunk({

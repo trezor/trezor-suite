@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 import { type CryptoId } from 'invity-api';
 
 import { selectIsRegionRestricted } from '@suite/regions';
@@ -10,13 +8,10 @@ import {
 import {
     type TradingPrefilledFromAccount,
     getCryptoId,
-    selectTradingCoinInfoByCryptoId,
-    tradingThunks,
+    useTradingCoinInfo,
 } from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Row } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { AssetDetailMenu } from '#src/views/home/AssetDetail/AssetDetailMenu/AssetDetailMenu';
@@ -33,7 +28,6 @@ const getTradePrefill = (
     accountKey === undefined ? undefined : { cryptoId, key: accountKey };
 
 export const AssetDetailActions = () => {
-    const { dispatch } = useServices(injectDispatch);
     const assetKey = useSelector(selectRoutedAssetKey);
     const networkSymbol = useSelector(state =>
         selectListedWalletAssetNetworkSymbol(state, assetKey),
@@ -44,23 +38,8 @@ export const AssetDetailActions = () => {
     const tradeAccountKeys = useSelector(selectRoutedAssetTradeAccountKeys);
     const cryptoId =
         networkSymbol === undefined ? undefined : getCryptoId(networkSymbol, contractAddress);
-    const services = useSelector(
-        state => selectTradingCoinInfoByCryptoId(state, cryptoId)?.services,
-    );
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
-
-    useEffect(() => {
-        if (isRegionRestricted) return;
-
-        // The trade buttons read only the coin info.
-        const request = dispatch(
-            tradingThunks.loadInitialDataThunk({ activeSection: 'buy', catalogs: ['info'] }),
-        );
-
-        return () => {
-            request.abort();
-        };
-    }, [dispatch, isRegionRestricted]);
+    const services = useTradingCoinInfo(cryptoId, { enabled: !isRegionRestricted })?.services;
 
     if (assetKey === undefined || networkSymbol === undefined) return null;
 

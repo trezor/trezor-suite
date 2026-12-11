@@ -3,14 +3,13 @@ import { useSelector } from 'react-redux';
 import type { BuyTradeResponse } from 'invity-api';
 
 import {
-    type TradingRootState,
     buyThunks,
     selectTradingBuyIsLoading,
     selectTradingBuyReceiveAccountKey,
     selectTradingBuyReceiveAddress,
     selectTradingBuySelectedQuote,
-    selectTradingCoinInfoByCryptoId,
     tradingBuyActions,
+    useTradingCoinInfo,
 } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -33,9 +32,7 @@ export const useBuyPreviewFlow = () => {
     const receiveAccount = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, receiveAccountKey),
     );
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, selectedQuote?.receiveCurrency),
-    );
+    const coinInfo = useTradingCoinInfo(selectedQuote?.receiveCurrency);
     const quoteAnalyticsData = getAnalyticsTradingBuyPayload({
         quote: selectedQuote,
         coinInfo,

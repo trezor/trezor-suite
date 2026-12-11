@@ -10,6 +10,7 @@ import {
     type ConfirmApprovalThunkDeps,
     type ConfirmApprovalThunkState,
 } from './confirmApprovalThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountBtc } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
@@ -76,6 +77,7 @@ describe('confirmApprovalThunk', () => {
                 },
             },
             services: () => ({
+                queryClient: mockTradingQueryClient(),
                 networks: {
                     addressValidator: mockAddressValidator({
                         isAddressValid: jest.fn(

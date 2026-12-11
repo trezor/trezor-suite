@@ -5,7 +5,6 @@ import {
     getDefaultCountrySubdivision,
     getTradingQuotesByPaymentMethod,
     nonSanctionedRegional,
-    selectTradingCoins,
     selectTradingSellAccountKey,
     selectValidTradingSellQuotes,
 } from '@suite-common/trading';
@@ -39,13 +38,12 @@ export const getSellSupportedFiatCurrencyItems = (
 export const selectSellFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
         (_: TradingRootState, sellCatalog: TradingSellCatalog | undefined) => sellCatalog,
-        selectTradingCoins,
         selectTradingResidenceCountry,
         selectTradingResidenceCountrySubdivision,
         selectBaseCurrency,
     ],
-    (sellCatalog, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
-        if (!sellCatalog || !coins) {
+    (sellCatalog, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
+        if (!sellCatalog) {
             return {};
         }
 

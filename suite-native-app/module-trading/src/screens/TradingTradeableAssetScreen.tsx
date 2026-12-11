@@ -11,8 +11,8 @@ import {
 import { type TradeableAsset, type TradingStackScreenProps } from '@suite-native/trading-types';
 
 import { TradeableAssetList } from '../components/general/TradeableAssetList/TradeableAssetList';
-import { useSelectBuyTradeableAssets } from '../hooks/buy/useBuyCatalogSelectors';
-import { useSelectExchangeBuyTradeableAssets } from '../hooks/exchange/useExchangeCatalogSelectors';
+import { useBuyTradeableAssets } from '../hooks/buy/useBuyCatalogSelectors';
+import { useExchangeBuyTradeableAssets } from '../hooks/exchange/useExchangeCatalogSelectors';
 import { useTradingTradeableAssetsFilteredData } from '../hooks/general/useTradingTradeableAssetsFilteredData';
 
 export type TradingTradeableAssetScreenProps =
@@ -23,7 +23,7 @@ type TradeableAssetScreenListProps = {
 };
 
 const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
-    const selectBuyAssets = useSelectBuyTradeableAssets();
+    const buyAssets = useBuyTradeableAssets();
     const {
         filteredData,
         filterSymbol,
@@ -31,7 +31,7 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectBuyAssets);
+    } = useTradingTradeableAssetsFilteredData(buyAssets);
 
     return (
         <TradeableAssetList
@@ -48,7 +48,7 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
 };
 
 const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
-    const selectExchangeBuyAssets = useSelectExchangeBuyTradeableAssets();
+    const exchangeBuyAssets = useExchangeBuyTradeableAssets();
     const {
         filteredData,
         filterSymbol,
@@ -56,7 +56,7 @@ const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListP
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectExchangeBuyAssets);
+    } = useTradingTradeableAssetsFilteredData(exchangeBuyAssets);
 
     return (
         <TradeableAssetList

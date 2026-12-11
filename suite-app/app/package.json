@@ -64,7 +64,6 @@
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/walletconnect": "workspace:*",
-        "@suite/account": "workspace:*",
         "@suite/analytics": "workspace:*",
         "@suite/authenticity-checks": "workspace:*",
         "@suite/backup": "workspace:*",

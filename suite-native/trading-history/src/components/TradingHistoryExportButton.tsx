@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { useSelector, useStore } from 'react-redux';
+import { useSelector } from 'react-redux';
 
 import {
-    type TradingRootStateWithDeviceAndAccounts,
     type TradingType,
     prepareTradingHistoryCsv,
     selectDeviceHasTradingTrades,
     selectDeviceTradingTradesOrderedByDate,
     useTradingBuyCatalogQuery,
     useTradingExchangeCatalogQuery,
+    useTradingInfoCatalogQuery,
     useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { useAlert } from '@suite-native/alerts';
@@ -27,10 +27,10 @@ export const TradingHistoryExportButton = () => {
     const { showToast } = useToast();
     const { showAlert, hideAlert } = useAlert();
     const { translate } = useTranslate();
-    const store = useStore<TradingRootStateWithDeviceAndAccounts>();
     const trades = useSelector(selectDeviceTradingTradesOrderedByDate);
     const hasTradesOfType = (tradeType: TradingType) =>
         trades.some(trade => trade.tradeType === tradeType);
+    const { data: infoCatalog } = useTradingInfoCatalogQuery();
     const { data: buyCatalog } = useTradingBuyCatalogQuery({ enabled: hasTradesOfType('buy') });
     const { data: sellCatalog } = useTradingSellCatalogQuery({ enabled: hasTradesOfType('sell') });
     const { data: exchangeCatalog } = useTradingExchangeCatalogQuery({
@@ -53,8 +53,8 @@ export const TradingHistoryExportButton = () => {
             // wait for alert animation to finish before starting the export, 500 ms ought to be enough for anybody.
             await new Promise(resolve => setTimeout(resolve, 500));
 
-            const state = store.getState();
-            const csvContent = prepareTradingHistoryCsv(columnLabels)(state, trades, {
+            const csvContent = prepareTradingHistoryCsv(columnLabels)(trades, {
+                info: infoCatalog,
                 buy: buyCatalog,
                 sell: sellCatalog,
                 exchange: exchangeCatalog,

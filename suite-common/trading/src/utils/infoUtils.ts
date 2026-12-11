@@ -6,7 +6,17 @@ import {
     type PlatformsInfo,
 } from 'invity-api';
 
-import { parseCryptoId } from '../utils';
+import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
+import { toTokenAddress } from '@suite-common/tokens';
+import { isNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import {
+    cryptoIdToNetwork,
+    cryptoIdToNetworkAndContractAddress,
+    parseCryptoId,
+    testnetToProdCryptoId,
+} from '../utils';
 
 export const getTradingCoinInfoByCryptoId = (
     coins: Coins,
@@ -57,4 +67,65 @@ export const getTradingSymbolAndContractAddressByCryptoId = (
         coinSymbol: getTradingCoinInfoByCryptoId(coins ?? {}, cryptoId)?.symbol.toUpperCase(),
         contractAddress: parseCryptoId(cryptoId).contractAddress,
     };
+};
+
+type GetTradingCatalogSupportedCryptoIdsParams = {
+    catalogCryptoIds: Iterable<CryptoId> | undefined;
+    coins: Coins | undefined;
+    platforms: Platforms | undefined;
+    supportedNetworkSymbols: readonly NetworkSymbol[];
+};
+
+export const getTradingCatalogSupportedCryptoIds = ({
+    catalogCryptoIds,
+    coins,
+    platforms,
+    supportedNetworkSymbols,
+}: GetTradingCatalogSupportedCryptoIdsParams): CryptoId[] => {
+    if (!catalogCryptoIds || !coins || !platforms) {
+        return [];
+    }
+
+    const catalogCryptoIdSet = new Set<string>(catalogCryptoIds);
+    const supportedNetworkSymbolSet = new Set(supportedNetworkSymbols);
+
+    return Object.keys(coins)
+        .filter((cryptoId): cryptoId is CryptoId => catalogCryptoIdSet.has(cryptoId))
+        .filter(cryptoId => cryptoIdToNetwork(cryptoId))
+        .filter(cryptoId => {
+            const prodCryptoId = testnetToProdCryptoId(cryptoId);
+            const nativeCoinSymbol =
+                cryptoIdToNetwork(prodCryptoId)?.symbol ??
+                getTradingNativeCoinSymbolByCryptoId(platforms, coins, prodCryptoId);
+
+            return (
+                nativeCoinSymbol !== undefined &&
+                isNetworkSymbol(nativeCoinSymbol) &&
+                supportedNetworkSymbolSet.has(nativeCoinSymbol)
+            );
+        });
+};
+
+export const getTradingTokenMetadataSources = (coins: Coins): TokenMetadataSource[] => {
+    const tokensByNetwork = new Map<NetworkSymbol, TokenMetadata[]>();
+
+    for (const [cryptoId, coin] of Object.entries(coins)) {
+        const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(
+            cryptoId as CryptoId,
+        );
+        if (!network || !contractAddress) continue;
+
+        const tokens = tokensByNetwork.get(network.symbol) ?? [];
+        tokens.push({
+            contract: toTokenAddress(contractAddress),
+            name: coin.name,
+            symbol: coin.symbol.toUpperCase(),
+        });
+        tokensByNetwork.set(network.symbol, tokens);
+    }
+
+    return Array.from(tokensByNetwork, ([networkSymbol, tokens]) => ({
+        networkSymbol,
+        tokens,
+    }));
 };

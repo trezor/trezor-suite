@@ -14,8 +14,9 @@ import {
     type TradingExchangeFormProps,
     type TradingSellFormProps,
     deriveBitcoinSwapFromAddresses,
-    selectTradingBtcSwapComposeTemplate,
+    getTradingBtcSwapComposeTemplate,
     tradingActions,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import {
@@ -90,7 +91,9 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     const accounts = useSelector(selectAccounts);
     const device = useSelector(selectSelectedDevice);
     const addressDisplayType = useSelector(selectAddressDisplayType);
-    const btcSwapComposeTemplate = useSelector(selectTradingBtcSwapComposeTemplate);
+    const { data: btcSwapComposeTemplate } = useTradingInfoCatalogQuery({
+        select: getTradingBtcSwapComposeTemplate,
+    });
     const { translationString } = useTranslation();
     const { shouldSendInSats } = useBitcoinAmountUnit(account?.symbol);
 

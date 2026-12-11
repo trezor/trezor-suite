@@ -11,16 +11,15 @@ import {
     type FiatCurrenciesProps,
 } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    type LoadTradingCatalogsThunkDeps,
     type TradingTransaction,
     type TradingTransactionBuy,
     type TradingTransactionExchange,
-    prepareTradingReducer,
     tradeApi,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
@@ -29,12 +28,12 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type WithServices } from '@trezor/redux-utils';
 import { createDeferred } from '@trezor/utils';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { useTradingHistoryExport } from './useTradingHistoryExport';
-import { mockExtraDependenciesForReducers } from '../../../../../../mocks/mockExtraDependenciesForReducers';
 import {
     type MockSuiteState,
     mockInitialAppState,
@@ -155,30 +154,18 @@ const buildState = (trades: TradingTransaction[] = [exchange]): MockSuiteState =
         accounts: [ethAccount],
         trading: {
             ...tradingInitialState,
-            info: { ...tradingInitialState.info, coins },
             trades,
         },
     },
 });
 
-const tradingReducer = prepareTradingReducer(mockExtraDependenciesForReducers);
-
 const renderExport = (state = buildState()) => {
-    const { services } = createTestCompositionRoot<LoadTradingCatalogsThunkDeps, MockSuiteState>({
-        // Only the trading state changes, when the export saves the catalogs it loaded.
-        reducer: (currentState = state, action) => ({
-            ...currentState,
-            wallet: {
-                ...currentState.wallet,
-                trading: tradingReducer(currentState.wallet.trading, action),
-            },
-        }),
+    const { services } = createTestCompositionRoot<WithServices<QueryClientDep>, MockSuiteState>({
         preloadedState: state,
         services: () => ({
             queryClient: mockTradingQueryClient(),
         }),
     });
-    // The hook and the thunks share one cache, as in the app.
     const { result } = renderHookWithProviders(services, () => useTradingHistoryExport(), {
         queryClient: services.queryClient,
     });

@@ -1,5 +1,4 @@
 export { getOtcProvidersByCountry, useFetchOtc } from './useFetchOtc';
-export { useTradingCatalogStatus } from './useTradingCatalogStatus';
 export {
     type TradingBuyCatalog,
     getCachedTradingBuyProvider,
@@ -33,3 +32,17 @@ export {
     useTradingExchangeProvider,
     useTradingExchangeProviders,
 } from './catalogs/useTradingExchangeCatalogQuery';
+export {
+    type TradingInfoCatalog,
+    getCachedTradingBtcSwapComposeTemplate,
+    getCachedTradingCoinInfo,
+    getCachedTradingCoinSymbol,
+    getCachedTradingInfoCatalog,
+    getCachedTradingSymbolAndContractAddress,
+    getTradingBtcSwapComposeTemplate,
+    getTradingInfoCatalogQueryOptions,
+    useTradingCoinInfo,
+    useTradingCoins,
+    useTradingCoinSymbol,
+    useTradingInfoCatalogQuery,
+} from './catalogs/useTradingInfoCatalogQuery';

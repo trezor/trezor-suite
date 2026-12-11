@@ -34,6 +34,7 @@ import {
 import {
     getBuyCatalog,
     getExchangeCatalog,
+    getInfoCatalog,
     getSellCatalog,
     getWalletState,
 } from '@suite-native/trading-fixtures';
@@ -92,6 +93,7 @@ export const renderWithTradingHistoryProvider = <TServices extends object>(
     { overrides, ...options }: RenderWithTradingProviderOptions<TServices> = {},
 ): Promise<RenderResult> => {
     const queryClient = mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
         buyCatalog: getBuyCatalog(),
         sellCatalog: getSellCatalog(),
         exchangeCatalog: getExchangeCatalog(),

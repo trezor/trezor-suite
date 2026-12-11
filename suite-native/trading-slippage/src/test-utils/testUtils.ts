@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 import type { ExchangeTrade } from 'invity-api';
 
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { type LocaleSliceRootState, localeInitialState, localeReducer } from '@suite-native/intl';
 import {
@@ -13,7 +14,11 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getInitializedTradingState, mercuryoDexQuote } from '@suite-native/trading-fixtures';
+import {
+    getInfoCatalog,
+    getInitializedTradingState,
+    mercuryoDexQuote,
+} from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
@@ -58,7 +63,10 @@ export const renderWithSlippageTestProvider = (
 ): Promise<RenderResult> => {
     const preloadedState = store ? undefined : getSlippageTestPreloadedState(quote);
 
-    return renderWithStoreProvider(element, { preloadedState, services: { store } });
+    return renderWithStoreProvider(element, {
+        preloadedState,
+        services: { store, queryClient: mockTradingQueryClient({ infoCatalog: getInfoCatalog() }) },
+    });
 };
 
 export const renderHookWithSlippageTestProvider = <Result>(
@@ -67,5 +75,8 @@ export const renderHookWithSlippageTestProvider = <Result>(
 ): Promise<RenderHookResult<Result, unknown>> => {
     const preloadedState = store ? undefined : getSlippageTestPreloadedState(quote);
 
-    return renderHookWithStoreProvider(callback, { preloadedState, services: { store } });
+    return renderHookWithStoreProvider(callback, {
+        preloadedState,
+        services: { store, queryClient: mockTradingQueryClient({ infoCatalog: getInfoCatalog() }) },
+    });
 };
