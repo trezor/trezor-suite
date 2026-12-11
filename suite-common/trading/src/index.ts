@@ -50,7 +50,7 @@ export {
     buyFormActions,
 } from './forms/buy/buyFormSlice';
 export * from './forms/buy/buyFormSelectors';
-export { openBuyFormThunk } from './forms/buy/buyFormThunks';
+export { changeBuyFormAssetThunk, openBuyFormThunk } from './forms/buy/buyFormThunks';
 export * from './forms/buy/createBuyFormReceiveSelectors';
 export { buyQuotesListenerMiddleware as tradingBuyQuotesListenerMiddleware } from './forms/buy/buyQuotesListener';
 export { TradingTokenMetadataProvider } from './components/TradingTokenMetadataProvider';
