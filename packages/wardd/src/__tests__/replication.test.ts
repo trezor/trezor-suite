@@ -149,6 +149,35 @@ describe('RelayLink', () => {
         expect(await link.status()).toMatchObject({ state: 'replicating', waiting: 0 });
     });
 
+    it('resynchronizes after storage given while the refusal still asked for the limit', async () => {
+        // the refusal's own look at the limit answers only after the allocation: that answer must
+        // not pass for the limit the relay refused under
+        let hold = false;
+        let answer: ((limit: number | null) => void) | undefined;
+        const { link, state } = relayLink({
+            askLimit: () =>
+                hold
+                    ? new Promise<number | null>(resolve => {
+                          answer = resolve;
+                      })
+                    : Promise.resolve(state.limit),
+        });
+        state.limit = 1_000;
+        await synchronized(link); // the cache holds 1_000: the limit the relay refuses under
+        link.stored('refused');
+        hold = true;
+        link.refusedForQuota(); // its fresh look at the limit is now waiting for an answer
+        hold = false;
+        state.limit = 70_000; // another host of the wallet gives storage
+        answer!(state.limit); // ...and only then does the refusal's look answer: 70_000
+        await wait(1);
+        expect(await link.status()).toMatchObject({ state: 'replicating', waiting: 1 });
+        expect(state.resyncs).toBe(1);
+        link.answered();
+        await wait(GRACE * 2);
+        expect(await link.status()).toMatchObject({ state: 'replicating', waiting: 0 });
+    });
+
     it('keeps records waiting when the resync is refused again', async () => {
         const { link, state } = relayLink();
         await synchronized(link);
