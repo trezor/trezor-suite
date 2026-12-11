@@ -75,6 +75,9 @@ describe('TradingHistoryDetailInfo', () => {
         expect(getByText('ETH')).toBeOnTheScreen();
         expect(getByText('Ethereum')).toBeOnTheScreen();
         expect(getByText('to ETH Account #1')).toBeOnTheScreen();
+        expect(
+            getByText(getTranslation('moduleTrading.tradeHistory.detail.info.paymentMethod')),
+        ).toBeOnTheScreen();
         expect(getByText('Credit/Debit Card')).toBeOnTheScreen();
         expect(getByText('Mercuryo')).toBeOnTheScreen();
         expect(getByText(/2025/)).toBeOnTheScreen();
@@ -118,7 +121,7 @@ describe('TradingHistoryDetailInfo', () => {
     });
 
     it('renders the fixed-rate information for a CEX swap', async () => {
-        const { getByText, queryByText } = await renderInfo(
+        const { getByTestId, getByText, queryByText } = await renderInfo(
             getExchangeTrade({ status: 'SUCCESS' }),
         );
 
@@ -128,6 +131,7 @@ describe('TradingHistoryDetailInfo', () => {
         expect(
             getByText(getTranslation('moduleTrading.tradeHistory.detail.info.fixed')),
         ).toBeOnTheScreen();
+        expect(getByTestId('@trading/history/detail/info/rate/button')).toBeOnTheScreen();
         expect(
             queryByText(getTranslation('moduleTrading.tradeHistory.detail.info.maximumSlippage')),
         ).not.toBeOnTheScreen();
@@ -139,11 +143,12 @@ describe('TradingHistoryDetailInfo', () => {
             ...exchangeTrade,
             data: { ...exchangeTrade.data, exchange: 'cexdirect' },
         };
-        const { getByText } = await renderInfo(trade);
+        const { getByTestId, getByText } = await renderInfo(trade);
 
         expect(
             getByText(getTranslation('moduleTrading.tradeHistory.detail.info.floating')),
         ).toBeOnTheScreen();
+        expect(getByTestId('@trading/history/detail/info/rate/button')).toBeOnTheScreen();
     });
 
     it('falls back to exchange and network names when metadata is missing', async () => {
@@ -188,6 +193,9 @@ describe('TradingHistoryDetailInfo', () => {
             getByText(getTranslation('moduleTrading.tradeHistory.detail.info.maximumSlippage')),
         ).toBeOnTheScreen();
         expect(getByText('1%')).toBeOnTheScreen();
+        expect(
+            getByTestId('@trading/history/detail/info/slippage-explanation/button'),
+        ).toBeOnTheScreen();
         expect(
             getByText(
                 getTranslation('moduleTrading.tradeHistory.detail.info.minimumReceivedAmount'),
@@ -239,7 +247,9 @@ describe('TradingHistoryDetailInfo', () => {
 
     it('copies the full trade ID', async () => {
         const trade = getBuyTrade({ status: 'SUCCESS' });
-        const { getByTestId } = await renderInfo(trade);
+        const { getByTestId, getByText } = await renderInfo(trade);
+
+        expect(getByText(String(trade.data.orderId))).toBeOnTheScreen();
 
         await userEvent.press(getByTestId('@trading/history/detail/info/trade-id'));
 
