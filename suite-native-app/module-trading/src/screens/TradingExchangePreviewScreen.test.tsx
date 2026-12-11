@@ -245,16 +245,15 @@ describe('TradingExchangePreviewScreen', () => {
         ).toBeOnTheScreen();
     });
 
-    it('should render the swap review without the step cards when not approved', async () => {
+    it('should render the swap review as the only step when not approved', async () => {
         const { result } = await renderTradingExchangePreviewScreen();
 
-        expect(
-            result.getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
-            ),
-        ).toBeOnTheScreen();
-        expect(result.queryByTestId('@step-cards/current')).toBeNull();
+        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
+            getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
+            { exact: false },
+        );
         expect(result.queryByTestId('@step-cards/finished')).toBeNull();
+        expect(result.queryByTestId('@step-cards/next')).toBeNull();
     });
 
     it('should render the swap as the last step with the approval as the finished step when approved', async () => {
@@ -321,20 +320,17 @@ describe('TradingExchangePreviewScreen', () => {
         },
     );
 
-    it('should render the provider footer when not approved', async () => {
-        const { result } = await renderTradingExchangePreviewScreen();
+    it.each([false, true])(
+        'should render the provider footer outside of the step card when approved is %s',
+        async isApproved => {
+            const { result } = await renderTradingExchangePreviewScreen(isApproved);
 
-        expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
-    });
-
-    it('should render the provider footer outside of the step card when approved', async () => {
-        const { result } = await renderTradingExchangePreviewScreen(true);
-
-        expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
-        expect(
-            within(result.getByTestId('@step-cards/current')).queryByText(HOW_TRADING_WORKS),
-        ).toBeNull();
-    });
+            expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
+            expect(
+                within(result.getByTestId('@step-cards/current')).queryByText(HOW_TRADING_WORKS),
+            ).toBeNull();
+        },
+    );
 
     it('should render transaction details section', async () => {
         const {
