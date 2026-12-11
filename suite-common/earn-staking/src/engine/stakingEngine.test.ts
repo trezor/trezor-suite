@@ -10,10 +10,12 @@ import {
 } from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
+    mockStakingPendingTransaction,
     mockStakingPlan,
     mockStakingPosition,
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
+    mockStakingProductInfo,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
@@ -81,6 +83,7 @@ jest.mock('@suite-common/wallet-core', () => ({
 const eth = mockStakingProductDescriptor();
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const position = mockStakingPosition();
+const productInfo = mockStakingProductInfo();
 const plan = mockStakingPlan({
     steps: [
         mockStakingStep({ id: 'freeze', kind: 'freeze', awaitConfirmation: true }),
@@ -226,7 +229,7 @@ const initStore = ({
                     }),
                     deviceAccess,
                 }),
-                queryClient: mockStakingQueryClient(),
+                queryClient: mockStakingQueryClient({ productInfo: { [eth.id]: productInfo } }),
                 analytics,
                 getTradedAccountKeys: mockGetTradedAccountKeys(),
             };
@@ -381,6 +384,111 @@ describe('staking engine', () => {
         await store.dispatch(discardStakingSessionThunk({ sessionKey })).unwrap();
 
         expect(selectStakingSession(store.getState(), sessionKey)).toBeNull();
+    });
+
+    it('gives every adapter call the app inputs: fee info, device, transactions and product info', async () => {
+        const { store, adapter } = initStore();
+
+        await planStake(store);
+        await runStep(store);
+
+        expect(adapter.composeStep).toHaveBeenCalledWith(
+            expect.objectContaining({
+                transactions: [],
+                productInfo,
+                customFee: null,
+                options: {},
+                feeInfo: {
+                    blockHeight: 21_000_000,
+                    blockTime: 12,
+                    levels: [{ label: 'normal', feePerUnit: '2.1', feeLimit: '21000', blocks: 3 }],
+                },
+            }),
+        );
+        expect(adapter.signStep).toHaveBeenCalledWith(
+            expect.objectContaining({
+                device: expect.objectContaining({
+                    path: '1',
+                    state: { staticSessionId: 'mock@1:0' },
+                }),
+                chunkify: true,
+                productInfo,
+            }),
+        );
+        expect(adapter.broadcastStep).toHaveBeenCalledWith(
+            expect.objectContaining({ isMevProtectionEnabled: true, productInfo }),
+        );
+    });
+
+    it('shows the placeholder from broadcast and settles the step only when the backend reports it mined', async () => {
+        const pendingTransaction = mockStakingPendingTransaction();
+        const { store, adapter } = initStore({
+            adapter: {
+                broadcastStep: mock<StakingProductAdapter['broadcastStep']>(({ step }) =>
+                    Promise.resolve({
+                        txid: `tx-${step.id}`,
+                        pendingTransaction: step.id === 'freeze' ? pendingTransaction : null,
+                    }),
+                ),
+            },
+        });
+
+        await planStake(store);
+        await runStep(store);
+
+        expect(store.getState().wallet.transactions.transactions[account.key]).toEqual([
+            expect.objectContaining({
+                ...pendingTransaction,
+                txid: 'tx-freeze',
+                blockHeight: undefined,
+                deadline: 75,
+                symbol: account.symbol,
+            }),
+        ]);
+        expect(getStep(store, 'freeze')).toMatchObject({ status: 'awaiting', txid: 'tx-freeze' });
+
+        // The placeholder is pending, so neither the middleware nor the tracker settles on it.
+        await settleTracking();
+
+        expect(getStep(store, 'freeze')).toMatchObject({ status: 'awaiting', txid: 'tx-freeze' });
+
+        mine(store, createTransaction());
+        await settleTracking();
+
+        expect(getStep(store, 'freeze')).toMatchObject({ status: 'done', txid: 'tx-freeze' });
+
+        // The next step composes on the account as it now stands, with the mined transaction.
+        await compose(store);
+
+        expect(adapter.composeStep).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                step: expect.objectContaining({ id: 'vote' }),
+                transactions: [expect.objectContaining({ txid: 'tx-freeze', blockHeight: 100 })],
+            }),
+        );
+    });
+
+    it('composes the second step with its own options once the first confirmed', async () => {
+        const votes = { TLuganodes: '3000000', TP2P: '2000000' } as never;
+        const { store, adapter } = initStore();
+
+        await planStake(store);
+        await runStep(store);
+        mine(store, createTransaction());
+        await settleTracking();
+
+        expect(
+            (await store.dispatch(composeStakingStepThunk({ sessionKey, options: { votes } })))
+                .payload,
+        ).toEqual(mockComposedStakingStep({ unsignedTx: { step: 'vote' } }));
+        expect(adapter.composeStep).toHaveBeenLastCalledWith(
+            expect.objectContaining({ options: { votes } }),
+        );
+        expect(getStep(store, 'vote')).toMatchObject({ status: 'composed', options: { votes } });
+
+        await sign(store);
+
+        expect(getStep(store, 'vote')).toMatchObject({ status: 'signed', options: { votes } });
     });
 
     it('confirms a bumped step on whichever of its transactions mines', async () => {
