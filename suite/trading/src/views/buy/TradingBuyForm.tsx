@@ -10,6 +10,7 @@ import {
     selectBuyFormHasQuote,
     selectBuyFormIsFetchingQuotes,
 } from '@suite-common/trading';
+import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -27,6 +28,7 @@ import {
 import { FormCard } from '../../components/FormCard/FormCard';
 import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
 import { TradingEnvironmentWarning } from '../../components/TradingEnvironmentWarning/TradingEnvironmentWarning';
+import { useStartTradingFlow } from '../../tradingFlow/useStartTradingFlow';
 
 type TradingBuyFormProps = {
     onOpenDestinationTagGuide: () => void;
@@ -37,8 +39,10 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
     const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);
     const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
     const isSubmittable = useBuyFormSelector(selectBuyFormIsSubmittable);
+    const isDiscoveryRunning = useBuyFormSelector(selectHasRunningDiscovery);
     const tradeServerEnvironment = useBuyFormSelector(selectTradeServerEnvironment);
     const { submit } = useBuyFormActions();
+    const startTradingFlow = useStartTradingFlow();
     const { dispatch } = useServices(injectDispatch);
 
     useEffect(() => {
@@ -68,15 +72,18 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
                 <BuyContinueButton />
                 {hasQuote && receiveAddress && (
                     <Button
-                        onClick={submit}
-                        isDisabled={!isSubmittable}
+                        onClick={() => {
+                            startTradingFlow();
+                            submit();
+                        }}
+                        isDisabled={!isSubmittable || isDiscoveryRunning}
                         isLoading={isFetchingQuotes}
                         intent="brand"
                         size="large"
                         width="100%"
                         data-testid="@trading/form/buy-button"
                     >
-                        <Translation id="TR_BUY" />
+                        <Translation id="TR_CONTINUE" />
                     </Button>
                 )}
                 <ContextMessage context={Context.getLegal('gateway')} />

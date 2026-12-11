@@ -13,7 +13,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { submitBuyFormThunk } from '../state/buyFormReceiveSelectors';
+import { continueBuyFormThunk } from '../thunks/continueBuyFormThunk';
 
 export const useBuyFormActions = () => {
     const { dispatch } = useServices(injectDispatch);
@@ -38,6 +38,6 @@ export const useBuyFormActions = () => {
             dispatch(buyFormActions.countrySubdivisionChanged(change)),
         changePaymentMethod: (paymentMethod: TradingPaymentMethodProps) =>
             dispatch(buyFormActions.paymentMethodChanged({ paymentMethod })),
-        submit: () => dispatch(submitBuyFormThunk()),
+        submit: () => dispatch(continueBuyFormThunk()),
     };
 };

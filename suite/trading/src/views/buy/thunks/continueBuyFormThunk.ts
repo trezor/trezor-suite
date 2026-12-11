@@ -1,0 +1,110 @@
+import { type DesktopAnalyticsDep, events } from '@suite/analytics';
+import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
+import {
+    type TradingFormAccountRootState,
+    buyThunks,
+    cryptoIdToNetworkSymbolAndContractAddress,
+    selectBuyFormQuote,
+    selectTradingAccountKeyByTradeType,
+    selectTradingBuyInfo,
+    selectTradingBuyQuotesRequest,
+    selectTradingCoinInfoByCryptoId,
+    selectTradingFormAccount,
+    tradingBuyActions,
+} from '@suite-common/trading';
+import { type WithServices, createSingleInstanceThunk } from '@trezor/redux-utils';
+
+import { submitRequestForm } from '../../../utils/submitRequestForm';
+import {
+    type BuyFormReceiveSelectorState,
+    selectBuyFormIsSubmittable,
+    selectBuyFormReceiveAccount,
+    submitBuyFormThunk,
+} from '../state/buyFormReceiveSelectors';
+import { createBuyQuoteLink } from '../utils/createBuyQuoteLink';
+
+export type ContinueBuyFormThunkState = BuyFormReceiveSelectorState &
+    GotoThunkState &
+    TradingFormAccountRootState;
+
+export type ContinueBuyFormThunkDeps = GotoThunkDeps &
+    WithServices<DesktopAnalyticsDep & DesktopApiDep<'getHttpReceiverAddress'>>;
+
+export const continueBuyFormThunk = createSingleInstanceThunk<
+    void,
+    void,
+    { state: ContinueBuyFormThunkState; extra: ContinueBuyFormThunkDeps }
+>('@suite/trading/buyForm/continue', async (_, { dispatch, getState, extra }) => {
+    const quote = selectBuyFormQuote(getState());
+
+    if (!quote || !selectBuyFormIsSubmittable(getState())) {
+        return;
+    }
+
+    const buyInfo = selectTradingBuyInfo(getState());
+    const quotesRequest = selectTradingBuyQuotesRequest(getState());
+    const account = selectTradingFormAccount(getState(), 'buy');
+    const receiveAccount = selectBuyFormReceiveAccount(getState());
+
+    const provider = buyInfo && quote.exchange ? buyInfo.providerInfos[quote.exchange] : null;
+
+    if (!quotesRequest || !provider || !account) {
+        return;
+    }
+
+    if (!selectTradingAccountKeyByTradeType(getState(), 'buy')) {
+        dispatch(tradingBuyActions.setTradingAccountKey(account.key));
+    }
+    dispatch(submitBuyFormThunk());
+
+    const returnUrl = await createBuyQuoteLink(
+        extra.services,
+        { ...quotesRequest, paymentMethod: quote.paymentMethod },
+        receiveAccount ?? account,
+    );
+
+    const { networkSymbol: cryptoNetworkSymbol, contractAddress: cryptoContractAddress } =
+        cryptoIdToNetworkSymbolAndContractAddress(quotesRequest.receiveCurrency);
+    const cryptoLabel = selectTradingCoinInfoByCryptoId(
+        getState(),
+        quotesRequest.receiveCurrency,
+    )?.name;
+
+    extra.services.analytics.report({
+        type: events.tradeBuyEvent.name,
+        payload: {
+            action: 'continue',
+            step: 'buy-form',
+            cryptoLabel,
+            cryptoNetworkSymbol,
+            cryptoContractAddress,
+            exchangeName: quote.exchange,
+            paymentMethod: quote.paymentMethod,
+            countryOfResidence: quotesRequest.country,
+        },
+    });
+
+    await dispatch(
+        buyThunks.selectQuoteThunk({
+            quote,
+            returnUrl,
+            loginRequest: form => {
+                if (!form) {
+                    return;
+                }
+
+                submitRequestForm(
+                    extra.services,
+                    form.formMethod,
+                    form.formAction,
+                    form.formTarget || '_self',
+                    form.fields,
+                );
+            },
+            nextStep: () => {
+                dispatch(gotoThunk({ routeName: 'wallet-trading-buy-confirm' }));
+            },
+        }),
+    );
+});
