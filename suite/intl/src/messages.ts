@@ -12657,6 +12657,38 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_UNSTAKE_TITLE',
         defaultMessage: 'Unstake',
     },
+    TR_EARN_LIDO_REVIEW_CONFIRM_CONTRACT: {
+        id: 'TR_EARN_LIDO_REVIEW_CONFIRM_CONTRACT',
+        defaultMessage: 'Confirm contract',
+    },
+    TR_EARN_LIDO_REVIEW_STAKE: {
+        id: 'TR_EARN_LIDO_REVIEW_STAKE',
+        defaultMessage: 'Stake ETH',
+    },
+    TR_EARN_LIDO_REVIEW_REQUEST: {
+        id: 'TR_EARN_LIDO_REVIEW_REQUEST',
+        defaultMessage: 'Request withdrawal',
+    },
+    TR_EARN_LIDO_REVIEW_CLAIM: {
+        id: 'TR_EARN_LIDO_REVIEW_CLAIM',
+        defaultMessage: 'Claim withdrawals',
+    },
+    TR_EARN_LIDO_REVIEW_AMOUNT_TO_STAKE: {
+        id: 'TR_EARN_LIDO_REVIEW_AMOUNT_TO_STAKE',
+        defaultMessage: 'Amount to stake',
+    },
+    TR_EARN_LIDO_REVIEW_AMOUNT_TO_WITHDRAW: {
+        id: 'TR_EARN_LIDO_REVIEW_AMOUNT_TO_WITHDRAW',
+        defaultMessage: 'Amount to withdraw',
+    },
+    TR_EARN_LIDO_REVIEW_BENEFICIARY: {
+        id: 'TR_EARN_LIDO_REVIEW_BENEFICIARY',
+        defaultMessage: 'Beneficiary',
+    },
+    TR_EARN_LIDO_REVIEW_REQUEST_ID: {
+        id: 'TR_EARN_LIDO_REVIEW_REQUEST_ID',
+        defaultMessage: 'Request ID',
+    },
     TR_EARN_TRON_UNSTAKE_DESCRIPTION: {
         id: 'TR_EARN_TRON_UNSTAKE_DESCRIPTION',
         defaultMessage: 'You can withdraw your {displaySymbol} in 14 days.',
