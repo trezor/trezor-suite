@@ -8,6 +8,11 @@ interface UseTradingFormResetParams<TFieldValues extends FieldValues> {
     getPreservedValues?: () => Partial<TFieldValues>;
 }
 
+/**
+ * Resets a desktop trading form once, when its catalogs have loaded or failed. The form mounts
+ * before they load, so its first default values are built without them.
+ * TODO(#36311): Remove once the desktop forms mount behind QueryBoundary.
+ */
 export const useTradingFormReset = <TFieldValues extends FieldValues>({
     isInfoReady,
     reset,

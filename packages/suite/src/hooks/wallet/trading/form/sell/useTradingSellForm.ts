@@ -48,8 +48,12 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { dispatch } = useServices(injectDispatch);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const savedFormValues = useSelector(selectTradingSellFormValues);
-    const { data: sellCatalog, isLoading: isSellCatalogLoading } = useTradingSellCatalogQuery();
-    const { isLoading: isInfoCatalogLoading } = useTradingInfoCatalogQuery();
+    const {
+        data: sellCatalog,
+        isLoading: isSellCatalogLoading,
+        isPending: isSellCatalogPending,
+    } = useTradingSellCatalogQuery();
+    const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
@@ -158,7 +162,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     useTradingFormReset({
         // The default asset is built from the coin info, which can arrive after the sell catalog.
-        isInfoReady: !isSellCatalogLoading && !isInfoCatalogLoading,
+        isInfoReady: !isSellCatalogPending && !isInfoCatalogPending,
         reset,
         defaultValues: initialValues,
     });

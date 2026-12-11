@@ -77,9 +77,12 @@ export const useTradingExchangeForm = ({
     const amountLimits = useSelector(selectTradingExchangeAmountLimits);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
-    const { data: exchangeCatalog, isLoading: isExchangeCatalogLoading } =
-        useTradingExchangeCatalogQuery();
-    const { isLoading: isInfoCatalogLoading } = useTradingInfoCatalogQuery();
+    const {
+        data: exchangeCatalog,
+        isLoading: isExchangeCatalogLoading,
+        isPending: isExchangeCatalogPending,
+    } = useTradingExchangeCatalogQuery();
+    const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
     const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
@@ -234,7 +237,7 @@ export const useTradingExchangeForm = ({
 
     useTradingFormReset({
         // The default assets are built from the coin info, which can arrive after the swap catalog.
-        isInfoReady: !isExchangeCatalogLoading && !isInfoCatalogLoading,
+        isInfoReady: !isExchangeCatalogPending && !isInfoCatalogPending,
         reset,
         defaultValues: initialValues,
     });
