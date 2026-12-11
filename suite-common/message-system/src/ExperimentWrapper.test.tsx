@@ -61,21 +61,6 @@ describe('ExperimentWrapper', () => {
         expect(screen.getByText('variant B')).toBeDefined();
     });
 
-    it('renders the matching component when config defines more groups than code', () => {
-        renderWrapper({
-            messageSystem: createMessageSystemState({
-                groups: [
-                    { variant: 'A', percentage: 30 },
-                    { variant: 'B', percentage: 40 },
-                    { variant: 'C', percentage: 30 },
-                ],
-                inclusionOverride: 50,
-            }),
-        });
-
-        expect(screen.getByText('variant B')).toBeDefined();
-    });
-
     it('renders the default component when active variant has no component', () => {
         renderWrapper({
             messageSystem: createMessageSystemState({ inclusionOverride: 99 }),

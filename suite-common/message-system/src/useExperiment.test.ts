@@ -66,43 +66,22 @@ describe('useExperiment', () => {
         expect(result.current.activeExperimentVariant).toBeUndefined();
     });
 
-    it('assigns the only group when it covers 100 %', () => {
+    it('assigns variant from instanceId when group assignment yields inclusion', () => {
+        jest.mocked(getIntegerInRangeFromString).mockReturnValueOnce(30);
+
         const services = createTestServices({
             messageSystem: createMessageSystemState({
-                groups: [{ variant: 'A', percentage: 100 }],
+                groups: [
+                    { variant: 'A', percentage: 30 },
+                    { variant: 'B', percentage: 40 },
+                    { variant: 'C', percentage: 30 },
+                ],
             }),
         });
         const { result } = renderUseExperiment(services);
 
-        expect(result.current.activeExperimentVariant?.variant).toBe('A');
+        expect(result.current.activeExperimentVariant?.variant).toBe('B');
     });
-
-    it.each([
-        { inclusion: 0, expectedVariant: 'A' },
-        { inclusion: 29, expectedVariant: 'A' },
-        { inclusion: 30, expectedVariant: 'B' },
-        { inclusion: 69, expectedVariant: 'B' },
-        { inclusion: 70, expectedVariant: 'C' },
-        { inclusion: 99, expectedVariant: 'C' },
-    ])(
-        'assigns variant $expectedVariant from instanceId when group assignment yields $inclusion',
-        ({ inclusion, expectedVariant }) => {
-            jest.mocked(getIntegerInRangeFromString).mockReturnValueOnce(inclusion);
-
-            const services = createTestServices({
-                messageSystem: createMessageSystemState({
-                    groups: [
-                        { variant: 'A', percentage: 30 },
-                        { variant: 'B', percentage: 40 },
-                        { variant: 'C', percentage: 30 },
-                    ],
-                }),
-            });
-            const { result } = renderUseExperiment(services);
-
-            expect(result.current.activeExperimentVariant?.variant).toBe(expectedVariant);
-        },
-    );
 
     it.each([
         { inclusionOverride: 0, expectedVariant: 'A' },

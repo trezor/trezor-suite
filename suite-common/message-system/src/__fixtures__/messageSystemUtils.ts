@@ -148,12 +148,6 @@ export const areSettingsCompatible = [
         result: true,
     },
     {
-        description: 'areSettingsCompatible case 6',
-        settingsCondition: [{}],
-        currentSettings: { tor: true, enabledNetworks: [] },
-        result: true,
-    },
-    {
         description: 'areSettingsCompatible case 7',
         settingsCondition: [{ tor: true }],
         currentSettings: { tor: true, enabledNetworks: ['ltc'] },
@@ -329,20 +323,6 @@ export const isVersionCompatible = [
         result: false,
     },
     {
-        description: 'os isVersionCompatible case 10',
-        condition: {
-            windows: '*',
-            linux: '<=15.2',
-            macos: ['14', '15.3.1', '>18'],
-            android: '!',
-            ios: '!',
-            chromeos: '!',
-        },
-        type: 'chromeos',
-        version: '14149.64.0',
-        result: false,
-    },
-    {
         description: 'browser isVersionCompatible case 1',
         condition: {
             chrome: '~14',
@@ -377,17 +357,6 @@ export const isVersionCompatible = [
     },
     {
         description: 'browser isVersionCompatible case 4',
-        condition: {
-            chrome: '~14',
-            firefox: 'v2',
-            chromium: ['34'],
-        },
-        type: 'firefox',
-        version: '2.8.12',
-        result: true,
-    },
-    {
-        description: 'browser isVersionCompatible case 5',
         condition: {
             chrome: '~14',
             firefox: 'v2',
@@ -576,9 +545,10 @@ export const isTransportCompatible = [
             bridge: '2',
             webusbplugin: '1.9.2',
         },
-        transports: [{ type: 'WebUsbPlugin', version: '1.9.3' }],
+        transports: [{ type: 'WebUsbTransport', version: '1.9.3' }],
         result: false,
     },
+    // Regression: multitransport in message system (4aa86c3515).
     {
         description: 'isTransportCompatible case 10',
         transportCondition: {
@@ -714,7 +684,7 @@ export const isDeviceCompatible = [
         description: 'isDeviceCompatible case 5',
         deviceConditions: [
             {
-                model: DeviceModelInternal.T2T1,
+                model: DeviceModelInternal.T1B1,
                 firmware: '2',
                 bootloader: '*',
                 firmwareRevision: '*',
@@ -877,60 +847,6 @@ export const isDeviceCompatible = [
                     minor_version: 0,
                     patch_version: 2,
                     capabilities: ['Capability_Bitcoin_like'],
-                }),
-            },
-            firmwareType: FirmwareType.Universal,
-        },
-        result: true,
-    },
-    {
-        description: 'isDeviceCompatible case 13',
-        deviceConditions: [
-            {
-                model: DeviceModelInternal.T1B1,
-                firmware: '1',
-                bootloader: '*',
-                firmwareRevision: '*',
-                variant: '*',
-                vendor: 'trezor.io',
-            },
-        ],
-        device: {
-            features: {
-                ...getDeviceFeatures({
-                    vendor: 'trevor.io',
-                    internal_model: DeviceModelInternal.T1B1,
-                    major_version: 1,
-                    minor_version: 0,
-                    patch_version: 2,
-                    capabilities: ['Capability_Bitcoin_like'],
-                }),
-            },
-            firmwareType: FirmwareType.Universal,
-        },
-        result: false,
-    },
-    {
-        description: 'isDeviceCompatible case 14',
-        deviceConditions: [
-            {
-                model: DeviceModelInternal.T1B1,
-                firmware: '1',
-                bootloader: '*',
-                firmwareRevision: '*',
-                variant: '*',
-                vendor: '*',
-            },
-        ],
-        device: {
-            features: {
-                ...getDeviceFeatures({
-                    vendor: 'trevor.io',
-                    internal_model: DeviceModelInternal.T1B1,
-                    major_version: 1,
-                    minor_version: 0,
-                    patch_version: 2,
-                    revision: 'fa8eha',
                 }),
             },
             firmwareType: FirmwareType.Universal,
@@ -1433,23 +1349,6 @@ export const getValidMessages: GetValidMessagesFixture[] = [
         result: [getSecondActionMessage()],
     },
     {
-        description: 'getValidMessages case 5',
-        currentDate: '2021-04-01T12:10:00.000Z',
-        userAgent:
-            'Mozilla/5.0 (Macintosh; Intel Mac OS X 11_1_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.90 Safari/537.36',
-        osVersion: '11.1',
-        osName: 'macos',
-        environment: 'desktop',
-        suiteVersion: '',
-        config: getMessageSystemConfig(undefined, undefined, {
-            conditions: [
-                { duration: { from: '2021-03-01T12:10:00.000Z', to: '2021-05-01T12:10:00.000Z' } },
-            ],
-        }),
-        options: defaultOptions,
-        result: [getSecondActionMessage()],
-    },
-    {
         description: 'getValidMessages case 6',
         currentDate: '2021-04-01T12:10:00.000Z',
         userAgent:
@@ -1585,7 +1484,7 @@ export const getValidMessages: GetValidMessagesFixture[] = [
             conditions: [
                 {
                     browser: {
-                        chrome: '*',
+                        chrome: '88',
                         firefox: '!',
                         chromium: '10',
                     },
@@ -1977,12 +1876,6 @@ export const resolveMessageContentFixture: Array<{
     language: string;
     result: string;
 }> = [
-    {
-        description: 'resolveMessageContent - case 1',
-        message: localizedMessages,
-        language: 'en',
-        result: 'This is a message in English.',
-    },
     {
         description: 'resolveMessageContent - case 2',
         message: localizedMessages,

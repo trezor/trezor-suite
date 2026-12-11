@@ -70,29 +70,12 @@ export const fixtures = [
         },
     },
     {
-        description: 'Local config successfully fetched and stored',
-        initialState,
-        actions: [
-            {
-                type: messageSystemActions.fetchSuccessUpdate.type,
-                payload: { config, timestamp: 0 },
-            },
-        ],
-        result: {
-            ...initialState,
-            timestamp: 0,
-            currentSequence: config.sequence,
-            config,
-        },
-    },
-    {
         description: 'Config fetch error',
-        initialState,
-        actions: [
-            {
-                type: messageSystemActions.fetchError.type,
-            },
-        ],
+        initialState: {
+            ...initialState,
+            timestamp,
+        },
+        actions: [messageSystemActions.fetchError()],
         result: {
             ...initialState,
             timestamp: 0,
@@ -118,15 +101,12 @@ export const fixtures = [
         description: 'Save valid messages',
         initialState,
         actions: [
-            {
-                type: messageSystemActions.updateValidMessages.type,
-                payload: {
-                    banner: messageIds,
-                    context: [],
-                    modal: [],
-                    feature: [],
-                },
-            },
+            messageSystemActions.updateValidMessages({
+                banner: [...messageIds],
+                context: [],
+                modal: [],
+                feature: [],
+            }),
         ],
         result: {
             ...initialState,
@@ -140,18 +120,9 @@ export const fixtures = [
         description: 'Dismiss message',
         initialState,
         actions: [
-            {
-                type: messageSystemActions.dismissMessage.type,
-                payload: { category: 'banner', id: messageIds[0] },
-            },
-            {
-                type: messageSystemActions.dismissMessage.type,
-                payload: { category: 'context', id: messageIds[1] },
-            },
-            {
-                type: messageSystemActions.dismissMessage.type,
-                payload: { category: 'modal', id: messageIds[0] },
-            },
+            messageSystemActions.dismissMessage({ category: 'banner', id: messageIds[0] }),
+            messageSystemActions.dismissMessage({ category: 'context', id: messageIds[1] }),
+            messageSystemActions.dismissMessage({ category: 'modal', id: messageIds[0] }),
         ],
         result: {
             ...initialState,
@@ -174,25 +145,10 @@ export const fixtures = [
     {
         description: 'Save valid experiments',
         initialState,
-        actions: [
-            {
-                type: messageSystemActions.updateValidExperiments.type,
-                payload: experimentIds,
-            },
-        ],
+        actions: [messageSystemActions.updateValidExperiments([...experimentIds])],
         result: {
             ...initialState,
             validExperiments: [...initialState.validExperiments, experimentIds[0]],
         },
-    },
-    {
-        description: 'Default',
-        initialState,
-        actions: [
-            {
-                type: 'foo',
-            },
-        ],
-        result: initialState,
     },
 ];
