@@ -22,6 +22,7 @@ export const getTradingCatalogQueryOptions = <TCatalog>(
         },
         staleTime: TRADE_API_RELOAD_DATA_AFTER_MS,
         gcTime: Infinity,
+        refetchOnMount: true,
         // A catalog holds sets and maps, which structural sharing cannot compare.
         structuralSharing: false,
     });
