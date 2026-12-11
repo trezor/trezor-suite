@@ -21,6 +21,7 @@ import {
 } from './products/solana/everstake-native/product';
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
 import { everstakeProvider } from './providers/everstake';
+import { stakingProviders } from './providers/stakingProviders';
 
 const createAdapters = (queryClient = createQueryClient({ shouldRefetchOnEvents: false })) =>
     createStakingProductsCompositionRoot({ queryClient });
@@ -71,6 +72,14 @@ describe('createStakingProductsCompositionRoot', () => {
             ['eth:eth:everstake:pooled', '10000000000000000'],
             ['thod:thod:everstake:pooled', '100000000000000000'],
         ]);
+    });
+
+    it('names only providers of the registry, which a product has to be registered with', () => {
+        const providerIds = stakingProviders.map(({ id }) => id);
+
+        adapters.forEach(({ descriptor }) => {
+            expect(providerIds).toContain(descriptor.providerId);
+        });
     });
 
     it('registers descriptors that match the contract', () => {

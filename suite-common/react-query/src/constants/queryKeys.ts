@@ -39,6 +39,11 @@ export const commonQueryKeys = {
         params?.offset ?? null,
     ],
     stakingProductInfo: (productId: string) => ['staking-product-info', productId],
+    stakingAccountData: (accountKey: string, productId: string) => [
+        'staking-account-data',
+        accountKey,
+        productId,
+    ],
     yieldOpportunity: (vaultId: string | undefined) => ['yield-opportunities', 'single', vaultId],
     yieldOpportunitiesList: (params: { limit: number }) => ['yield-opportunities', 'list', params],
     yieldOpportunitiesByAddress: (params: { outputToken?: string; network?: string }) => [

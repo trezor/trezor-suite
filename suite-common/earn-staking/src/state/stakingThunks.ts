@@ -20,6 +20,10 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import type { StakingDep } from '../stakingServices';
+import {
+    getCachedStakingAccountData,
+    getStakingAccountDataQueryOptions,
+} from './stakingAccountDataQuery';
 import type { StakingAccountTransactions } from './stakingPositionsReducer';
 import {
     getCachedStakingProductInfo,
@@ -71,6 +75,10 @@ const revalidationTimers = new Map<AccountKey, ReturnType<typeof setTimeout>>();
 const MAX_REVALIDATION_DELAY_MS = 2 ** 31 - 1;
 const MIN_REVALIDATION_DELAY_MS = 1000;
 
+// What a product reads for an account arrives after an await, so a sync that started earlier can
+// finish later; only the latest sync of an account publishes what it read.
+const latestPositionsSyncs = new Map<AccountKey, symbol>();
+
 const clearPositionsRevalidation = (accountKey: AccountKey) => {
     const timer = revalidationTimers.get(accountKey);
 
@@ -106,71 +114,108 @@ export const syncStakingPositionsThunk = createThunk<
     { state: SyncStakingPositionsThunkState; extra: SyncStakingPositionsThunkDeps }
 >(
     `${STAKING_MODULE_PREFIX}/syncStakingPositions`,
-    ({ accountKey }, { dispatch, getState, extra }) => {
+    async ({ accountKey }, { dispatch, getState, extra }) => {
         clearPositionsRevalidation(accountKey);
 
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!account) return;
 
-        const transactions = selectAccountTransactions(getState(), accountKey);
+        const { queryClient, staking } = extra.services;
+        const adapters = staking.stakingProductRepository.listBySymbol(account.symbol);
 
-        const adapters = extra.services.staking.stakingProductRepository.listBySymbol(
-            account.symbol,
-        );
+        const syncPositions = () => {
+            clearPositionsRevalidation(accountKey);
 
-        const positions = adapters.flatMap(adapter => {
-            const position = getAdapterPosition(adapter, {
-                account,
-                productInfo: getCachedStakingProductInfo(
-                    extra.services.queryClient,
-                    adapter.descriptor.id,
-                ),
-                transactions,
+            const transactions = selectAccountTransactions(getState(), accountKey);
+
+            const positions = adapters.flatMap(adapter => {
+                const { id } = adapter.descriptor;
+                const accountData = getCachedStakingAccountData(queryClient, accountKey, id);
+                const position = getAdapterPosition(adapter, {
+                    account,
+                    productInfo: getCachedStakingProductInfo(queryClient, id),
+                    transactions,
+                    ...(accountData && { accountData }),
+                });
+
+                if (position === null) return [];
+
+                assertStakingPosition(position);
+
+                return [position];
             });
 
-            if (position === null) return [];
+            // A product reads the history its own contracts wrote, so an account in two products of
+            // a network, as Ethereum with Everstake and Lido, keeps one list per product.
+            const stakingTransactions: StakingAccountTransactions = {};
 
-            assertStakingPosition(position);
+            adapters.forEach(adapter => {
+                const adapterTransactions = getAdapterTransactions(adapter, { transactions });
 
-            return [position];
-        });
+                if (adapterTransactions.length > 0) {
+                    stakingTransactions[adapter.descriptor.id] = adapterTransactions;
+                }
+            });
 
-        // A product reads the history its own contracts wrote, so an account in two products of a
-        // network, as Ethereum with Everstake and Lido, keeps one list per product.
-        const stakingTransactions: StakingAccountTransactions = {};
+            dispatch(
+                stakingActions.positionsSynced({
+                    accountKey,
+                    positions,
+                    transactions: stakingTransactions,
+                }),
+            );
 
-        adapters.forEach(adapter => {
-            const adapterTransactions = getAdapterTransactions(adapter, { transactions });
+            const revalidateAt = getPositionsRevalidateAt(positions);
 
-            if (adapterTransactions.length > 0) {
-                stakingTransactions[adapter.descriptor.id] = adapterTransactions;
+            if (revalidateAt !== null) {
+                const delay = Math.min(
+                    Math.max(revalidateAt - Date.now(), MIN_REVALIDATION_DELAY_MS),
+                    MAX_REVALIDATION_DELAY_MS,
+                );
+
+                revalidationTimers.set(
+                    accountKey,
+                    setTimeout(() => {
+                        revalidationTimers.delete(accountKey);
+                        dispatch(syncStakingPositionsThunk({ accountKey }));
+                    }, delay),
+                );
             }
-        });
+        };
 
-        dispatch(
-            stakingActions.positionsSynced({
-                accountKey,
-                positions,
-                transactions: stakingTransactions,
-            }),
+        // What a product reads for the account arrives later than the account itself, so the
+        // positions sync at once with the data read last and again when the fresh data is in.
+        syncPositions();
+
+        const accountDataQueries = adapters.flatMap(({ descriptor, fetchAccountData }) =>
+            fetchAccountData === undefined
+                ? []
+                : [
+                      getStakingAccountDataQueryOptions({
+                          account,
+                          productId: descriptor.id,
+                          fetchAccountData,
+                      }),
+                  ],
         );
 
-        const revalidateAt = getPositionsRevalidateAt(positions);
+        if (accountDataQueries.length === 0) return;
 
-        if (revalidateAt !== null) {
-            const delay = Math.min(
-                Math.max(revalidateAt - Date.now(), MIN_REVALIDATION_DELAY_MS),
-                MAX_REVALIDATION_DELAY_MS,
-            );
+        const sync = Symbol('positions-sync');
+        latestPositionsSyncs.set(accountKey, sync);
 
-            revalidationTimers.set(
-                accountKey,
-                setTimeout(() => {
-                    revalidationTimers.delete(accountKey);
-                    dispatch(syncStakingPositionsThunk({ accountKey }));
-                }, delay),
-            );
+        // A read that fails leaves the data read last in place.
+        const results = await Promise.allSettled(
+            accountDataQueries.map(query => queryClient.query(query)),
+        );
+
+        if (
+            results.some(({ status }) => status === 'fulfilled') &&
+            latestPositionsSyncs.get(accountKey) === sync &&
+            selectAccountByKey(getState(), accountKey) === account
+        ) {
+            syncPositions();
         }
     },
 );
