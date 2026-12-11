@@ -19,6 +19,7 @@ export {
     selectSuiteSyncCustomRelayUrl,
     selectSuiteSyncRelayUrl,
 } from './relay/relayUrl';
+export { isUsingTrezorServer } from './relay/isUsingTrezorServer';
 export type { WithSuiteSyncAndDeviceState } from './suiteSyncSelectors';
 export type { SuiteSyncInteraction } from './suiteSyncTypes';
 export { createSuiteSyncCompositionRoot } from './createSuiteSyncCompositionRoot';
