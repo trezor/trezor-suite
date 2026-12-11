@@ -2,11 +2,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 
 const ACCESSIBILITY_DOMAIN = 'com.apple.Accessibility';
 const REDUCED_MOTION_KEY = 'ReduceMotionEnabled';
+const ENABLE_TIMEOUT = 30_000;
 const originalReducedMotion = new Map<string, boolean | undefined>();
 
-const runSimulatorDefaults = (simulatorId: string, args: string[]) =>
+const runSimulatorDefaults = (simulatorId: string, args: string[], timeout = 15_000) =>
     execFileSync('xcrun', ['simctl', 'spawn', simulatorId, 'defaults', ...args], {
-        timeout: 15_000,
+        timeout,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -24,7 +25,7 @@ const readReducedMotion = (simulatorId: string): boolean | undefined => {
         ],
         {
             encoding: 'utf8',
-            timeout: 10_000,
+            timeout: ENABLE_TIMEOUT,
             stdio: ['ignore', 'pipe', 'pipe'],
         },
     );
@@ -58,13 +59,11 @@ export const enableIOSReducedMotion = (simulatorId: string) => {
     }
 
     // Reanimated reads reduced motion only when the JavaScript runtime starts.
-    runSimulatorDefaults(simulatorId, [
-        'write',
-        ACCESSIBILITY_DOMAIN,
-        REDUCED_MOTION_KEY,
-        '-bool',
-        'true',
-    ]);
+    runSimulatorDefaults(
+        simulatorId,
+        ['write', ACCESSIBILITY_DOMAIN, REDUCED_MOTION_KEY, '-bool', 'true'],
+        ENABLE_TIMEOUT,
+    );
 };
 
 export const restoreIOSReducedMotion = () => {

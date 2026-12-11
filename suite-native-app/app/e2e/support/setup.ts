@@ -136,16 +136,17 @@ export const openApp = async ({
         ...args,
     };
 
+    // Before the reinstall below: simctl spawn calls right after it often time out on CI.
+    if (platform === 'ios') {
+        enableIOSReducedMotion(device.id);
+    }
+
     // On iOS wipe via uninstall+reinstall; on Android pass delete:true directly into the
     // launchApp call so the Expo URL is provided in the same launch that clears data,
     // avoiding the slow/unstable uninstall+reinstall cycle on API 34.
-    if (wipeData && platform !== 'android') {
+    if (wipeData && platform === 'ios') {
         await device.uninstallApp();
         await device.installApp();
-    }
-
-    if (platform === 'ios') {
-        enableIOSReducedMotion(device.id);
     }
 
     if (await isDebugTestBuild()) {
