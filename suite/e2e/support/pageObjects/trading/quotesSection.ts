@@ -3,13 +3,19 @@ import { Locator, Page } from '@playwright/test';
 import { step } from '../../common';
 import { expect } from '../../testExtends/customMatchers';
 
+type OffersFilter = 'all' | 'cex' | 'dex';
+
 export class TradingQuotesSection {
     readonly list: Locator;
     readonly provider: Locator;
     readonly providerInList: Locator;
     readonly selectedProvider: Locator;
     readonly selectedProviderName: Locator;
-    readonly cexFilter: Locator;
+    readonly offersModal: Locator;
+    readonly offersFilter = (filter: OffersFilter) =>
+        this.page.getByTestId(`@trading/offers/filter/${filter}`);
+    readonly exchangeTypeInList: Locator;
+    readonly emptyGroup: Locator;
 
     constructor(private readonly page: Page) {
         this.list = this.page.getByTestId('@trading/offers/quote');
@@ -19,7 +25,24 @@ export class TradingQuotesSection {
         this.selectedProviderName = this.selectedProvider.getByTestId(
             '@trading/offers/quote/provider',
         );
-        this.cexFilter = this.page.getByTestId('@trading/offers/filter/cex');
+        this.offersModal = this.page.getByTestId('@trading/offers/modal');
+        this.exchangeTypeInList = this.list.getByTestId('@trading/offers/quote/exchange-type');
+        this.emptyGroup = this.page.getByTestId('@trading/offers/group-empty');
+    }
+
+    @step()
+    async selectOffersFilter(filter: OffersFilter) {
+        await this.offersFilter(filter).click();
+        await expect(this.list.or(this.emptyGroup).first()).toBeVisible();
+
+        if (filter === 'all') {
+            return;
+        }
+
+        const expectedType = filter === 'dex' ? 'TR_TRADING_DEX_TOOLTIP' : 'TR_TRADING_CEX_TOOLTIP';
+        for (const exchangeType of await this.exchangeTypeInList.all()) {
+            await expect(exchangeType).toHaveTranslation(expectedType);
+        }
     }
 
     @step()
@@ -66,7 +89,7 @@ export class TradingQuotesSection {
     async chooseCexOffer(): Promise<void> {
         await expect(this.selectedProviderName).not.toBeEmpty();
         await this.selectedProvider.click();
-        await this.cexFilter.click();
+        await this.offersFilter('cex').click();
         await expect(this.list.first()).toBeVisible();
 
         const [cexProvider] = (await this.providerInList.allInnerTexts()).map(name => name.trim());
