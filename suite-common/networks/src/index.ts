@@ -43,7 +43,6 @@ export {
     type GetAccountSyncIntervalDep,
     type GetAccountSyncIntervalDeps,
 } from './createGetAccountSyncInterval';
-export { getLegacyNetworkConfigs, type LegacyNetworkConfigs } from './legacyNetworkConfig';
 // Temporary compatibility exports for wallet-config; consumers have not migrated yet.
 export {
     TREZOR_CONNECT_BACKENDS,
