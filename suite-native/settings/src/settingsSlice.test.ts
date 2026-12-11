@@ -34,15 +34,6 @@ describe('appSettingsSlice experimental features', () => {
             false,
         );
     });
-
-    it('should not affect other experimental features', () => {
-        const state = appSettingsReducer(
-            { ...getInitialState(), experimentalFeatures: ['suite-sync'] },
-            toggleExperimentalFeature('slip24'),
-        );
-
-        expect(state.experimentalFeatures).toEqual(['suite-sync', 'slip24']);
-    });
 });
 
 describe('appSettingsSlice earn staking worker base URL', () => {

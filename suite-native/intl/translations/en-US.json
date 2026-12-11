@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "Backend version",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "Connection to the backend server failed. Check your internet connection, verify your custom backend address, reconnect your device, and make sure Bitcoin is enabled in Settings.",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "Manage backend connections",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "Testnet networks",
     "moduleSettings.advanced.testnets.description": "Send and receive transactions on testnet networks. These assets are for testing purposes only and have no real value.",
     "moduleSettings.advanced.featureFeedback.title": "Rate your {featureName} experience",

@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "后端版本",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "连接后端服务器失败。请检查您的网络连接，核实自定义后端网址，重新连接设备，并确保在设置中已启用比特币网络。",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "管理后端连接",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "测试网",
     "moduleSettings.advanced.testnets.description": "在测试网发送和接收交易，这些资产仅用于测试，不具备实际价值。",
     "moduleSettings.advanced.featureFeedback.title": "请对您的 {featureName} 使用体验进行评分",

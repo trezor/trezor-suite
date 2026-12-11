@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "バックエンドのバージョン",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "バックエンドサーバーへの接続に失敗しました。インターネット接続、カスタムバックエンドアドレス、デバイスの再接続、設定でビットコインが有効か確認してください。",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "バックエンド接続の管理",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "Testnetネットワーク",
     "moduleSettings.advanced.testnets.description": "Testnetネットワーク上でトランザクションの送受信を行えます。これらの資産はテスト目的のみに使用され、実際の価値はありません。",
     "moduleSettings.advanced.featureFeedback.title": "{featureName}の体験を評価してください",

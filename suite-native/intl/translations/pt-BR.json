@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "Versão do backend",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "Falha na conexão com o servidor de backend. Verifique sua conexão com a internet, confirme se o endereço do backend personalizado está correto, reconecte seu dispositivo e certifique-se de que o Bitcoin está ativado nas Configurações.",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "Gerenciar conexões de backend",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "Redes testnet",
     "moduleSettings.advanced.testnets.description": "Envie e receba transações em redes de teste. Esses ativos são apenas para testes e não têm valor real.",
     "moduleSettings.advanced.featureFeedback.title": "Avalie sua experiência com {featureName}",

@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "Version du serveur",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "La connexion au serveur a échouée. Reconnectez votre appareil et vérifiez votre connexion Internet ou l'adresse du serveur personnalisé. Assurez-vous également que Bitcoin est activé dans les Paramètres.",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "Gérer les connexions serveur",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "Réseaux testnet",
     "moduleSettings.advanced.testnets.description": "Envoyez et recevez des transactions sur les réseaux testnet. Ces actifs sont uniquement destinés aux tests et n’ont aucune valeur réelle.",
     "moduleSettings.advanced.featureFeedback.title": "Évaluez votre expérience avec {featureName}",

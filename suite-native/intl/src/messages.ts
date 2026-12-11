@@ -1650,11 +1650,6 @@ export const messages = {
                 },
                 subtitle: 'Manage backend connections',
             },
-            experimentalFeatures: {
-                suiteSync: {
-                    title: 'Suite Sync',
-                },
-            },
             testnets: {
                 title: 'Testnet networks',
                 description:

@@ -12,7 +12,7 @@ import {
     type AllowanceTransactionType,
     type XpubAddress,
 } from '@suite-common/wallet-types';
-import { type ExperimentalFeature } from '@suite-native/settings';
+import { type FeedbackFeatureName } from '@suite-native/settings';
 import { type AccountInfo } from '@trezor/connect';
 import { type DeviceModelInternal } from '@trezor/device-utils';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
@@ -611,7 +611,7 @@ export type RootStackParamList = {
     [RootStackRoutes.Storybook]: undefined;
     [RootStackRoutes.PassphraseStack]: NavigatorScreenParams<PassphraseStackParamList>;
     [RootStackRoutes.StellarManageTokenStack]: NavigatorScreenParams<StellarManageTokenStackParamList>;
-    [RootStackRoutes.FeatureFeedbackModal]: { feature: ExperimentalFeature };
+    [RootStackRoutes.FeatureFeedbackModal]: { feature: FeedbackFeatureName };
     [RootStackRoutes.ActivityCenterStack]: NavigatorScreenParams<ActivityCenterStackParamList>;
     [RootStackRoutes.ReferAFriendStack]: NavigatorScreenParams<ReferAFriendStackParamList>;
 };
