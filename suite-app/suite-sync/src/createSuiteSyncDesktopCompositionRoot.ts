@@ -3,6 +3,7 @@ import { type Dispatch } from '@reduxjs/toolkit';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { suiteSyncErrorHandler } from '@suite/suite-sync';
 import { selectIsTorEnabled } from '@suite/tor';
+import { type WardEvoluHost } from '@suite/ward-storage';
 import { type EnsureDelegatedIdentityKeyDep } from '@suite-common/delegated-identity-key-types';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import {
@@ -27,9 +28,15 @@ type SuiteSyncDesktopCompositionRootDeps = {
     DesktopAnalyticsDep &
     FetchDep;
 
+type SuiteSyncDesktopCompositionRoot = {
+    suiteSync: SuiteSync;
+    /** WARD owners' databases, on Suite Sync's Evolu deps. */
+    wardEvoluHost: WardEvoluHost;
+};
+
 export const createSuiteSyncDesktopCompositionRoot = (
     deps: SuiteSyncDesktopCompositionRootDeps,
-): SuiteSync => {
+): SuiteSyncDesktopCompositionRoot => {
     const updateRelayConnectionStatus = createUpdateRelayConnectionStatus({
         dispatch: deps.dispatch,
     });
@@ -54,10 +61,13 @@ export const createSuiteSyncDesktopCompositionRoot = (
     });
 
     return {
-        ...suiteSync,
-        turnOnSuiteSync: createTurnOnDesktopSuiteSync({
-            turnOnSuiteSync: suiteSync.turnOnSuiteSync,
-            analytics: deps.analytics,
-        }),
+        suiteSync: {
+            ...suiteSync,
+            turnOnSuiteSync: createTurnOnDesktopSuiteSync({
+                turnOnSuiteSync: suiteSync.turnOnSuiteSync,
+                analytics: deps.analytics,
+            }),
+        },
+        wardEvoluHost: evoluDeps.wardEvoluHost,
     };
 };

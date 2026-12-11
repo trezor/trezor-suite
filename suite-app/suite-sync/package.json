@@ -24,10 +24,12 @@
         "@suite/analytics": "workspace:*",
         "@suite/suite-sync": "workspace:*",
         "@suite/tor": "workspace:*",
+        "@suite/ward-storage": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/lazy-loading": "workspace:*",
-        "@trezor/type-utils": "workspace:*"
+        "@trezor/type-utils": "workspace:*",
+        "@trezor/ward-core": "workspace:*"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

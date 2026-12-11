@@ -162,6 +162,7 @@
         "@suite/tx-simulation": "workspace:^",
         "@suite/ui-animations": "workspace:*",
         "@suite/wallet": "workspace:*",
+        "@suite/ward-storage": "workspace:*",
         "@tanstack/react-query": "5.105.0",
         "@trezor/analytics-uploader": "workspace:*",
         "@trezor/asset-utils": "workspace:*",

@@ -240,6 +240,7 @@
         { "path": "../../suite/tx-simulation" },
         { "path": "../../suite/ui-animations" },
         { "path": "../../suite/wallet" },
+        { "path": "../../suite/ward-storage" },
         { "path": "../analytics-uploader" },
         { "path": "../asset-utils" },
         { "path": "../blockchain-core" },

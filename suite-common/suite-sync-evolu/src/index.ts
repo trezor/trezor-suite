@@ -3,7 +3,7 @@
  *
  * We shall NOT leak Evolu implementation details.
  */
-export { createEvoluStorageFactory } from './evoluStorage';
+export { createEvoluStorageFactory, toRelayWebSocketUrl } from './evoluStorage';
 export {
     createEvoluInstanceFactory,
     isSuiteSyncDatabaseName,
