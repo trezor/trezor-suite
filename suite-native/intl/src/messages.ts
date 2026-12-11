@@ -977,6 +977,11 @@ export const messages = {
                 failed: 'Device authenticity check failed: {error}',
             },
         },
+        deviceTutorial: {
+            title: 'Know your Trezor',
+            subtitle: 'Learn how to use your Trezor with a short tutorial.',
+            continueOnTrezorTitle: 'Continue with the tutorial on your Trezor',
+        },
         wipeDevice: {
             title: 'Wipe device',
             subtitle:

@@ -35,6 +35,7 @@ import {
     type DevicePassphraseStackRoutes,
     type DevicePinProtectionStackRoutes,
     type DeviceSettingsStackRoutes,
+    type DeviceTutorialStackRoutes,
     type EarnStackRoutes,
     type FirmwareLanguageStackRoutes,
     type FirmwareUpdateStackRoutes,
@@ -429,6 +430,7 @@ export type DeviceSettingsStackParamList = {
     [DeviceSettingsStackRoutes.WipeDevice]: undefined;
     [DeviceSettingsStackRoutes.WipeDeviceStack]:
         NavigatorScreenParams<WipeDeviceStackParamList> | undefined;
+    [DeviceSettingsStackRoutes.DeviceTutorialStack]: undefined;
 };
 
 export type DeviceNameStackParamList = {
@@ -467,6 +469,11 @@ export type DevicePinProtectionStackParamList = {
     [DevicePinProtectionStackRoutes.EnterCurrentPin]: undefined;
     [DevicePinProtectionStackRoutes.EnterNewPin]: undefined;
     [DevicePinProtectionStackRoutes.ConfirmNewPin]: undefined;
+};
+
+export type DeviceTutorialStackParamList = {
+    [DeviceTutorialStackRoutes.DeviceConnectionGuard]: undefined;
+    [DeviceTutorialStackRoutes.ContinueOnTrezor]: undefined;
 };
 
 export type WipeDeviceStackParamList = {

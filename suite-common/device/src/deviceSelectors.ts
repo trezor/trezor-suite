@@ -288,6 +288,11 @@ export const selectDeviceUnavailableCapabilities = createMemoizedSelector(
     device => device?.unavailableCapabilities,
 );
 
+export const selectIsDeviceTutorialSupported = createMemoizedSelector(
+    [selectDeviceUnavailableCapabilities],
+    unavailableCapabilities => !unavailableCapabilities?.tutorial,
+);
+
 export const selectHasDevicePassphraseEntryCapability = createMemoizedSelector(
     [selectSelectedDevice],
     getHasPassphraseEntryCapability,
