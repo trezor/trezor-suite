@@ -87,5 +87,10 @@ export * from './utils/slippageFormValidationSchema';
 export * from './utils/formatBridgeFeePercent';
 export * from './utils/formatSlippagePercent';
 export * from './utils/tradingFeeUtils';
-export { getOtcProvidersByCountry, useFetchOtc, useTradingCatalogStatus } from './queries';
+export {
+    getOtcProvidersByCountry,
+    useFetchOtc,
+    useTradingBuyCatalogQuery,
+    useTradingCatalogStatus,
+} from './queries';
 export * from './utils/currencyUtils';

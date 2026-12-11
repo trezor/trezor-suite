@@ -7,11 +7,7 @@ import {
     tradingSellActions,
     tradingThunks,
 } from '@suite-common/trading';
-import {
-    mockGetSelectedAccount,
-    mockGetTradingEnvironment,
-    mockTradingQueryClient,
-} from '@suite-common/trading/mocks';
+import { mockGetSelectedAccount, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -64,7 +60,6 @@ describe('useSellData', () => {
             preloadedState,
             services: () => ({
                 getSelectedAccount: mockGetSelectedAccount(),
-                getTradingEnvironment: mockGetTradingEnvironment(),
                 queryClient: mockTradingQueryClient(),
             }),
         }).services;

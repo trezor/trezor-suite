@@ -20,16 +20,9 @@ export const TradeApi = () => {
         tradeApiServerOptions[0];
 
     const handleChange = (item: { value: TradeServerEnvironment; label: string }) => {
+        queryClient.cancelQueries({ queryKey: tradingQueryKeys.all() });
         dispatch(suiteSettingsActions.setDebugMode({ tradeServerEnvironment: item.value }));
-        tradeApi.setServersEnvironment(item.value);
-        /**
-         * Marks the catalogs of every server stale, so switching back loads them again,
-         * and tells the catalog status hooks to read the catalogs of the new server.
-         */
-        queryClient.invalidateQueries({
-            queryKey: tradingQueryKeys.catalogs(),
-            refetchType: 'none',
-        });
+        queryClient.resetQueries({ queryKey: tradingQueryKeys.all() });
     };
 
     return (

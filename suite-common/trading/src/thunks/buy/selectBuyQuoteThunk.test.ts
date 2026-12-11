@@ -40,8 +40,6 @@ describe('selectBuyQuoteThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const getDataMocks = () => {
         const quote = MIN_MAX_QUOTES_OK[0];
         if (!quote) throw new Error('Missing test fixture');

@@ -13,7 +13,7 @@ import {
 } from '../thunks/common/tradingCatalogs';
 
 /**
- * The loading state of catalogs of the server in use, read from the query cache that loads them.
+ * The loading state of catalogs, read from the query cache that loads them.
  * It subscribes to the cache instead of observing the queries,
  * because an observer would replace their options and turn structural sharing of the multi-megabyte swap catalog back on.
  */

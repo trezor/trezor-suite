@@ -61,7 +61,7 @@ class TradeApi {
         localhost: 'http://localhost:3330',
     };
 
-    private serverEnvironment: TradeServerEnvironment = 'production';
+    private getServerEnvironment: () => TradeServerEnvironment | undefined = () => undefined;
 
     // info service
     private readonly INFO = '/api/info';
@@ -102,7 +102,7 @@ class TradeApi {
     }
 
     getApiServerUrl() {
-        return this.SERVERS[this.serverEnvironment];
+        return this.SERVERS[this.getServerEnvironment() ?? 'production'];
     }
 
     getCurrentApiKey() {
@@ -117,8 +117,8 @@ class TradeApi {
         TradeApi.apiKey = createHash('sha256').update(anonymousId).digest('hex');
     }
 
-    setServersEnvironment(serverEnvironment: TradeServerEnvironment) {
-        this.serverEnvironment = serverEnvironment;
+    setServerEnvironmentGetter(getServerEnvironment: () => TradeServerEnvironment | undefined) {
+        this.getServerEnvironment = getServerEnvironment;
     }
 
     private getSuiteTraceHeader(apiKey: string) {
