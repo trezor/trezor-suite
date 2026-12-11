@@ -1,6 +1,9 @@
 import { type PropsWithChildren, type ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { selectIsEarnOnboardingConfirmed } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -16,7 +19,6 @@ import { StakingFormScreen } from './StakingFormScreen';
 import { useStakingForm } from '../../hooks/staking/useStakingForm';
 import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';
 import { type StakingPendingModal } from '../../types';
-import { isBalanceBelowStakingMinimum } from '../../utils/staking/isBalanceBelowStakingMinimum';
 
 type BeforeRemoveEvent = { data: { action: { type: string } } };
 type MockRouteParams = { accountKey: string; pendingTransaction?: StakingPendingTxParams };
@@ -72,9 +74,6 @@ jest.mock('../../components/staking/StakingPendingTransactionModal', () => ({
 }));
 jest.mock('../../hooks/staking/useStakingForm');
 jest.mock('../../hooks/staking/useStakingPendingTransaction');
-jest.mock('../../utils/staking/isBalanceBelowStakingMinimum', () => ({
-    isBalanceBelowStakingMinimum: jest.fn(() => false),
-}));
 jest.mock('../../components/staking/StakingNoBalanceContent', () => ({
     StakingNoBalanceContent: () => {
         const { View } = jest.requireActual('react-native');
@@ -105,6 +104,16 @@ jest.mock('../../components/earn/EarnOutputFields', () => ({
     },
 }));
 
+// The mocked product stakes 0.1 ETH at the least and keeps 0.01 ETH for later fees, so a stake
+// starts from 0.11 ETH. Its fee buffer is lowered to 0.005 ETH so that the low balance passes the
+// rule the gate used to read, the minimum stake plus the fee buffer, and fails the one it reads now.
+const { limits } = mockStakingProductDescriptor();
+const descriptor = mockStakingProductDescriptor({
+    limits: { ...limits, feeBufferBalance: stakingAmountSchema.parse('5000000000000000') },
+});
+const ENOUGH_BALANCE = '1000000000000000000';
+const LOW_BALANCE = '107000000000000000';
+
 const renderStakingForm = async (isDeviceConnected = true) => {
     const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics(jest.fn()) };
     const view = await renderWithStoreProvider(<StakingFormScreen />, {
@@ -112,6 +121,7 @@ const renderStakingForm = async (isDeviceConnected = true) => {
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
             device: { selectedDevice: { connected: isDeviceConnected } },
+            earn: { staking: mockStakingState({ platform: 'mobile', descriptors: [descriptor] }) },
         },
     });
 
@@ -126,21 +136,23 @@ const renderStakingForm = async (isDeviceConnected = true) => {
     };
 };
 
-beforeEach(() => {
-    jest.clearAllMocks();
-    jest.restoreAllMocks();
-    jest.mocked(isBalanceBelowStakingMinimum).mockReturnValue(false);
-    mockRouteParams = { accountKey: 'account-key' };
-    jest.mocked(selectIsEarnOnboardingConfirmed).mockReturnValue(true);
-    mockNavigation.addListener.mockReturnValue(jest.fn());
+const mockStakingFormOfAccount = (availableBalance: string) =>
     jest.mocked(useStakingForm).mockReturnValue({
-        account: mockWalletAccount({ symbol: asNetworkSymbol('eth') }),
+        account: mockWalletAccount({ symbol: asNetworkSymbol('eth'), availableBalance }),
         isFeeReady: true,
         form: {
             formState: { isValid: true },
             handleSubmit: (callback: () => void) => callback,
         },
     } as unknown as NonNullable<ReturnType<typeof useStakingForm>>);
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    mockRouteParams = { accountKey: 'account-key' };
+    jest.mocked(selectIsEarnOnboardingConfirmed).mockReturnValue(true);
+    mockNavigation.addListener.mockReturnValue(jest.fn());
+    mockStakingFormOfAccount(ENOUGH_BALANCE);
     jest.mocked(useStakingPendingTransaction).mockReturnValue({
         isSubmitted: false,
         isPending: false,
@@ -190,7 +202,7 @@ describe('StakingFormScreen analytics', () => {
 });
 
 it('shows the low-balance screen when no transaction was submitted', async () => {
-    jest.mocked(isBalanceBelowStakingMinimum).mockReturnValue(true);
+    mockStakingFormOfAccount(LOW_BALANCE);
     const view = await renderStakingForm();
 
     expect(view.getByTestId('staking-no-balance')).toBeTruthy();
@@ -286,7 +298,7 @@ describe('StakingFormScreen pending transaction', () => {
     it.each([true, false])(
         'keeps the submitted flow below the staking minimum (pending=%s)',
         async isPending => {
-            jest.mocked(isBalanceBelowStakingMinimum).mockReturnValue(true);
+            mockStakingFormOfAccount(LOW_BALANCE);
             jest.mocked(useStakingPendingTransaction).mockReturnValue({
                 isSubmitted: true,
                 isPending,
