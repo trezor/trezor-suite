@@ -121,7 +121,6 @@ export {
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
     selectStakingAccountAmountStakedElsewhere,
-    selectStakingAccountFiatAmount,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
@@ -129,7 +128,6 @@ export {
     selectStakingPositionEntriesByAccount,
     selectHasAccountNeverStaked,
     selectStakingPositionTransactions,
-    type StakingAccountFiatRootState,
     type StakingPositionEntry,
     type StakingPositionNotice,
 } from './state/stakingAccountSelectors';
@@ -139,7 +137,6 @@ export {
     selectDeviceStakingEntriesByWarning,
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
-    selectDeviceStakingPositionEntriesBySymbol,
     selectDeviceStakingPositionsCount,
     selectDeviceStakingSymbols,
     type StakingDeviceRootState,

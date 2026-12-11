@@ -99,16 +99,6 @@ export const selectDeviceActiveStakingPositionEntriesBySymbol = createWeakMapSel
         ),
 );
 
-export const selectDeviceStakingPositionEntriesBySymbol = createWeakMapSelector(
-    [selectDeviceStakingPositionEntries, selectNetworkSymbolParam],
-    (entries, networkSymbol): readonly StakingPositionEntry[] =>
-        returnStableArrayIfEmpty(
-            createStableEntries(
-                ...entries.filter(({ descriptor }) => descriptor.networkSymbol === networkSymbol),
-            ),
-        ),
-);
-
 export const selectDeviceStakingSymbols = createWeakMapSelector(
     [selectDeviceStakingPositionEntries],
     (entries): readonly NetworkSymbol[] =>
