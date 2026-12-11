@@ -20,6 +20,7 @@ import {
     type TokenInfo,
     type TokenTransfer,
 } from '@trezor/connect';
+import { getBitcoinFeeRate } from '@trezor/network-bitcoin-suite-common';
 import {
     Calldata,
     fromGwei,
@@ -1005,10 +1006,6 @@ export const getTargetAmount = (
     return value ? formatNetworkAmount(value.toString(), transaction.symbol) : null;
 };
 
-export const getFeeRate = (tx: AccountTransaction) =>
-    // calculate fee rate, TODO: add this to blockchain-link tx details
-    new BigNumber(tx.fee).div(tx.details.size).integerValue(BigNumber.ROUND_CEIL).toString();
-
 // used by replaceTransactionThunk
 export const replaceEthereumSpecific = (
     tx: AccountTransaction,
@@ -1188,7 +1185,7 @@ const getBitcoinRbfParams = (
         // fee rate is calculated in blockchain-link but only for newer versions of blockbook. users
         // that have old transactions saved in their database might not have this data so legacy way
         // of displaying fee rate is kept here
-        feeRate: tx.feeRate || getFeeRate(tx),
+        feeRate: tx.feeRate || getBitcoinFeeRate(tx),
         baseFee: parseInt(tx.fee, 10),
         locktime: tx.lockTime,
     };
