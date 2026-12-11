@@ -1,5 +1,6 @@
 import {
     getExchangeApprovalFlowStatus,
+    getExchangeConfirmingStepStatus,
     getExchangeFlowStepCards,
     getExchangeFlowSteps,
     toExchangeFlowApprovalStatus,
@@ -7,6 +8,8 @@ import {
 
 describe('getExchangeFlowSteps', () => {
     it.each([
+        [undefined, ['preview']],
+        ['revoke_only', ['revoke']],
         ['needs_revoke', ['revoke', 'approval', 'preview']],
         ['needs_increase', ['approval', 'preview']],
         ['needs_approval', ['approval', 'preview']],
@@ -36,6 +39,18 @@ describe('getExchangeApprovalFlowStatus', () => {
         [{ isAfterRevoke: true, shouldIncreaseLimit: true }, 'needs_revoke'],
     ] as const)('returns the approval status for %o', (params, expectedApprovalStatus) => {
         expect(getExchangeApprovalFlowStatus(params)).toBe(expectedApprovalStatus);
+    });
+});
+
+describe('getExchangeConfirmingStepStatus', () => {
+    it.each([
+        [{ flowType: 'revoke' }, 'revoke_only'],
+        [{ flowType: 'revoke', shouldIncreaseLimit: true }, 'revoke_only'],
+        [{ flowType: 'revoke-and-approve' }, 'needs_revoke'],
+        [{ flowType: 'approve' }, 'needs_approval'],
+        [{ flowType: 'approve', shouldIncreaseLimit: true }, 'needs_increase'],
+    ] as const)('returns the step status for %o', (params, expectedStepStatus) => {
+        expect(getExchangeConfirmingStepStatus(params)).toBe(expectedStepStatus);
     });
 });
 
@@ -87,6 +102,30 @@ describe('getExchangeFlowStepCards', () => {
             currentStep: 'preview',
             currentStepNumber: 2,
             stepCount: 2,
+            nextSteps: [],
+        });
+    });
+
+    it('returns the revoke as the only step of a standalone revoke', () => {
+        expect(
+            getExchangeFlowStepCards({ approvalStatus: 'revoke_only', currentStep: 'revoke' }),
+        ).toEqual({
+            lastFinishedStep: undefined,
+            currentStep: 'revoke',
+            currentStepNumber: 1,
+            stepCount: 1,
+            nextSteps: [],
+        });
+    });
+
+    it('returns the swap as the only step without an approval', () => {
+        expect(
+            getExchangeFlowStepCards({ approvalStatus: undefined, currentStep: 'preview' }),
+        ).toEqual({
+            lastFinishedStep: undefined,
+            currentStep: 'preview',
+            currentStepNumber: 1,
+            stepCount: 1,
             nextSteps: [],
         });
     });

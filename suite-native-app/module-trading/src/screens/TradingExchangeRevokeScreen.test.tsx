@@ -137,18 +137,22 @@ describe('TradingExchangeRevokeScreen', () => {
         );
     });
 
-    it('should render the revoke screen with quote details', async () => {
-        const { getByText } = await renderScreen();
+    it('should render a standalone revoke as a single step', async () => {
+        const { getByTestId, queryByTestId, queryByText } = await renderScreen();
 
-        expect(getByText('ETH Account #1')).toBeOnTheScreen();
-        expect(getByText('Mercuryo')).toBeOnTheScreen();
+        expect(getByTestId('@step-cards/current')).toHaveTextContent(
+            getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title') +
+                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.description', {
+                    symbol: 'USDC',
+                }),
+            { exact: false },
+        );
+        expect(getByTestId('ExchangeApproval/LimitRevoke')).toBeOnTheScreen();
+        expect(getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
+        expect(queryByTestId('@step-cards/finished')).toBeNull();
+        expect(queryByTestId('@step-cards/next')).toBeNull();
+        expect(queryByText('ETH Account #1')).toBeNull();
         expect(errorSpy).not.toHaveBeenCalled();
-    });
-
-    it('should display provider information correctly', async () => {
-        const { getByText } = await renderScreen();
-
-        expect(getByText('Mercuryo')).toBeOnTheScreen();
     });
 
     it('should render continue button', async () => {
@@ -200,12 +204,24 @@ describe('TradingExchangeRevokeScreen', () => {
         ]);
     });
 
-    it('should render a standalone revoke without the step cards', async () => {
-        const { getByText, queryByTestId } = await renderScreen();
+    it.each([{}, { shouldIncreaseLimit: true }])(
+        'should render alert when no account is selected for %o',
+        async params => {
+            store.dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
 
-        expect(getByText('ETH Account #1')).toBeOnTheScreen();
-        expect(queryByTestId('@step-cards/current')).toBeNull();
-    });
+            const { getByText, queryByTestId } = await renderScreen(params);
+
+            expect(
+                getByText(
+                    getTranslation('moduleTrading.tradingExchangeRevokeScreen.revokeErrorAlert'),
+                ),
+            ).toBeOnTheScreen();
+            expect(queryByTestId('@step-cards/current')).toBeNull();
+            expect(errorSpy).toHaveBeenCalledWith(
+                'No account selected for exchange revoke details',
+            );
+        },
+    );
 
     describe('when shouldIncreaseLimit is true', () => {
         it('should render the revoke as the first step with the approval and swap as next steps', async () => {
@@ -237,22 +253,6 @@ describe('TradingExchangeRevokeScreen', () => {
                         'moduleTrading.tradingExchangeFlowScreen.swapStep.nextStepTitle',
                     ),
                 { exact: false },
-            );
-        });
-
-        it('should render alert when no account is selected', async () => {
-            store.dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
-
-            const { getByText, queryByTestId } = await renderScreen({ shouldIncreaseLimit: true });
-
-            expect(
-                getByText(
-                    getTranslation('moduleTrading.tradingExchangeRevokeScreen.revokeErrorAlert'),
-                ),
-            ).toBeOnTheScreen();
-            expect(queryByTestId('@step-cards/current')).toBeNull();
-            expect(errorSpy).toHaveBeenCalledWith(
-                'No account selected for exchange revoke details',
             );
         });
     });

@@ -13,7 +13,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { type TradingStackParamList, TradingStackRoutes } from '@suite-native/navigation';
 import { act, renderWithStoreProvider, userEvent, within } from '@suite-native/test-utils-store';
-import { eth1NormalAccount, exchangeQuotes } from '@suite-native/trading-fixtures';
+import { exchangeQuotes } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
 import {
     useNavigationRemoveInterceptorAlert,
@@ -155,23 +155,16 @@ describe('TradingConfirmingScreen', () => {
         setApprovalTxid: jest.fn(),
     };
 
-    it('should render the trade header when variant is approve', async () => {
-        const { getByTestId } = await renderScreen({ flowType: 'approve' });
+    it.each(['approve', 'revoke'] as const)(
+        'should render the trade header when variant is %s',
+        async flowType => {
+            const { getByTestId } = await renderScreen({ flowType });
 
-        expect(getByTestId('@screen/sub-header/title')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle'),
-        );
-    });
-
-    it('should render revoke header when variant is revoke', async () => {
-        const { getByTestId } = await renderScreen({ flowType: 'revoke' });
-
-        expect(getByTestId('@screen/sub-header/title')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingConfirmationScreen.revokeHeaderTitle', {
-                symbol: 'USDC',
-            }),
-        );
-    });
+            expect(getByTestId('@screen/sub-header/title')).toHaveTextContent(
+                getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle'),
+            );
+        },
+    );
 
     it('should not navigate when transaction is not confirmed', async () => {
         await renderScreen();
@@ -345,19 +338,26 @@ describe('TradingConfirmingScreen', () => {
         expect(getAllByTestId('@step-cards/next')).toHaveLength(2);
     });
 
-    it('revoke: renders the transaction ID row without the step cards', async () => {
+    it('revoke: renders the standalone revoke as a single step with the transaction ID row', async () => {
         mockUseAllowanceTxTracking.mockReturnValue({
             status: mockAllowanceTxStatus,
             approvalTxid: TXID,
             setApprovalTxid: jest.fn(),
         });
+        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
 
-        store.dispatch(tradingExchangeActions.setTradingAccountKey(eth1NormalAccount.key));
+        const { getByTestId, queryByTestId } = await renderScreen({ flowType: 'revoke' });
 
-        const { getByText, queryByTestId } = await renderScreen({ flowType: 'revoke' });
-
-        expect(getByText(TXID)).toBeOnTheScreen();
-        expect(queryByTestId('@step-cards/current')).toBeNull();
+        expect(getByTestId('@step-cards/current')).toHaveTextContent(
+            getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title') +
+                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.description', {
+                    symbol: 'USDC',
+                }),
+            { exact: false },
+        );
+        expect(within(getByTestId('@step-cards/current')).getByText(TXID)).toBeOnTheScreen();
+        expect(queryByTestId('@step-cards/finished')).toBeNull();
+        expect(queryByTestId('@step-cards/next')).toBeNull();
     });
 
     it('opens the transaction on blockchain when the transaction ID row is pressed', async () => {

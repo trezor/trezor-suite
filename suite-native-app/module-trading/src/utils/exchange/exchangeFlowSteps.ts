@@ -1,4 +1,5 @@
 import { type ApprovalStatus } from '@suite-common/trading';
+import { type ConfirmingScreenFlowType } from '@suite-native/navigation';
 import { type ExchangeFlowApprovalStatus } from '@suite-native/trading-types';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -19,15 +20,19 @@ export type ExchangeFlowStepCards = {
 
 type ExchangeFlowSteps = [ExchangeFlowStep, ...ExchangeFlowStep[]];
 
+export type ExchangeFlowStatus = ExchangeFlowApprovalStatus | 'revoke_only' | undefined;
+
 type GetExchangeFlowStepCardsParams = {
-    approvalStatus: ExchangeFlowApprovalStatus;
+    approvalStatus: ExchangeFlowStatus;
     currentStep: ExchangeFlowStep | undefined;
 };
 
-export const getExchangeFlowSteps = (
-    approvalStatus: ExchangeFlowApprovalStatus,
-): ExchangeFlowSteps => {
+export const getExchangeFlowSteps = (approvalStatus: ExchangeFlowStatus): ExchangeFlowSteps => {
     switch (approvalStatus) {
+        case undefined:
+            return ['preview'];
+        case 'revoke_only':
+            return ['revoke'];
         case 'needs_revoke':
             return ['revoke', 'approval', 'preview'];
         case 'needs_increase':
@@ -74,6 +79,25 @@ export const getExchangeApprovalFlowStatus = ({
     }
 
     return 'needs_approval';
+};
+
+type GetExchangeConfirmingStepStatusParams = {
+    flowType: ConfirmingScreenFlowType;
+    shouldIncreaseLimit?: boolean;
+};
+
+export const getExchangeConfirmingStepStatus = ({
+    flowType,
+    shouldIncreaseLimit,
+}: GetExchangeConfirmingStepStatusParams): ExchangeFlowStatus => {
+    if (flowType === 'revoke') {
+        return 'revoke_only';
+    }
+
+    return getExchangeApprovalFlowStatus({
+        isAfterRevoke: flowType === 'revoke-and-approve',
+        shouldIncreaseLimit,
+    });
 };
 
 export const getExchangeFlowStepCards = ({

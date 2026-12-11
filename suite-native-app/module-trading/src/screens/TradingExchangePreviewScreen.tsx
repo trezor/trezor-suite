@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { Box, Card, VStack } from '@suite-native/atoms';
-import { Screen, TradingStackRoutes } from '@suite-native/navigation';
+import { TradingStackRoutes } from '@suite-native/navigation';
 import { Footer } from '@suite-native/trading-provider-utils';
 import { selectExchangeFlowApprovalStatus } from '@suite-native/trading-state';
 import { type TradingStackScreenProps } from '@suite-native/trading-types';
@@ -43,51 +42,30 @@ export const TradingExchangePreviewScreen = ({
         [dispatch],
     );
 
-    const footer = (
-        <ExchangePreviewFooter
-            isContinueDisabled={!!errorString}
-            onSignTransactionNavigation={onSignTransactionNavigation}
-        />
-    );
-
-    const content = (
-        <ExchangeFlowSwapStepContent
-            quote={quote}
-            txnErrorString={errorString}
-            onSignTransactionNavigation={onSignTransactionNavigation}
-            onSlippageConfirmed={handleConfirmTrade}
-        />
-    );
-
-    if (flowApprovalStatus) {
-        return (
-            <ExchangeFlowStepsLayout
-                approvalStatus={flowApprovalStatus}
-                currentStep="preview"
-                header={<ExchangeFlowScreenHeader closeActionType="close" />}
-                footer={footer}
-                belowCards={
-                    <>
-                        <ExchangeFlowKycPolicyBanner exchange={quote?.exchange} />
-                        <Footer />
-                    </>
-                }
-            >
-                {content}
-            </ExchangeFlowStepsLayout>
-        );
-    }
-
     return (
-        <Screen header={<ExchangeFlowScreenHeader closeActionType="close" />} footer={footer}>
-            {/* A swap without an approval is a single step, so it has no stepper. */}
-            <VStack spacing="sp16" flex={1}>
-                <Card noPadding>
-                    <Box paddingTop="sp16">{content}</Box>
-                </Card>
-                <ExchangeFlowKycPolicyBanner exchange={quote?.exchange} />
-                <Footer />
-            </VStack>
-        </Screen>
+        <ExchangeFlowStepsLayout
+            approvalStatus={flowApprovalStatus}
+            currentStep="preview"
+            header={<ExchangeFlowScreenHeader closeActionType="close" />}
+            footer={
+                <ExchangePreviewFooter
+                    isContinueDisabled={!!errorString}
+                    onSignTransactionNavigation={onSignTransactionNavigation}
+                />
+            }
+            belowCards={
+                <>
+                    <ExchangeFlowKycPolicyBanner exchange={quote?.exchange} />
+                    <Footer />
+                </>
+            }
+        >
+            <ExchangeFlowSwapStepContent
+                quote={quote}
+                txnErrorString={errorString}
+                onSignTransactionNavigation={onSignTransactionNavigation}
+                onSlippageConfirmed={handleConfirmTrade}
+            />
+        </ExchangeFlowStepsLayout>
     );
 };
