@@ -247,6 +247,7 @@ export { HapticFeedback } from './src/views/settings/SettingsDevice/HapticFeedba
 export { Homescreen } from './src/views/settings/SettingsDevice/Homescreen';
 export { NoDeviceEshopSettingsBanner } from './src/views/settings/SettingsDevice/NoDeviceEshopSettingsBanner';
 export { selectShouldShowNoDeviceEshopSettingsBanner } from './src/views/settings/SettingsDevice/NoDeviceEshopSettingsBanner';
+export { useIsNoDeviceEshopBannerDelayOver } from './src/hooks/suite/useIsNoDeviceEshopBannerDelayOver';
 export { Passphrase } from './src/views/settings/SettingsDevice/Passphrase';
 export { PinProtection } from './src/views/settings/SettingsDevice/PinProtection';
 export { SafetyChecks } from './src/views/settings/SettingsDevice/SafetyChecks';

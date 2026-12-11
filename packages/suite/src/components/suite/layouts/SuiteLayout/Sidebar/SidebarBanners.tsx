@@ -17,6 +17,7 @@ import {
 import { Box } from '@trezor/components';
 import { zIndices } from '@trezor/theme';
 
+import { useIsNoDeviceEshopBannerDelayOver } from '#src/hooks/suite/useIsNoDeviceEshopBannerDelayOver';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import {
@@ -32,6 +33,7 @@ export const SidebarBanners = () => {
     const shouldShowFeedbackBanner = useSelector(selectShouldShowFeedbackSidebarBanner);
     const shouldShowSuiteSyncPromoBanner = useSelector(selectShouldShowSuiteSyncPromoBanner);
     const shouldShowNoDeviceEshopBanner = useSelector(selectShouldShowNoDeviceEshopSidebarBanner);
+    const isNoDeviceEshopBannerDelayOver = useIsNoDeviceEshopBannerDelayOver();
 
     const getActiveSidebarBanner = () => {
         if (shouldShowUpdateBanner && isUpdateBannerVisible) {
@@ -45,7 +47,9 @@ export const SidebarBanners = () => {
         }
 
         if (shouldShowNoDeviceEshopBanner) {
-            return <NoDeviceEshopSidebarBanner />;
+            // Keep the slot empty during the delay, so the feedback banner does not show and then
+            // get swapped out together with its open form.
+            return isNoDeviceEshopBannerDelayOver ? <NoDeviceEshopSidebarBanner /> : null;
         }
 
         if (shouldShowFeedbackBanner) {
