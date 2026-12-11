@@ -1,7 +1,9 @@
 import type { GetTrezorConnectDep, RipplePayment } from '@trezor/connect-common';
-import type {
-    GetIsAddressChunkifiedDep,
-    SignTransaction,
+import {
+    type GetIsAddressChunkifiedDep,
+    type SignTransaction,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import { XRP_FLAG } from '@trezor/network-ripple/constants';
 import type { RippleNetworkSymbol } from '@trezor/network-ripple-types';
@@ -38,7 +40,6 @@ export const createRippleSignTransaction =
         { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
     ) => {
         if (
-            selectedAccount.networkType !== 'ripple' ||
             'unsignedTx' in precomposedTransaction ||
             selectedAccount.misc?.sequence === undefined
         ) {
@@ -62,12 +63,7 @@ export const createRippleSignTransaction =
         }
 
         const response = await deps.getTrezorConnect().rippleSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             path: selectedAccount.path,
             transaction: {
                 fee: precomposedTransaction.feePerByte,
@@ -83,9 +79,5 @@ export const createRippleSignTransaction =
             return ok({ serializedTx: response.payload.serializedTx });
         }
 
-        return err({
-            error: 'sign-transaction-failed',
-            errorCode: response.error.code,
-            message: response.error.message,
-        });
+        return err(connectErrorToSignError(response.error));
     };

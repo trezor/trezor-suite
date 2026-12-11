@@ -1,8 +1,10 @@
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import type { CardanoNetworkSymbol } from '@trezor/network-cardano-types';
-import type {
-    GetIsAddressChunkifiedDep,
-    SignTransaction,
+import {
+    type GetIsAddressChunkifiedDep,
+    type SignTransaction,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { err, ok } from '@trezor/type-utils';
@@ -20,10 +22,7 @@ export const createCardanoSignTransaction =
     async (symbol, { precomposedTransaction, selectedAccount, device, paymentRequests }) => {
         const { accountType } = selectedAccount;
 
-        if (
-            selectedAccount.networkType !== 'cardano' ||
-            !('unsignedTx' in precomposedTransaction)
-        ) {
+        if (!('unsignedTx' in precomposedTransaction)) {
             return err({
                 error: 'sign-transaction-failed',
                 message: 'Account network type is not Cardano.',
@@ -34,12 +33,7 @@ export const createCardanoSignTransaction =
 
         const response = await deps.getTrezorConnect().cardanoSignTransaction({
             signingMode: PROTO.CardanoTxSigningMode.ORDINARY_TRANSACTION,
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             inputs: precomposedTransaction.inputs,
             outputs: precomposedTransaction.outputs,
             unsignedTx: precomposedTransaction.unsignedTx,
@@ -55,11 +49,7 @@ export const createCardanoSignTransaction =
         });
 
         if (!response.success) {
-            return err({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
+            return err(connectErrorToSignError(response.error));
         }
 
         return ok({ serializedTx: response.payload.serializedTx });

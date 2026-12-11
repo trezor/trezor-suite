@@ -15,7 +15,3 @@ export const createSignTransaction =
     (deps: SignTransactionDeps): SignTransaction =>
     (symbol, params) =>
         deps.networkModuleRepository.get(symbol).signTransaction(symbol, params);
-
-export const injectSignTransaction = (services: any): SignTransactionDep => ({
-    signTransaction: services.networks.signTransaction,
-});

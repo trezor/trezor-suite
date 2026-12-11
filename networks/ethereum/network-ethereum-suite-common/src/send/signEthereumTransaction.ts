@@ -1,11 +1,13 @@
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
-import type {
-    GetAccountTransactionsDep,
-    GetIsAddressChunkifiedDep,
-    SignTransaction,
-    StoreResolvedEthereumNonceDep,
+import {
+    type GetAccountTransactionsDep,
+    type GetIsAddressChunkifiedDep,
+    type SignTransaction,
+    type StoreResolvedEthereumNonceDep,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import { err, ok } from '@trezor/type-utils';
 
@@ -32,11 +34,7 @@ export const createEthereumSignTransaction = (
     ) => {
         const network = getNetworkConfig(symbol);
 
-        if (
-            selectedAccount.networkType !== 'ethereum' ||
-            'unsignedTx' in precomposedTransaction ||
-            !network.chainId
-        ) {
+        if ('unsignedTx' in precomposedTransaction || !network.chainId) {
             return err({
                 error: 'sign-transaction-failed',
                 message: 'Ethereum network mismatch.',
@@ -89,23 +87,14 @@ export const createEthereumSignTransaction = (
         });
 
         const response = await deps.getTrezorConnect().ethereumSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             path: selectedAccount.path,
             transaction,
             chunkify: deps.getIsAddressChunkified(),
         });
 
         if (!response.success) {
-            return err({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
+            return err(connectErrorToSignError(response.error));
         }
 
         return ok({ serializedTx: response.payload.serializedTx });

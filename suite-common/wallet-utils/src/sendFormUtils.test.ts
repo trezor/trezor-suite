@@ -5,7 +5,6 @@ import { type FeeLevel } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import * as fixtures from './__fixtures__/sendFormUtils';
 import {
     calculateMax,
     calculateTotal,
@@ -23,19 +22,12 @@ import {
     isAmountWithinNetworkReserve,
     isCustomFeeBelowLowestLevel,
     isMaxFeePerGasBelowBaseFee,
-    prepareEthereumTransaction,
 } from './sendFormUtils';
 
 const btcSymbol = asNetworkSymbol('btc');
 const ethSymbol = asNetworkSymbol('eth');
 
 describe('sendForm utils', () => {
-    fixtures.prepareEthereumTransaction.forEach(f => {
-        it(`prepareEthereumTransaction: ${f.description}`, () => {
-            expect(prepareEthereumTransaction(f.txInfo)).toEqual(f.result);
-        });
-    });
-
     it('calculateTotal', () => {
         const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
         expect(calculateTotal('1', '2')).toEqual('3');

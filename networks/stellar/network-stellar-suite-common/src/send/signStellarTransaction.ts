@@ -1,8 +1,10 @@
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import { type GetTrezorConnectDep, asCoinSymbol } from '@trezor/connect-common';
-import type {
-    GetBlockchainUrlDep,
-    SignTransaction,
+import {
+    type GetBlockchainUrlDep,
+    type SignTransaction,
+    connectErrorToSignError,
+    toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import stellar from '@trezor/network-stellar/runtime';
 import type { StellarTransaction } from '@trezor/network-stellar/types';
@@ -25,7 +27,6 @@ export const createStellarSignTransaction =
         { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
     ) => {
         if (
-            selectedAccount.networkType !== 'stellar' ||
             'unsignedTx' in precomposedTransaction ||
             selectedAccount.misc?.stellarSequence === undefined
         ) {
@@ -85,12 +86,7 @@ export const createStellarSignTransaction =
             }
 
             const contractResponse = await deps.getTrezorConnect().stellarSignTransaction({
-                device: {
-                    path: device.path,
-                    instance: device.instance,
-                    state: device.state,
-                    useEmptyPassphrase: device.useEmptyPassphrase,
-                },
+                device: toConnectDevice(device),
                 payment_req: paymentRequests?.[0],
                 path: selectedAccount.path,
                 xdrBase64: prepared.toXdr(),
@@ -107,11 +103,7 @@ export const createStellarSignTransaction =
                 });
             }
 
-            return err({
-                error: 'sign-transaction-failed',
-                errorCode: contractResponse.error.code,
-                message: contractResponse.error.message,
-            });
+            return err(connectErrorToSignError(contractResponse.error));
         }
 
         const destinationAccount = await deps.getTrezorBlockchain().getAccountInfo({
@@ -159,12 +151,7 @@ export const createStellarSignTransaction =
         const xdrBase64 = transaction.toXdr();
 
         const response = await deps.getTrezorConnect().stellarSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
+            device: toConnectDevice(device),
             payment_req: paymentRequests?.[0],
             path: selectedAccount.path,
             xdrBase64,
@@ -178,9 +165,5 @@ export const createStellarSignTransaction =
             return ok({ serializedTx: transaction.toEnvelope().toXdr('hex') });
         }
 
-        return err({
-            error: 'sign-transaction-failed',
-            errorCode: response.error.code,
-            message: response.error.message,
-        });
+        return err(connectErrorToSignError(response.error));
     };

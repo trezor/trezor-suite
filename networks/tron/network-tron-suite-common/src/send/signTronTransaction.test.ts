@@ -17,7 +17,6 @@ const trxSymbol: TronNetworkSymbol = 'trx';
 
 const account: SignTransactionAccount = {
     symbol: asNetworkSymbol(trxSymbol),
-    networkType: 'tron',
     accountType: 'normal',
     deviceState: 'state@x:0',
     descriptor: asAccountDescriptor(OWNER),

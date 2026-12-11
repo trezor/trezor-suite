@@ -120,7 +120,6 @@ export {
 
 export {
     createSignTransaction,
-    injectSignTransaction,
     type SignTransaction,
     type SignTransactionDeps,
     type SignTransactionDep,

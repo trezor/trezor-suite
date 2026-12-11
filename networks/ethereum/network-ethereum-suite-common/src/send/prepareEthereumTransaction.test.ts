@@ -1,4 +1,6 @@
-export const prepareEthereumTransaction = [
+import { prepareEthereumTransaction } from './prepareEthereumTransaction';
+
+const fixtures = [
     {
         description: 'regular',
         txInfo: {
@@ -136,3 +138,11 @@ export const prepareEthereumTransaction = [
         },
     },
 ];
+
+describe(prepareEthereumTransaction.name, () => {
+    fixtures.forEach(fixture => {
+        it(fixture.description, () => {
+            expect(prepareEthereumTransaction(fixture.txInfo)).toEqual(fixture.result);
+        });
+    });
+});
