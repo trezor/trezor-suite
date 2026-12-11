@@ -42,8 +42,10 @@
         },
         { "path": "../account" },
         { "path": "../address" },
+        { "path": "../analytics" },
         { "path": "../assets" },
         { "path": "../debug" },
+        { "path": "../desktop-app-api" },
         { "path": "../device" },
         { "path": "../discovery" },
         { "path": "../form" },
@@ -60,6 +62,7 @@
         {
             "path": "../../packages/dependency-injection"
         },
+        { "path": "../../packages/env-utils" },
         { "path": "../../packages/icons" },
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"

@@ -1,0 +1,273 @@
+import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
+
+import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
+import { gotoThunk } from '@suite/router';
+import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import {
+    type buyThunks,
+    selectBuyFormQuote,
+    tradingBuyActions,
+    initialState as tradingInitialState,
+} from '@suite-common/trading';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
+import {
+    type ContinueBuyFormThunkDeps,
+    type ContinueBuyFormThunkState,
+    continueBuyFormThunk,
+} from './continueBuyFormThunk';
+import { submitRequestForm } from '../../../utils/submitRequestForm';
+import { selectBuyFormIsSubmittable } from '../state/buyFormReceiveSelectors';
+
+type SelectQuoteArgs = Parameters<typeof buyThunks.selectQuoteThunk>[0];
+type LoginForm = NonNullable<Parameters<SelectQuoteArgs['loginRequest']>[0]>;
+
+const mockSelectQuoteThunk = jest.fn((args: SelectQuoteArgs) =>
+    Object.assign(
+        (dispatch: (action: { type: string }) => void) => {
+            dispatch({ type: '@test/buy-select-quote' });
+
+            return Promise.resolve();
+        },
+        { args },
+    ),
+);
+
+jest.mock('@suite-common/trading', () => ({
+    ...jest.requireActual('@suite-common/trading'),
+    selectBuyFormQuote: jest.fn(),
+    buyThunks: {
+        ...jest.requireActual('@suite-common/trading').buyThunks,
+        selectQuoteThunk: (args: SelectQuoteArgs) => mockSelectQuoteThunk(args),
+    },
+}));
+
+const getSelectQuoteArgs = () => {
+    const [args] = mockSelectQuoteThunk.mock.lastCall ?? [];
+
+    if (!args) {
+        throw new Error('selectQuoteThunk was not called');
+    }
+
+    return args;
+};
+
+jest.mock('../../../utils/submitRequestForm', () => ({
+    submitRequestForm: jest.fn(),
+}));
+
+jest.mock('../state/buyFormReceiveSelectors', () => ({
+    selectBuyFormIsSubmittable: jest.fn(),
+    selectBuyFormReceiveAccount: () => null,
+    submitBuyFormThunk: () => ({ type: '@test/buy-form-submit' }),
+}));
+
+const ACCOUNT: Account = mockWalletAccount({
+    symbol: asNetworkSymbol('eth'),
+    descriptor: asAccountDescriptor('0xAccount'),
+});
+
+const QUOTE: BuyTrade = {
+    exchange: 'testExchange',
+    paymentMethod: 'creditCard',
+    quoteId: 'quote-1',
+    receiveCurrency: 'ethereum' as CryptoId,
+};
+
+const LOGIN_FORM: LoginForm = {
+    formMethod: 'POST',
+    formAction: 'https://provider.example/login',
+    fields: { session: 'abc' },
+};
+
+const DEFAULT_QUOTES_REQUEST: BuyTradeQuoteRequest = {
+    wantCrypto: false,
+    fiatCurrency: 'EUR',
+    fiatStringAmount: '100',
+    receiveCurrency: 'ethereum' as CryptoId,
+    country: 'CZ',
+    paymentMethod: 'bankTransfer',
+};
+
+type BuildStateParams = {
+    hasQuotesRequest?: boolean;
+    tradingAccountKey?: AccountKey;
+};
+
+const buildState = ({ hasQuotesRequest = true, tradingAccountKey }: BuildStateParams = {}) => ({
+    device: { selectedDevice: { state: { staticSessionId: '1stTestnetAddress@device_id:0' } } },
+    tokenDefinitions: {},
+    wallet: {
+        accounts: [ACCOUNT],
+        trading: {
+            ...tradingInitialState,
+            info: {
+                ...tradingInitialState.info,
+                coins: { ethereum: { name: 'Ethereum', symbol: 'eth' } },
+            },
+            buy: {
+                ...tradingInitialState.buy,
+                tradingAccountKey,
+                quotesRequest: hasQuotesRequest ? DEFAULT_QUOTES_REQUEST : undefined,
+                buyInfo: {
+                    buyInfo: { defaultAmountsOfFiatCurrencies: {} },
+                    providerInfos: { testExchange: { companyName: 'Test Exchange' } },
+                    supportedCryptoCurrencies: [],
+                    supportedFiatCurrencies: [],
+                },
+            },
+        },
+    },
+});
+
+const initStore = (report: jest.Mock, preloadedState: ReturnType<typeof buildState>) =>
+    createTestCompositionRoot<ContinueBuyFormThunkDeps, ContinueBuyFormThunkState>({
+        preloadedState,
+        services: () => ({
+            desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
+            analytics: mockDesktopAnalytics(report),
+            suiteRouterHistory: mockSuiteRouterHistory(),
+        }),
+    }).services.store;
+
+describe('continueBuyFormThunk', () => {
+    beforeEach(() => {
+        jest.mocked(selectBuyFormQuote).mockReturnValue(QUOTE);
+        jest.mocked(selectBuyFormIsSubmittable).mockReturnValue(true);
+    });
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('reports analytics derived from the redux quotesRequest and selects the quote', async () => {
+        const report = jest.fn();
+        const store = initStore(report, buildState());
+
+        await store.dispatch(continueBuyFormThunk());
+
+        expect(report).toHaveBeenCalledWith(
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    action: 'continue',
+                    step: 'buy-form',
+                    cryptoLabel: 'Ethereum',
+                    cryptoNetworkSymbol: 'eth',
+                    cryptoContractAddress: undefined,
+                    exchangeName: 'testExchange',
+                    paymentMethod: 'creditCard',
+                    countryOfResidence: 'CZ',
+                }),
+            }),
+        );
+        expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(1);
+        expect(mockSelectQuoteThunk).toHaveBeenCalledWith(
+            expect.objectContaining({ quote: QUOTE }),
+        );
+    });
+
+    it('goes to the confirm screen when the quote is selected', async () => {
+        const store = initStore(jest.fn(), buildState());
+
+        await store.dispatch(continueBuyFormThunk());
+        getSelectQuoteArgs().nextStep();
+
+        expect(store.getActions()).toContainEqual(
+            expect.objectContaining({
+                type: gotoThunk.pending.type,
+                meta: expect.objectContaining({
+                    arg: { routeName: 'wallet-trading-buy-confirm' },
+                }),
+            }),
+        );
+    });
+
+    it('submits the provider login form in the same window by default', async () => {
+        const store = initStore(jest.fn(), buildState());
+
+        await store.dispatch(continueBuyFormThunk());
+        getSelectQuoteArgs().loginRequest(LOGIN_FORM);
+
+        expect(submitRequestForm).toHaveBeenCalledWith(
+            expect.anything(),
+            'POST',
+            'https://provider.example/login',
+            '_self',
+            { session: 'abc' },
+        );
+    });
+
+    it('ignores a login request without a provider form', async () => {
+        const store = initStore(jest.fn(), buildState());
+
+        await store.dispatch(continueBuyFormThunk());
+        getSelectQuoteArgs().loginRequest(undefined);
+
+        expect(submitRequestForm).not.toHaveBeenCalled();
+    });
+
+    it('ignores a repeated continue while the previous one is running', async () => {
+        const store = initStore(jest.fn(), buildState());
+
+        await Promise.all([
+            store.dispatch(continueBuyFormThunk()),
+            store.dispatch(continueBuyFormThunk()),
+        ]);
+        expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(1);
+
+        await store.dispatch(continueBuyFormThunk());
+        expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(2);
+    });
+
+    it('stores the trading account and the receive selection when no trading account is set', async () => {
+        const store = initStore(jest.fn(), buildState());
+
+        await store.dispatch(continueBuyFormThunk());
+
+        expect(store.getActions()).toContainEqual(
+            tradingBuyActions.setTradingAccountKey(ACCOUNT.key),
+        );
+        expect(store.getActions()).toContainEqual({ type: '@test/buy-form-submit' });
+    });
+
+    it('keeps the trading account that is already set', async () => {
+        const store = initStore(
+            jest.fn(),
+            buildState({ tradingAccountKey: 'prefilled-account-key' as AccountKey }),
+        );
+
+        await store.dispatch(continueBuyFormThunk());
+
+        expect(store.getActions()).not.toContainEqual(
+            expect.objectContaining({ type: tradingBuyActions.setTradingAccountKey.type }),
+        );
+        expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when the form is not submittable', async () => {
+        jest.mocked(selectBuyFormIsSubmittable).mockReturnValue(false);
+        const report = jest.fn();
+        const store = initStore(report, buildState());
+
+        await store.dispatch(continueBuyFormThunk());
+
+        expect(report).not.toHaveBeenCalled();
+        expect(mockSelectQuoteThunk).not.toHaveBeenCalled();
+        expect(store.getActions()).not.toContainEqual({ type: '@test/buy-form-submit' });
+    });
+
+    it('returns early without reporting analytics when the quotes request is missing', async () => {
+        const report = jest.fn();
+        const store = initStore(report, buildState({ hasQuotesRequest: false }));
+
+        await store.dispatch(continueBuyFormThunk());
+
+        expect(report).not.toHaveBeenCalled();
+        expect(mockSelectQuoteThunk).not.toHaveBeenCalled();
+    });
+});

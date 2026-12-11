@@ -1,11 +1,7 @@
 import { type AccountKey } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
-import {
-    type BuyFormSelectorState,
-    selectBuyFormQuote,
-    selectBuyFormReceiveExtraField,
-} from './buyFormSelectors';
+import { type BuyFormSelectorState, selectBuyFormReceiveExtraField } from './buyFormSelectors';
 import { BUY_FORM_THUNK_PREFIX } from './buyFormThunks';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 
@@ -29,7 +25,6 @@ export const createSubmitBuyFormThunk = <TState extends BuyFormSelectorState>(
                 return;
             }
 
-            dispatch(tradingBuyActions.saveSelectedQuote(selectBuyFormQuote(getState())));
             dispatch(
                 tradingBuyActions.setReceiveAccountKey(
                     deps.selectBuyFormReceiveAccountKey(getState()),

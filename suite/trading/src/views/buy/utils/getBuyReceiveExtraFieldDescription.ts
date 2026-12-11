@@ -2,7 +2,6 @@ import { type CoinExtraField, type CryptoId } from 'invity-api';
 
 import { cryptoIdToNetwork } from '@suite-common/trading';
 
-// TEMPORARY(copy): packages/suite/src/utils/wallet/trading/tradingUtils.ts → @suite/trading
 export const getBuyReceiveExtraFieldDescription = (
     cryptoId: CryptoId | undefined,
     name: string,
