@@ -93,7 +93,10 @@ describe('useOpenTradeTransaction', () => {
         result.current?.();
 
         expect(mockOpenLink).toHaveBeenCalledWith(
-            getTxExplorerUrl(explorerInitialState.eth.default, notLoadedPayoutTxid),
+            getTxExplorerUrl(
+                explorerInitialState[receiveAccount.symbol]?.default,
+                notLoadedPayoutTxid,
+            ),
         );
         expect(mockNavigateToTransactionDetail).not.toHaveBeenCalled();
     });
