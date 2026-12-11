@@ -23,7 +23,7 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
         devices: 0,
     };
     let tray: Tray | undefined;
-    // Not retried on every Bridge or device event, as the icon will not come back while running.
+    // Retried only when the user turns the tray on, not on every Bridge or device event.
     let isIconMissing = false;
 
     const getPlatformIcon = () => {
@@ -142,14 +142,22 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
 
     ipcMain.handle('tray/change-settings', (_, updatedSettings: TraySettings) => {
         try {
+            isIconMissing = false;
+            state.visible = updatedSettings.showOnTray;
+            renderTray();
+            // Without its icon there is no tray, so the setting stays off for the switch to show it.
+            if (isIconMissing) {
+                state.visible = false;
+            }
             store.setTraySettings({
                 ...store.getTraySettings(),
                 ...updatedSettings,
+                showOnTray: state.visible,
             });
-            state.visible = updatedSettings.showOnTray;
-            renderTray();
 
-            return { success: true };
+            return isIconMissing
+                ? { success: false, error: 'Tray icon could not be loaded' }
+                : { success: true };
         } catch (error) {
             return { success: false, error };
         }
