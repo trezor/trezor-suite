@@ -6,6 +6,8 @@ import {
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import {
+    type PushTransactionError,
+    type SignTransactionError,
     type SynchronizeSentTransactionThunkDeps,
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
@@ -13,6 +15,7 @@ import {
     type YieldFlowResolvedData,
     type YieldPositionAction,
     type YieldRootState,
+    getPushTransactionError,
     isEarnSigningCancelled,
     isYieldSupported,
     isYieldTxReviewForFlow,
@@ -42,22 +45,6 @@ type YieldActionReviewThunkPayload = {
     reviewToken?: YieldFlowDisplayToken;
 } & YieldPositionAction;
 
-type YieldSignTransactionError = {
-    error: 'sign-transaction-failed';
-    errorCode?: string;
-    message?: string;
-};
-
-export type YieldPushTransactionError = {
-    error: 'push-transaction-failed' | 'push-transaction-pending-conflict';
-    message?: string;
-};
-
-export const getPushErrorType = (message: string): YieldPushTransactionError['error'] =>
-    message.includes('could not replace existing tx')
-        ? 'push-transaction-pending-conflict'
-        : 'push-transaction-failed';
-
 export type SignYieldActionReviewThunkState = DeviceRootState &
     YieldRootState &
     WalletSettingsRootState;
@@ -68,7 +55,7 @@ export const signYieldActionReviewThunk = createThunk<
     { serializedTx: string },
     YieldActionReviewThunkPayload,
     {
-        rejectValue: YieldSignTransactionError;
+        rejectValue: SignTransactionError;
         state: SignYieldActionReviewThunkState;
         extra: SignYieldActionReviewThunkDeps;
     }
@@ -205,7 +192,7 @@ export const pushYieldActionReviewThunk = createThunk<
     { txid: string },
     YieldActionReviewThunkPayload,
     {
-        rejectValue: YieldPushTransactionError;
+        rejectValue: PushTransactionError;
         state: PushYieldActionReviewThunkState;
         extra: PushYieldActionReviewThunkDeps;
     }
@@ -269,10 +256,7 @@ export const pushYieldActionReviewThunk = createThunk<
         );
 
         if (!pushResponse.success) {
-            return rejectWithValue({
-                error: getPushErrorType(pushResponse.error.message),
-                message: pushResponse.error.message,
-            });
+            return rejectWithValue(getPushTransactionError(pushResponse.error));
         }
 
         dispatch(

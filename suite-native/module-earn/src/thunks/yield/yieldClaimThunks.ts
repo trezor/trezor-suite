@@ -6,10 +6,13 @@ import {
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import {
+    type PushTransactionError,
+    type SignTransactionError,
     type SynchronizeSentTransactionThunkDeps,
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
     type YieldRootState,
+    getPushTransactionError,
     isEarnSigningCancelled,
     isYieldTxReviewForFlow,
     selectAddressDisplayType,
@@ -24,8 +27,6 @@ import { type Account } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
-import type { YieldPushTransactionError } from './yieldTransactionThunks';
-import { getPushErrorType } from './yieldTransactionThunks';
 import { EARN_MODULE_PREFIX } from '../../constants';
 import {
     pushYieldTransaction,
@@ -41,12 +42,6 @@ type SignYieldClaimReviewThunkPayload = {
     flowKey: string;
 };
 
-type YieldClaimSignTransactionError = {
-    error: 'sign-transaction-failed';
-    errorCode?: string;
-    message?: string;
-};
-
 export type SignYieldClaimReviewThunkState = DeviceRootState &
     YieldRootState &
     WalletSettingsRootState;
@@ -57,7 +52,7 @@ export const signYieldClaimReviewThunk = createThunk<
     { serializedTx: string },
     SignYieldClaimReviewThunkPayload,
     {
-        rejectValue: YieldClaimSignTransactionError;
+        rejectValue: SignTransactionError;
         state: SignYieldClaimReviewThunkState;
         extra: SignYieldClaimReviewThunkDeps;
     }
@@ -173,7 +168,7 @@ export const pushYieldClaimReviewThunk = createThunk<
     { txid: string },
     SignYieldClaimReviewThunkPayload,
     {
-        rejectValue: YieldPushTransactionError;
+        rejectValue: PushTransactionError;
         state: PushYieldClaimReviewThunkState;
         extra: PushYieldClaimReviewThunkDeps;
     }
@@ -233,10 +228,7 @@ export const pushYieldClaimReviewThunk = createThunk<
         );
 
         if (!pushResponse.success) {
-            return rejectWithValue({
-                error: getPushErrorType(pushResponse.error.message),
-                message: pushResponse.error.message,
-            });
+            return rejectWithValue(getPushTransactionError(pushResponse.error));
         }
 
         dispatch(
