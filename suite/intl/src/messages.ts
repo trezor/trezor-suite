@@ -12773,8 +12773,8 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_UNSTAKING_TITLE',
         defaultMessage: 'Unstaking',
     },
-    TR_EARN_TRON_UNSTAKING_READY_IN: {
-        id: 'TR_EARN_TRON_UNSTAKING_READY_IN',
+    TR_EARN_UNSTAKING_READY_IN: {
+        id: 'TR_EARN_UNSTAKING_READY_IN',
         defaultMessage: 'In {value}',
     },
     TR_EARN_TRON_VOTING_REWARDS: {
