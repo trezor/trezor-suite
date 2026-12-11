@@ -70,6 +70,7 @@ import {
     signCardanoSendFormTransactionThunk,
 } from './sendFormCardanoThunks';
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
+import { getPushTransactionError } from './sendFormErrorUtils';
 import {
     type ComposeEthereumTransactionFeeLevelsThunkState,
     composeEthereumTransactionFeeLevelsThunk,
@@ -640,17 +641,7 @@ export const pushSendFormTransactionThunk = createThunk<
             return fulfillWithValue(pushTxResponse);
         }
 
-        const isPendingConflict = pushTxResponse.error.message.includes(
-            'could not replace existing tx',
-        );
-
-        return rejectWithValue({
-            error: isPendingConflict
-                ? 'push-transaction-pending-conflict'
-                : 'push-transaction-failed',
-            errorCode: pushTxResponse.error.code,
-            message: pushTxResponse.error.message,
-        });
+        return rejectWithValue(getPushTransactionError(pushTxResponse.error));
     },
 );
 
