@@ -71,6 +71,7 @@ const breadcrumbActions = new Set<UnknownAction['type']>([
     updateOnlineStatus.type,
     deviceActions.addButtonRequest.type,
     deviceActions.removeButtonRequests.type,
+    deviceActions.deviceCallEnd.type,
     PROTOCOL.SAVE_COIN_PROTOCOL,
     MODAL_OPEN_USER_CONTEXT,
 ]);

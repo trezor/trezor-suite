@@ -21,7 +21,6 @@
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/transport-common"
-        },
-        { "path": "../../packages/utils" }
+        }
     ]
 }

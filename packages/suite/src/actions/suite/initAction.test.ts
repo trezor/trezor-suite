@@ -1,7 +1,6 @@
 import { createMemoryHistory } from 'history';
 
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { lockDevice } from '@suite/device';
 import { prepareFlagsReducer } from '@suite/flags';
 import { metadataReducer } from '@suite/metadata';
 import { modalReducer, openModal } from '@suite/modal';
@@ -318,7 +317,7 @@ const initStore = (state: InitThunkState) => {
     const memoryHistory = createMemoryHistory();
     const suiteRouterHistory = createSuiteRouterHistory({ history: memoryHistory });
     const { services } = createTestCompositionRoot<InitActionTestDeps, InitThunkState>({
-        services: store => ({
+        services: () => ({
             ...createDesktopApiDep(),
             analytics: mockDesktopAnalytics(),
             getTradedAccountKeys: asGetter(() => []),
@@ -336,9 +335,6 @@ const initStore = (state: InitThunkState) => {
                 () => state.wallet.settings.enabledNetworks,
             ),
             suiteRouterHistory,
-            lockDevice: (isLocked: boolean): void => {
-                store.dispatch(lockDevice(isLocked));
-            },
             requestPopupCall: mockNotExpected('requestPopupCall'),
         }),
         middleware: [

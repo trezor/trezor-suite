@@ -101,6 +101,19 @@ const selectDevice = ({ deviceList }: CoreContext, methodCallDevice?: DeviceIden
     return device;
 };
 
+// Selects the device of a call, announces that the call takes it, and waits until it's free: after
+// the calls before this one, in their order, and after the first run of a device which didn't finish
+// loading (@see DeviceList._createAndSaveDevice).
+const takeDevice = async (context: CoreContext, identity?: DeviceIdentity) => {
+    const device = selectDevice(context, identity);
+    context.sendCoreMessage(createDeviceMessage(DEVICE.CALL_START, device.toMessageObject()));
+    while (device.currentRun) {
+        await device.currentRun;
+    }
+
+    return device;
+};
+
 const getDeviceIdentity = (device: Device) => ({
     path: device.getUniquePath(),
     state: device.getState(),
@@ -235,13 +248,23 @@ const onCallDevice = async (
     message: CoreCallMessage,
     method: AbstractMethod<any>,
 ): Promise<void> => {
-    const { deviceList, sendCoreMessage, logger } = context;
+    const { deviceList, callMethods, sendCoreMessage, logger } = context;
     const responseID = message.id;
+
+    // Wait for a firmware update, as the device reboots during it.
+    const firmwareUpdate = context.getFirmwareUpdate();
+    if (firmwareUpdate) {
+        await firmwareUpdate;
+        // Answered while waiting, like a cancelled call.
+        if (!callMethods.includes(method)) {
+            return;
+        }
+    }
 
     // find device
     let tempDevice: Device | undefined;
     try {
-        tempDevice = selectDevice(context, message.payload.device);
+        tempDevice = await takeDevice(context, message.payload.device);
     } catch (error) {
         // TODO: this should not be returned here before user agrees on "read" perms...
         sendCoreMessage(createResponseMessage(responseID, false, { error }));
@@ -250,23 +273,19 @@ const onCallDevice = async (
 
     const device = tempDevice;
 
-    method.setDevice(device);
+    const endCall = () =>
+        sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, device.toMessageObject()));
 
-    if (device.currentRun) {
-        if (device.isUnacquired()) {
-            // corner case
-            // device didn't finish loading for the first time. @see DeviceList._createAndSaveDevice
-            // wait for self-release and then carry on
-            await device.currentRun;
-        } else {
-            sendCoreMessage(
-                createResponseMessage(responseID, false, {
-                    error: ERRORS.TypedError('Device_CallInProgress'),
-                }),
-            );
-            throw ERRORS.TypedError('Device_CallInProgress');
-        }
+    // Answered while waiting, like a cancelled call.
+    if (!callMethods.includes(method)) {
+        endCall();
+
+        return;
     }
+
+    // Set only now: a cancel interrupts the device of a method which has one
+    // (@see abortRunningCall), and while waiting that would stop the call running on it.
+    method.setDevice(device);
 
     // set device instance. default is 0
     device.setInstance(message.payload.device?.instance);
@@ -326,6 +345,7 @@ const onCallDevice = async (
         }
     } finally {
         // Work done
+        endCall();
 
         if (
             method.keepSession &&
@@ -359,6 +379,69 @@ const onCallDevice = async (
         }
     }
 };
+
+/**
+ * firmwareUpdate is the only procedure that expects device disconnecting and reconnecting during
+ * the process. Due to this it can't be handled just like regular methods using onCall function. In
+ * onCall, disconnecting device means that call immediately returns error.
+ */
+const onFirmwareUpdate = async (
+    context: CoreContext,
+    message: CoreCallMessage<'firmwareUpdate'>,
+) => {
+    const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
+
+    // Like a device call, the update takes its device until it answers, also while it waits for the
+    // calls before it on the device.
+    let tempDevice: Device | undefined;
+    try {
+        tempDevice = await takeDevice(context, { path: message.payload.device?.path });
+    } catch (error) {
+        sendCoreMessage(createResponseMessage(message.id, false, { error }));
+        throw error;
+    }
+
+    const device = tempDevice;
+    // The device gets a new path with every reboot. The update ends on the only device of its kind,
+    // as it finds the device after each reboot, and answers with it like device calls answer with
+    // the device they ran on.
+    const getEndDevice = () => deviceList.getOnlyDevice(device.descriptor.apiType) ?? device;
+
+    return await onCallFirmwareUpdate({
+        device,
+        params: message.payload,
+        context: {
+            deviceList,
+            postMessage: createSendCoreMessageWithCallId(sendCoreMessage, message.payload.callId),
+            log: logger,
+            abortSignal: signal,
+            registerEvents: registerDeviceEvents(context),
+            uiPromises,
+        },
+    })
+        .finally(() => {
+            sendCoreMessage(createDeviceMessage(DEVICE.CALL_END, getEndDevice().toMessageObject()));
+        })
+        .then(payload => {
+            sendCoreMessage(
+                createResponseMessage(message.id, true, payload, getDeviceIdentity(getEndDevice())),
+            );
+        })
+        .catch(error => {
+            sendCoreMessage(
+                createResponseMessage(
+                    message.id,
+                    false,
+                    { error },
+                    getDeviceIdentity(getEndDevice()),
+                ),
+            );
+            throw error;
+        });
+};
+
+const isFirmwareUpdate = (message: CoreCallMessage): message is CoreCallMessage<'firmwareUpdate'> =>
+    message.payload.method === 'firmwareUpdate';
 
 /**
  * Clean up all variables and references.
@@ -697,6 +780,7 @@ const initDeviceList = (context: CoreContext) => {
 export class Core extends EventEmitter {
     private abortController = new AbortController();
     private callMethods: AbstractMethod<any>[] = []; // generic type is irrelevant. only common functions are called at this level
+    private firmwareUpdate?: Promise<void>;
     private uiPromises = createUiPromiseManager();
 
     private createLogger: CreateLogger = noopCreateLogger;
@@ -724,6 +808,7 @@ export class Core extends EventEmitter {
             deviceList: this.deviceList,
             logger: this.coreLogger,
             callMethods: this.callMethods,
+            getFirmwareUpdate: () => this.firmwareUpdate,
             sendCoreMessage: this.sendCoreMessage.bind(this),
         };
     }
@@ -779,60 +864,19 @@ export class Core extends EventEmitter {
 
             // message from index
             case CORE_CALL:
-                // firmwareUpdate is the only procedure that expects device disconnecting
-                // and reconnecting during the process. Due to this it can't be handled just
-                // like regular methods using onCall function. In onCall, disconnecting device
-                // means that call immediately returns error.
-                if (message.payload.method === 'firmwareUpdate') {
-                    assertDeviceListConnected(this.deviceList);
-
-                    const coreContext = this.getCoreContext();
-                    const sendCoreMessageWithCallId = createSendCoreMessageWithCallId(
-                        this.sendCoreMessage.bind(this),
-                        message.payload.callId,
-                    );
-                    const registerEvents = registerDeviceEvents(coreContext);
-                    // The device gets a new path with every reboot. Respond with the last one whose
-                    // events reached the host, like device calls respond with the device they ran on.
-                    let lastDevice: Device | undefined;
-                    const getLastDeviceIdentity = () =>
-                        lastDevice ? getDeviceIdentity(lastDevice) : undefined;
-                    onCallFirmwareUpdate({
-                        params: message.payload,
-                        context: {
-                            deviceList: this.deviceList,
-                            postMessage: sendCoreMessageWithCallId,
-                            selectDevice: path => selectDevice(coreContext, { path }),
-                            log: this.coreLogger,
-                            abortSignal: this.abortController.signal,
-                            registerEvents: device => {
-                                lastDevice = device;
-                                registerEvents(device);
-                            },
-                            uiPromises: coreContext.uiPromises,
+                if (isFirmwareUpdate(message)) {
+                    // Caught, as device calls wait for it (@see onCallDevice).
+                    const firmwareUpdate = onFirmwareUpdate(this.getCoreContext(), message).catch(
+                        error => {
+                            this.coreLogger.error('onFirmwareUpdate', error);
                         },
-                    })
-                        .then(payload => {
-                            this.sendCoreMessage(
-                                createResponseMessage(
-                                    message.id,
-                                    true,
-                                    payload,
-                                    getLastDeviceIdentity(),
-                                ),
-                            );
-                        })
-                        .catch(error => {
-                            this.sendCoreMessage(
-                                createResponseMessage(
-                                    message.id,
-                                    false,
-                                    { error },
-                                    getLastDeviceIdentity(),
-                                ),
-                            );
-                            this.coreLogger.error('onCallFirmwareUpdate', error);
-                        });
+                    );
+                    this.firmwareUpdate = firmwareUpdate;
+                    firmwareUpdate.finally(() => {
+                        if (this.firmwareUpdate === firmwareUpdate) {
+                            this.firmwareUpdate = undefined;
+                        }
+                    });
                 } else {
                     onCall(this.getCoreContext(), message).catch(error => {
                         this.coreLogger.error('onCall', error);

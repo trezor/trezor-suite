@@ -28,7 +28,6 @@ import { firmwareInitialState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { type FetchAndSaveMetadataDep } from '@suite-common/metadata-types';
 import { mockFetchAndSaveMetadata } from '@suite-common/metadata-types/mocks';
-import { type LockDevice } from '@suite-common/suite-types';
 import {
     mockGetAllowPrerelease,
     mockGetBinFilesBaseUrl,
@@ -46,7 +45,6 @@ import {
 } from '@suite-common/wallet-core';
 import { type GetTradedAccountKeysDep } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
-import { mock } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
@@ -113,7 +111,6 @@ const createTestRoot = (preloadedState: SuiteActionsTestState) =>
             getDebugSettings: mockGetDebugSettings(),
             getThpSettings: mockGetThpSettings(),
             getTradedAccountKeys: mockGetTradedAccountKeys(),
-            lockDevice: mock<LockDevice>(),
         }),
         reducer: {
             suite: suiteReducer,
@@ -222,7 +219,7 @@ describe('Suite Actions', () => {
             testMocks.setTrezorConnectFixtures(f.getFeatures || { success: true });
             const state = getInitialState(undefined, f.state.device);
             const { services } = createTestRoot(state);
-            services.store.dispatch(connectInitThunk()); // connectInitThunk needs to be called in order to wrap "getFeatures" with lockDevice
+            services.store.dispatch(connectInitThunk());
             await services.store.dispatch(
                 acquireDeviceThunk({ requestedDevice: f.requestedDevice }),
             );

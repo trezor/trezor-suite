@@ -15,12 +15,11 @@ import {
 import { deviceInitialState } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
-import { type LockDevice } from '@suite-common/suite-types';
 import { mockGetAllowPrerelease, mockGetBinFilesBaseUrl } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { DEVICE_EVENT, TRANSPORT_EVENT, UI_EVENT } from '@trezor/connect';
-import { asGetter, mock } from '@trezor/dependency-injection';
+import { asGetter } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 
 const getInitialState = (): ConnectInitThunkState => ({
@@ -30,7 +29,7 @@ const getInitialState = (): ConnectInitThunkState => ({
     wallet: { settings: initialWalletSettingsState },
 });
 
-const createTestRoot = (lockDevice = mock<LockDevice>()) =>
+const createTestRoot = () =>
     createTestCompositionRoot<ConnectInitThunkDeps, ConnectInitThunkState>({
         services: () => ({
             analytics: mockDesktopAnalytics(),
@@ -44,7 +43,6 @@ const createTestRoot = (lockDevice = mock<LockDevice>()) =>
             getBinFilesBaseUrl: mockGetBinFilesBaseUrl(),
             getDebugSettings: mockGetDebugSettings(),
             getThpSettings: mockGetThpSettings(),
-            lockDevice,
         }),
         preloadedState: getInitialState(),
     });
@@ -85,19 +83,5 @@ describe('TrezorConnect Actions', () => {
         expect(actions.pop()).toEqual({ type: TRANSPORT_EVENT });
 
         process.env.SUITE_TYPE = defaultSuiteType;
-    });
-
-    it('Wrapped method', async () => {
-        testMocks.setTrezorConnectFixtures();
-        const lockDevice = mock<LockDevice>();
-        const { services } = createTestRoot(lockDevice);
-        await services.store.dispatch(connectInitThunk());
-        await testMocks.getTrezorConnectMock().getFeatures();
-
-        expect(lockDevice).toHaveBeenNthCalledWith(1, true);
-        expect(lockDevice).toHaveBeenNthCalledWith(2, false);
-        expect(services.store.getActions().pop()).toMatchObject({
-            type: '@suite/device/removeButtonRequests',
-        });
     });
 });
