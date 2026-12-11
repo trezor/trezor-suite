@@ -25,6 +25,7 @@ const base = getStakingStepBase(mockStakingSessionStep({ id: 'stake', awaitConfi
 const signable = {
     attemptId,
     composed,
+    options: {},
     feeLevel: 'normal' as const,
     signingStartedAt: 1_000,
     expiresAt: 25_000,
@@ -32,7 +33,7 @@ const signable = {
 
 const stepsByStatus: Record<StakingSessionStepStatus, StakingSessionStep> = {
     pending: { ...base, status: 'pending', composeAttemptId: attemptId },
-    composed: { ...base, status: 'composed', composeAttemptId: attemptId, composed },
+    composed: { ...base, status: 'composed', composeAttemptId: attemptId, composed, options: {} },
     signing: { ...base, status: 'signing', ...signable },
     signed: { ...base, status: 'signed', ...signable, signed },
     broadcasting: { ...base, status: 'broadcasting', ...signable, signed },
@@ -124,6 +125,28 @@ describe('transitionStakingStep', () => {
                 attemptId: 'attempt-2',
             }),
         ).toEqual({ ...stepsByStatus.composed, composeAttemptId: 'attempt-2' });
+    });
+
+    it('keeps the step options the compose was given, none by default', () => {
+        const votes = { TLuganodes: '3000000' } as never;
+        const composedWithVotes = transitionStakingStep(stepsByStatus.pending, {
+            type: 'composed',
+            attemptId,
+            composed,
+            options: { votes },
+        });
+
+        expect(composedWithVotes).toEqual({ ...stepsByStatus.composed, options: { votes } });
+        expect(transitionStakingStep(stepsByStatus.pending, events.composed)).toMatchObject({
+            options: {},
+        });
+
+        if (composedWithVotes === null) throw new Error('Expected a composed step');
+
+        expect(transitionStakingStep(composedWithVotes, events.signing)).toMatchObject({
+            status: 'signing',
+            options: { votes },
+        });
     });
 
     it('composes with a clean error and recomposes in place', () => {

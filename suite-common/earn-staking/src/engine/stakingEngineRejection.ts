@@ -11,6 +11,8 @@ export const STAKING_ENGINE_REJECTIONS = [
     'adapter-failed',
     'cancelled',
     'invalid-custom-fee',
+    'invalid-step-options',
+    'device-not-selected',
     'attempt-superseded',
 ] as const;
 

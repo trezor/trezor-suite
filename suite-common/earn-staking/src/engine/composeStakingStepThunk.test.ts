@@ -11,11 +11,20 @@ import {
     mockStakingPlan,
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
+    mockStakingProductInfo,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import {
+    blockchainInitialState,
+    feesInitialState,
+    getOrFetchRawFeeInfoThunk,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
+import type { FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -26,6 +35,7 @@ import {
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
 import {
     mockStakingProductRepository,
+    mockStakingQueryClient,
     mockStakingServices,
     mockStakingSession,
     mockStakingState,
@@ -33,6 +43,36 @@ import {
 import { type StakingState, stakingActions, stakingReducer } from '../state/stakingReducer';
 import { getStakingSessionKey } from '../state/stakingSessionKey';
 import { selectStakingSession } from '../state/stakingSessionSelectors';
+
+// The raw fee info of the network in wei, as the fees reducer holds it.
+const rawFeeInfo: FeeInfo = {
+    blockHeight: 21_000_000,
+    blockTime: 12,
+    minFee: 1,
+    maxFee: 100,
+    minPriorityFee: 1,
+    levels: [
+        {
+            label: 'normal',
+            feePerUnit: '2100000000',
+            feeLimit: '21000',
+            maxFeePerGas: '2100000000',
+            maxPriorityFeePerGas: '1000000000',
+            blocks: 3,
+        },
+    ],
+};
+let fetchedFeeInfo: FeeInfo | undefined = rawFeeInfo;
+
+jest.mock('@suite-common/wallet-core', () => ({
+    ...jest.requireActual('@suite-common/wallet-core'),
+    getOrFetchRawFeeInfoThunk: jest.fn(
+        () => () =>
+            Object.assign(Promise.resolve(fetchedFeeInfo), {
+                unwrap: () => Promise.resolve(fetchedFeeInfo),
+            }),
+    ),
+}));
 
 const attemptId = 'attempt-1';
 const eth = mockStakingProductDescriptor();
@@ -48,6 +88,35 @@ const sessionKey = session.key;
 const freeze = { sessionKey, stepId: 'freeze' };
 const composed = mockComposedStakingStep();
 const anyAttempt = { ...freeze, attemptId: expect.any(String) as string };
+const productInfo = mockStakingProductInfo();
+const transaction: WalletAccountTransaction = {
+    type: 'sent',
+    txid: 'tx-pending',
+    amount: '1000000000000000000',
+    fee: '462000000000000',
+    blockHeight: undefined,
+    targets: [],
+    tokens: [],
+    internalTransfers: [],
+    details: { vin: [], vout: [], size: 0, totalInput: '0', totalOutput: '0' },
+    descriptor: account.descriptor,
+    deviceState: account.deviceState,
+    symbol: account.symbol,
+};
+const convertedFeeInfo = {
+    blockHeight: 21_000_000,
+    blockTime: 12,
+    levels: [
+        {
+            label: 'normal',
+            feePerUnit: '2.1',
+            feeLimit: '21000',
+            maxFeePerGas: '2.1',
+            maxPriorityFeePerGas: '1',
+            blocks: 3,
+        },
+    ],
+};
 
 type InitStoreParams = {
     composeStep?: StakingProductAdapter['composeStep'];
@@ -59,6 +128,10 @@ const initStore = ({
     staking = mockStakingState({ descriptors: [eth], sessions: [session] }),
 }: InitStoreParams = {}) => {
     const adapter = mockStakingProductAdapter({ descriptor: eth, composeStep });
+    const transactions = {
+        ...transactionsInitialState,
+        transactions: { [account.key]: [transaction] },
+    };
     const actions: UnknownAction[] = [];
     const recorder: Middleware = () => next => action => {
         if (isAction(action) && !action.type.startsWith(STAKING_ENGINE_ACTION_PREFIX)) {
@@ -77,11 +150,17 @@ const initStore = ({
                     get: mock(() => adapter),
                 }),
             }),
+            queryClient: mockStakingQueryClient({ productInfo: { [eth.id]: productInfo } }),
         }),
         middleware: [recorder],
         reducer: {
             earn: combineReducers({ staking: stakingReducer }),
-            wallet: combineReducers({ accounts: (state = [account]) => state }),
+            wallet: combineReducers({
+                accounts: (state = [account]) => state,
+                blockchain: (state = blockchainInitialState) => state,
+                transactions: (state = transactions) => state,
+                fees: (state = feesInitialState) => state,
+            }),
         },
         preloadedState: { earn: { staking } },
     });
@@ -108,6 +187,8 @@ const composedState = (step: ComposedStakingStep = composed) =>
 describe('composeStakingStepThunk', () => {
     beforeEach(() => {
         jest.spyOn(console, 'warn').mockImplementation(() => {});
+        jest.mocked(getOrFetchRawFeeInfoThunk).mockClear();
+        fetchedFeeInfo = rawFeeInfo;
     });
 
     afterEach(() => {
@@ -124,17 +205,63 @@ describe('composeStakingStepThunk', () => {
             account,
             plan,
             step: plan.steps[0],
+            transactions: [transaction],
+            productInfo,
             customFee: null,
+            feeInfo: convertedFeeInfo,
+            options: {},
         });
         expect(actions).toEqual([
             stakingActions.stepComposing(anyAttempt),
-            stakingActions.stepComposed({ ...anyAttempt, composed }),
+            stakingActions.stepComposed({ ...anyAttempt, composed, options: {} }),
         ]);
         expect(getStep(store)).toMatchObject({
             status: 'composed',
             composed,
+            options: {},
             composeAttemptId: expect.any(String),
         });
+    });
+
+    it('reads the fee info of the account network, fetching it when the reducer has none', async () => {
+        const { store } = initStore();
+
+        await compose(store);
+
+        expect(getOrFetchRawFeeInfoThunk).toHaveBeenCalledWith({ networkSymbol: 'eth' });
+    });
+
+    it('composes without network levels when the fee info is missing', async () => {
+        fetchedFeeInfo = undefined;
+        const { store, adapter } = initStore();
+
+        await compose(store);
+
+        expect(adapter.composeStep).toHaveBeenCalledWith(
+            expect.objectContaining({ feeInfo: { blockHeight: 0, blockTime: 0, levels: [] } }),
+        );
+    });
+
+    it('passes the step options to the adapter and keeps them on the step', async () => {
+        const { store, adapter } = initStore();
+        const options = { votes: { TLuganodes: '3000000' } as never };
+
+        await compose(store, { sessionKey, options });
+
+        expect(adapter.composeStep).toHaveBeenCalledWith(expect.objectContaining({ options }));
+        expect(getStep(store)).toMatchObject({ status: 'composed', options });
+    });
+
+    it('rejects invalid step options before the adapter sees them', async () => {
+        const { store, adapter, actions } = initStore();
+        const result = await compose(store, {
+            sessionKey,
+            options: { votes: { TLuganodes: 3 } as never },
+        });
+
+        expect(result.payload).toBe('invalid-step-options');
+        expect(adapter.composeStep).not.toHaveBeenCalled();
+        expect(actions).toEqual([]);
     });
 
     it('passes a custom fee to the adapter', async () => {
@@ -169,7 +296,7 @@ describe('composeStakingStepThunk', () => {
         expect(result.payload).toEqual(recomposed);
         expect(actions).toEqual([
             stakingActions.stepComposing(anyAttempt),
-            stakingActions.stepComposed({ ...anyAttempt, composed: recomposed }),
+            stakingActions.stepComposed({ ...anyAttempt, composed: recomposed, options: {} }),
         ]);
     });
 

@@ -17,8 +17,10 @@ import {
     mockStakingProductDescriptor,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
+    type WalletSettingsState,
     blockchainInitialState,
     feesInitialState,
     fetchAndUpdateAccountThunk,
@@ -69,6 +71,7 @@ type InitStoreParams = {
     broadcastStep?: StakingProductAdapter['broadcastStep'];
     staking?: StakingState;
     middleware?: Middleware[];
+    settings?: WalletSettingsState;
 };
 
 const signedState = (
@@ -86,6 +89,7 @@ const initStore = ({
     broadcastStep = mock(() => Promise.resolve({ txid: 'tx1', pendingTransaction: null })),
     staking = signedState(),
     middleware = [],
+    settings = initialWalletSettingsState,
 }: InitStoreParams = {}) => {
     const adapter = mockStakingProductAdapter({ descriptor: eth, broadcastStep });
     const actions: UnknownAction[] = [];
@@ -116,12 +120,13 @@ const initStore = ({
                 blockchain: (state = blockchainInitialState) => state,
                 stellarContractTokens: (state = stellarContractTokensInitialState) => state,
                 transactions: (state = transactionsInitialState) => state,
-                settings: (state = initialWalletSettingsState) => state,
+                settings: (state = settings) => state,
                 fees: (state = feesInitialState) => state,
             }),
             device: (state = deviceInitialState) => state,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
+            messageSystem: (state = messageSystemInitialState) => state,
         },
         preloadedState: { earn: { staking } },
     });
@@ -161,7 +166,10 @@ describe('broadcastStakingStepThunk', () => {
             account,
             plan: awaitingPlan,
             step: awaitingPlan.steps[0],
+            transactions: [],
+            productInfo: null,
             signedStep: signed,
+            isMevProtectionEnabled: true,
         });
         expect(getStep(store)).toMatchObject({ status: 'awaiting', txid: 'tx1', error: null });
         expect(broadcastStatuses(actions)).toEqual([
@@ -177,6 +185,18 @@ describe('broadcastStakingStepThunk', () => {
             stepId: 'stake',
         });
         expect(fetchAndUpdateAccountThunk).not.toHaveBeenCalled();
+    });
+
+    it('resolves the MEV protection flag from the wallet setting', async () => {
+        const { store, adapter } = initStore({
+            settings: { ...initialWalletSettingsState, mevProtection: false },
+        });
+
+        await broadcast(store);
+
+        expect(adapter.broadcastStep).toHaveBeenCalledWith(
+            expect.objectContaining({ isMevProtectionEnabled: false }),
+        );
     });
 
     it('completes a step that needs no confirmation and refreshes the account once', async () => {

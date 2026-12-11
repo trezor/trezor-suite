@@ -2,6 +2,7 @@ import type {
     ComposedStakingStep,
     SignedStakingStep,
     StakingFeeLevelLabel,
+    StakingOperationOptions,
 } from '@suite-common/earn-staking-common';
 
 import {
@@ -14,7 +15,12 @@ import {
 
 export type StakingStepEvent =
     | { type: 'composing'; attemptId: string }
-    | { type: 'composed'; attemptId: string; composed: ComposedStakingStep }
+    | {
+          type: 'composed';
+          attemptId: string;
+          composed: ComposedStakingStep;
+          options?: StakingOperationOptions;
+      }
     | { type: 'compose-failed'; attemptId: string; error: StakingStepError }
     | {
           type: 'signing';
@@ -40,6 +46,8 @@ export type StakingStepEventPayload<TType extends StakingStepEventType> = Omit<
     'type'
 >;
 
+const NO_STEP_OPTIONS: StakingOperationOptions = {};
+
 const toComposed = (
     step: StakingReviewStep,
     error: StakingStepError | null,
@@ -49,6 +57,7 @@ const toComposed = (
     status: 'composed',
     composeAttemptId: null,
     composed: step.composed,
+    options: step.options,
 });
 
 // A compose result is taken from the attempt the step recorded; before any attempt was recorded
@@ -85,6 +94,7 @@ export const transitionStakingStep = (
                 status: 'composed',
                 composeAttemptId: event.attemptId,
                 composed: event.composed,
+                options: event.options ?? NO_STEP_OPTIONS,
             };
         }
         case 'compose-failed': {
@@ -112,6 +122,7 @@ export const transitionStakingStep = (
                 status: 'signing',
                 attemptId: event.attemptId,
                 composed: step.composed,
+                options: step.options,
                 feeLevel: event.feeLevel,
                 signingStartedAt: event.signingStartedAt,
                 expiresAt: validityMs === null ? null : event.signingStartedAt + validityMs,
@@ -125,6 +136,7 @@ export const transitionStakingStep = (
                 status: 'signed',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                options: step.options,
                 feeLevel: step.feeLevel,
                 signingStartedAt: step.signingStartedAt,
                 expiresAt: step.expiresAt,
@@ -165,6 +177,7 @@ export const transitionStakingStep = (
                 status: 'broadcasting',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                options: step.options,
                 feeLevel: step.feeLevel,
                 signingStartedAt: step.signingStartedAt,
                 expiresAt: step.expiresAt,
@@ -202,6 +215,7 @@ export const transitionStakingStep = (
                 status: 'signed',
                 attemptId: step.attemptId,
                 composed: step.composed,
+                options: step.options,
                 feeLevel: step.feeLevel,
                 signingStartedAt: step.signingStartedAt,
                 expiresAt: step.expiresAt,

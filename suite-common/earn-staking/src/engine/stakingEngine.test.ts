@@ -16,10 +16,11 @@ import {
     mockStakingProductDescriptor,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
+import { messageSystemInitialState } from '@suite-common/message-system';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     blockchainInitialState,
-    feesInitialState,
     fetchAndUpdateAccountThunk,
     handleEarnTransactionReplacementThunk,
     initialWalletSettingsState,
@@ -27,6 +28,7 @@ import {
     transactionsActions,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
+import type { FeesState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -99,6 +101,24 @@ const planParams = {
 };
 const SOLANA_VALIDITY_MS = 24_000;
 const POLL_INTERVAL_MS = 3_000;
+const deviceState = {
+    ...deviceInitialState,
+    selectedDevice: mockSuiteDevice({ path: '1', state: { staticSessionId: 'mock@1:0' } }),
+};
+// Loaded fee info, so a compose reads the reducer and fetches nothing.
+const feesState: FeesState = {
+    [asNetworkSymbol('eth')]: {
+        status: 'loaded',
+        data: {
+            blockHeight: 21_000_000,
+            blockTime: 12,
+            minFee: 1,
+            maxFee: 100,
+            minPriorityFee: 1,
+            levels: [{ label: 'normal', feePerUnit: '2100000000', feeLimit: '21000', blocks: 3 }],
+        },
+    },
+};
 
 type State = BroadcastStakingStepThunkState;
 type Extra = BroadcastStakingStepThunkDeps & StakingMiddlewareDeps;
@@ -224,11 +244,12 @@ const initStore = ({
                 stellarContractTokens: (state = stellarContractTokensInitialState) => state,
                 transactions: transactionsReducer,
                 settings: (state = initialWalletSettingsState) => state,
-                fees: (state = feesInitialState) => state,
+                fees: (state = feesState) => state,
             }),
-            device: (state = deviceInitialState) => state,
+            device: (state = deviceState) => state,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
+            messageSystem: (state = messageSystemInitialState) => state,
         },
         preloadedState: { earn: { staking: mockStakingState({ descriptors: [eth] }) } },
     });

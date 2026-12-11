@@ -1,17 +1,28 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     STAKING_SIGNING_ERROR_CODES,
     type SignedStakingStep,
     StakingAdapterError,
     type StakingFeeLevelLabel,
+    type StakingSigningDevice,
     assertSignedStakingStep,
 } from '@suite-common/earn-staking-common';
-import type { AccountsRootState } from '@suite-common/wallet-core';
+import type { QueryClientDep } from '@suite-common/react-query';
+import type { TrezorDevice } from '@suite-common/suite-types';
+import {
+    type AccountsRootState,
+    type TransactionsRootState,
+    type WalletSettingsRootState,
+    selectAddressDisplayType,
+} from '@suite-common/wallet-core';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import type { StakingDep } from '../stakingServices';
 import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdapter';
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
+import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
 import { type StakingRootState, stakingActions } from '../state/stakingReducer';
 import type { StakingSessionKey } from '../state/stakingSessionKey';
@@ -26,9 +37,25 @@ type SignStakingStepParams = {
     feeLevel: StakingFeeLevelLabel;
 };
 
-export type SignStakingStepThunkState = StakingRootState & AccountsRootState;
+// Only the params of a Connect call reach the kit, not the device entry with its features and
+// metadata; an unacquired or unreadable device has nothing to sign with.
+const toStakingSigningDevice = (device: TrezorDevice | undefined): StakingSigningDevice | null =>
+    device?.type === 'acquired'
+        ? {
+              path: device.path,
+              instance: device.instance,
+              state: device.state,
+              useEmptyPassphrase: device.useEmptyPassphrase,
+          }
+        : null;
 
-export type SignStakingStepThunkDeps = WithServices<StakingDep & AnalyticsDep>;
+export type SignStakingStepThunkState = StakingRootState &
+    AccountsRootState &
+    TransactionsRootState &
+    DeviceRootState &
+    WalletSettingsRootState;
+
+export type SignStakingStepThunkDeps = WithServices<StakingDep & AnalyticsDep & QueryClientDep>;
 
 export const signStakingStepThunk = createThunk<
     SignedStakingStep,
@@ -50,8 +77,15 @@ export const signStakingStepThunk = createThunk<
             return rejectWithValue(stepContext.rejection);
         }
 
-        const { session, step, planStep, account } = stepContext.context;
+        const device = toStakingSigningDevice(selectSelectedDevice(getState()));
+
+        if (device === null) {
+            return rejectWithValue('device-not-selected');
+        }
+
+        const { session, step, account } = stepContext.context;
         const adapter = extra.services.staking.stakingProductRepository.get(session.plan.productId);
+        const chunkify = selectAddressDisplayType(getState()) === AddressDisplayOptions.CHUNKED;
 
         const signingEvent: StakingStepEvent = {
             type: 'signing',
@@ -99,11 +133,15 @@ export const signStakingStepThunk = createThunk<
                 }
 
                 return adapter.signStep({
-                    account,
-                    plan: session.plan,
-                    step: planStep,
+                    ...getStakingStepParams({
+                        state: getState(),
+                        context: stepContext.context,
+                        queryClient: extra.services.queryClient,
+                    }),
                     composedStep: signingStep.composed,
                     feeLevel,
+                    device,
+                    chunkify,
                 });
             }),
         );

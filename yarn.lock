@@ -12590,6 +12590,7 @@ __metadata:
     "@suite-common/device": "workspace:*"
     "@suite-common/earn-staking-common": "workspace:*"
     "@suite-common/message-system": "workspace:*"
+    "@suite-common/mev": "workspace:*"
     "@suite-common/networks": "workspace:*"
     "@suite-common/react-query": "workspace:*"
     "@suite-common/suite-types": "workspace:*"

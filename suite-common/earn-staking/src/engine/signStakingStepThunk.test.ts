@@ -1,6 +1,7 @@
 import { type Middleware, combineReducers } from '@reduxjs/toolkit';
 
 import { type AnalyticsSharedEvents, events } from '@suite-common/analytics';
+import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
 import {
     type ComposedStakingStep,
     STAKING_SIGNING_ERROR_CODES,
@@ -16,7 +17,15 @@ import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
+import type { TrezorDevice } from '@suite-common/suite-types';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import {
+    type WalletSettingsState,
+    initialWalletSettingsState,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -31,6 +40,7 @@ import {
     mockStakingDeviceAccess,
     mockStakingDeviceAccessRun,
     mockStakingProductRepository,
+    mockStakingQueryClient,
     mockStakingServices,
     mockStakingSession,
     mockStakingState,
@@ -47,6 +57,11 @@ const { key: sessionKey } = session;
 const stake = { sessionKey, stepId: 'stake' };
 const composed = mockComposedStakingStep();
 const signed = mockSignedStakingStep();
+const selectedDevice = mockSuiteDevice({
+    path: '1',
+    instance: 1,
+    state: { staticSessionId: 'mock-static-session-id@1:1' },
+});
 const cancelledPayload = {
     type: events.transactionCancelEvent.name,
     payload: { txType: 'stake', networkSymbol: 'eth', stage: 'signing' },
@@ -57,6 +72,8 @@ type InitStoreParams = {
     deviceAccess?: StakingDeviceAccess;
     composedStep?: ComposedStakingStep | null;
     middleware?: Middleware[];
+    device?: TrezorDevice | null;
+    addressDisplayType?: WalletSettingsState['addressDisplayType'];
 };
 
 const initStore = ({
@@ -64,10 +81,17 @@ const initStore = ({
     deviceAccess = mockStakingDeviceAccess(),
     composedStep = composed,
     middleware = [],
+    device = selectedDevice,
+    addressDisplayType = AddressDisplayOptions.CHUNKED,
 }: InitStoreParams = {}) => {
     const adapter = mockStakingProductAdapter({ descriptor: eth, signStep });
     const analytics = mockAnalytics<AnalyticsSharedEvents>();
     const started = mockStakingState({ descriptors: [eth], sessions: [session] });
+    const deviceState: DeviceReducerState = {
+        ...deviceInitialState,
+        selectedDevice: device ?? undefined,
+    };
+    const settings: WalletSettingsState = { ...initialWalletSettingsState, addressDisplayType };
     const root = createTestCompositionRoot<SignStakingStepThunkDeps, SignStakingStepThunkState>({
         services: () => ({
             staking: mockStakingServices({
@@ -77,11 +101,17 @@ const initStore = ({
                 deviceAccess,
             }),
             analytics,
+            queryClient: mockStakingQueryClient(),
         }),
         middleware,
         reducer: {
             earn: combineReducers({ staking: stakingReducer }),
-            wallet: combineReducers({ accounts: (state = [account]) => state }),
+            wallet: combineReducers({
+                accounts: (state = [account]) => state,
+                transactions: (state = transactionsInitialState) => state,
+                settings: (state = settings) => state,
+            }),
+            device: (state = deviceState) => state,
         },
         preloadedState: {
             earn: {
@@ -146,10 +176,44 @@ describe('signStakingStepThunk', () => {
             account,
             plan: session.plan,
             step: session.plan.steps[0],
+            transactions: [],
+            productInfo: null,
             composedStep: composed,
             feeLevel: 'normal',
+            device: {
+                path: '1',
+                instance: 1,
+                state: { staticSessionId: 'mock-static-session-id@1:1' },
+                useEmptyPassphrase: true,
+            },
+            chunkify: true,
         });
         expect(analytics.report).not.toHaveBeenCalled();
+    });
+
+    it('passes chunkify from the address display setting', async () => {
+        const { store, adapter } = initStore({
+            addressDisplayType: AddressDisplayOptions.ORIGINAL,
+        });
+
+        await sign(store);
+
+        expect(adapter.signStep).toHaveBeenCalledWith(expect.objectContaining({ chunkify: false }));
+    });
+
+    it.each([
+        { name: 'no device is selected', device: null },
+        {
+            name: 'the selected device is not acquired',
+            device: mockSuiteDevice({ type: 'unacquired' }),
+        },
+    ])('rejects before the step changes when $name', async ({ device }) => {
+        const { store, adapter } = initStore({ device });
+        const result = await sign(store);
+
+        expect(result.payload).toBe('device-not-selected');
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getStep(store)?.status).toBe('composed');
     });
 
     it('runs the adapter through the device access', async () => {

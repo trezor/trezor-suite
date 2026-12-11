@@ -1,8 +1,15 @@
 import { selectSelectedDevice } from '@suite-common/device';
 import { stakingBroadcastResultSchema } from '@suite-common/earn-staking-common';
 import {
+    type MevProtectionRootState,
+    selectIsMevProtectionFeatureEnabled,
+} from '@suite-common/mev';
+import type { QueryClientDep } from '@suite-common/react-query';
+import {
+    type WalletSettingsRootState,
     fetchAndUpdateAccountThunk,
     notifyEarnTransactionBroadcastThunk,
+    selectIsMevProtectionEnabled,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -11,6 +18,7 @@ import type { StakingDep } from '../stakingServices';
 import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdapter';
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
 import { getEarnTransactionFlow } from './getEarnTransactionFlow';
+import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
 import {
     type TrackStakingStepConfirmationThunkDeps,
@@ -30,9 +38,11 @@ type BroadcastStakingStepParams = {
     sessionKey: StakingSessionKey;
 };
 
-export type BroadcastStakingStepThunkState = TrackStakingStepConfirmationThunkState;
+export type BroadcastStakingStepThunkState = TrackStakingStepConfirmationThunkState &
+    WalletSettingsRootState &
+    MevProtectionRootState;
 
-export type BroadcastStakingStepThunkDeps = WithServices<StakingDep> &
+export type BroadcastStakingStepThunkDeps = WithServices<StakingDep & QueryClientDep> &
     TrackStakingStepConfirmationThunkDeps;
 
 export const broadcastStakingStepThunk = createThunk<
@@ -52,7 +62,7 @@ export const broadcastStakingStepThunk = createThunk<
             return rejectWithValue(stepContext.rejection);
         }
 
-        const { session, step, planStep, account } = stepContext.context;
+        const { session, step, account } = stepContext.context;
         const adapter = extra.services.staking.stakingProductRepository.get(session.plan.productId);
 
         const broadcastingStep = isStakingReviewStep(step)
@@ -79,14 +89,21 @@ export const broadcastStakingStepThunk = createThunk<
 
         const flow = getEarnTransactionFlow(session.plan.operation);
 
+        const isMevProtectionEnabled =
+            selectIsMevProtectionEnabled(getState()) &&
+            selectIsMevProtectionFeatureEnabled(getState());
+
         // Parsed in production too: a malformed result would otherwise leave the step broadcasting.
         const broadcast = await callStakingAdapter(async () =>
             stakingBroadcastResultSchema.parse(
                 await adapter.broadcastStep({
-                    account,
-                    plan: session.plan,
-                    step: planStep,
+                    ...getStakingStepParams({
+                        state: getState(),
+                        context: stepContext.context,
+                        queryClient: extra.services.queryClient,
+                    }),
                     signedStep: broadcastingStep.signed,
+                    isMevProtectionEnabled,
                 }),
             ),
         );
