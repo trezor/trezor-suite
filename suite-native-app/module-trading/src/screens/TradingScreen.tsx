@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { TradingTokenMetadataProvider } from '@suite-common/trading';
+import { TradingTokenMetadataProvider, usePrefetchTradingCatalogs } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { VStack } from '@suite-native/atoms';
 import { RootStackRoutes, Screen, TradingStackRoutes } from '@suite-native/navigation';
@@ -30,6 +30,7 @@ const TradingScreenContent = () => {
     const hasActiveTradingType = useSelector(selectHasActiveTradingType);
     const navigation = useNavigation<NavigationProps>();
     useActiveTradingTypeReaction();
+    usePrefetchTradingCatalogs();
     const { analytics } = useServices(injectNativeAnalytics);
 
     useEffect(() => {
