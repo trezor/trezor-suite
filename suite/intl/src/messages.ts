@@ -12657,6 +12657,165 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_UNSTAKE_TITLE',
         defaultMessage: 'Unstake',
     },
+    TR_EARN_LIDO_PAGE_TITLE: {
+        id: 'TR_EARN_LIDO_PAGE_TITLE',
+        defaultMessage: 'Lido staking',
+    },
+    TR_EARN_LIDO_STAKING_IN_A_NUTSHELL: {
+        id: 'TR_EARN_LIDO_STAKING_IN_A_NUTSHELL',
+        defaultMessage: 'Lido staking in a nutshell',
+    },
+    TR_EARN_LIDO_NUTSHELL_STAKE: {
+        id: 'TR_EARN_LIDO_NUTSHELL_STAKE',
+        defaultMessage: 'Stake ETH and receive wstETH in this account.',
+    },
+    TR_EARN_LIDO_NUTSHELL_REWARDS: {
+        id: 'TR_EARN_LIDO_NUTSHELL_REWARDS',
+        defaultMessage: 'Staking rewards increase the ETH value of your wstETH.',
+    },
+    TR_EARN_LIDO_NUTSHELL_EXIT: {
+        id: 'TR_EARN_LIDO_NUTSHELL_EXIT',
+        defaultMessage: 'Request a withdrawal through Lido or swap wstETH for ETH.',
+    },
+    TR_EARN_LIDO_NUTSHELL_SIGN_STAKE: {
+        id: 'TR_EARN_LIDO_NUTSHELL_SIGN_STAKE',
+        defaultMessage: 'Choose an amount of ETH and confirm on your Trezor.',
+    },
+    TR_EARN_LIDO_NUTSHELL_APPROVAL: {
+        id: 'TR_EARN_LIDO_NUTSHELL_APPROVAL',
+        defaultMessage:
+            'If Lido needs approval to use your wstETH, approve it first. This adds a network fee.',
+    },
+    TR_EARN_LIDO_NUTSHELL_REQUEST: {
+        id: 'TR_EARN_LIDO_NUTSHELL_REQUEST',
+        defaultMessage: 'You receive an NFT that tracks your withdrawal request.',
+    },
+    TR_EARN_LIDO_NUTSHELL_CLAIM: {
+        id: 'TR_EARN_LIDO_NUTSHELL_CLAIM',
+        defaultMessage: 'Return to claim your ETH when the withdrawal is ready.',
+    },
+    TR_EARN_LIDO_NUTSHELL_SWAP: {
+        id: 'TR_EARN_LIDO_NUTSHELL_SWAP',
+        defaultMessage:
+            'To exit sooner, choose Swap now and review the quote to exchange wstETH for ETH.',
+    },
+    TR_EARN_LIDO_CONSENT_RISKS: {
+        id: 'TR_EARN_LIDO_CONSENT_RISKS',
+        defaultMessage:
+            'Lido staking involves smart contract and slashing risks. Rewards and withdrawal times can change.',
+    },
+    TR_EARN_LIDO_CONSENT_TERMS: {
+        id: 'TR_EARN_LIDO_CONSENT_TERMS',
+        defaultMessage: 'I agree to the <a>Lido Terms of Use</a>.',
+    },
+    TR_EARN_LIDO_STAKE_AMOUNT: {
+        id: 'TR_EARN_LIDO_STAKE_AMOUNT',
+        defaultMessage: 'Amount to stake',
+    },
+    TR_EARN_LIDO_STAKE_AVAILABLE: {
+        id: 'TR_EARN_LIDO_STAKE_AVAILABLE',
+        defaultMessage: 'Available to stake',
+    },
+    TR_EARN_LIDO_STAKE_RECEIVING: {
+        id: 'TR_EARN_LIDO_STAKE_RECEIVING',
+        defaultMessage: 'You get approximately',
+    },
+    TR_EARN_LIDO_STAKE_SUBMIT: {
+        id: 'TR_EARN_LIDO_STAKE_SUBMIT',
+        defaultMessage: 'Stake {displaySymbol}',
+    },
+    TR_EARN_LIDO_STAKE_COMPLETE: {
+        id: 'TR_EARN_LIDO_STAKE_COMPLETE',
+        defaultMessage: 'Staked with Lido',
+    },
+    TR_EARN_LIDO_STAKE_COMPLETE_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_STAKE_COMPLETE_DESCRIPTION',
+        defaultMessage:
+            'Your wstETH is in your account. It gains value against {displaySymbol} as staking rewards are added.',
+    },
+    TR_EARN_LIDO_UNSTAKE_QUEUE_OPTION: {
+        id: 'TR_EARN_LIDO_UNSTAKE_QUEUE_OPTION',
+        defaultMessage: 'Withdraw with Lido',
+    },
+    TR_EARN_LIDO_UNSTAKE_SWAP_OPTION: {
+        id: 'TR_EARN_LIDO_UNSTAKE_SWAP_OPTION',
+        defaultMessage: 'Swap now',
+    },
+    TR_EARN_LIDO_WITHDRAWAL_TIME: {
+        id: 'TR_EARN_LIDO_WITHDRAWAL_TIME',
+        defaultMessage: 'Estimated withdrawal time is ~{days, plural, one {# day} other {# days}}.',
+    },
+    TR_EARN_LIDO_UNSTAKE_QUEUE_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_UNSTAKE_QUEUE_DESCRIPTION',
+        defaultMessage:
+            'Claim {displaySymbol} at the Lido rate when the queue is ready. You stop earning rewards once you request a withdrawal.',
+    },
+    TR_EARN_LIDO_UNSTAKE_SWAP_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_UNSTAKE_SWAP_DESCRIPTION',
+        defaultMessage:
+            'Swap wstETH for {displaySymbol} as soon as the swap confirms, typically within minutes. The market rate and fees depend on the offer.',
+    },
+    TR_EARN_LIDO_UNSTAKE_AMOUNT: {
+        id: 'TR_EARN_LIDO_UNSTAKE_AMOUNT',
+        defaultMessage: 'Amount to unstake',
+    },
+    TR_EARN_LIDO_UNSTAKE_AVAILABLE: {
+        id: 'TR_EARN_LIDO_UNSTAKE_AVAILABLE',
+        defaultMessage: 'Staked',
+    },
+    TR_EARN_LIDO_UNSTAKE_APPROVE_STEP: {
+        id: 'TR_EARN_LIDO_UNSTAKE_APPROVE_STEP',
+        defaultMessage: 'Approve wstETH',
+    },
+    TR_EARN_LIDO_UNSTAKE_REQUEST_SUBMIT: {
+        id: 'TR_EARN_LIDO_UNSTAKE_REQUEST_SUBMIT',
+        defaultMessage: 'Request withdrawal',
+    },
+    TR_EARN_LIDO_UNSTAKE_COMPLETE: {
+        id: 'TR_EARN_LIDO_UNSTAKE_COMPLETE',
+        defaultMessage: 'Withdrawal requested',
+    },
+    TR_EARN_LIDO_UNSTAKE_COMPLETE_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_UNSTAKE_COMPLETE_DESCRIPTION',
+        defaultMessage:
+            'Lido issued an unstETH NFT for each withdrawal request. It stays in this account and lets you claim {displaySymbol} from the Lido staking dashboard once the withdrawal is ready.',
+    },
+    TR_EARN_LIDO_PENDING_STAKE: {
+        id: 'TR_EARN_LIDO_PENDING_STAKE',
+        defaultMessage: 'Confirming stake…',
+    },
+    TR_EARN_LIDO_PENDING_WITHDRAWAL_REQUEST: {
+        id: 'TR_EARN_LIDO_PENDING_WITHDRAWAL_REQUEST',
+        defaultMessage: 'Confirming withdrawal request…',
+    },
+    TR_EARN_LIDO_WITHDRAWAL_NFT_COUNT: {
+        id: 'TR_EARN_LIDO_WITHDRAWAL_NFT_COUNT',
+        defaultMessage: '{count, plural, one {unstETH NFT} other {# unstETH NFTs}}',
+    },
+    TR_EARN_LIDO_WITHDRAWAL_NFT_ESTIMATED_VALUE: {
+        id: 'TR_EARN_LIDO_WITHDRAWAL_NFT_ESTIMATED_VALUE',
+        defaultMessage: 'Estimated value {amount}',
+    },
+    TR_EARN_LIDO_WITHDRAWAL_NFT_RECEIVED: {
+        id: 'TR_EARN_LIDO_WITHDRAWAL_NFT_RECEIVED',
+        defaultMessage: 'Withdrawal NFT received',
+    },
+    TR_EARN_LIDO_READY_TO_CLAIM_IN: {
+        id: 'TR_EARN_LIDO_READY_TO_CLAIM_IN',
+        defaultMessage: 'Ready to claim in',
+    },
+    TR_EARN_LIDO_CLAIM_ESTIMATE_DAYS: {
+        id: 'TR_EARN_LIDO_CLAIM_ESTIMATE_DAYS',
+        defaultMessage: '~{days, plural, one {# day} other {# days}}',
+    },
+    TR_EARN_LIDO_CLAIM_ESTIMATE_UNAVAILABLE: {
+        id: 'TR_EARN_LIDO_CLAIM_ESTIMATE_UNAVAILABLE',
+        defaultMessage: 'Estimate unavailable',
+    },
+    TR_EARN_LIDO_WITHDRAWAL_NFT_ID: {
+        id: 'TR_EARN_LIDO_WITHDRAWAL_NFT_ID',
+        defaultMessage: 'Withdrawal NFT #{id}',
+    },
     TR_EARN_LIDO_REVIEW_CONFIRM_CONTRACT: {
         id: 'TR_EARN_LIDO_REVIEW_CONFIRM_CONTRACT',
         defaultMessage: 'Confirm contract',
@@ -12688,6 +12847,76 @@ export const messages = defineMessages({
     TR_EARN_LIDO_REVIEW_REQUEST_ID: {
         id: 'TR_EARN_LIDO_REVIEW_REQUEST_ID',
         defaultMessage: 'Request ID',
+    },
+    TR_EARN_LIDO_CLAIM_TITLE: {
+        id: 'TR_EARN_LIDO_CLAIM_TITLE',
+        defaultMessage: 'Claim {displaySymbol} from Lido',
+    },
+    TR_EARN_LIDO_CLAIM_AMOUNT: {
+        id: 'TR_EARN_LIDO_CLAIM_AMOUNT',
+        defaultMessage: 'Ready to claim',
+    },
+    TR_EARN_LIDO_CLAIM_NFTS_TITLE: {
+        id: 'TR_EARN_LIDO_CLAIM_NFTS_TITLE',
+        defaultMessage: 'Withdrawal NFTs',
+    },
+    TR_EARN_LIDO_CLAIM_NFTS_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_CLAIM_NFTS_DESCRIPTION',
+        defaultMessage:
+            'Each unstETH NFT represents one withdrawal. Lido burns it when you claim the {displaySymbol}.',
+    },
+    TR_EARN_LIDO_CLAIM_SUBMIT: {
+        id: 'TR_EARN_LIDO_CLAIM_SUBMIT',
+        defaultMessage: 'Claim {displaySymbol}',
+    },
+    TR_EARN_LIDO_CLAIM_BATCH_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_CLAIM_BATCH_DESCRIPTION',
+        defaultMessage:
+            'This transaction claims {count} withdrawal NFTs. Claim the remaining {remainingCount, plural, one {# NFT} other {# NFTs}} in another transaction.',
+    },
+    TR_EARN_LIDO_CLAIM_NEXT_BATCH: {
+        id: 'TR_EARN_LIDO_CLAIM_NEXT_BATCH',
+        defaultMessage: 'Next batch',
+    },
+    TR_EARN_LIDO_CLAIM_COMPLETE: {
+        id: 'TR_EARN_LIDO_CLAIM_COMPLETE',
+        defaultMessage: 'Claimed',
+    },
+    TR_EARN_LIDO_CLAIM_COMPLETE_DESCRIPTION: {
+        id: 'TR_EARN_LIDO_CLAIM_COMPLETE_DESCRIPTION',
+        defaultMessage: 'Your {displaySymbol} is back in your account.',
+    },
+    TR_EARN_LIDO_UNAVAILABLE: {
+        id: 'TR_EARN_LIDO_UNAVAILABLE',
+        defaultMessage: 'Lido staking is not available for this account.',
+    },
+    TR_EARN_LIDO_VALUE_UNKNOWN: {
+        id: 'TR_EARN_LIDO_VALUE_UNKNOWN',
+        defaultMessage: 'The wstETH rate could not be loaded. Check your connection and try again.',
+    },
+    TR_EARN_LIDO_WITHDRAWALS_UNKNOWN: {
+        id: 'TR_EARN_LIDO_WITHDRAWALS_UNKNOWN',
+        defaultMessage:
+            'Your Lido withdrawals could not be loaded. Check your connection and try again.',
+    },
+    TR_EARN_LIDO_WITHDRAWALS_PAUSED: {
+        id: 'TR_EARN_LIDO_WITHDRAWALS_PAUSED',
+        defaultMessage:
+            'Lido has paused its withdrawal queue. New requests are not taken and pending ones wait until it resumes.',
+    },
+    TR_EARN_LIDO_WITHDRAWALS_BUNKER_MODE: {
+        id: 'TR_EARN_LIDO_WITHDRAWALS_BUNKER_MODE',
+        defaultMessage:
+            'Lido is in bunker mode after an incident among its validators. Withdrawals take longer than estimated until it is resolved.',
+    },
+    TR_EARN_LIDO_ALLOWANCE_UNKNOWN: {
+        id: 'TR_EARN_LIDO_ALLOWANCE_UNKNOWN',
+        defaultMessage:
+            'Your wstETH approval could not be checked. Check your connection and try again.',
+    },
+    TR_EARN_LIDO_STAKE_PAUSED: {
+        id: 'TR_EARN_LIDO_STAKE_PAUSED',
+        defaultMessage: 'Lido is not taking new stakes right now. Try again later.',
     },
     TR_EARN_TRON_UNSTAKE_DESCRIPTION: {
         id: 'TR_EARN_TRON_UNSTAKE_DESCRIPTION',
