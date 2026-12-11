@@ -126,6 +126,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/ward-wardd.XXXXXX")"
 TOKEN_FILE="$WORK/token"
 WARDD_SOCKET="$WORK/wardd.sock"
 head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"
+chmod 600 "$TOKEN_FILE" # wardd refuses a token file other users can read
 WARDD_PID=""
 PEER_PID=""
 cleanup() {
