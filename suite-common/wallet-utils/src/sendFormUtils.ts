@@ -394,7 +394,21 @@ export const findComposeErrors = <T extends FieldValues>(
     return composeErrors;
 };
 
-export const findToken = (tokens: Account['tokens'], address?: string | null) => {
+// Compose errors come from the previous compose run, so only the remaining errors block composing.
+export const hasValidationErrors = <T extends FieldValues>(errors: FieldErrors<T>) => {
+    const errorCount = Object.values(errors).reduce<number>(
+        (count, error) =>
+            count +
+            (Array.isArray(error)
+                ? error.reduce<number>((sum, output) => sum + Object.keys(output ?? {}).length, 0)
+                : 1),
+        0,
+    );
+
+    return errorCount > findComposeErrors(errors).length;
+};
+
+export const findToken =(tokens: Account['tokens'], address?: string | null) => {
     if (!address || !tokens) return;
 
     return tokens.find(t => t.contract.toLowerCase() === address.toLowerCase());
