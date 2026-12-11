@@ -1,7 +1,13 @@
 import { ChildProcess, spawn } from 'child_process';
+import { PassThrough } from 'stream';
 
 import type { ILogger } from '../logger';
-import { BaseProcess, type BaseProcessOptions, type Status } from './BaseProcess';
+import {
+    BaseProcess,
+    type BaseProcessOptions,
+    type ProcessOutputStream,
+    type Status,
+} from './BaseProcess';
 
 jest.mock('electron', () => ({
     app: { isPackaged: false },
@@ -20,6 +26,8 @@ class FakeChildProcess extends ChildProcess {
     override killed = false;
     override exitCode: number | null = null;
     override signalCode: NodeJS.Signals | null = null;
+    override stdout = new PassThrough();
+    override stderr = new PassThrough();
     override kill = jest.fn((_signal?: NodeJS.Signals | number) => {
         this.killed = true;
 
@@ -50,6 +58,7 @@ const createLogger = (): ILogger => ({
         memoryCap: 0,
     },
     getLog: () => [],
+    setEnabledTopicGroups: jest.fn(),
 });
 
 class TestProcess extends BaseProcess {
@@ -80,6 +89,8 @@ const watchPromiseSettled = (promise: Promise<void>) => {
 
     return state;
 };
+
+const flushStreams = () => new Promise(resolve => setImmediate(resolve));
 
 describe('BaseProcess.stop', () => {
     beforeAll(() => {
@@ -471,6 +482,86 @@ describe('BaseProcess.stop', () => {
             expect(first.settled).toBe(true);
             expect(second.settled).toBe(true);
             expect(testProcess.hasProcess()).toBe(false);
+        });
+    });
+
+    describe('process output', () => {
+        beforeEach(() => {
+            // Readline delivers lines through the event loop, real timers keep that simple.
+            jest.useRealTimers();
+        });
+
+        const startWithOutput = async (logOutput?: BaseProcessOptions['logOutput']) => {
+            const logger = createLogger();
+            const testProcess = new TestProcess({ autoRestart: 2, logOutput }, logger);
+            const child = new FakeChildProcess();
+            jest.mocked(spawn).mockReturnValue(child);
+
+            await testProcess.start();
+
+            return { logger, child };
+        };
+
+        it('pipes stdout and stderr when output logging is enabled', async () => {
+            await startWithOutput({});
+
+            expect(spawn).toHaveBeenCalledWith(
+                expect.any(String),
+                expect.any(Array),
+                expect.objectContaining({ stdio: ['ignore', 'pipe', 'pipe'] }),
+            );
+        });
+
+        it('ignores stdout and stderr when output logging is disabled', async () => {
+            await startWithOutput(undefined);
+
+            expect(spawn).toHaveBeenCalledWith(
+                expect.any(String),
+                expect.any(Array),
+                expect.objectContaining({ stdio: ['ignore', 'ignore', 'ignore'] }),
+            );
+        });
+
+        it('logs stdout as info and unprefixed stderr as error on the process topic', async () => {
+            const { logger, child } = await startWithOutput({});
+
+            child.stdout.emit('data', Buffer.from('plain output\n'));
+            child.stderr.emit('data', Buffer.from('Server start error: boom\n'));
+            await flushStreams();
+
+            expect(logger.info).toHaveBeenCalledWith(TOPIC, 'plain output');
+            expect(logger.error).toHaveBeenCalledWith(TOPIC, 'Server start error: boom');
+        });
+
+        it('assembles a line split between chunks', async () => {
+            const { logger, child } = await startWithOutput({});
+
+            child.stdout.emit('data', Buffer.from('partial '));
+            child.stdout.emit('data', Buffer.from('line\n'));
+            await flushStreams();
+
+            expect(logger.info).toHaveBeenCalledWith(TOPIC, 'partial line');
+        });
+
+        it('maps lines with the parser injected by the process', async () => {
+            const parseLine = jest.fn((line: string, stream: ProcessOutputStream) => ({
+                level: 'warn' as const,
+                message: `${stream}: ${line}`,
+            }));
+            const { logger, child } = await startWithOutput({ parseLine });
+
+            child.stderr.emit('data', Buffer.from('a line\n'));
+            await flushStreams();
+
+            expect(parseLine).toHaveBeenCalledWith('a line', 'stderr');
+            expect(logger.warn).toHaveBeenCalledWith(TOPIC, 'stderr: a line');
+        });
+
+        it('handles a stream error instead of letting it become an uncaught exception', async () => {
+            const { logger, child } = await startWithOutput({});
+
+            expect(() => child.stdout.emit('error', new Error('EPIPE'))).not.toThrow();
+            expect(logger.warn).toHaveBeenCalledWith(TOPIC, 'Output stream error: EPIPE');
         });
     });
 });

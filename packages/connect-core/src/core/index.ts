@@ -6,6 +6,7 @@ import {
     CORE_CALL_CANCEL,
     CORE_EVENT,
     DEVICE,
+    LOGGER_TOPICS,
     RESPONSE_EVENT,
     SET_ENABLED_NETWORKS,
     UI_EVENT,
@@ -884,7 +885,7 @@ export class Core extends EventEmitter {
         // Logger factory comes from the host composition root and must be ready before DeviceList
         // is created because device discovery/handshake can log during init.
         this.createLogger = settings.createLogger ?? noopCreateLogger;
-        this.coreLogger = this.createLogger('Core');
+        this.coreLogger = this.createLogger(LOGGER_TOPICS.CORE);
 
         try {
             // enabledNetworks has its own store (the single source of truth); keep it out of

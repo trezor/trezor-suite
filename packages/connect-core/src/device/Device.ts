@@ -15,7 +15,7 @@ import type {
     PROTO,
     UnavailableCapabilities,
 } from '@trezor/connect-common';
-import { DEVICE, ERRORS, FIRMWARE, UI_EVENTS } from '@trezor/connect-common';
+import { DEVICE, ERRORS, FIRMWARE, LOGGER_TOPICS, UI_EVENTS } from '@trezor/connect-common';
 import type { FirmwareRelease, TranslationMetadata } from '@trezor/device-utils';
 import {
     DeviceModelInternal,
@@ -198,7 +198,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
 
         this._protocol = protocolV1;
         this.createLogger = createLogger;
-        this.logger = createLogger('Device');
+        this.logger = createLogger(LOGGER_TOPICS.DEVICE);
 
         // === immutable properties
         this.uniquePath = id;
@@ -287,7 +287,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
                         this,
                         this.transport,
                         this.sessionAcquired,
-                        this.createLogger('DeviceCommands'),
+                        this.createLogger(LOGGER_TOPICS.DEVICE_COMMANDS),
                     );
 
                     return result;
