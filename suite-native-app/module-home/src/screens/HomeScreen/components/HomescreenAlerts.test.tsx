@@ -45,7 +45,7 @@ describe('HomescreenAlerts', () => {
         expect(mockFeatureFeedbackAlert).toHaveBeenCalledWith(
             expect.objectContaining({
                 pendingFeature: 'suite-sync',
-                featureTitleKey: 'moduleSettings.advanced.experimentalFeatures.suiteSync.title',
+                featureTitleKey: 'moduleSettings.items.features.suiteSync.title',
             }),
         );
     });
@@ -62,7 +62,7 @@ describe('HomescreenAlerts', () => {
         expect(mockFeatureFeedbackAlert).toHaveBeenCalledWith(
             expect.objectContaining({
                 pendingFeature: 'suite-sync',
-                featureTitleKey: 'moduleSettings.advanced.experimentalFeatures.suiteSync.title',
+                featureTitleKey: 'moduleSettings.items.features.suiteSync.title',
             }),
         );
     });

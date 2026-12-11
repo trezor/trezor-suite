@@ -1,7 +1,7 @@
 import { createFeatureFeedbackSlice } from '@suite-common/feedback';
-import type { ExperimentalFeature } from '@suite-native/settings';
+import type { FeedbackFeatureName } from '@suite-native/settings';
 
-const featureFeedbackSlice = createFeatureFeedbackSlice<ExperimentalFeature>();
+const featureFeedbackSlice = createFeatureFeedbackSlice<FeedbackFeatureName>();
 
 export const { featureUsed, feedbackRequested, feedbackDismissed } = featureFeedbackSlice.actions;
 export const featureFeedbackReducer = featureFeedbackSlice.reducer;

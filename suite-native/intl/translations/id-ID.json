@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "Versi backend",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "Koneksi ke server backend gagal. Periksa koneksi internet Anda, verifikasi alamat backend kustom Anda, sambungkan kembali perangkat Anda, dan pastikan Bitcoin diaktifkan di Pengaturan.",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "Kelola koneksi backend",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "Jaringan testnet",
     "moduleSettings.advanced.testnets.description": "Kirim dan terima transaksi di jaringan testnet. Aset ini hanya untuk tujuan pengujian dan tidak memiliki nilai nyata.",
     "moduleSettings.advanced.featureFeedback.title": "Beri penilaian pengalaman {featureName} Anda",

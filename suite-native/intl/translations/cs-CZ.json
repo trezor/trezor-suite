@@ -863,7 +863,6 @@
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.backendVersion": "Verze backendu",
     "moduleSettings.advanced.bitcoinBackends.connectionInfo.disconnected": "Nepodařilo se připojit k backend serveru. Zkontrolujte připojení k internetu, ověřte vlastní adresu backendu, znovu připojte zařízení a ujistěte se, že je v nastavení povolený Bitcoin.",
     "moduleSettings.advanced.bitcoinBackends.subtitle": "Spravovat backendová připojení",
-    "moduleSettings.advanced.experimentalFeatures.suiteSync.title": "Suite Sync",
     "moduleSettings.advanced.testnets.title": "Testnet sítě",
     "moduleSettings.advanced.testnets.description": "Odesílejte a přijímejte transakce na testnet sítích. Tyto prostředky slouží jen k testování a nemají žádnou skutečnou hodnotu.",
     "moduleSettings.advanced.featureFeedback.title": "Ohodnoťte svou zkušenost s {featureName}",

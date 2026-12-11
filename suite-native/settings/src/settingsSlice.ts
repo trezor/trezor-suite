@@ -6,7 +6,9 @@ import { isDetoxTestBuild } from '@suite-native/config';
 import { DEVICE } from '@trezor/connect';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
-export type ExperimentalFeature = 'suite-sync' | 'slip24';
+export type ExperimentalFeature = 'slip24';
+
+export type FeedbackFeatureName = ExperimentalFeature | 'suite-sync';
 
 export interface AppSettingsState {
     isOnboardingFinished: boolean;
