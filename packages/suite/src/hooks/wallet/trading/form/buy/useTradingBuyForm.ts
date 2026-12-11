@@ -49,8 +49,8 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const type = 'buy';
     const { dispatch } = useServices(injectDispatch);
 
-    const { data: buyCatalog, isLoading: isBuyCatalogLoading } = useTradingBuyCatalogQuery();
-    const { isLoading: isInfoCatalogLoading } = useTradingInfoCatalogQuery();
+    const { data: buyCatalog, isPending: isBuyCatalogPending } = useTradingBuyCatalogQuery();
+    const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
     const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const savedFormValues = useSelector(selectTradingBuyFormValues);
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
@@ -133,9 +133,9 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     useTradingClearStaleQuotes({ type, isAmountEmpty });
 
     useTradingFormReset({
-        // The default asset is built from the coin info, which can arrive after the buy catalog.
-        // A failed buy catalog still lets the form reset, to the defaults that need no catalog.
-        isInfoReady: !isBuyCatalogLoading && !isInfoCatalogLoading,
+        // The default asset needs the coin info and the country needs the buy catalog. A failed
+        // query still lets the form reset, to the defaults that need no catalog.
+        isInfoReady: !isBuyCatalogPending && !isInfoCatalogPending,
         reset,
         defaultValues: initialValues,
         getPreservedValues: () => ({ receiveAddress: getValues('receiveAddress') }),
