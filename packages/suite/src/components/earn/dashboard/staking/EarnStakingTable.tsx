@@ -10,8 +10,10 @@ import { OutlineHighlight } from '@trezor/product-components';
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 
+import { EarnLidoAccountRow } from './EarnLidoAccountRow';
 import { EarnStakingAccountRow } from './EarnStakingAccountRow';
 import { EarnStakingActivateRow } from './EarnStakingActivateRow';
+import { useLidoEarnAccounts } from './hooks/useLidoEarnAccounts';
 import { useStakingTableData } from './hooks/useStakingTableData';
 import { EarnProviderInfoBadge } from '../../providers/EarnProviderInfoBadge';
 import { EarnDashboardTableHeader } from '../common/EarnDashboardTableHeader';
@@ -36,6 +38,7 @@ export const EarnStakingTable = ({ onReady }: EarnStakingTableProps) => {
         hasStakingPosition,
         availableStakingCount,
     } = useStakingTableData();
+    const lidoAccounts = useLidoEarnAccounts();
 
     useEffect(() => {
         onReady({ hasStakingPosition, availableStakingCount, hasShowMore: isExpandable });
@@ -68,6 +71,14 @@ export const EarnStakingTable = ({ onReady }: EarnStakingTableProps) => {
                                     />
                                 ))}
 
+                                {lidoAccounts.map(account => (
+                                    <EarnLidoAccountRow
+                                        account={account}
+                                        key={account.key}
+                                        isCardLayout
+                                    />
+                                ))}
+
                                 {activateSymbols.map(symbol => (
                                     <EarnStakingActivateRow
                                         symbol={symbol}
@@ -86,6 +97,14 @@ export const EarnStakingTable = ({ onReady }: EarnStakingTableProps) => {
                                     <Table.Body>
                                         {displayedAccounts.map(account => (
                                             <EarnStakingAccountRow
+                                                account={account}
+                                                key={account.key}
+                                                isCardLayout={false}
+                                            />
+                                        ))}
+
+                                        {lidoAccounts.map(account => (
+                                            <EarnLidoAccountRow
                                                 account={account}
                                                 key={account.key}
                                                 isCardLayout={false}
