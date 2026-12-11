@@ -11,7 +11,7 @@ import { TokenIconSetWrapper } from '#src/components/wallet/TokenIconSetWrapper'
 
 type AssetCardTokensAndStakingInfoProps = {
     symbol: NetworkSymbol;
-    tokensFiatBalance: string;
+    tokensFiatBalance: string | null;
     assetStakingBalance: string;
     shouldRenderStaking: boolean;
     shouldRenderTokens: boolean;
@@ -57,7 +57,7 @@ export const AssetCardTokensAndStakingInfo = ({
                 )}
             </Row>
         )}
-        {shouldRenderTokens && (
+        {shouldRenderTokens && tokensFiatBalance !== null && (
             <Row justifyContent="space-between" margin={{ horizontal: 8 }}>
                 <Row gap={8}>
                     <TokenIconSetWrapper accounts={accounts} symbol={symbol} />
@@ -67,7 +67,7 @@ export const AssetCardTokensAndStakingInfo = ({
                 </Row>
                 <Text typographyStyle="body-sm">
                     <BaseCurrencyValue
-                        amount={tokensFiatBalance ?? '0'}
+                        amount={tokensFiatBalance}
                         symbol={symbol}
                         shouldConvert={false}
                     />

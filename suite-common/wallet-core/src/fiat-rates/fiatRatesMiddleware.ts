@@ -1,13 +1,10 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
-import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
-import { toTokenAddress } from '@suite-common/tokens';
+import { type TokenAddress } from '@suite-common/tokens';
 import { type TickerId, type Timestamp } from '@suite-common/wallet-types';
 import { isNative } from '@trezor/env-utils';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
-import { BigNumber } from '@trezor/utils';
 
-import { selectIsTokenFiatRateAllowed } from './fiatRatesSelectors';
 import {
     fetchFiatRatesThunk,
     updateFiatRatesThunk,
@@ -24,7 +21,7 @@ import {
 import { transactionsActions } from '../transactions/transactionsActions';
 import { fetchAllTransactionsForAccountThunk } from '../transactions/transactionsThunks';
 
-export type FiatRatesMiddlewareState = WalletSettingsRootState & TokenDefinitionsRootState;
+type FiatRatesMiddlewareState = WalletSettingsRootState;
 
 export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
     void,
@@ -118,21 +115,11 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
         const baseCurrencyCode = selectBaseCurrency(getState());
 
         const { tokens = [], symbol } = action.payload.account;
-        const tokenTickers = tokens
-            .filter(
-                token =>
-                    new BigNumber(token.balance ?? '0').gt(0) &&
-                    selectIsTokenFiatRateAllowed(
-                        getState(),
-                        symbol,
-                        toTokenAddress(token.contract),
-                    ),
-            )
-            .map(token => ({
-                symbol,
-                tokenAddress: toTokenAddress(token.contract),
-                protocols: token.protocols,
-            })) satisfies TickerId[];
+        const tokenTickers = tokens.map(token => ({
+            symbol,
+            tokenAddress: token.contract as TokenAddress,
+            protocols: token.protocols,
+        })) satisfies TickerId[];
         // include main account fiat rate ticker first so its rate is fetched before tokens
         const tickers = [{ symbol }, ...tokenTickers];
 

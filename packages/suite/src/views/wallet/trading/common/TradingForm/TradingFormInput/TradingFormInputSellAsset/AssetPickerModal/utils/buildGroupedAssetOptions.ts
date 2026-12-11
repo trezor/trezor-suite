@@ -1,7 +1,11 @@
 import { type CryptoId } from 'invity-api';
 
 import { getCryptoId, groupTradeableAssetsByTradability } from '@suite-common/trading';
-import { type BaseCurrencyAmount, type RatesByKey } from '@suite-common/wallet-types';
+import {
+    type BaseCurrencyAmount,
+    type RatesByKey,
+    asBaseCurrencyAmount,
+} from '@suite-common/wallet-types';
 import { getAccountFiatBalance } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 
@@ -16,7 +20,6 @@ import {
     type AssetGroupKey,
     getAssetGroupKey,
 } from '#src/components/suite/asset-picker/utils/assetGroupKey';
-import { getTokenFiatAmount } from '#src/utils/wallet/tokenUtils';
 
 const isAssetRowOption = (option: AccountWithTokensOption): option is AssetRowOption =>
     option.type === 'account' || option.type === 'token';
@@ -58,7 +61,7 @@ export const buildGroupedAssetOptions = ({
 }: BuildGroupedAssetOptionsProps): AssetPickerOption[] => {
     const getFiatBalance = (row: AssetRowOption): BaseCurrencyAmount | null => {
         if (row.type === 'token') {
-            return getTokenFiatAmount(row.token);
+            return row.token.fiatValue ? asBaseCurrencyAmount(row.token.fiatValue) : null;
         }
 
         return getAccountFiatBalance({

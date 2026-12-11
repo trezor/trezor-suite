@@ -244,7 +244,7 @@ export const AssetRow = memo(
                         shouldRenderTokenRow={shouldRenderTokenRow}
                     />
                 )}
-                {shouldRenderTokenRow && (
+                {shouldRenderTokenRow && tokensFiatBalance && (
                     <AssetTokenRow
                         tokenIconSetWrapper={
                             <TokenIconSetWrapper accounts={accounts} symbol={network.symbol} />

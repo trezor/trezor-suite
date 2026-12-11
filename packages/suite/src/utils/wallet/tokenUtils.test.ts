@@ -1,15 +1,16 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { type Account, type Rate, type RatesByKey, asTimestamp } from '@suite-common/wallet-types';
+import { type Account, type RatesByKey, asTimestamp } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
+import { BigNumber } from '@trezor/utils';
 
 import { getTokensFixtures } from './__fixtures__/tokenUtils';
 import {
     enhanceTokensWithRates,
-    getTokenFiatAmount,
     getTokens,
     sortTokensWithRates,
+    sumFiatValues,
 } from './tokenUtils';
 
 describe('getTokens', () => {
@@ -70,18 +71,18 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
     it('values a token by its balance times its rate', () => {
         const sorted = sortTokens([createToken(SHIB_CONTRACT, 'SHIB', '1000')]);
 
-        expect(sorted.map(token => token.fiatValue.toNumber())).toEqual([0.01]);
+        expect(sorted.map(token => token.fiatValue?.toNumber())).toEqual([0.01]);
     });
 
-    it('leaves a token without a rate worth nothing and sorts it last', () => {
+    it('gives a token without a rate no fiat value and sorts it last', () => {
         const sorted = sortTokens([
             createToken(RATELESS_CONTRACT, 'RATELESS', '1000'),
             createToken(USDT_CONTRACT, 'USDT', '20'),
         ]);
 
-        expect(sorted.map(token => [token.symbol, token.fiatValue.toNumber()])).toEqual([
+        expect(sorted.map(token => [token.symbol, token.fiatValue?.toNumber() ?? null])).toEqual([
             ['USDT', 20],
-            ['RATELESS', 0],
+            ['RATELESS', null],
         ]);
     });
 
@@ -92,7 +93,24 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
             asNetworkSymbol('eth'),
         );
 
-        expect(enhanced.map(token => token.fiatValue.toNumber())).toEqual([0]);
+        expect(enhanced.map(token => token.fiatValue)).toEqual([null]);
+    });
+
+    it('values nothing when the rate fetch failed', () => {
+        const enhanced = enhanceTokensWithRates(
+            [createToken(RATELESS_CONTRACT, 'RATELESS', '1000')],
+            'usd',
+            asNetworkSymbol('eth'),
+            {
+                [getFiatRateKey(asNetworkSymbol('eth'), 'usd', RATELESS_CONTRACT)]: {
+                    ...createRate(0),
+                    rate: undefined,
+                    error: 'Error: Missing token definition',
+                },
+            },
+        );
+
+        expect(enhanced.map(token => token.fiatValue)).toEqual([null]);
     });
 
     it('leaves the given tokens in their original order', () => {
@@ -112,63 +130,21 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
     });
 });
 
-describe('getTokenFiatAmount', () => {
-    const SOL = asNetworkSymbol('sol');
-    const CONTRACT = toTokenAddress('So11111111111111111111111111111111111111112');
-    const token = mockAccountToken({
-        name: 'Hidden',
-        symbol: 'HID',
-        contract: CONTRACT,
-        balance: '10',
-    });
-
-    const createRateEntry = (overrides: Partial<Rate> = {}) => ({
-        lastTickerTimestamp: asTimestamp(0),
-        lastSuccessfulFetchTimestamp: asTimestamp(0),
-        isLoading: false,
-        error: null,
-        ticker: { symbol: SOL, tokenAddress: CONTRACT },
-        ...overrides,
-    });
-
-    it('returns the fiat amount when the token has a positive numeric rate', () => {
-        const [enhanced] = enhanceTokensWithRates([token], 'usd', SOL, {
-            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ rate: 2.5 }),
-        });
-
-        expect(getTokenFiatAmount(enhanced!)?.toFixed()).toBe('25');
-    });
-
-    it('returns null when the rate entry failed or is still loading without a numeric rate', () => {
-        const [failed] = enhanceTokensWithRates([token], 'usd', SOL, {
-            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({
-                error: 'Error: Missing token definition',
-            }),
-        });
-        const [loading] = enhanceTokensWithRates([token], 'usd', SOL, {
-            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ isLoading: true }),
-        });
-
-        expect(getTokenFiatAmount(failed!)).toBeNull();
-        expect(getTokenFiatAmount(loading!)).toBeNull();
-    });
-
-    it('returns null when the rate is zero, missing, or produces NaN', () => {
-        const [zeroRate] = enhanceTokensWithRates([token], 'usd', SOL, {
-            [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ rate: 0 }),
-        });
-        const [missingRate] = enhanceTokensWithRates([token], 'usd', SOL, {});
-        const [nanBalance] = enhanceTokensWithRates(
-            [{ ...token, balance: 'not-a-number' }],
-            'usd',
-            SOL,
-            {
-                [getFiatRateKey(SOL, 'usd', CONTRACT)]: createRateEntry({ rate: 2 }),
-            },
-        );
-
-        expect(getTokenFiatAmount(zeroRate!)).toBeNull();
-        expect(getTokenFiatAmount(missingRate!)).toBeNull();
-        expect(getTokenFiatAmount(nanBalance!)).toBeNull();
+describe('sumFiatValues', () => {
+    it.each([
+        { description: 'no values', values: [], expected: null },
+        { description: 'only unknown values', values: [null, null], expected: null },
+        {
+            description: 'known values',
+            values: [new BigNumber(1), new BigNumber(2)],
+            expected: '3',
+        },
+        {
+            description: 'known and unknown values',
+            values: [new BigNumber(1), null, new BigNumber(2)],
+            expected: '3',
+        },
+    ])('sums $description', ({ values, expected }) => {
+        expect(sumFiatValues(values)?.toFixed() ?? null).toBe(expected);
     });
 });
