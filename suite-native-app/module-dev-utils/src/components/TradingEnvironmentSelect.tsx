@@ -20,8 +20,9 @@ export const TradingEnvironmentSelect = () => {
     const { dispatch, queryClient } = useServices(injectDispatch, injectQueryClient);
 
     const handleSelectEnvironment = (environment: TradeServerEnvironment) => {
+        queryClient.cancelQueries({ queryKey: tradingQueryKeys.all() });
         dispatch(tradingActions.setTradingEnvironment(environment));
-        queryClient.invalidateQueries({ queryKey: tradingQueryKeys.all() });
+        queryClient.resetQueries({ queryKey: tradingQueryKeys.all() });
     };
 
     return (
