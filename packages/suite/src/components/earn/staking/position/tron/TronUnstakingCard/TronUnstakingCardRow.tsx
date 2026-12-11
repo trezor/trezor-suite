@@ -39,7 +39,7 @@ export const TronUnstakingCardRow = ({
                     >
                         <CountdownTimer
                             deadline={availableAt}
-                            message="TR_EARN_TRON_UNSTAKING_READY_IN"
+                            message="TR_EARN_UNSTAKING_READY_IN"
                             minUnit="hour"
                             minUnitValue={1}
                             unitDisplay="long"
