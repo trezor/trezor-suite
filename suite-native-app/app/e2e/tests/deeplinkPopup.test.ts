@@ -31,6 +31,20 @@ const openUriScheme = (url: string, platformToOpen: 'android') => {
     });
 };
 
+const initTrezorConnect = (deeplinkCallbackUrl = `${deepLinkServer.url}/connect/`) =>
+    TrezorConnect.init({
+        manifest: {
+            email: 'developer@xyz.com',
+            appName: 'Trezor Connect Tests',
+            appUrl: 'http://your.application.com',
+        },
+        deeplinkOpen: url => {
+            openUriScheme(url, 'android');
+        },
+        deeplinkCallbackUrl,
+        connectSrc: 'https://dev.suite.sldev.cz/connect/develop/',
+    });
+
 const preloadedState = preparePreloadedReduxState(
     onboardingCompletedState,
     btcDiscoveryFinishedStateT3T1,
@@ -50,18 +64,7 @@ describe('Deeplink connect popup. [@androidOnly @T3T1]', () => {
         await onDeviceManager.assertDeviceSwitcherState({ title: 'Connected' });
 
         // This `TrezorConnect` instance here is pretending to be the integrator or @trezor/connect-mobile
-        await TrezorConnect.init({
-            manifest: {
-                email: 'developer@xyz.com',
-                appName: 'Trezor Connect Tests',
-                appUrl: 'http://your.application.com',
-            },
-            deeplinkOpen: url => {
-                openUriScheme(url, 'android');
-            },
-            deeplinkCallbackUrl: `${deepLinkServer.url}/connect/`,
-            connectSrc: 'https://dev.suite.sldev.cz/connect/develop/',
-        });
+        await initTrezorConnect();
     });
 
     afterAll(async () => {
@@ -102,6 +105,81 @@ describe('Deeplink connect popup. [@androidOnly @T3T1]', () => {
                 address: jestExpect.any(String),
             }),
         });
+    });
+
+    it('remembers an established callback origin', async () => {
+        const first = TrezorConnect.getAddress({
+            path: "m/49'/0'/0'/0/0",
+            coin: 'btc',
+        });
+
+        await waitForVisible(by.id('@popup/deeplink-info'));
+
+        // Skip waiting for Reanimated animations.
+        await device.disableSynchronization();
+
+        await waitForVisible(by.id('@popup/remember'));
+        await element(by.id('@popup/remember')).tap();
+        await element(by.id('@popup/call-device')).tap();
+
+        await waitForVisible(by.id('@popup/confirm-addresses'));
+        await element(by.id('@popup/confirm-addresses')).tap();
+
+        await device.enableSynchronization();
+        await TrezorUserEnvLink.pressYes();
+        jestExpect(await first).toMatchObject({ success: true });
+
+        // The same callback origin is remembered: the next call goes straight to the addresses.
+        const second = TrezorConnect.getAddress({
+            path: "m/49'/0'/0'/0/0",
+            coin: 'btc',
+        });
+
+        await device.disableSynchronization();
+        await waitForVisible(by.id('@popup/confirm-addresses'));
+        await waitFor(element(by.id('@popup/deeplink-info')))
+            .not.toExist()
+            .withTimeout(2000);
+        await element(by.id('@popup/confirm-addresses')).tap();
+
+        await device.enableSynchronization();
+        await TrezorUserEnvLink.pressYes();
+        jestExpect(await second).toMatchObject({ success: true });
+    });
+
+    it('offers "Always allow" for a callback origin without a host', async () => {
+        await initTrezorConnect('myapp:///connect');
+        const pending = TrezorConnect.getAddress({
+            path: "m/49'/0'/0'/0/0",
+            coin: 'btc',
+        }).catch(error => error);
+
+        await waitForVisible(by.id('@popup/deeplink-info'));
+
+        // A deeplink declares its callback URL, and Expo's Linking.createURL leaves only the scheme;
+        // that is still the identity the user can remember.
+        await waitForVisible(by.id('@popup/remember'));
+
+        await TrezorConnect.cancel();
+        await pending;
+        await element(by.id('@popup/close')).tap();
+    });
+
+    it('does not offer "Always allow" for an unestablished callback origin', async () => {
+        await initTrezorConnect('http://*.example.com/connect');
+        const pending = TrezorConnect.getAddress({
+            path: "m/49'/0'/0'/0/0",
+            coin: 'btc',
+        }).catch(error => error);
+
+        await waitForVisible(by.id('@popup/deeplink-info'));
+        await waitFor(element(by.id('@popup/remember')))
+            .not.toExist()
+            .withTimeout(2000);
+
+        await TrezorConnect.cancel();
+        await pending;
+        await element(by.id('@popup/close')).tap();
     });
 
     it('Handle Cardano deeplink — permission grant enables derive_cardano', async () => {
