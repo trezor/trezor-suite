@@ -1,5 +1,12 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type EthereumSpecific, type TokenInfo } from '@trezor/blockchain-link-types';
+import {
+    type EnhancedVinVout,
+    type EthereumSpecific,
+    type InternalTransfer,
+    type Target,
+    type TokenInfo,
+    type TokenTransfer,
+} from '@trezor/blockchain-link-types';
 import {
     type PrecomposedTransactionFinal,
     type WalletAccountTransaction,
@@ -152,13 +159,18 @@ export const getPrecomposedTxWithAccountToken = ({
 export const getUnwrapAmountByEthereumDataHex = (data?: string): string | null =>
     Calldata.evm.weth.withdraw.decode(data)?.wad.toString() ?? null;
 
+type WrappedNativeTxTargetTransaction = Pick<WalletAccountTransaction, 'symbol'> & {
+    targets: Pick<Target, 'addresses'>[];
+    internalTransfers: Pick<InternalTransfer, 'from'>[];
+};
+
 /**
  * The chain's wrapped-native (WETH) contract address when the transaction touches it. The contract
  * shows up as the value recipient for a wrap and as the internal ETH sender for an unwrap, so both
  * `targets` and `internalTransfers` are considered when resolving the target.
  */
 export const getWrappedNativeTxTarget = (
-    transaction: WalletAccountTransaction,
+    transaction: WrappedNativeTxTargetTransaction,
 ): string | undefined => {
     const candidateAddresses = [
         ...transaction.targets.flatMap(target => target.addresses ?? []),
@@ -170,7 +182,9 @@ export const getWrappedNativeTxTarget = (
 
 /** Classifies an EVM transaction as a native wrap/unwrap for display. */
 export const getNativeWrapTxKind = (
-    transaction: WalletAccountTransaction,
+    transaction: WrappedNativeTxTargetTransaction & {
+        ethereumSpecific?: Pick<EthereumSpecific, 'data'>;
+    },
 ): 'wrap' | 'unwrap' | undefined => {
     const { symbol } = transaction;
     const data = transaction.ethereumSpecific?.data;
@@ -184,7 +198,10 @@ export const getNativeWrapTxKind = (
 };
 
 export const getWalletEvmTransactionPurpose = (
-    transaction: WalletAccountTransaction,
+    transaction: Pick<WalletAccountTransaction, 'symbol'> & {
+        details: { vout: Pick<EnhancedVinVout, 'addresses'>[] };
+        ethereumSpecific?: Pick<EthereumSpecific, 'data'>;
+    },
 ): EvmTransactionPurpose =>
     getEvmTransactionPurpose({
         networkSymbol: transaction.symbol,
@@ -208,7 +225,11 @@ export const isEvmYieldTxByTextSignature = (textSignature?: EvmTransactionPurpos
     textSignature === 'deposit' || textSignature === 'withdraw' || textSignature === 'redeem';
 
 export const isYieldVaultTx = (
-    transaction: WalletAccountTransaction,
+    transaction: {
+        details: { vout: Pick<EnhancedVinVout, 'addresses'>[] };
+        tokens: Pick<TokenTransfer, 'contract'>[];
+        ethereumSpecific?: Pick<EthereumSpecific, 'data'>;
+    },
     vaultContract: TokenAddress,
 ): boolean => {
     const normalizedVaultContract = vaultContract.toLowerCase();

@@ -1,9 +1,6 @@
 import { toTokenAddress } from '@suite-common/tokens';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
-import {
-    type PrecomposedTransactionFinal,
-    type WalletAccountTransaction,
-} from '@trezor/network-module-suite-common-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -322,13 +319,12 @@ describe('eth utils', () => {
             data?: string;
         };
 
-        const tx = ({ targets = [], internalTransfers = [], data }: TxParams) =>
-            ({
-                symbol: 'eth',
-                targets,
-                internalTransfers,
-                ethereumSpecific: data ? { data } : undefined,
-            }) as unknown as WalletAccountTransaction;
+        const tx = ({ targets = [], internalTransfers = [], data }: TxParams) => ({
+            symbol: ethSymbol,
+            targets,
+            internalTransfers,
+            ethereumSpecific: data ? { data } : undefined,
+        });
 
         it('detects a wrap when the WETH contract is the value target', () => {
             expect(
@@ -379,30 +375,13 @@ describe('eth utils', () => {
             shareTokenContract?: string;
         };
 
-        const vaultTx = ({ callTarget, data, shareTokenContract }: VaultTxParams) =>
-            ({
-                symbol: ethSymbol,
-                ethereumSpecific: { status: 1, nonce: 0, gasLimit: 200000, data },
-                details: {
-                    vin: [],
-                    vout: [{ n: 0, isAddress: true, addresses: [callTarget] }],
-                    size: 0,
-                    totalInput: '0',
-                    totalOutput: '0',
-                },
-                tokens: shareTokenContract
-                    ? [
-                          {
-                              type: 'recv',
-                              amount: '1',
-                              from: '0x0000000000000000000000000000000000000000',
-                              to: `0x${RECEIVER.slice(24)}`,
-                              contract: shareTokenContract,
-                              decimals: 18,
-                          },
-                      ]
-                    : [],
-            }) as unknown as WalletAccountTransaction;
+        const vaultTx = ({ callTarget, data, shareTokenContract }: VaultTxParams) => ({
+            ethereumSpecific: { data },
+            details: {
+                vout: [{ addresses: [callTarget] }],
+            },
+            tokens: shareTokenContract ? [{ contract: shareTokenContract }] : [],
+        });
 
         it('detects deposit/withdraw/redeem calls to the vault', () => {
             const callTarget = VAULT.toLowerCase();
@@ -464,12 +443,11 @@ describe('eth utils', () => {
             internalTransfers?: { from: string }[];
         };
 
-        const tx = ({ targets = [], internalTransfers = [] }: TxParams) =>
-            ({
-                symbol: 'eth',
-                targets,
-                internalTransfers,
-            }) as unknown as WalletAccountTransaction;
+        const tx = ({ targets = [], internalTransfers = [] }: TxParams) => ({
+            symbol: ethSymbol,
+            targets,
+            internalTransfers,
+        });
 
         it('finds the WETH contract among the value targets', () => {
             expect(getWrappedNativeTxTarget(tx({ targets: [{ addresses: [WETH] }] }))).toBe(WETH);
