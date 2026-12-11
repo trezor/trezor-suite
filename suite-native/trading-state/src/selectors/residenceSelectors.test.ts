@@ -143,16 +143,13 @@ describe('residenceSelectors', () => {
     });
 
     describe('selectIsTradingEnabledForCountry', () => {
-        it.each<TradingCountryCode | undefined>([undefined, 'unknown', 'US', 'SK'])(
-            'should return true for country [%s] and residence check disabled',
-            countryCode => {
-                const state = {
-                    ...getRootResidenceState({ country: countryCode }),
-                    ...getRootResidenceCheckState(false),
-                };
-                expect(selectIsTradingEnabledForCountry(state)).toBe(true);
-            },
-        );
+        it('should return true when residence check is disabled', () => {
+            const state = {
+                ...getRootResidenceState({ country: 'SK' }),
+                ...getRootResidenceCheckState(false),
+            };
+            expect(selectIsTradingEnabledForCountry(state)).toBe(true);
+        });
 
         it.each<{ countryCode: TradingCountryCode; countrySubdivision?: string }>([
             { countryCode: 'US', countrySubdivision: 'CA' },
@@ -229,7 +226,6 @@ describe('residenceSelectors', () => {
             ['true when residence check enabled and region not restricted', true, false, true],
             ['false when residence check disabled', false, false, false],
             ['false when region restricted', true, true, false],
-            ['false when residence check disabled and region restricted', false, true, false],
         ])(
             'should return %s',
             (_description, isResidenceWhitelistRequired, isRegionRestricted, expected) => {

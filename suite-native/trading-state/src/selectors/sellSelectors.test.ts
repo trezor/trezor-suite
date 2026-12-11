@@ -32,20 +32,12 @@ describe('sellSelectors', () => {
             expect(selectSellSupportedFiatCurrencies(state)).toEqual(['usd', 'eur', 'czk']);
         });
 
-        it('should return stable empty array when supportedFiatCurrencies are not set', () => {
-            state.wallet.trading.sell.sellInfo = undefined;
-
-            const result = selectSellSupportedFiatCurrencies(state);
-            expect(result).toEqual([]);
-            expect(selectSellSupportedFiatCurrencies(state)).toEqual(result);
-        });
-
         it('should return stable empty array when sellInfo is not set', () => {
             state.wallet.trading.sell.sellInfo = undefined;
 
             const result = selectSellSupportedFiatCurrencies(state);
             expect(result).toEqual([]);
-            expect(selectSellSupportedFiatCurrencies(state)).toEqual(result);
+            expect(selectSellSupportedFiatCurrencies(state)).toBe(result);
         });
     });
 
