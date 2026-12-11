@@ -6,7 +6,6 @@ import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
-
 import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { validateCoinPath } from './common/paramsValidator';

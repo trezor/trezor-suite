@@ -8,7 +8,6 @@ import type {
 import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 
-
 import { convertMultisigPubKey } from '../../utils/hdnodeUtils';
 import { fixPath, getHDPath, validatePath } from '../../utils/pathUtils';
 import { validateParams } from '../common/paramsValidator';

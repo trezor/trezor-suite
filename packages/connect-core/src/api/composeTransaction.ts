@@ -9,7 +9,6 @@ import {
 import { getAccountType } from '@trezor/network-bitcoin/constants';
 import type { ComposeOutput } from '@trezor/utxo-lib';
 
-
 import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetworkOrThrow } from '../data/coinInfo';

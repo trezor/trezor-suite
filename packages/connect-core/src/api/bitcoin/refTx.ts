@@ -18,7 +18,6 @@ import {
     type Network,
 } from '@trezor/utxo-lib';
 
-
 import { parseOutputScript } from './outputs';
 import { getHDPath } from '../../utils/pathUtils';
 

@@ -10,7 +10,6 @@ import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { bufferUtils } from '@trezor/utils';
 import { Psbt } from '@trezor/utxo-lib';
 
-
 import { parseOutputScript } from './outputs';
 import { summarizeTransaction } from './summarizeTransaction';
 import { getHDPath } from '../../utils/pathUtils';

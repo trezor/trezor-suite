@@ -2,7 +2,6 @@ import type { BitcoinNetworkInfo, PROTO } from '@trezor/connect-common';
 import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import { TxWeightCalculator, address as baddress } from '@trezor/utxo-lib';
 
-
 export function mapOutputScriptToKey(script_type: string) {
     switch (script_type) {
         case 'PAYTOADDRESS':
