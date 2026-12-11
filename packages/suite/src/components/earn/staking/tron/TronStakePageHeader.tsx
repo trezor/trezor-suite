@@ -1,16 +1,16 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { goBackThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
 import { selectTronStakeSession } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { Box, Button, IconButton } from '@trezor/components';
+import { Box } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
+import { EarnHowItWorksButton } from '#src/components/earn/common/EarnHowItWorksButton';
 import { TRON_FLOW_BY_ROUTE } from '#src/constants/suite/staking';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -21,7 +21,6 @@ type TronStakePageHeaderProps = {
 
 export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { translationString } = useTranslation();
     const { isBelowMobile } = useLayoutSize();
     const previousRoute = useSelector(selectSettingsBackRoute);
     const routeName = useSelector(selectRouteName);
@@ -94,26 +93,11 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
             onBack={onBackClick}
             actions={
                 <Box margin={{ left: 'auto' }}>
-                    {isBelowMobile ? (
-                        <IconButton
-                            icon={InfoIcon}
-                            intent="neutral"
-                            priority="secondary"
-                            size="large"
-                            aria-label={translationString('TR_EARN_HOW_IT_WORKS')}
-                            onClick={onHowItWorksClick}
-                            tooltip={{ content: <Translation id="TR_EARN_HOW_IT_WORKS" /> }}
-                        />
-                    ) : (
-                        <Button
-                            intent="neutral"
-                            priority="secondary"
-                            onClick={onHowItWorksClick}
-                            data-testid="@staking/tron-header/how-it-works-button"
-                        >
-                            <Translation id="TR_EARN_HOW_IT_WORKS" />
-                        </Button>
-                    )}
+                    <EarnHowItWorksButton
+                        isCompact={isBelowMobile}
+                        onClick={onHowItWorksClick}
+                        data-testid="@staking/tron-header/how-it-works-button"
+                    />
                 </Box>
             }
         />
