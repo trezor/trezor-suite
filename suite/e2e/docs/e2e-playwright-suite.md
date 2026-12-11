@@ -15,7 +15,7 @@ _Note: All paths below are relative to the root of trezor-suite repository, if n
 
 ### EVM network forks (Anvil)
 
-Tests that use the `anvil` fixture (e.g. `wallet/send-eth-anvil.test.ts`, `yield/deposit-anvil.test.ts`) start a fresh `anvil` fork of an EVM network for each test and connect Suite to it as a custom `evm-rpc` backend, so signed transactions are executed on the fork. How to write and debug them is in the [Forked Chain skill](../skills/forked-chain/SKILL.md).
+Tests that use the `anvil` fixture (e.g. `wallet/send-eth-anvil.test.ts`, `yield/deposit-anvil.test.ts`, `staking/eth/stake-anvil.test.ts`) start a fresh `anvil` fork of an EVM network for each test and connect Suite to it as a custom `evm-rpc` backend, so signed transactions are executed on the fork. How to write and debug them is in the [Forked Chain skill](../skills/forked-chain/SKILL.md).
 
 Tests that use the `anvilBlockbook` fixture also start a Blockbook in Docker that indexes the fork, and connect Suite to it as a custom `blockbook` backend, so Suite gets transaction history from the fork. They need Docker with host networking, i.e. Linux or CI, and the Blockbook image built once with `docker build --tag anvil-blockbook docker/anvil-blockbook` (compiles RocksDB, takes a while).
 
