@@ -14572,6 +14572,11 @@ export const messages = defineMessages({
         defaultMessage:
             'The following accounts from {passphraseWalletLabel} on {deviceLabel} will be shared with {thirdParty}. Your private keys stay secure and are never exposed.',
     },
+    TR_CONNECT_EXPORT_ACCOUNTS_DEVICE_DESCRIPTION: {
+        id: 'TR_CONNECT_EXPORT_ACCOUNTS_DEVICE_DESCRIPTION',
+        defaultMessage:
+            'The following accounts on {deviceLabel} will be shared with {thirdParty}. Your private keys stay secure and are never exposed.',
+    },
     TR_CONNECT_SELECT_ACCOUNT: {
         id: 'TR_CONNECT_SELECT_ACCOUNT',
         defaultMessage: 'Select account',
