@@ -154,7 +154,13 @@ export const useFees = <TFieldValues extends FeesFormValues>({
                 hasNoError && isEip1559(transactionInfo)
                     ? transactionInfo.maxFeePerGas
                     : currentLevel.maxFeePerGas;
-        } else if (selectedFeeRef.current === 'custom' && (errors.feePerUnit || errors.feeLimit)) {
+        } else if (
+            selectedFeeRef.current === 'custom' &&
+            (errors.feePerUnit ||
+                errors.feeLimit ||
+                errors.maxFeePerGas ||
+                errors.maxPriorityFeePerGas)
+        ) {
             // switching from custom FeeLevel which has an error
             // error should be cleared and levels should be precomposed again
             feePerUnit = '';
