@@ -1,6 +1,6 @@
 import { type GotoThunkDeps, gotoThunk } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import { type StakingProductId, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -43,7 +43,10 @@ const ethLedgerAccount = mockAccount({
 });
 
 const goTo = (
-    params: ({ accountKey: AccountKey } | { symbol: NetworkSymbol }) & { replace?: boolean },
+    params: ({ accountKey: AccountKey } | { symbol: NetworkSymbol }) & {
+        productId?: StakingProductId;
+        replace?: boolean;
+    },
     accounts = [ethAccount, solAccount, btcAccount],
 ) => {
     const initialState: MockSuiteState = createEarnStakingTableState({
@@ -103,6 +106,19 @@ describe('goToStakingPositionThunk', () => {
                         replace: true,
                     }),
                 }),
+            }),
+        );
+    });
+
+    it('opens the explicitly selected product instead of the default product', () => {
+        expect(
+            goTo({ accountKey: solAccount.key, productId: solExternalProduct.id }),
+        ).toContainEqual(
+            gotoPending({
+                symbol: SOL,
+                accountIndex: 0,
+                accountType: 'normal',
+                productId: solExternalProduct.id,
             }),
         );
     });
