@@ -20,8 +20,15 @@ type SendResult = { success: true; payload: undefined } | { success: false; erro
  */
 export interface TypedCallProvider {
     typedCall: Messages.TypedCall;
-    /** A relay's call: any response type, WARD pulls returned rather than answered. */
-    relayCall?: (type: string, msg?: Record<string, unknown>) => Promise<MessageResponse>;
+    /**
+     * A relay's call: any response type, WARD pulls returned rather than answered. `relay` is the
+     * wardd call it belongs to, which decides the messages it may send (`RELAY_DEVICE_CALLS`).
+     */
+    relayCall?: (
+        type: string,
+        msg: Record<string, unknown>,
+        relay: { method: string; params: Record<string, unknown> },
+    ) => Promise<MessageResponse>;
     isDisposed: () => boolean;
     cancelCall: () => Promise<CallResult>;
     call: (
