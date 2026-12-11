@@ -1,4 +1,4 @@
-import { buildTradingFiatOption } from '@suite-common/trading';
+import { buildTradingFiatOption, selectBuyFormFiatCurrency } from '@suite-common/trading';
 
 import { useBuyFiatCurrencyOptions } from './useBuyFiatCurrencyOptions';
 import { CurrencyPicker } from '../../../../components/CurrencyPicker/CurrencyPicker';
@@ -8,7 +8,6 @@ import {
 } from '../../../../components/CurrencyPicker/currencyPickerMapper';
 import { useBuyFormActions } from '../../hooks/useBuyFormActions';
 import { useBuyFormSelector } from '../../hooks/useBuyFormSelector';
-import { selectBuyFormFiatCurrency } from '../../state/buyFormSelectors';
 
 export const BuyFiatCurrencyField = () => {
     const fiatCurrency = useBuyFormSelector(selectBuyFormFiatCurrency);

@@ -1,9 +1,12 @@
-import { isCountrySubdivisionRequired } from '@suite-common/trading';
+import {
+    isCountrySubdivisionRequired,
+    selectBuyFormCountry,
+    selectBuyFormCountrySubdivision,
+} from '@suite-common/trading';
 
 import { CountrySubdivisionSelect } from '../../../components/CountrySubdivisionSelect/CountrySubdivisionSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
-import { selectBuyFormCountry, selectBuyFormCountrySubdivision } from '../state/buyFormSelectors';
 
 export const BuyCountrySubdivisionField = () => {
     const country = useBuyFormSelector(selectBuyFormCountry);

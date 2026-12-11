@@ -3,7 +3,11 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getReceiveAccountKey, getReceiveAddress, getReceiveExtraField } from './receiveUtils';
+import {
+    getReceiveAccountKey,
+    getReceiveAddress,
+    getReceiveExtraField,
+} from './receiveSelectionUtils';
 
 const btcSymbol = asNetworkSymbol('btc');
 
@@ -60,6 +64,17 @@ describe(getReceiveAccountKey.name, () => {
                 receive: undefined,
                 receiveAccounts,
                 walletSelectedAccountKey: secondAccount.key,
+            }),
+        ).toBe(secondAccount.key);
+    });
+
+    it('prefers the account of the last trade over the wallet selection', () => {
+        expect(
+            getReceiveAccountKey({
+                receive: undefined,
+                receiveAccounts,
+                persistedAccountKey: secondAccount.key,
+                walletSelectedAccountKey: firstAccount.key,
             }),
         ).toBe(secondAccount.key);
     });

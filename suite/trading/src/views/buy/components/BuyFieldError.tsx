@@ -1,12 +1,12 @@
 import { useTranslation } from '@suite/intl';
-
-import { FieldErrorBadge } from '../../../components/FieldErrorBadge/FieldErrorBadge';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 import {
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
     selectBuyFormIsFetchingQuotes,
-} from '../state/buyFormSelectors';
+} from '@suite-common/trading';
+
+import { FieldErrorBadge } from '../../../components/FieldErrorBadge/FieldErrorBadge';
+import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 type BuyFieldErrorProps = {
     side: 'fiat' | 'crypto';

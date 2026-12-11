@@ -8,6 +8,7 @@ import { Translation, useTranslation } from '@suite/intl';
 import { openDeferredModal } from '@suite/modal';
 import { injectAddressValidator, selectNetworkSymbolForProtocol } from '@suite-common/networks';
 import {
+    type ExternalReceiveChange,
     cryptoIdToNetworkSymbol,
     isReceiveAddressValid,
     useTradingUtils,
@@ -24,7 +25,6 @@ import {
     type ReceiveExternalAddressFormValues,
     getReceiveExternalAddressSchema,
 } from './receiveExternalAddressSchema';
-import { type ExternalReceiveChange } from '../../state/receive/receiveTypes';
 import { useReceiveContext } from '../ReceiveContext/receiveContext';
 
 type ReceiveExternalAddressModalProps = {

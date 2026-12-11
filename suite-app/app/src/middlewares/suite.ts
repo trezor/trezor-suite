@@ -2,8 +2,9 @@ import type { MiddlewareAPI } from 'redux';
 
 import { metadataMiddleware } from '@suite/metadata';
 import { routerMiddleware } from '@suite/router';
-import { tradingBuyQuotesListenerMiddleware, tradingMiddleware } from '@suite/trading';
+import { tradingMiddleware } from '@suite/trading';
 import { logsMiddleware } from '@suite-common/logger';
+import { tradingBuyQuotesListenerMiddleware } from '@suite-common/trading';
 import { preparePushNotificationMiddleware } from '@suite-common/wallet-core';
 import {
     type PrepareAnalyticsMiddlewareDeps,

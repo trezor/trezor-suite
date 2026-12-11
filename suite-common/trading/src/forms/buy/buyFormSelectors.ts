@@ -1,33 +1,6 @@
-import { type SelectedAccountRootState, selectSelectedAccountKey } from '@suite/account';
-import { type DebugRootState } from '@suite/debug';
-import { type NetworkSupportRootState, selectIsNetworkSupported } from '@suite/discovery';
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
 import { type NetworksRootState, selectNetworkConfigs } from '@suite-common/networks';
-import {
-    type TradingAmountError,
-    type TradingBuyFormProps,
-    type TradingRootState,
-    buildTradingFiatOption,
-    createAssetOption,
-    cryptoIdToNetworkSymbol,
-    getBaseCurrencyAmountFromCrypto,
-    getCryptoAmountFromBaseCurrency,
-    getDefaultCountry,
-    getDefaultCountrySubdivision,
-    getNetworkDecimalsWithFallback,
-    getSupportedFiatCurrencyWithFallback,
-    isCountrySubdivisionEmpty,
-    mapFiatCurrencyCodeToBaseCurrencyCode,
-    mapTestnetSymbol,
-    selectTradingBuyAmountLimits,
-    selectTradingBuyInfo,
-    selectTradingCoins,
-    selectTradingInfo,
-    selectTradingSelectedPaymentMethodByType,
-    selectTradingSelectedQuoteByFormValues,
-    toTradingCountryCode,
-} from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -43,22 +16,45 @@ import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
-import { type BuyFormRootState, getBuyFormSelectors } from './buyFormSlice';
-import { validateFormSchema } from './validateFormSchema';
-import { selectReceiveAccountsByNetworkSymbol } from '../../../state/receive/receiveSelectors';
+import { type BuyFormRootState } from './buyFormSlice';
+import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../../constants';
+import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
-    getReceiveAccountKey,
-    getReceiveAddress,
-    getReceiveExtraField,
-} from '../../../state/receive/receiveUtils';
+    selectTradingBuyAmountLimits,
+    selectTradingBuyInfo,
+    selectTradingCoins,
+    selectTradingInfo,
+    selectTradingSelectedPaymentMethodByType,
+    selectTradingSelectedQuoteByFormValues,
+} from '../../selectors/tradingSelectors';
+import { type TradingBuyFormProps } from '../../types';
+import {
+    cryptoIdToNetworkSymbol,
+    getCryptoId,
+    getDefaultCountry,
+    getDefaultCountrySubdivision,
+    getNetworkDecimalsWithFallback,
+    mapTestnetSymbol,
+} from '../../utils';
+import {
+    getBaseCurrencyAmountFromCrypto,
+    getCryptoAmountFromBaseCurrency,
+} from '../../utils/baseCurrencyAmountUtils';
+import { isCountrySubdivisionEmpty, toTradingCountryCode } from '../../utils/countryUtils';
+import { createAssetOption } from '../../utils/createAssetOption';
+import {
+    buildTradingFiatOption,
+    getSupportedFiatCurrencyWithFallback,
+    mapFiatCurrencyCodeToBaseCurrencyCode,
+} from '../../utils/currencyUtils';
+import { getReceiveExtraField } from '../../utils/receiveSelectionUtils';
+import { type TradingAmountError } from '../../validation/tradingAmountValidation';
+import { validateFormSchema } from '../../validation/validateFormSchema';
 
 export type BuyFormSelectorState = BuyFormRootState &
     TradingRootState &
     AccountsRootState &
     DeviceRootState &
-    DebugRootState &
-    NetworkSupportRootState &
-    SelectedAccountRootState &
     NetworksRootState &
     WalletSettingsRootState &
     FiatRatesRootState;
@@ -67,12 +63,25 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<BuyFormSelectorSt
 
 const selectBuyForm = (state: BuyFormRootState) => state.tradingForms.buy;
 
-const buyFormSelectors = getBuyFormSelectors(selectBuyForm);
+export const selectBuyFormIsOpen = (state: BuyFormRootState) => selectBuyForm(state).isOpen;
 
-export const selectBuyFormIsOpen = buyFormSelectors.selectIsOpen;
-export const selectBuyFormIsFetchingQuotes = buyFormSelectors.selectIsFetchingQuotes;
-export const selectBuyFormAmountInCrypto = buyFormSelectors.selectAmountInCrypto;
-export const selectBuyFormCryptoId = buyFormSelectors.selectCryptoId;
+export const selectBuyFormIsFetchingQuotes = (state: BuyFormRootState) =>
+    selectBuyForm(state).isFetchingQuotes;
+
+const selectBuyFormTypedAmount = (state: BuyFormRootState) => selectBuyForm(state).amount;
+
+const selectBuyFormAmountInput = (state: BuyFormRootState) => selectBuyForm(state).amountInput;
+
+export const selectBuyFormAmountInCrypto = (state: BuyFormRootState) =>
+    selectBuyFormAmountInput(state) !== 'fiat';
+
+export const selectBuyFormCryptoId = (state: BuyFormRootState) =>
+    selectBuyForm(state).cryptoId ?? getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY);
+
+export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(state).receive;
+
+export const selectBuyFormNetworkSymbol = (state: BuyFormRootState) =>
+    cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
 
 export const selectBuyFormFiatCurrency = (state: BuyFormSelectorState) =>
     selectBuyForm(state).fiatCurrency ??
@@ -122,45 +131,11 @@ export const selectBuyFormAsset = createMemoizedSelector(
     },
 );
 
-export const selectBuyFormReceiveAccounts = (state: BuyFormSelectorState) =>
-    selectReceiveAccountsByNetworkSymbol(
-        state,
-        cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state)),
-    );
-
-export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(state).receive;
-
-// TODO: @suite/account is desktop-only; inject it per platform when the state moves to suite-common.
-export const selectBuyFormReceiveAccountKey = createMemoizedSelector(
-    [selectBuyFormReceive, selectBuyFormReceiveAccounts, selectSelectedAccountKey],
-    (receive, receiveAccounts, walletSelectedAccountKey) =>
-        getReceiveAccountKey({ receive, receiveAccounts, walletSelectedAccountKey }),
-);
-
-export const selectBuyFormReceiveAccount = createMemoizedSelector(
-    [selectBuyFormReceiveAccounts, selectBuyFormReceiveAccountKey],
-    (receiveAccounts, receiveAccountKey) =>
-        receiveAccounts.find(account => account.key === receiveAccountKey) ?? null,
-);
-
 export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
     !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');
 
-export const selectBuyFormReceiveAddress = createMemoizedSelector(
-    [selectBuyFormReceive, selectBuyFormReceiveAccount, selectBuyFormCanUseExternalAddress],
-    (receive, receiveAccount, canUseExternalAddress) =>
-        getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
-);
-
 export const selectBuyFormReceiveExtraField = (state: BuyFormRootState) =>
     getReceiveExtraField(selectBuyFormReceive(state));
-
-// TODO: @suite/discovery is desktop-only; inject it per platform when the state moves to suite-common.
-export const selectBuyFormCanAddReceiveAccount = (state: BuyFormSelectorState) => {
-    const networkSymbol = cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
-
-    return !!networkSymbol && selectIsNetworkSupported(state, networkSymbol);
-};
 
 export const selectBuyFormBaseCurrencyRateTicker = createMemoizedSelector(
     [selectBuyFormAsset],
@@ -198,11 +173,7 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
 );
 
 export const selectBuyFormAmount = createMemoizedSelector(
-    [
-        buyFormSelectors.selectAmount,
-        buyFormSelectors.selectAmountInput,
-        selectBuyFormBaseCurrencyConversion,
-    ],
+    [selectBuyFormTypedAmount, selectBuyFormAmountInput, selectBuyFormBaseCurrencyConversion],
     (amount, amountInput, conversion) => {
         if (amountInput !== 'baseCurrency') {
             return amount;
@@ -261,8 +232,8 @@ export const selectBuyFormIsAmountLoading = (
 
 export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
     [
-        buyFormSelectors.selectAmount,
-        buyFormSelectors.selectAmountInput,
+        selectBuyFormTypedAmount,
+        selectBuyFormAmountInput,
         selectBuyFormCryptoAmount,
         selectBuyFormBaseCurrencyConversion,
     ],
@@ -358,13 +329,7 @@ export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
 
 export const selectBuyFormHasQuote = (state: BuyFormSelectorState) => !!selectBuyFormQuote(state);
 
-const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState) =>
+export const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState) =>
     selectBuyFormIsQuotesRequestAllowed(state) &&
     !selectBuyFormIsFetchingQuotes(state) &&
-    !!selectBuyFormQuote(state);
-
-export const selectBuyFormIsReceiveAddressMissing = (state: BuyFormSelectorState) =>
-    selectBuyFormIsQuoteReady(state) && !selectBuyFormReceiveAddress(state);
-
-export const selectBuyFormIsSubmittable = (state: BuyFormSelectorState) =>
-    selectBuyFormIsQuoteReady(state) && !!selectBuyFormReceiveAddress(state);
+    selectBuyFormHasQuote(state);

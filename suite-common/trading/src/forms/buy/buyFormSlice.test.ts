@@ -1,9 +1,9 @@
 import { type CryptoId } from 'invity-api';
 
-import { tradingActions } from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
 
 import { buyFormActions as actions, buyFormReducer as reduce } from './buyFormSlice';
+import { tradingActions } from '../../reducers/tradingCommonReducer';
 
 const accountKey = 'test-account' as AccountKey;
 
@@ -11,7 +11,7 @@ it('replaces the external address and extra field when selecting a Suite account
     const external = { address: 'external', extraField: '123' };
     const state = reduce(undefined, actions.externalReceiveAddressChanged(external));
     expect(state.receive).toEqual({ type: 'external', ...external });
-    expect(reduce(state, actions.receiveAccountChanged(accountKey)).receive).toEqual({
+    expect(reduce(state, actions.receiveAccountChanged({ accountKey })).receive).toEqual({
         type: 'account',
         accountKey,
     });
@@ -24,7 +24,7 @@ it('keeps the address after an amount edit but clears it on an asset switch', ()
     const edited = reduce(selected, actions.amountChanged(amount));
     expect(edited).toMatchObject({ ...amount, receive: { type: 'account', ...destination } });
 
-    const switched = reduce(edited, actions.assetChanged('bitcoin' as CryptoId));
+    const switched = reduce(edited, actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId }));
     expect(switched).toMatchObject({ cryptoId: 'bitcoin', receive: undefined });
 });
 
@@ -49,7 +49,7 @@ it('prefills the asset and receive account from the account the trade starts fro
 });
 
 it('prefills only the receive account when the prefill has no asset', () => {
-    const asset = reduce(undefined, actions.assetChanged('bitcoin' as CryptoId));
+    const asset = reduce(undefined, actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId }));
     const prefill = { key: accountKey, cryptoId: undefined };
     expect(reduce(asset, tradingActions.setTradingFromPrefilledAccount(prefill))).toMatchObject({
         cryptoId: 'bitcoin',
@@ -58,7 +58,7 @@ it('prefills only the receive account when the prefill has no asset', () => {
 });
 
 it('ignores a prefill without an account', () => {
-    const asset = reduce(undefined, actions.assetChanged('bitcoin' as CryptoId));
+    const asset = reduce(undefined, actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId }));
     const prefill = { key: undefined, cryptoId: 'ethereum' as CryptoId };
     expect(reduce(asset, tradingActions.setTradingFromPrefilledAccount(prefill))).toBe(asset);
 });
@@ -67,7 +67,7 @@ it('clears the subdivision when the country changes', () => {
     const subdivision = { country: 'US', countrySubdivision: 'CA' } as const;
     const selected = reduce(undefined, actions.countrySubdivisionChanged(subdivision));
     expect(selected).toMatchObject(subdivision);
-    expect(reduce(selected, actions.countryChanged('CZ'))).toMatchObject({
+    expect(reduce(selected, actions.countryChanged({ country: 'CZ' }))).toMatchObject({
         country: 'CZ',
         countrySubdivision: undefined,
     });

@@ -6,20 +6,17 @@ import {
 } from '@reduxjs/toolkit';
 
 import {
-    TRADE_API_RELOAD_QUOTES_AFTER_SECONDS,
-    buyThunks,
-    selectTradingQuoteRefetchingState,
-    tradingActions,
-    tradingBuyActions,
-} from '@suite-common/trading';
-
-import {
     type BuyFormSelectorState,
     selectBuyFormIsOpen,
     selectBuyFormQuotesRequest,
     selectBuyFormQuotesRequestKey,
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
+import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
+import { tradingBuyActions } from '../../reducers/buyReducer';
+import { tradingActions } from '../../reducers/tradingCommonReducer';
+import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelectors';
+import { buyThunks } from '../../thunks/buy';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
 

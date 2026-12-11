@@ -1,31 +1,26 @@
 import { type AddressValidatorDep } from '@suite-common/networks';
-import {
-    type LoadInitialDataThunkDeps,
-    type LoadInitialDataThunkState,
-    cryptoIdToNetworkSymbol,
-    isReceiveAddressValid,
-    selectTradingBuyExtraField,
-    selectTradingBuyReceiveAccountKey,
-    selectTradingBuyReceiveAddress,
-    tradingBuyActions,
-    tradingThunks,
-} from '@suite-common/trading';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import {
     type BuyFormSelectorState,
     selectBuyFormCanUseExternalAddress,
-    selectBuyFormCryptoId,
-    selectBuyFormIsSubmittable,
-    selectBuyFormQuote,
+    selectBuyFormNetworkSymbol,
     selectBuyFormReceive,
-    selectBuyFormReceiveAccountKey,
-    selectBuyFormReceiveAddress,
-    selectBuyFormReceiveExtraField,
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
+import {
+    selectTradingBuyExtraField,
+    selectTradingBuyReceiveAccountKey,
+    selectTradingBuyReceiveAddress,
+} from '../../selectors/tradingSelectors';
+import { tradingThunks } from '../../thunks/common';
+import {
+    type LoadInitialDataThunkDeps,
+    type LoadInitialDataThunkState,
+} from '../../thunks/common/loadInitialDataThunk';
+import { isReceiveAddressValid } from '../../utils/exchange/receiveAddressCoherence';
 
-const actionPrefix = '@suite/trading/buyForm';
+export const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
 
 export type RestoreBuyFormReceiveAddressThunkState = BuyFormSelectorState;
 
@@ -40,9 +35,9 @@ export const restoreBuyFormReceiveAddressThunk = createThunk<
         state: RestoreBuyFormReceiveAddressThunkState;
         extra: RestoreBuyFormReceiveAddressThunkDeps;
     }
->(`${actionPrefix}/restoreReceiveAddress`, (_, { dispatch, getState, extra }) => {
+>(`${BUY_FORM_THUNK_PREFIX}/restoreReceiveAddress`, (_, { dispatch, getState, extra }) => {
     const persistedAddress = selectTradingBuyReceiveAddress(getState());
-    const networkSymbol = cryptoIdToNetworkSymbol(selectBuyFormCryptoId(getState()));
+    const networkSymbol = selectBuyFormNetworkSymbol(getState());
 
     if (
         selectBuyFormReceive(getState()) ||
@@ -72,24 +67,6 @@ export const restoreBuyFormReceiveAddressThunk = createThunk<
     );
 });
 
-export type SubmitBuyFormThunkState = BuyFormSelectorState;
-
-export const submitBuyFormThunk = createThunk<void, void, { state: SubmitBuyFormThunkState }>(
-    `${actionPrefix}/submit`,
-    (_, { dispatch, getState }) => {
-        if (!selectBuyFormIsSubmittable(getState())) {
-            return;
-        }
-
-        dispatch(tradingBuyActions.saveSelectedQuote(selectBuyFormQuote(getState())));
-        dispatch(
-            tradingBuyActions.setReceiveAccountKey(selectBuyFormReceiveAccountKey(getState())),
-        );
-        dispatch(tradingBuyActions.setReceiveAddress(selectBuyFormReceiveAddress(getState())));
-        dispatch(tradingBuyActions.setExtraField(selectBuyFormReceiveExtraField(getState())));
-    },
-);
-
 export type OpenBuyFormThunkState = RestoreBuyFormReceiveAddressThunkState &
     LoadInitialDataThunkState;
 
@@ -99,7 +76,7 @@ export const openBuyFormThunk = createThunk<
     void,
     void,
     { state: OpenBuyFormThunkState; extra: OpenBuyFormThunkDeps }
->(`${actionPrefix}/open`, (_, { dispatch }) => {
+>(`${BUY_FORM_THUNK_PREFIX}/open`, (_, { dispatch }) => {
     dispatch(buyFormActions.opened());
     dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'buy' }));
     dispatch(restoreBuyFormReceiveAddressThunk());
