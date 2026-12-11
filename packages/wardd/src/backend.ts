@@ -163,7 +163,8 @@ export const describeHeld = (
     links: readonly { fromCounter: number; toCounter: number; operation: string }[],
 ): string => {
     const parts: string[] = [];
-    let run: { from: number; to: number; steps: number } | null = null;
+    // Typed by assertion: `close` reassigns it, which flow analysis does not see.
+    let run = null as { from: number; to: number; steps: number } | null;
     const close = () => {
         if (run) parts.push(`#${run.from}→${run.steps > 1 ? '…→' : ''}#${run.to}`);
         run = null;
@@ -175,7 +176,7 @@ export const describeHeld = (
         if (link.operation === 'revert') {
             close();
             parts.push(`#${link.fromCounter}→#${link.toCounter} (revert)`);
-        } else if (run && link.fromCounter === run.to) {
+        } else if (run?.to === link.fromCounter) {
             run.to = link.toCounter;
             run.steps += 1;
         } else {
