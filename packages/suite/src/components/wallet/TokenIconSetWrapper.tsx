@@ -1,6 +1,7 @@
 import { selectCoinDefinitions } from '@suite-common/token-definitions';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { sumFiatValues } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIconSet } from '@trezor/product-components';
 
@@ -10,7 +11,6 @@ import {
     enhanceTokensWithRates,
     getTokens,
     sortTokensWithRates,
-    sumFiatValues,
 } from '#src/utils/wallet/tokenUtils';
 
 type TokenIconSetWrapperProps = {

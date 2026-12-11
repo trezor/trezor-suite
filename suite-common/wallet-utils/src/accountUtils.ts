@@ -61,7 +61,7 @@ import {
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from './amountUtils';
 import { isDirectRpcBackendType } from './backendUtils';
 import { getDescriptorForNetworkType } from './deviceAddressUtils';
-import { toFiatCurrency } from './fiatConverterUtils';
+import { sumFiatValues, toFiatCurrency } from './fiatConverterUtils';
 import { getFiatRateKey } from './fiatRatesUtils';
 import { shouldUppercaseTokenSymbol } from './tokenUtils';
 import { isRbfBumpFeeTransaction } from './transactionUtils';
@@ -581,26 +581,24 @@ type GetTokenFiatBalanceParams = {
     rates?: RatesByKey;
 };
 
+// `null` when the token has no fiat rate, so an unknown value is never shown as zero.
 export function getTokenFiatBalance({
     accountSymbol,
     token,
     baseCurrencyCode,
     rates,
-}: GetTokenFiatBalanceParams): BaseCurrencyAmount {
+}: GetTokenFiatBalanceParams): BaseCurrencyAmount | null {
     const tokenFiatRateKey = getFiatRateKey(
         accountSymbol,
         baseCurrencyCode,
         token.contract as TokenAddress,
     );
 
-    const tokenFiatRate = rates?.[tokenFiatRateKey];
+    const tokenFiatRate = rates?.[tokenFiatRateKey]?.rate;
 
-    return asBaseCurrencyAmount(
-        toFiatCurrency({
-            amount: token.balance ?? '0',
-            rate: tokenFiatRate?.rate ?? 0,
-        }) ?? new BigNumber(0),
-    );
+    if (tokenFiatRate === undefined) return null;
+
+    return asBaseCurrencyAmount(new BigNumber(token.balance || 0).multipliedBy(tokenFiatRate));
 }
 
 export const getAccountTokensFiatBalance = (
@@ -608,19 +606,15 @@ export const getAccountTokensFiatBalance = (
     baseCurrencyCode: BaseCurrencyCode,
     rates?: RatesByKey,
     tokens?: Account['tokens'],
-): BaseCurrencyAmount =>
-    asBaseCurrencyAmount(
-        (tokens ?? []).reduce((total, token) => {
-            const tokenFiatBalance = getTokenFiatBalance({
-                accountSymbol: account.symbol,
-                token,
-                baseCurrencyCode,
-                rates,
-            });
-
-            return total.plus(tokenFiatBalance);
-        }, new BigNumber(0)),
+): BaseCurrencyAmount | null => {
+    const tokensFiatBalance = sumFiatValues(
+        (tokens ?? []).map(token =>
+            getTokenFiatBalance({ accountSymbol: account.symbol, token, baseCurrencyCode, rates }),
+        ),
     );
+
+    return tokensFiatBalance && asBaseCurrencyAmount(tokensFiatBalance);
+};
 
 type GetAccountFiatBalanceParams = {
     account: Account;

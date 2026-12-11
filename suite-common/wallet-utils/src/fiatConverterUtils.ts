@@ -59,3 +59,10 @@ export const fromBaseCurrencyToCryptoUnit = ({
 
     return amount.isNaN() ? null : asAmountUnit(amount);
 };
+
+// Sums only the known values; `null` when none is known, so an unknown value is never shown as zero.
+export const sumFiatValues = (values: (BigNumber | null)[]) =>
+    values.reduce<BigNumber | null>(
+        (total, value) => (value === null ? total : (total ?? new BigNumber(0)).plus(value)),
+        null,
+    );
