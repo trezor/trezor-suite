@@ -18,6 +18,7 @@
     - [Separate application composition from reusable building blocks](./adr/001-separate-app-and-lego-code.md)
     - [Ubiquitous Language](./adr/002-ubiquitous-language.md)
     - [Network modularization](./adr/003-network-modularization.md)
+    - [Validate domain and runtime data with Evolu Type instead of Yup and Zod](./adr/006-evolu-type-validation.md)
 - [Ubiquitous Language glossary](./ubiquitous-language.md)
 - [Analytics](./analytics/index.md)
     - [AWS](./analytics/aws.md)
