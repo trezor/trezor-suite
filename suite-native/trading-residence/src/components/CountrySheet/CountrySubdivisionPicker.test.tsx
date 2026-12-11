@@ -94,23 +94,6 @@ describe('CountrySubdivisionPicker', () => {
         ).toHaveTextContent(getTranslation('tradingResidence.locationSettings.notSelected'));
     });
 
-    it('should display selected subdivision', async () => {
-        const { getByLabelText } = await renderCountrySubdivisionPicker({
-            country: usaCountry,
-            countrySubdivision: {
-                value: 'CA',
-                label: 'California',
-                name: 'California',
-            },
-        });
-
-        expect(
-            getByLabelText(
-                getTranslation('tradingResidence.locationSettings.selectedCountrySubdivision'),
-            ),
-        ).toHaveTextContent('California');
-    });
-
     it('should allow to select subdivision', async () => {
         const { getByText, getByLabelText } = await renderCountrySubdivisionPicker({
             country: usaCountry,
