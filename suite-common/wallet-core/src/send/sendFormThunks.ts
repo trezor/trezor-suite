@@ -415,7 +415,7 @@ export const synchronizeSentTransactionThunk = createThunk<
                 // per-symbol sync is the guaranteed path from pending to confirmed — make sure it
                 // is running now that a pending tx exists. The fake pending tx added above carries
                 // a deadline, so the immediate fetch keeps it until the backend picks up the real tx.
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             case 'tron':
                 dispatch(
@@ -426,7 +426,7 @@ export const synchronizeSentTransactionThunk = createThunk<
                     }),
                 );
 
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             case 'solana': {
                 // Solana backends only report a tx once it is confirmed and indexed, so without a
@@ -452,14 +452,14 @@ export const synchronizeSentTransactionThunk = createThunk<
                     );
                 }
 
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             }
             case 'cardano':
             case 'ripple':
                 // there is no point in fetching account data right after tx submit
                 //  as the account will update only after the tx is confirmed
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             case 'stellar':
                 // RPC has applied the transaction before the submit resolves; Horizon lists it later.
@@ -471,7 +471,7 @@ export const synchronizeSentTransactionThunk = createThunk<
                         account: selectedAccount,
                     }),
                 );
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             default:
                 exhaustive(networkType);
@@ -694,7 +694,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
                     style: { maxWidth: 'auto' },
                 }),
             );
-            dispatch(syncAccountsWithBlockchainThunk(payload.symbol));
+            dispatch(syncAccountsWithBlockchainThunk({ symbol: payload.symbol }));
 
             return fulfillWithValue(true);
         } else {

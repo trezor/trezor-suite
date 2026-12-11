@@ -157,6 +157,34 @@ export class OnboardingPage {
         await this.page.discoveryShouldFinish();
     }
 
+    // completeOnboarding can return before the first discovery of the device starts. A network
+    // enabled while it runs gets discovered by it, so the network settings never offer to activate it.
+    @step()
+    async waitForFirstDiscovery() {
+        await this.page.ensureStoreOnDesktop();
+        await expect
+            .poll(
+                () =>
+                    this.page.evaluate(() => {
+                        const { device, wallet } = window.store.getState();
+                        const { selectedDevice } = device;
+
+                        return {
+                            isAuthorized: !!selectedDevice?.state?.staticSessionId,
+                            discoveryStatus: wallet.discovery[selectedDevice?.path]?.status,
+                        };
+                    }),
+                {
+                    message: 'expected the device to be authorized and its discovery to end',
+                    timeout: 30_000,
+                },
+            )
+            .toEqual({
+                isAuthorized: true,
+                discoveryStatus: expect.stringMatching(/^(complete|failed|cancelled)$/),
+            });
+    }
+
     @step()
     async passDeviceCheck() {
         await this.confirmDeviceCheckAndContinue(this.setupDeviceButton);

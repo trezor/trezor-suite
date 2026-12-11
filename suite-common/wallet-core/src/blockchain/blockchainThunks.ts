@@ -21,11 +21,13 @@ import {
     shouldSubscribeBlocks,
     shouldUseIdentities,
     subunitsToUnits,
+    tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
 import {
     BLOCKCHAIN_EVENT,
     type BlockchainBlock,
     type BlockchainError,
+    type BlockchainInfo,
     type BlockchainNotification,
     TrezorBlockchain,
 } from '@trezor/blockchain-core';
@@ -277,6 +279,16 @@ const tryClearTimeout = (timeout?: TimerId) => {
     if (timeout) clearTimeout(timeout);
 };
 
+// EVM accounts use the connection of their wallet's identity, so the default EVM connection serves none of them.
+const isAccountOfBackend = (account: Account, { identity }: Pick<BlockchainInfo, 'identity'>) =>
+    tryGetAccountIdentity(account) === identity;
+
+type SyncAccountsWithBlockchainThunkParams = {
+    symbol: NetworkSymbol;
+    /** The backend connection that has just connected: only its accounts are synced. Omitted: all accounts. */
+    connectedBackend?: Pick<BlockchainInfo, 'identity'>;
+};
+
 export type SyncAccountsWithBlockchainThunkState = BlockchainRootState &
     FetchAndUpdateAccountThunkState;
 
@@ -288,14 +300,14 @@ export type SyncAccountsWithBlockchainThunkDeps = WithServices<
 
 export const syncAccountsWithBlockchainThunk = createThunk<
     void,
-    NetworkSymbol,
+    SyncAccountsWithBlockchainThunkParams,
     {
         state: SyncAccountsWithBlockchainThunkState;
         extra: SyncAccountsWithBlockchainThunkDeps;
     }
 >(
     `${BLOCKCHAIN_MODULE_PREFIX}/syncAccountsThunk`,
-    async (symbol, { getState, dispatch, extra }) => {
+    async ({ symbol, connectedBackend }, { getState, dispatch, extra }) => {
         const accounts = selectAccounts(getState());
         const {
             services: {
@@ -313,7 +325,9 @@ export const syncAccountsWithBlockchainThunk = createThunk<
 
         if (shouldSync) {
             const visibleAccounts = findAccountsByNetwork(symbol, accounts).filter(
-                account => account.visible,
+                account =>
+                    account.visible &&
+                    (!connectedBackend || isAccountOfBackend(account, connectedBackend)),
             );
 
             await Promise.all(
@@ -327,13 +341,18 @@ export const syncAccountsWithBlockchainThunk = createThunk<
         tryClearTimeout(selectBlockchainSyncTimeout(getState(), symbol));
 
         const timeout = setTimeout(
-            () => dispatch(syncAccountsWithBlockchainThunk(symbol)),
+            () => dispatch(syncAccountsWithBlockchainThunk({ symbol })),
             getAccountSyncInterval(symbol),
         );
 
         dispatch(blockchainActions.synced({ symbol, timeout }));
     },
 );
+
+type OnBlockchainConnectThunkParams = {
+    symbol: string;
+    identity?: string;
+};
 
 type OnBlockchainConnectThunkState = SyncAccountsWithBlockchainThunkState &
     GetOrFetchRawFeeInfoThunkState;
@@ -342,22 +361,30 @@ type OnBlockchainConnectThunkDeps = SyncAccountsWithBlockchainThunkDeps;
 
 export const onBlockchainConnectThunk = createThunk<
     void,
-    string,
+    OnBlockchainConnectThunkParams,
     {
         state: OnBlockchainConnectThunkState;
         extra: OnBlockchainConnectThunkDeps;
     }
->(`${BLOCKCHAIN_MODULE_PREFIX}/onBlockchainConnectThunk`, async (symbol, { dispatch }) => {
-    const network = getNetworkOptional(symbol.toLowerCase());
-    if (!network) return;
+>(
+    `${BLOCKCHAIN_MODULE_PREFIX}/onBlockchainConnectThunk`,
+    async ({ symbol, identity }, { dispatch }) => {
+        const network = getNetworkOptional(symbol.toLowerCase());
+        if (!network) return;
 
-    await dispatch(getOrFetchRawFeeInfoThunk({ networkSymbol: network.symbol }));
+        await dispatch(getOrFetchRawFeeInfoThunk({ networkSymbol: network.symbol }));
 
-    await dispatch(subscribeBlockchainThunk({ symbol: network.symbol, onConnect: true }));
-    // update accounts for connected network
-    await dispatch(syncAccountsWithBlockchainThunk(network.symbol));
-    dispatch(blockchainActions.connected(network.symbol));
-});
+        await dispatch(subscribeBlockchainThunk({ symbol: network.symbol, onConnect: true }));
+        // Every connection emits its own connect, so update only the accounts of this one.
+        await dispatch(
+            syncAccountsWithBlockchainThunk({
+                symbol: network.symbol,
+                connectedBackend: { identity },
+            }),
+        );
+        dispatch(blockchainActions.connected(network.symbol));
+    },
+);
 
 type OnBlockMinedThunkState = SyncAccountsWithBlockchainThunkState;
 
@@ -388,7 +415,7 @@ export const onBlockMinedThunk = createThunk<
         return;
     }
 
-    return dispatch(syncAccountsWithBlockchainThunk(symbol));
+    return dispatch(syncAccountsWithBlockchainThunk({ symbol }));
 });
 
 type UpdateCardanoProtocolParametersThunkState = BlockchainRootState;
@@ -552,7 +579,7 @@ export const onBlockchainDisconnectThunk = createThunk<
         if (!blockchain.syncTimeout) {
             const { getAccountSyncInterval } = extra.services.networks;
             const timeout = setTimeout(
-                () => dispatch(syncAccountsWithBlockchainThunk(symbol)),
+                () => dispatch(syncAccountsWithBlockchainThunk({ symbol })),
                 getAccountSyncInterval(symbol),
             );
             dispatch(blockchainActions.synced({ symbol, timeout }));

@@ -5,6 +5,7 @@ import { checkEvoluRelayServerRunning } from '@suite-common/e2e-evolu-client';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { PerfMetrics } from '@trezor/perf-e2e';
 
+import { AccountSyncFixture } from './accountSync';
 import { AnalyticsFixture, AnalyticsHelper } from './analytics';
 import { AnvilFork } from './anvil';
 import { AnvilBlockbook, BLOCKBOOK_STARTUP_TIMEOUT_MS } from './anvilBlockbook';
@@ -82,6 +83,7 @@ type Fixtures = {
     analytics: AnalyticsFixture;
     analyticsHelper: AnalyticsHelper;
     indexedDb: IndexedDbFixture;
+    accountSync: AccountSyncFixture;
     databaseTab: Page;
     tradingStore: TradingStoreFixture;
     metadataMock: MetadataMock;
@@ -182,6 +184,9 @@ const test = suiteBaseTest.extend<Fixtures>({
     databaseTab: databaseTabFixture,
     indexedDb: async ({ page }, use) => {
         await use(new IndexedDbFixture(page));
+    },
+    accountSync: async ({ page }, use) => {
+        await use(new AccountSyncFixture(page));
     },
     tradingStore: async ({ page }, use) => {
         await use(new TradingStoreFixture(page));
