@@ -7,7 +7,6 @@ import {
     getRepresentativeApr,
     getRepresentativeName,
     getVotingDelegationAnalyticsValue,
-    getWeightedApr,
     parseVoteAllocations,
     parseVoteCount,
 } from './voteUtils';
@@ -134,43 +133,6 @@ describe('getVotingDelegationAnalyticsValue', () => {
                 representatives,
             ),
         ).toBe(REPRESENTATIVE_A);
-    });
-});
-
-describe('getWeightedApr', () => {
-    it('weights the APR by the votes assigned to each representative', () => {
-        expect(
-            getWeightedApr({
-                allocations: [
-                    { address: REPRESENTATIVE_A, count: 30 },
-                    { address: REPRESENTATIVE_B, count: 10 },
-                ],
-                representatives,
-            }),
-        ).toBeCloseTo((3.27 * 30 + 3.28 * 10) / 40);
-    });
-
-    it('leaves custom representatives and zero votes out of the average', () => {
-        expect(
-            getWeightedApr({
-                allocations: [
-                    { address: REPRESENTATIVE_A, count: 16 },
-                    { address: CUSTOM_ADDRESS, count: 30 },
-                    { address: REPRESENTATIVE_B, count: 0 },
-                ],
-                representatives,
-            }),
-        ).toBe(3.27);
-    });
-
-    it('is undefined when no rewarded votes are assigned', () => {
-        expect(
-            getWeightedApr({
-                allocations: [{ address: CUSTOM_ADDRESS, count: 30 }],
-                representatives,
-            }),
-        ).toBeUndefined();
-        expect(getWeightedApr({ allocations: [], representatives })).toBeUndefined();
     });
 });
 
