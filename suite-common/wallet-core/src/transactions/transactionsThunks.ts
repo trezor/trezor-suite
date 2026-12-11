@@ -6,12 +6,16 @@ import {
     type StakeType,
 } from '@suite-common/wallet-types';
 import {
+    CARDANO_BLOCK_TIME_SECONDS,
+    PENDING_TRANSACTION_TTL_SECONDS,
+    STELLAR_LEDGER_CLOSE_SECONDS,
     calculateTronFeeBreakdown,
     enhanceTransaction,
     findAccountsByAddress,
     findTransactions,
     getAccountAddresses,
     getPendingAccount,
+    getPendingTransactionDeadline,
     getRbfParams,
     getTronResources,
     getUtxoOutpoint,
@@ -71,12 +75,6 @@ import {
     selectStellarContractTokens,
 } from '../token/stellarContractTokensSlice';
 
-// How long a locally added fake pending tx is kept in the UI.
-const FAKE_TX_TTL_SECONDS = 15 * 60;
-// A Stellar ledger closes about every five seconds.
-const STELLAR_LEDGER_CLOSE_SECONDS = 5;
-// Cardano's average block interval, not reported by @trezor/connect.
-const CARDANO_BLOCK_TIME_SECONDS = 20;
 // Solana's average block interval; its fee info reports the block time as unknown (-1).
 const SOLANA_BLOCK_TIME_SECONDS = SOLANA_SLOT_TIME_MS / 1000;
 // A Solana tx expires with its blockhash after about a minute, so a fake one is kept only briefly.
@@ -437,7 +435,7 @@ export const addFakePendingEvmTxThunk = createThunk<
         const blockHeight = selectBlockchainHeightBySymbol(getState(), account.symbol);
         const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
 
-        const deadline = FAKE_TX_TTL_SECONDS / rawFeeInfo!.blockTime;
+        const deadline = PENDING_TRANSACTION_TTL_SECONDS / rawFeeInfo!.blockTime;
 
         const sig = getEvmTransactionTextSignature(precomposedForm.transactionData);
         const transfersToken =
@@ -601,7 +599,10 @@ export const addFakePendingCardanoTxThunk = createThunk<
                 totalInput: sumValues(vin),
                 totalOutput: sumValues(vout),
             },
-            deadline: blockHeight + Math.ceil(FAKE_TX_TTL_SECONDS / CARDANO_BLOCK_TIME_SECONDS),
+            deadline: getPendingTransactionDeadline({
+                blockHeight,
+                blockTimeSeconds: CARDANO_BLOCK_TIME_SECONDS,
+            }),
         };
 
         dispatch(transactionsActions.addTransaction({ transactions: [fakeTx], account }));
@@ -635,7 +636,10 @@ export const addFakePendingTronTxThunk = createThunk<
 
         const blockTime = selectRawNetworkFeeInfo(getState(), account.symbol)?.blockTime ?? 0;
         const blockHeight = selectBlockchainHeightBySymbol(getState(), account.symbol) ?? 0;
-        const deadline = blockHeight + Math.ceil(FAKE_TX_TTL_SECONDS / blockTime);
+        const deadline = getPendingTransactionDeadline({
+            blockHeight,
+            blockTimeSeconds: blockTime,
+        });
 
         const fakeTx = {
             type,
@@ -749,7 +753,10 @@ export const addFakePendingStellarTxThunk = createThunk<
                 totalInput: '0',
                 totalOutput: amount,
             },
-            deadline: blockHeight + Math.ceil(FAKE_TX_TTL_SECONDS / STELLAR_LEDGER_CLOSE_SECONDS),
+            deadline: getPendingTransactionDeadline({
+                blockHeight,
+                blockTimeSeconds: STELLAR_LEDGER_CLOSE_SECONDS,
+            }),
         };
 
         dispatch(transactionsActions.addTransaction({ transactions: [fakeTx], account }));

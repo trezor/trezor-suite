@@ -6,11 +6,13 @@ import {
     STAKING_SIGNING_ERROR_CODES,
     StakingAdapterError,
     type StakingBroadcastResult,
+    type StakingDeviceCall,
     type StakingFeeLevelLabel,
     type StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
+    mockStakingPendingTransaction,
     mockStakingPlan,
     mockStakingPosition,
     mockStakingProductAdapter,
@@ -53,6 +55,7 @@ import { discardStakingSessionThunk } from './discardStakingSessionThunk';
 import { planStakingOperationThunk } from './planStakingOperationThunk';
 import { signStakingStepThunk } from './signStakingStepThunk';
 import {
+    MOCK_STAKING_DEVICE_CALL_ID,
     mockStakingDeviceAccess,
     mockStakingDeviceAccessRun,
     mockStakingProductRepository,
@@ -173,6 +176,8 @@ const cancelRbf: PrecomposedTransactionFinalCancelRbf = { ...rbfBase, rbfType: '
 
 type AdapterOverrides = Partial<StakingProductAdapter>;
 
+const deviceCalls: StakingDeviceCall[] = [];
+
 const createAdapter = (overrides: AdapterOverrides = {}) =>
     mockStakingProductAdapter({
         descriptor: eth,
@@ -181,8 +186,13 @@ const createAdapter = (overrides: AdapterOverrides = {}) =>
         composeStep: mock(({ step }) =>
             Promise.resolve(mockComposedStakingStep({ unsignedTx: { step: step.id } })),
         ),
-        signStep: mock(({ step }) =>
-            Promise.resolve({ serializedTx: `signed-${step.id}`, details: null }),
+        // As a kit signs: the device call through the engine, which records what it handed over.
+        signStep: mock<StakingProductAdapter['signStep']>(({ step, runOnDevice }) =>
+            runOnDevice((deviceCall: StakingDeviceCall) => {
+                deviceCalls.push(deviceCall);
+
+                return Promise.resolve({ serializedTx: `signed-${step.id}`, details: null });
+            }),
         ),
         broadcastStep: mock(({ step }) =>
             Promise.resolve({ txid: `tx-${step.id}`, pendingTransaction: null }),
@@ -335,10 +345,13 @@ const createQueuedDeviceAccess = () => {
     let releaseQueued: (() => void) | null = null;
     const deviceAccess = mockStakingDeviceAccess({
         run: mockStakingDeviceAccessRun((_attemptId, callback) => {
-            if (releaseQueued !== null) return callback();
+            if (releaseQueued !== null) return callback(MOCK_STAKING_DEVICE_CALL_ID);
 
             return new Promise((resolve, reject) => {
-                releaseQueued = () => Promise.resolve().then(callback).then(resolve, reject);
+                releaseQueued = () =>
+                    Promise.resolve()
+                        .then(() => callback(MOCK_STAKING_DEVICE_CALL_ID))
+                        .then(resolve, reject);
             });
         }),
     });
@@ -353,6 +366,7 @@ const broadcastStatuses = (actions: UnknownAction[]) =>
 
 describe('staking engine', () => {
     beforeEach(() => {
+        deviceCalls.splice(0);
         jest.useFakeTimers();
         jest.spyOn(console, 'warn').mockImplementation(() => {});
         jest.mocked(fetchAndUpdateAccountThunk).mockClear();
@@ -428,18 +442,66 @@ describe('staking engine', () => {
                 feeInfo: { levels: [{ label: 'normal', feePerUnit: '2.1' }] },
             }),
         );
-        expect(adapter.signStep).toHaveBeenCalledWith(
-            expect.objectContaining({
-                device: expect.objectContaining({
-                    path: '1',
-                    state: { staticSessionId: account.deviceState },
-                }),
-                chunkify: true,
-                productInfo,
+        expect(adapter.signStep).toHaveBeenCalledWith(expect.objectContaining({ productInfo }));
+        expect(deviceCalls.at(-1)).toEqual({
+            device: expect.objectContaining({
+                path: '1',
+                state: { staticSessionId: account.deviceState },
             }),
-        );
+            chunkify: true,
+            callId: expect.any(String),
+        });
         expect(adapter.broadcastStep).toHaveBeenCalledWith(
             expect.objectContaining({ isMevProtectionEnabled: true, productInfo }),
+        );
+    });
+
+    it('shows the placeholder from broadcast and settles the step only when the backend reports it mined', async () => {
+        const pendingTransaction = mockStakingPendingTransaction();
+        const { store, adapter } = initStore({
+            adapter: {
+                broadcastStep: mock<StakingProductAdapter['broadcastStep']>(({ step }) =>
+                    Promise.resolve({
+                        txid: `tx-${step.id}`,
+                        pendingTransaction: step.id === 'freeze' ? pendingTransaction : null,
+                    }),
+                ),
+            },
+        });
+
+        await planStake(store);
+        await runStep(store);
+
+        expect(store.getState().wallet.transactions.transactions[account.key]).toEqual([
+            expect.objectContaining({
+                ...pendingTransaction,
+                txid: 'tx-freeze',
+                blockHeight: undefined,
+                // The blockchain has not connected, so the fee info gives the height.
+                deadline: 21_000_075,
+                symbol: account.symbol,
+            }),
+        ]);
+        expect(getStep(store, 'freeze')).toMatchObject({ status: 'awaiting', txid: 'tx-freeze' });
+
+        // The placeholder is pending, so neither the middleware nor the tracker settles on it.
+        await settleTracking();
+
+        expect(getStep(store, 'freeze')).toMatchObject({ status: 'awaiting', txid: 'tx-freeze' });
+
+        mine(store, createTransaction());
+        await settleTracking();
+
+        expect(getStep(store, 'freeze')).toMatchObject({ status: 'done', txid: 'tx-freeze' });
+
+        // The next step composes on the account as it now stands, with the mined transaction.
+        await compose(store);
+
+        expect(adapter.composeStep).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                step: expect.objectContaining({ id: 'vote' }),
+                transactions: [expect.objectContaining({ txid: 'tx-freeze', blockHeight: 100 })],
+            }),
         );
     });
 
@@ -763,12 +825,14 @@ describe('staking engine', () => {
         let releaseDevice = () => {};
         const { store } = initStore({
             adapter: {
-                signStep: mock<StakingProductAdapter['signStep']>(
-                    () =>
-                        new Promise(resolve => {
-                            releaseDevice = () =>
-                                resolve({ serializedTx: 'signed-freeze', details: null });
-                        }),
+                signStep: mock<StakingProductAdapter['signStep']>(({ runOnDevice }) =>
+                    runOnDevice(
+                        () =>
+                            new Promise(resolve => {
+                                releaseDevice = () =>
+                                    resolve({ serializedTx: 'signed-freeze', details: null });
+                            }),
+                    ),
                 ),
             },
         });
@@ -820,10 +884,9 @@ describe('staking engine', () => {
 
         expect((await queued).payload).toBe('cancelled');
         expect(getStep(store, 'freeze')).toMatchObject({ status: 'signed', feeLevel: 'high' });
-        expect(adapter.signStep).toHaveBeenCalledTimes(1);
-        expect(adapter.signStep).toHaveBeenCalledWith(
-            expect.objectContaining({ feeLevel: 'high' }),
-        );
+        // Both attempts did their backend work; only the newer one reached the device.
+        expect(adapter.signStep).toHaveBeenCalledTimes(2);
+        expect(deviceCalls).toHaveLength(1);
         expect(analytics.report).toHaveBeenCalledTimes(1);
     });
 
@@ -923,15 +986,19 @@ describe('staking engine', () => {
                 runStakingDeviceCall: callback => callback(),
             }),
             adapter: {
-                signStep: mock<StakingProductAdapter['signStep']>(
-                    () =>
-                        new Promise((_resolve, reject) => {
-                            rejectSigning.push(() =>
-                                reject(
-                                    new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled),
-                                ),
-                            );
-                        }),
+                signStep: mock<StakingProductAdapter['signStep']>(({ runOnDevice }) =>
+                    runOnDevice(
+                        () =>
+                            new Promise((_resolve, reject) => {
+                                rejectSigning.push(() =>
+                                    reject(
+                                        new StakingAdapterError(
+                                            STAKING_SIGNING_ERROR_CODES.cancelled,
+                                        ),
+                                    ),
+                                );
+                            }),
+                    ),
                 ),
             },
         });
