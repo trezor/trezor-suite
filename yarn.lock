@@ -19010,6 +19010,25 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/ward-storage@workspace:suite/ward-storage":
+  version: 0.0.0-use.local
+  resolution: "@suite/ward-storage@workspace:suite/ward-storage"
+  dependencies:
+    "@noble/hashes": "npm:^2.0.1"
+    "@reduxjs/toolkit": "npm:2.13.0"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/platform-encryption": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-sync-quota-manager": "workspace:*"
+    "@suite-common/suite-sync-types": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
 "@svgr/babel-plugin-add-jsx-attribute@npm:8.0.0":
   version: 8.0.0
   resolution: "@svgr/babel-plugin-add-jsx-attribute@npm:8.0.0"
