@@ -1,24 +1,24 @@
+import { QueryBoundary } from '@suite-common/react-query';
+import { useTradingInfoCatalogQuery, useTradingSellCatalogQuery } from '@suite-common/trading';
 import { ServerOffline } from '@suite-native/trading-atoms';
 
 import { SellForm } from './SellForm';
 import { SellFormContextProvider } from './SellFormContextProvider';
-import { useSellData } from '../../hooks/sell/useSellData';
 import { TradingFormSkeleton } from '../general/TradingFormSkeleton';
 
 export const SellTabContent = () => {
-    const { isLoading, hasProviders, refetch } = useSellData();
-
-    if (isLoading) {
-        return <TradingFormSkeleton hasResidenceField />;
-    }
-
-    if (!hasProviders) {
-        return <ServerOffline onRetryPress={refetch} />;
-    }
+    const infoCatalogQuery = useTradingInfoCatalogQuery();
+    const sellCatalogQuery = useTradingSellCatalogQuery();
 
     return (
-        <SellFormContextProvider>
-            <SellForm />
-        </SellFormContextProvider>
+        <QueryBoundary
+            queries={[infoCatalogQuery, sellCatalogQuery]}
+            pendingFallback={<TradingFormSkeleton hasResidenceField />}
+            renderError={retry => <ServerOffline onRetryPress={retry} />}
+        >
+            <SellFormContextProvider>
+                <SellForm />
+            </SellFormContextProvider>
+        </QueryBoundary>
     );
 };

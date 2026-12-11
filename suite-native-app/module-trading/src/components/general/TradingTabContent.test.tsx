@@ -22,10 +22,6 @@ jest.mock('@react-native-community/netinfo', () => ({
     }),
 }));
 
-jest.mock('../../hooks/buy/useBuyData', () => ({
-    useBuyData: () => ({ isLoading: false, hasProviders: true }),
-}));
-
 jest.mock('../concierge/ConciergeAlert', () => ({
     ConciergeAlert: () => null,
 }));
