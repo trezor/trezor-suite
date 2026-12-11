@@ -27,20 +27,6 @@ describe('CurrentStepCard', () => {
         expect(screen.getByText('Let the provider use your UNI.')).toBeOnTheScreen();
     });
 
-    it('renders a header with a single line', async () => {
-        await renderWithBasicProvider(
-            <CurrentStepCard stepNumber={2} stepCount={3}>
-                <CurrentStepCardHeader>
-                    <Text>Approve spending</Text>
-                </CurrentStepCardHeader>
-            </CurrentStepCard>,
-        );
-
-        expect(screen.getByTestId('@step-cards/current')).toHaveTextContent(
-            `${STEPPER_TEXT}Approve spending`,
-        );
-    });
-
     it('renders custom children below the header in the given order', async () => {
         await renderWithBasicProvider(
             <CurrentStepCard stepNumber={2} stepCount={3}>

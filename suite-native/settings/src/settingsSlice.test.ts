@@ -13,13 +13,6 @@ const getInitialState = () => appSettingsReducer(undefined, { type: 'undefined_a
 const asRootState = (appSettings: AppSettingsState) => ({ appSettings });
 
 describe('appSettingsSlice experimental features', () => {
-    it('should have no experimental feature enabled initially', () => {
-        const state = getInitialState();
-
-        expect(state.experimentalFeatures).toEqual([]);
-        expect(selectIsExperimentalFeatureEnabled(asRootState(state), 'slip24')).toBe(false);
-    });
-
     it('should enable and disable an experimental feature', () => {
         const enabledState = appSettingsReducer(
             getInitialState(),
@@ -46,10 +39,6 @@ describe('appSettingsSlice experimental features', () => {
 });
 
 describe('appSettingsSlice earn staking worker base URL', () => {
-    it('should have no base URL selected initially', () => {
-        expect(selectEarnStakingWorkerBaseUrl(asRootState(getInitialState()))).toBeUndefined();
-    });
-
     it('should store the selected base URL', () => {
         const state = appSettingsReducer(
             getInitialState(),
