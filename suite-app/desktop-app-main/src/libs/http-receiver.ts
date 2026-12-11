@@ -194,6 +194,16 @@ export const createHttpReceiver = ({ logger, ...options }: CreateHttpReceiverPar
     ]);
 
     httpReceiver.get('/oauth', [
+        // OAuth providers only echo the `state` parameter back, so the per-flow
+        // single-use token is carried there.
+        httpReceiver.requireToken({
+            from: 'state',
+            // A rejected redirect never reaches the handler below, so the app would
+            // keep waiting for an `oauth/response` that can no longer arrive. The
+            // response itself stays a bare 404 for stealth; the app is told
+            // out-of-band instead.
+            onReject: () => httpReceiver.emit('oauth/error', 'Invalid response from data provider'),
+        }),
         // Google sends no referer on a plain redirect, but `https://accounts.google.com/` when its consent page calls the redirect URI itself.
         // Dropbox sends a referer when using Safari.
         allowReferers(['', '127.0.0.1', 'accounts.google.com', 'www.dropbox.com']),
@@ -213,6 +223,7 @@ export const createHttpReceiver = ({ logger, ...options }: CreateHttpReceiverPar
     httpReceiver.deactivateRoute('/oauth');
 
     httpReceiver.get('/buy-redirect', [
+        httpReceiver.requireToken(),
         allowReferers(['', 'localhost:3000', '*.invity.io', 'invity.io']),
         (request, response) => {
             const { query } = parseRequestUrl(request.url);
@@ -227,6 +238,7 @@ export const createHttpReceiver = ({ logger, ...options }: CreateHttpReceiverPar
     httpReceiver.deactivateRoute('/buy-redirect');
 
     httpReceiver.get('/buy-post', [
+        httpReceiver.requireToken(),
         allowReferers(['']), // No referer
         (request, response) => {
             try {
@@ -237,11 +249,23 @@ export const createHttpReceiver = ({ logger, ...options }: CreateHttpReceiverPar
                     return response.end('invalid request');
                 }
 
+                // `a` holds the action URL and `token` is the receiver's single-use
+                // auth token — both are receiver-internal and must not be forwarded
+                // to the external partner endpoint. Suite appends the partner fields
+                // after them, so drop only the first occurrence of each: a later
+                // partner field of the same name is legitimate and has to survive.
+                const internalKeys = new Set(['a', 'token']);
+                const partnerFields = Array.from(searchParams).filter(([key]) => {
+                    if (!internalKeys.has(key)) return true;
+                    internalKeys.delete(key);
+
+                    return false;
+                });
+
                 const content = `
             Forwarding to ${xssFilters.inHTML(action)}...
             <form id="buy-form" method="POST" action="${xssFilters.inDoubleQuotes(action)}">
-            ${Array.from(searchParams)
-                .filter(([key]) => key !== 'a')
+            ${partnerFields
                 .map(
                     ([key, value]) =>
                         `<input type="hidden" name="${xssFilters.inDoubleQuotes(key)}" value="${xssFilters.inDoubleQuotes(
@@ -267,6 +291,7 @@ export const createHttpReceiver = ({ logger, ...options }: CreateHttpReceiverPar
     httpReceiver.deactivateRoute('/buy-post');
 
     httpReceiver.get('/sell-redirect', [
+        httpReceiver.requireToken(),
         allowReferers(['']), // No referer
         (request, response) => {
             const { query } = parseRequestUrl(request.url);
@@ -281,6 +306,7 @@ export const createHttpReceiver = ({ logger, ...options }: CreateHttpReceiverPar
     httpReceiver.deactivateRoute('/sell-redirect');
 
     httpReceiver.get('/exchange-redirect', [
+        httpReceiver.requireToken(),
         allowReferers(['']), // No referer
         (request, response) => {
             const { query } = parseRequestUrl(request.url);
