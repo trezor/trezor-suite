@@ -56,9 +56,11 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
 
     const { sendAddress } = selectedTrade ?? {};
     const dexTransactionData = selectedQuote?.dexTx?.data;
+    const feeTransactionKey = dexTransactionData ?? sendAddress ?? '';
 
     const composeRequestRef = useRef<{ abort: () => void } | null>(null);
     const [composableFeeLevels, setComposableFeeLevels] = useState<string[]>();
+    const [composedFeeTransactionKey, setComposedFeeTransactionKey] = useState<string>();
 
     const compose = useCallback(
         (composeAccount: Account) => {
@@ -73,17 +75,18 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
             composeRequestRef.current = request;
 
             request.then(result => {
-                if (
-                    composeRequestRef.current !== request ||
-                    !exchangeThunks.composeTradeFeeLevelsThunk.fulfilled.match(result)
-                ) {
+                if (composeRequestRef.current !== request) {
                     return;
                 }
 
-                setComposableFeeLevels(result.payload);
+                setComposedFeeTransactionKey(feeTransactionKey);
+
+                if (exchangeThunks.composeTradeFeeLevelsThunk.fulfilled.match(result)) {
+                    setComposableFeeLevels(result.payload);
+                }
             });
         },
-        [dispatch, decimals, shouldSendInSats],
+        [dispatch, decimals, shouldSendInSats, feeTransactionKey],
     );
 
     useEffect(() => {
@@ -152,5 +155,11 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
         compose(account);
     };
 
-    return { feeInfo, composeFormState, applySelectedFee, composableFeeLevels };
+    return {
+        feeInfo,
+        composeFormState,
+        applySelectedFee,
+        composableFeeLevels,
+        isNetworkFeeLoading: composedFeeTransactionKey !== feeTransactionKey,
+    };
 };

@@ -132,6 +132,10 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     );
 
     useEffect(() => {
+        dispatch(tradingActions.saveComposedTransactionInfo({}));
+    }, [account?.key, dispatch]);
+
+    useEffect(() => {
         if (networkType !== 'tron' || !account || !network) {
             setFeeEstimationRecipient(undefined);
 
