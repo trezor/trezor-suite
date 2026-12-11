@@ -2,11 +2,12 @@ import type { DeviceState, DeviceUniquePath } from '@trezor/connect-common';
 
 import type { StakingAccount } from './stakingAccount';
 import type { StakingAmount } from './stakingAmount';
-import type { StakingCustomFee, StakingFeeLevelLabel } from './stakingFeeLevels';
+import type { StakingCustomFee, StakingFeeInfo, StakingFeeLevelLabel } from './stakingFeeLevels';
 import type { StakingOperation, StakingOperationOptions } from './stakingOperation';
 import type {
     ComposedStakingStep,
     SignedStakingStep,
+    SignedStakingStepDetails,
     StakingBroadcastResult,
     StakingPlan,
     StakingStep,
@@ -53,6 +54,7 @@ export type GetAmountBoundsParams = {
 
 export type PlanOperationParams = GetAmountBoundsParams & {
     amount: StakingAmount | null;
+    productInfo: StakingProductInfo | null;
 };
 
 /** The device params of a Connect signing call; the app's acquired device is assignable. */
@@ -67,19 +69,49 @@ export type StakingStepParams = {
     account: StakingAccount;
     plan: StakingPlan;
     step: StakingStep;
+    transactions: readonly StakingTransaction[];
+    productInfo: StakingProductInfo | null;
 };
 
 export type ComposeStepParams = StakingStepParams & {
     customFee: StakingCustomFee | null;
+    /** The network's fee levels, passed to every kit; a kit that prices itself ignores them. */
+    feeInfo: StakingFeeInfo;
+    stepOptions: StakingOperationOptions;
+};
+
+/** What a kit's Connect call on the device takes from the engine. */
+export type StakingDeviceCall = {
+    device: StakingSigningDevice;
+    chunkify: boolean;
+    callId: string;
 };
 
 export type SignStepParams = StakingStepParams & {
     composedStep: ComposedStakingStep;
     feeLevel: StakingFeeLevelLabel;
+    /** Reports what the review shows during the device prompt, as the EVM nonce, before it. */
+    reportDetails: (details: SignedStakingStepDetails) => void;
+    /**
+     * The account's transactions as they are now, for a kit that awaits the backend before it
+     * reads them: `transactions` is the state when the signing started.
+     */
+    getTransactions: () => readonly StakingTransaction[];
+    /**
+     * Runs the kit's Connect call on the device, with the device as it is once the device is free.
+     * The kit does its backend work before it, so the device is held for the prompt alone; a
+     * signing the user cancelled meanwhile is refused here and never reaches the device.
+     */
+    runOnDevice: <TResult>(
+        call: (deviceCall: StakingDeviceCall) => Promise<TResult>,
+    ) => Promise<TResult>;
 };
 
 export type BroadcastStepParams = StakingStepParams & {
+    composedStep: ComposedStakingStep;
+    feeLevel: StakingFeeLevelLabel;
     signedStep: SignedStakingStep;
+    isMevProtectionEnabled: boolean;
 };
 
 /** @serviceContract */

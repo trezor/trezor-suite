@@ -69,6 +69,8 @@ describe('stakingSessionStepsReducer', () => {
             status: 'composed',
             composeAttemptId: attemptId,
             composed,
+            stepOptions: {},
+            inputsKey: null,
         });
         expect(next[1]).toBe(pendingVote);
     });

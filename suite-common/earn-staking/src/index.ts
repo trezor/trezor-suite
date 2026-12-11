@@ -50,6 +50,7 @@ export {
     type TrackStakingStepConfirmationThunkState,
 } from './engine/trackStakingStepConfirmationThunk';
 export { toPrecomposedLevels } from './fees/toPrecomposedLevels';
+export { toStakingFeeInfo } from './fees/toStakingFeeInfo';
 export { useApproximateInstantUnstakeAmount } from './hooks/useApproximateInstantUnstakeAmount';
 export { useNetworkStakingPeriods } from './hooks/useNetworkStakingPeriods';
 export {

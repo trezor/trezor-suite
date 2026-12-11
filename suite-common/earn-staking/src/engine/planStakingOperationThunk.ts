@@ -6,6 +6,7 @@ import {
     type StakingStep,
     assertStakingPlan,
 } from '@suite-common/earn-staking-common';
+import type { QueryClientDep } from '@suite-common/react-query';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -15,6 +16,7 @@ import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdap
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
 import type { StakingEngineRejection } from './stakingEngineRejection';
 import type { StakingDep } from '../stakingServices';
+import { getCachedStakingProductInfo } from '../state/stakingProductInfoQuery';
 import { type StakingRootState, stakingActions } from '../state/stakingReducer';
 import { selectStakingPosition, selectStakingProductDescriptor } from '../state/stakingSelectors';
 import { type StakingSessionKey, getStakingSessionKey } from '../state/stakingSessionKey';
@@ -47,7 +49,7 @@ type PlanStakingOperationParams = {
 
 export type PlanStakingOperationThunkState = StakingRootState & AccountsRootState;
 
-export type PlanStakingOperationThunkDeps = WithServices<StakingDep>;
+export type PlanStakingOperationThunkDeps = WithServices<StakingDep & QueryClientDep>;
 
 export const planStakingOperationThunk = createThunk<
     StakingSessionKey,
@@ -93,6 +95,8 @@ export const planStakingOperationThunk = createThunk<
 
         const adapter = extra.services.staking.stakingProductRepository.get(productId);
 
+        const productInfo = getCachedStakingProductInfo(extra.services.queryClient, productId);
+
         const createdAt = Date.now();
 
         const planned = await callStakingAdapter(() =>
@@ -102,6 +106,7 @@ export const planStakingOperationThunk = createThunk<
                 operation,
                 options,
                 amount,
+                productInfo,
             }),
         );
 

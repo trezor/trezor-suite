@@ -1,17 +1,36 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     STAKING_SIGNING_ERROR_CODES,
+    type SignStepParams,
     type SignedStakingStep,
+    type SignedStakingStepDetails,
     StakingAdapterError,
     type StakingFeeLevelLabel,
+    type StakingSigningDevice,
     assertSignedStakingStep,
+    signedStakingStepDetailsSchema,
 } from '@suite-common/earn-staking-common';
-import type { AccountsRootState } from '@suite-common/wallet-core';
+import type { QueryClientDep } from '@suite-common/react-query';
+import type { AcquiredDevice, TrezorDevice } from '@suite-common/suite-types';
+import {
+    type AccountsRootState,
+    type FetchAndUpdateAccountThunkDeps,
+    type FetchAndUpdateAccountThunkState,
+    type TransactionsRootState,
+    type WalletSettingsRootState,
+    fetchAndUpdateAccountThunk,
+    selectAccountTransactions,
+    selectAddressDisplayType,
+} from '@suite-common/wallet-core';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
+import type { StaticSessionId } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import type { StakingDep } from '../stakingServices';
 import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdapter';
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
+import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
 import { type StakingRootState, stakingActions } from '../state/stakingReducer';
 import type { StakingSessionKey } from '../state/stakingSessionKey';
@@ -24,11 +43,72 @@ import { type StakingStepEvent, transitionStakingStep } from '../state/stakingSt
 type SignStakingStepParams = {
     sessionKey: StakingSessionKey;
     feeLevel: StakingFeeLevelLabel;
+    sessionId: string;
 };
 
-export type SignStakingStepThunkState = StakingRootState & AccountsRootState;
+// Only the params of a Connect call reach the kit, not the device entry with its features and
+// metadata.
+const toStakingSigningDevice = (device: AcquiredDevice): StakingSigningDevice => ({
+    path: device.path,
+    instance: device.instance,
+    state: device.state,
+    useEmptyPassphrase: device.useEmptyPassphrase,
+});
 
-export type SignStakingStepThunkDeps = WithServices<StakingDep & AnalyticsDep>;
+type SigningRefusal = Extract<
+    StakingEngineRejection,
+    'device-not-selected' | 'device-disconnected' | 'device-mismatch' | 'account-not-found'
+>;
+
+type GetSigningDeviceParams = {
+    device: TrezorDevice | undefined;
+    accountDeviceState: StaticSessionId;
+};
+
+type GetSigningDeviceResult =
+    | { success: true; device: StakingSigningDevice }
+    | { success: false; rejection: Exclude<SigningRefusal, 'account-not-found'> };
+
+const getSigningDevice = ({
+    device,
+    accountDeviceState,
+}: GetSigningDeviceParams): GetSigningDeviceResult => {
+    if (device?.type !== 'acquired') {
+        return { success: false, rejection: 'device-not-selected' };
+    }
+
+    if (!device.connected || !device.available) {
+        return { success: false, rejection: 'device-disconnected' };
+    }
+
+    if (device.state?.staticSessionId !== accountDeviceState) {
+        return { success: false, rejection: 'device-mismatch' };
+    }
+
+    return { success: true, device: toStakingSigningDevice(device) };
+};
+
+// A refusal the engine raises from inside the kit's device call; it carries the
+// rejection the thunk settles with, past the kit, which lets any error through.
+class StakingSigningRefusal extends Error {
+    readonly refusal: SigningRefusal;
+
+    constructor(refusal: SigningRefusal) {
+        super(refusal);
+        this.name = 'StakingSigningRefusal';
+        this.refusal = refusal;
+    }
+}
+
+export type SignStakingStepThunkState = StakingRootState &
+    AccountsRootState &
+    TransactionsRootState &
+    DeviceRootState &
+    WalletSettingsRootState &
+    FetchAndUpdateAccountThunkState;
+
+export type SignStakingStepThunkDeps = WithServices<StakingDep & AnalyticsDep & QueryClientDep> &
+    FetchAndUpdateAccountThunkDeps;
 
 export const signStakingStepThunk = createThunk<
     SignedStakingStep,
@@ -41,7 +121,7 @@ export const signStakingStepThunk = createThunk<
 >(
     `${STAKING_ENGINE_ACTION_PREFIX}/signStakingStep`,
     async (
-        { sessionKey, feeLevel },
+        { sessionKey, feeLevel, sessionId },
         { dispatch, getState, extra, rejectWithValue, requestId: attemptId },
     ) => {
         const stepContext = selectStakingStepContext(getState(), sessionKey);
@@ -50,7 +130,21 @@ export const signStakingStepThunk = createThunk<
             return rejectWithValue(stepContext.rejection);
         }
 
-        const { session, step, planStep, account } = stepContext.context;
+        const { session, step, account } = stepContext.context;
+
+        if (session.id !== sessionId) {
+            return rejectWithValue('session-replaced');
+        }
+
+        const signingDevice = getSigningDevice({
+            device: selectSelectedDevice(getState()),
+            accountDeviceState: account.deviceState,
+        });
+
+        if (!signingDevice.success) {
+            return rejectWithValue(signingDevice.rejection);
+        }
+
         const adapter = extra.services.staking.stakingProductRepository.get(session.plan.productId);
 
         const signingEvent: StakingStepEvent = {
@@ -92,23 +186,72 @@ export const signStakingStepThunk = createThunk<
             return rejectWithValue('step-not-ready');
         }
 
-        const signed = await callStakingAdapter(() =>
-            extra.services.staking.deviceAccess.run(attemptId, () => {
+        const stepParams = getStakingStepParams({
+            state: getState(),
+            context: stepContext.context,
+            queryClient: extra.services.queryClient,
+        });
+
+        if (stepParams === null) {
+            dispatch(stakingActions.stepCancelled(attempt));
+
+            return rejectWithValue('account-not-found');
+        }
+
+        const reportDetails = (details: SignedStakingStepDetails) => {
+            const parsed = signedStakingStepDetailsSchema.safeParse(details);
+
+            if (parsed.success && isAttemptSigning()) {
+                dispatch(stakingActions.stepSigningDetails({ ...attempt, details: parsed.data }));
+            }
+        };
+
+        const getTransactions = () => selectAccountTransactions(getState(), session.accountKey);
+
+        // The kit's backend work runs before this, outside the device slot. On mobile the slot may
+        // open after another device call, by when the device may have been acquired again or the
+        // user may have cancelled: both are read once it opens.
+        const runOnDevice: SignStepParams['runOnDevice'] = call =>
+            extra.services.staking.deviceAccess.run(attemptId, callId => {
                 if (!isAttemptSigning()) {
                     throw new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled);
                 }
 
-                return adapter.signStep({
-                    account,
-                    plan: session.plan,
-                    step: planStep,
-                    composedStep: signingStep.composed,
-                    feeLevel,
+                const currentDevice = getSigningDevice({
+                    device: selectSelectedDevice(getState()),
+                    accountDeviceState: account.deviceState,
                 });
+
+                if (!currentDevice.success) {
+                    throw new StakingSigningRefusal(currentDevice.rejection);
+                }
+
+                return call({
+                    device: currentDevice.device,
+                    chunkify:
+                        selectAddressDisplayType(getState()) === AddressDisplayOptions.CHUNKED,
+                    callId,
+                });
+            });
+
+        const signed = await callStakingAdapter(() =>
+            adapter.signStep({
+                ...stepParams,
+                composedStep: signingStep.composed,
+                feeLevel,
+                reportDetails,
+                getTransactions,
+                runOnDevice,
             }),
         );
 
         if (!signed.success) {
+            if (signed.error instanceof StakingSigningRefusal) {
+                dispatch(stakingActions.stepCancelled(attempt));
+
+                return rejectWithValue(signed.error.refusal);
+            }
+
             if (signed.code === STAKING_SIGNING_ERROR_CODES.cancelled) {
                 dispatch(stakingActions.stepCancelled(attempt));
 
@@ -125,7 +268,19 @@ export const signStakingStepThunk = createThunk<
 
             warnStakingAdapterFailure(`step ${step.id} sign`, signed);
 
-            dispatch(stakingActions.stepSignFailed({ ...attempt, code: signed.code }));
+            dispatch(
+                stakingActions.stepSignFailed({
+                    ...attempt,
+                    code: signed.code,
+                    isAccountStale: signed.isAccountStale,
+                }),
+            );
+
+            if (signed.isAccountStale) {
+                void dispatch(
+                    fetchAndUpdateAccountThunk({ accountKey: account.key, forceFullRefresh: true }),
+                );
+            }
 
             return rejectWithValue('adapter-failed');
         }

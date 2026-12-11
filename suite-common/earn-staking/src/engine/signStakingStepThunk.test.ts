@@ -1,10 +1,18 @@
-import { type Middleware, combineReducers } from '@reduxjs/toolkit';
+import {
+    type Middleware,
+    type UnknownAction,
+    combineReducers,
+    createAction,
+} from '@reduxjs/toolkit';
 
 import { type AnalyticsSharedEvents, events } from '@suite-common/analytics';
+import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
 import {
     type ComposedStakingStep,
     STAKING_SIGNING_ERROR_CODES,
+    type SignedStakingStep,
     StakingAdapterError,
+    type StakingDeviceCall,
     type StakingFeeLevelLabel,
     type StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
@@ -16,10 +24,22 @@ import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
+import type { TrezorDevice } from '@suite-common/suite-types';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    type WalletSettingsState,
+    blockchainInitialState,
+    fetchAndUpdateAccountThunk,
+    initialWalletSettingsState,
+    stellarContractTokensInitialState,
+    transactionsInitialState,
+} from '@suite-common/wallet-core';
+import { type Account, AddressDisplayOptions } from '@suite-common/wallet-types';
+import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { mock } from '@trezor/dependency-injection';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -28,9 +48,11 @@ import {
     signStakingStepThunk,
 } from './signStakingStepThunk';
 import {
+    MOCK_STAKING_DEVICE_CALL_ID,
     mockStakingDeviceAccess,
     mockStakingDeviceAccessRun,
     mockStakingProductRepository,
+    mockStakingQueryClient,
     mockStakingServices,
     mockStakingSession,
     mockStakingState,
@@ -38,6 +60,11 @@ import {
 import type { StakingDeviceAccess } from '../createStakingDeviceAccess';
 import { stakingActions, stakingReducer } from '../state/stakingReducer';
 import { selectStakingSession } from '../state/stakingSessionSelectors';
+
+jest.mock('@suite-common/wallet-core', () => ({
+    ...jest.requireActual('@suite-common/wallet-core'),
+    fetchAndUpdateAccountThunk: jest.fn(() => () => Promise.resolve()),
+}));
 
 const attemptId = 'attempt-1';
 const eth = mockStakingProductDescriptor();
@@ -47,6 +74,50 @@ const { key: sessionKey } = session;
 const stake = { sessionKey, stepId: 'stake' };
 const composed = mockComposedStakingStep();
 const signed = mockSignedStakingStep();
+// Connected and available, as a device that can sign is.
+const usableDevice = { connected: true, available: true };
+const selectedDevice = mockSuiteDevice({
+    ...usableDevice,
+    path: '1',
+    instance: 1,
+    state: { staticSessionId: account.deviceState },
+});
+const otherWalletDevice = mockSuiteDevice({
+    ...usableDevice,
+    path: '1',
+    instance: 2,
+    state: { staticSessionId: 'other-wallet@device_id:1' },
+});
+// The account's wallet, remembered while its device is not connected.
+const disconnectedDevice = mockSuiteDevice({
+    path: '1',
+    instance: 1,
+    state: { staticSessionId: account.deviceState },
+    connected: false,
+    available: false,
+});
+// What changes while a signing waits for the device slot on mobile.
+const accountsChanged = createAction<Account[]>('test/accountsChanged');
+const deviceChanged = createAction<TrezorDevice | undefined>('test/deviceChanged');
+const addressDisplayChanged = createAction<WalletSettingsState['addressDisplayType']>(
+    'test/addressDisplayChanged',
+);
+// What a broadcast elsewhere adds while the kit waits on the backend.
+const transactionsChanged = createAction<WalletAccountTransaction[]>('test/transactionsChanged');
+const pendingTransaction: WalletAccountTransaction = {
+    type: 'sent',
+    txid: 'tx-pending',
+    amount: '1000000000000000000',
+    fee: '462000000000000',
+    blockHeight: undefined,
+    targets: [],
+    tokens: [],
+    internalTransfers: [],
+    details: { vin: [], vout: [], size: 0, totalInput: '0', totalOutput: '0' },
+    descriptor: account.descriptor,
+    deviceState: account.deviceState,
+    symbol: account.symbol,
+};
 const cancelledPayload = {
     type: events.transactionCancelEvent.name,
     payload: { txType: 'stake', networkSymbol: 'eth', stage: 'signing' },
@@ -57,17 +128,34 @@ type InitStoreParams = {
     deviceAccess?: StakingDeviceAccess;
     composedStep?: ComposedStakingStep | null;
     middleware?: Middleware[];
+    device?: TrezorDevice | null;
+    addressDisplayType?: WalletSettingsState['addressDisplayType'];
 };
 
+// The kit's Connect call, run once the engine opens the device slot.
+type DeviceCallMock = (deviceCall: StakingDeviceCall) => Promise<SignedStakingStep>;
+
 const initStore = ({
-    signStep = mock(() => Promise.resolve(signed)),
+    signStep,
     deviceAccess = mockStakingDeviceAccess(),
     composedStep = composed,
     middleware = [],
+    device = selectedDevice,
+    addressDisplayType = AddressDisplayOptions.CHUNKED,
 }: InitStoreParams = {}) => {
-    const adapter = mockStakingProductAdapter({ descriptor: eth, signStep });
+    const onDevice = mock<DeviceCallMock>(() => Promise.resolve(signed));
+    const adapter = mockStakingProductAdapter({
+        descriptor: eth,
+        // As a kit signs: its backend work first, then the device call through the engine.
+        signStep: signStep ?? mock(({ runOnDevice }) => runOnDevice(onDevice)),
+    });
     const analytics = mockAnalytics<AnalyticsSharedEvents>();
     const started = mockStakingState({ descriptors: [eth], sessions: [session] });
+    const deviceState: DeviceReducerState = {
+        ...deviceInitialState,
+        selectedDevice: device ?? undefined,
+    };
+    const settings: WalletSettingsState = { ...initialWalletSettingsState, addressDisplayType };
     const root = createTestCompositionRoot<SignStakingStepThunkDeps, SignStakingStepThunkState>({
         services: () => ({
             staking: mockStakingServices({
@@ -77,11 +165,30 @@ const initStore = ({
                 deviceAccess,
             }),
             analytics,
+            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            queryClient: mockStakingQueryClient(),
         }),
         middleware,
         reducer: {
             earn: combineReducers({ staking: stakingReducer }),
-            wallet: combineReducers({ accounts: (state = [account]) => state }),
+            wallet: combineReducers({
+                accounts: (state = [account], action: UnknownAction) =>
+                    accountsChanged.match(action) ? action.payload : state,
+                transactions: (state = transactionsInitialState, action: UnknownAction) =>
+                    transactionsChanged.match(action)
+                        ? { ...state, transactions: { [account.key]: action.payload } }
+                        : state,
+                settings: (state = settings, action: UnknownAction) =>
+                    addressDisplayChanged.match(action)
+                        ? { ...state, addressDisplayType: action.payload }
+                        : state,
+                blockchain: (state = blockchainInitialState) => state,
+                stellarContractTokens: (state = stellarContractTokensInitialState) => state,
+            }),
+            device: (state = deviceState, action: UnknownAction) =>
+                deviceChanged.match(action) ? { ...state, selectedDevice: action.payload } : state,
+            notifications: (state = []) => state,
+            tokenDefinitions: (state = {}) => state,
         },
         preloadedState: {
             earn: {
@@ -100,7 +207,7 @@ const initStore = ({
         },
     });
 
-    return { store: root.services.store, adapter, analytics };
+    return { store: root.services.store, adapter, analytics, onDevice };
 };
 
 type Store = ReturnType<typeof initStore>['store'];
@@ -116,19 +223,20 @@ const cancelCurrentAttempt = (store: Store | null) => {
 };
 
 const sign = (store: Store, feeLevel: StakingFeeLevelLabel = 'normal') =>
-    store.dispatch(signStakingStepThunk({ sessionKey, feeLevel }));
+    store.dispatch(signStakingStepThunk({ sessionKey, feeLevel, sessionId: session.id }));
 
 describe('signStakingStepThunk', () => {
     beforeEach(() => {
         jest.spyOn(console, 'warn').mockImplementation(() => {});
+        jest.mocked(fetchAndUpdateAccountThunk).mockClear();
     });
 
     afterEach(() => {
         jest.restoreAllMocks();
     });
 
-    it('signs the composed step inside the device access and stores the signature', async () => {
-        const { store, adapter, analytics } = initStore();
+    it('signs the composed step, its device call inside the device access, and stores the signature', async () => {
+        const { store, adapter, analytics, onDevice } = initStore();
         const result = await sign(store);
 
         expect(signStakingStepThunk.fulfilled.match(result)).toBe(true);
@@ -146,20 +254,230 @@ describe('signStakingStepThunk', () => {
             account,
             plan: session.plan,
             step: session.plan.steps[0],
+            transactions: [],
+            productInfo: null,
             composedStep: composed,
             feeLevel: 'normal',
+            reportDetails: expect.any(Function),
+            getTransactions: expect.any(Function),
+            runOnDevice: expect.any(Function),
+        });
+        expect(onDevice).toHaveBeenCalledWith({
+            device: {
+                path: '1',
+                instance: 1,
+                state: { staticSessionId: account.deviceState },
+                useEmptyPassphrase: true,
+            },
+            chunkify: true,
+            callId: MOCK_STAKING_DEVICE_CALL_ID,
         });
         expect(analytics.report).not.toHaveBeenCalled();
     });
 
-    it('runs the adapter through the device access', async () => {
+    it('stores the payload the kit keeps from its signature for its own broadcast', async () => {
+        const signedWithPayload = mockSignedStakingStep({ signedPayload: { fee: '175049' } });
+        const { store } = initStore({
+            signStep: mock<StakingProductAdapter['signStep']>(() =>
+                Promise.resolve(signedWithPayload),
+            ),
+        });
+
+        await sign(store);
+
+        expect(getStep(store)).toMatchObject({ status: 'signed', signed: signedWithPayload });
+    });
+
+    it('shows the details the kit reports before the device prompt, while it signs', async () => {
+        let store: Store | null = null;
+        let detailsWhileSigning: unknown = null;
+        const started = initStore({
+            signStep: mock<StakingProductAdapter['signStep']>(({ reportDetails }) => {
+                reportDetails({ kind: 'ethereum', nonce: '12' });
+                detailsWhileSigning = store === null ? null : getStep(store);
+
+                return Promise.resolve(signed);
+            }),
+        });
+
+        store = started.store;
+        await sign(store);
+
+        expect(detailsWhileSigning).toMatchObject({
+            status: 'signing',
+            details: { kind: 'ethereum', nonce: '12' },
+        });
+        expect(getStep(store)).toMatchObject({
+            status: 'signed',
+            details: { kind: 'ethereum', nonce: '12' },
+        });
+    });
+
+    it('ignores signing details that do not fit the contract', async () => {
+        let store: Store | null = null;
+        let detailsWhileSigning: unknown;
+        const started = initStore({
+            signStep: mock<StakingProductAdapter['signStep']>(({ reportDetails }) => {
+                reportDetails({ kind: 'ethereum', nonce: '0x0c' });
+                detailsWhileSigning = store === null ? undefined : getStep(store);
+
+                return Promise.resolve(signed);
+            }),
+        });
+
+        store = started.store;
+        await sign(store);
+
+        expect(detailsWhileSigning).toMatchObject({ status: 'signing', details: null });
+    });
+
+    it('refuses to sign a session other than the one it was given', async () => {
+        const { store, adapter } = initStore();
+
+        const result = await store.dispatch(
+            signStakingStepThunk({ sessionKey, feeLevel: 'normal', sessionId: 'session-old' }),
+        );
+
+        expect(result.payload).toBe('session-replaced');
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getStep(store)?.status).toBe('composed');
+    });
+
+    it('passes chunkify from the address display setting', async () => {
+        const { store, onDevice } = initStore({
+            addressDisplayType: AddressDisplayOptions.ORIGINAL,
+        });
+
+        await sign(store);
+
+        expect(onDevice).toHaveBeenCalledWith(expect.objectContaining({ chunkify: false }));
+    });
+
+    it.each([
+        { name: 'no device is selected', device: null, rejection: 'device-not-selected' },
+        {
+            name: 'the selected device is not acquired',
+            device: mockSuiteDevice({ type: 'unacquired' }),
+            rejection: 'device-not-selected',
+        },
+        {
+            name: 'the wallet is remembered but its device is not connected',
+            device: disconnectedDevice,
+            rejection: 'device-disconnected',
+        },
+    ])('rejects before the step changes when $name', async ({ device, rejection }) => {
+        const { store, adapter } = initStore({ device });
+        const result = await sign(store);
+
+        expect(result.payload).toBe(rejection);
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getStep(store)?.status).toBe('composed');
+    });
+
+    it.each([
+        { name: 'holds another wallet', device: otherWalletDevice },
+        {
+            name: 'has no session',
+            device: mockSuiteDevice({ ...usableDevice, path: '1', state: undefined }),
+        },
+    ])('rejects before the step changes when the selected device $name', async ({ device }) => {
+        const { store, adapter } = initStore({ device });
+        const result = await sign(store);
+
+        expect(result.payload).toBe('device-mismatch');
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getStep(store)?.status).toBe('composed');
+    });
+
+    it('signs with the device and chunkify as they are when the slot opens', async () => {
+        // The same wallet, reconnected on another path.
+        const reacquiredDevice = mockSuiteDevice({
+            ...usableDevice,
+            path: '2',
+            instance: 1,
+            state: { staticSessionId: account.deviceState },
+        });
+        let store: Store | null = null;
+        const deviceAccess = mockStakingDeviceAccess({
+            run: mockStakingDeviceAccessRun((_attemptId, callback) => {
+                store?.dispatch(deviceChanged(reacquiredDevice));
+                store?.dispatch(addressDisplayChanged(AddressDisplayOptions.ORIGINAL));
+
+                return callback(MOCK_STAKING_DEVICE_CALL_ID);
+            }),
+        });
+        const started = initStore({ deviceAccess });
+
+        store = started.store;
+
+        await sign(store);
+
+        expect(started.onDevice).toHaveBeenCalledWith(
+            expect.objectContaining({
+                device: expect.objectContaining({ path: '2' }),
+                chunkify: false,
+            }),
+        );
+    });
+
+    it.each([
+        {
+            name: 'no device is selected',
+            change: () => deviceChanged(undefined),
+            rejection: 'device-not-selected',
+        },
+        {
+            name: 'the device is disconnected',
+            change: () => deviceChanged(disconnectedDevice),
+            rejection: 'device-disconnected',
+        },
+        {
+            name: 'another wallet is selected',
+            change: () => deviceChanged(otherWalletDevice),
+            rejection: 'device-mismatch',
+        },
+    ])(
+        'returns the step to composed, as before the queue, when $name once the slot opens',
+        async ({ change, rejection }) => {
+            let store: Store | null = null;
+            const deviceAccess = mockStakingDeviceAccess({
+                run: mockStakingDeviceAccessRun((_attemptId, callback) => {
+                    store?.dispatch(change());
+
+                    return callback(MOCK_STAKING_DEVICE_CALL_ID);
+                }),
+            });
+            const started = initStore({ deviceAccess });
+
+            store = started.store;
+
+            const result = await sign(store);
+
+            expect(result.payload).toBe(rejection);
+            expect(started.onDevice).not.toHaveBeenCalled();
+            expect(getStep(store)).toMatchObject({ status: 'composed', error: null });
+            expect(started.analytics.report).not.toHaveBeenCalled();
+        },
+    );
+
+    it('runs the device call through the device access, the backend work before it outside', async () => {
         const deviceAccess = mockStakingDeviceAccess();
-        const { store } = initStore({ deviceAccess });
+        let deviceRunsDuringBackendWork: number | null = null;
+        const { store, onDevice } = initStore({
+            deviceAccess,
+            signStep: mock<StakingProductAdapter['signStep']>(({ runOnDevice }) => {
+                deviceRunsDuringBackendWork = jest.mocked(deviceAccess.run).mock.calls.length;
+
+                return runOnDevice(onDevice);
+            }),
+        });
 
         const result = await sign(store);
 
+        expect(deviceRunsDuringBackendWork).toBe(0);
         expect(deviceAccess.run).toHaveBeenCalledTimes(1);
         expect(deviceAccess.run).toHaveBeenCalledWith(result.meta.requestId, expect.any(Function));
+        expect(onDevice).toHaveBeenCalledTimes(1);
     });
 
     it('stamps the deadline from the validity window', async () => {
@@ -254,6 +572,34 @@ describe('signStakingStepThunk', () => {
         expect(console.warn).toHaveBeenCalledWith(
             'Staking step stake sign failed: Failure_DataError',
         );
+        expect(fetchAndUpdateAccountThunk).not.toHaveBeenCalled();
+    });
+
+    it('drops a composed step the chain moved away from and refreshes the account', async () => {
+        const { store } = initStore({
+            signStep: mock(() =>
+                Promise.reject(
+                    new StakingAdapterError('composed-step-stale', { isAccountStale: true }),
+                ),
+            ),
+        });
+        const result = await sign(store);
+
+        expect(result.payload).toBe('adapter-failed');
+        // Pending, without the composed data: it cannot be signed again before it is composed anew.
+        expect(getStep(store)).toEqual({
+            id: 'stake',
+            kind: 'stake',
+            awaitConfirmation: expect.any(Boolean),
+            review: expect.any(String),
+            status: 'pending',
+            composeAttemptId: null,
+            error: { kind: 'sign-failed', code: 'composed-step-stale' },
+        });
+        expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({
+            accountKey: account.key,
+            forceFullRefresh: true,
+        });
     });
 
     it('treats a step reset before the device slot opens as cancelled', async () => {
@@ -262,7 +608,7 @@ describe('signStakingStepThunk', () => {
             run: mockStakingDeviceAccessRun((_attemptId, callback) => {
                 cancelCurrentAttempt(store);
 
-                return callback();
+                return callback(MOCK_STAKING_DEVICE_CALL_ID);
             }),
         });
         const started = initStore({ deviceAccess });
@@ -272,7 +618,7 @@ describe('signStakingStepThunk', () => {
         const result = await sign(store);
 
         expect(result.payload).toBe('cancelled');
-        expect(started.adapter.signStep).not.toHaveBeenCalled();
+        expect(started.onDevice).not.toHaveBeenCalled();
         expect(getStep(store)?.status).toBe('composed');
         expect(started.analytics.report).toHaveBeenCalledWith(cancelledPayload);
     });
@@ -294,5 +640,50 @@ describe('signStakingStepThunk', () => {
         expect(result.payload).toBe('cancelled');
         expect(getStep(store)).toMatchObject({ status: 'composed', error: null });
         expect(started.analytics.report).toHaveBeenCalledWith(cancelledPayload);
+    });
+
+    it('refuses the device call of an attempt cancelled during the backend work', async () => {
+        let store: Store | null = null;
+        const onDevice = mock<DeviceCallMock>(() => Promise.resolve(signed));
+        const started = initStore({
+            signStep: mock<StakingProductAdapter['signStep']>(({ runOnDevice }) => {
+                cancelCurrentAttempt(store);
+
+                return runOnDevice(onDevice);
+            }),
+        });
+
+        store = started.store;
+
+        const result = await sign(store);
+
+        expect(onDevice).not.toHaveBeenCalled();
+        expect(result.payload).toBe('cancelled');
+        expect(getStep(store)).toMatchObject({ status: 'composed', error: null });
+        expect(started.analytics.report).toHaveBeenCalledWith(cancelledPayload);
+    });
+
+    it('gives the kit the transactions as they are when it asks, after its own awaits', async () => {
+        let store: Store | null = null;
+        let transactionsWhenSigningStarted: readonly unknown[] | null = null;
+        let transactionsWhenAsked: readonly unknown[] | null = null;
+        const started = initStore({
+            signStep: mock<StakingProductAdapter['signStep']>(
+                ({ transactions, getTransactions }) => {
+                    transactionsWhenSigningStarted = transactions;
+                    store?.dispatch(transactionsChanged([pendingTransaction]));
+                    transactionsWhenAsked = getTransactions();
+
+                    return Promise.resolve(signed);
+                },
+            ),
+        });
+
+        store = started.store;
+
+        await sign(store);
+
+        expect(transactionsWhenSigningStarted).toEqual([]);
+        expect(transactionsWhenAsked).toEqual([pendingTransaction]);
     });
 });
