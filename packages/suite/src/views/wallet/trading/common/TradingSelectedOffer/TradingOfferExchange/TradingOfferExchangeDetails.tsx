@@ -35,6 +35,7 @@ import { TradingProviderInfoItem } from '../TradingInfo/TradingProviderInfoItem'
 
 type TradingOfferExchangeDetailsProps = {
     isLoading?: boolean;
+    isNetworkFeeLoading?: boolean;
     account: Account;
     exchangeQuote: ExchangeTrade;
     receiveAmount: string | undefined;
@@ -45,6 +46,7 @@ type TradingOfferExchangeDetailsProps = {
 
 export const TradingOfferExchangeDetails = ({
     isLoading = false,
+    isNetworkFeeLoading = false,
     account,
     exchangeQuote,
     receiveAmount,
@@ -121,7 +123,7 @@ export const TradingOfferExchangeDetails = ({
                 )}
 
                 <TradingComposedNetworkFeeInfoItem
-                    isLoading={isLoading}
+                    isLoading={isLoading || isNetworkFeeLoading}
                     account={account}
                     fee={networkFee}
                     edit={networkFeeEdit}

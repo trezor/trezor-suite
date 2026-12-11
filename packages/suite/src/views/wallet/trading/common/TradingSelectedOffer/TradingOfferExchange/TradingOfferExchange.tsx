@@ -69,8 +69,13 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
     } = useTradingExchangeTradeActions();
     const ensureDeviceReady = useDeviceReadyGuardWithToast(sendAccount?.deviceState);
 
-    const { feeInfo, composeFormState, applySelectedFee, composableFeeLevels } =
-        useTradingExchangeConfirmFees(sendAccount);
+    const {
+        feeInfo,
+        composeFormState,
+        applySelectedFee,
+        composableFeeLevels,
+        isNetworkFeeLoading,
+    } = useTradingExchangeConfirmFees(sendAccount);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
@@ -229,6 +234,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                 {sendAccount && (
                     <TradingOfferExchangeDetails
                         isLoading={isLoading}
+                        isNetworkFeeLoading={isNetworkFeeLoading}
                         account={sendAccount}
                         exchangeQuote={selectedTrade}
                         receiveAmount={receiveAmount}
