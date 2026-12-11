@@ -10,10 +10,16 @@ import {
 type EarnPendingTransactionProps = {
     txid: string;
     title: ReactNode;
+    showTimeEstimate?: boolean;
     onTxClick: (txid: string) => void;
 };
 
-export const EarnPendingTransaction = ({ txid, title, onTxClick }: EarnPendingTransactionProps) => (
+export const EarnPendingTransaction = ({
+    txid,
+    title,
+    showTimeEstimate = true,
+    onTxClick,
+}: EarnPendingTransactionProps) => (
     <PendingTransactionInfo
         title={title}
         txidLabel={<Translation id="TR_EXCHANGE_APPROVAL_FORM_TRANSACTION_ID" />}
@@ -27,7 +33,9 @@ export const EarnPendingTransaction = ({ txid, title, onTxClick }: EarnPendingTr
                 data-testid="@pending-transaction/txid/value"
             />
         }
-        timeEstimateSeconds={PENDING_TRANSACTION_TIME_ESTIMATE_SECONDS}
+        timeEstimateSeconds={
+            showTimeEstimate ? PENDING_TRANSACTION_TIME_ESTIMATE_SECONDS : undefined
+        }
         onTxClick={() => onTxClick(txid)}
     />
 );
