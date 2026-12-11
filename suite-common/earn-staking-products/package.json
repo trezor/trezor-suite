@@ -17,6 +17,8 @@
         "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/react-query": "workspace:*",
         "@suite-common/wallet-constants": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
+        "@trezor/connect-common": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",
         "@trezor/network-ethereum": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
@@ -28,6 +30,7 @@
     "devDependencies": {
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/requirements": "workspace:*"
     }
 }

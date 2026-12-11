@@ -29,6 +29,9 @@
             "path": "../../suite-common/earn-staking"
         },
         {
+            "path": "../../suite-common/earn-staking-common"
+        },
+        {
             "path": "../../suite-common/earn-staking-products"
         },
         {

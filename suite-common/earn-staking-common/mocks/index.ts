@@ -1,5 +1,6 @@
 export { mockComposedStakingStep, mockSignedStakingStep } from './mockComposedStakingStep';
 export { mockStakingAccount } from './mockStakingAccount';
+export { mockStakingErrorReporter } from './mockStakingErrorReporter';
 export { mockStakingFeeInfo, mockStakingNetworkFeeLevel } from './mockStakingFeeInfo';
 export {
     mockStakingErrorFeeLevel,

@@ -22,6 +22,7 @@ import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend'
 import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { WALLET_SDK_SOURCE_MOBILE } from '@suite-common/wallet-core';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -55,6 +56,7 @@ import { NativeUsbTransport } from '@trezor/transport-native-usb';
 
 import { type NativeServices } from './NativeServices';
 import { createNativeStakingDeviceAccess } from './createNativeStakingDeviceAccess';
+import { createNativeStakingErrorReporter } from './createNativeStakingErrorReporter';
 import { type NativeReduxStore } from './createReduxStore';
 
 const deviceType = Device.isDevice ? 'device' : 'emulator';
@@ -143,7 +145,13 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
 
     const staking = createStakingCompositionRoot({
         platform: 'mobile',
-        adapters: createStakingProductsCompositionRoot({ queryClient }),
+        adapters: createStakingProductsCompositionRoot({
+            queryClient,
+            getTrezorConnect: deps.getTrezorConnect,
+            getTrezorBlockchain: () => TrezorBlockchain,
+            sdkSource: WALLET_SDK_SOURCE_MOBILE,
+            errorReporter: createNativeStakingErrorReporter(),
+        }),
         providers: stakingProviders,
         deviceAccess: createNativeStakingDeviceAccess({
             getTrezorConnect: deps.getTrezorConnect,
