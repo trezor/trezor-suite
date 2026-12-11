@@ -6,7 +6,6 @@ import { getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormBuyInfo,
     type BuyFormSelectorState,
-    selectBuyFormQuote,
     selectBuyFormReceiveExtraField,
 } from './buyFormSelectors';
 import { BUY_FORM_THUNK_PREFIX } from './buyFormThunks';
@@ -39,7 +38,6 @@ export const createSubmitBuyFormThunk = <TState extends BuyFormSelectorState>(
                 return;
             }
 
-            dispatch(tradingBuyActions.saveSelectedQuote(selectBuyFormQuote(getState())));
             dispatch(
                 tradingBuyActions.setReceiveAccountKey(
                     deps.selectBuyFormReceiveAccountKey(getState()),
