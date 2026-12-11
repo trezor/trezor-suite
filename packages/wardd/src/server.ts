@@ -120,7 +120,7 @@ const headOf = (reply: RelayMessage, request: string): string => {
     const rootField = HEAD_REPLIES[reply.name];
     if (!rootField) return '';
     if (reply.name === 'WardAdoptAck' && !ADOPTING_REQUESTS.includes(request)) return '';
-    const m = (reply.message ?? {}) as Record<string, unknown>;
+    const m = reply.message ?? {};
     const counter = Number(m.counter ?? 0);
     const unsaid = reply.name === 'WardSyncAck' && counter > 0 && m[rootField] === undefined;
     // and the round's freshness: the nonce the device minted, signed with the WM's challenge in
@@ -139,7 +139,7 @@ const headOf = (reply: RelayMessage, request: string): string => {
  * WM's challenge a `WardSync` passes on, and the WM attestation a `WardVerifyChain` carries
  * inline. */
 const carriedBy = (message: RelayMessage): string => {
-    const m = (message.message ?? {}) as Record<string, unknown>;
+    const m = message.message ?? {};
     if (message.name === 'WardSync') {
         return m.wm_challenge ? ` challenge=${short(m.wm_challenge)}` : '';
     }

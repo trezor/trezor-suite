@@ -21,6 +21,7 @@ import {
     TAG_STEP,
     TAG_WM_HEAD,
     TAG_WM_REVERT,
+    type WardChainLinkJson,
     type WardEntryRequestJson,
     type WardResultJson,
     type WardTrie,
@@ -48,7 +49,7 @@ import {
     hexOrNull,
     isStoredLink,
 } from './backend';
-import { type Head, type Replica, materialize } from './replica';
+import { type Head, type Replica, materialize, servedKey } from './replica';
 
 /** Send one message to the device on the client's session; resolves to its answer. */
 export type Device = (message: RelayMessage) => Promise<RelayMessage>;
@@ -152,6 +153,20 @@ export interface HostFlushResult {
 /** A guard against a device that keeps offering changes without its queue shrinking. */
 const MAX_FLUSH_ROUNDS = 1000;
 
+/** How many times one sync is tried again after the device refused a link this host served. */
+const MAX_REFUSAL_RETRIES = 8;
+
+/** A served link's `servedKey`, from its wire form. */
+const wireKey = (link: WardChainLinkJson): string =>
+    servedKey({
+        fromCounter: link.from_counter,
+        fromRoot: rootOf(link.from_root),
+        toCounter: link.to_counter,
+        toRoot: rootOf(link.to_root),
+        authCommit: toBytes(link.auth_commit),
+        operation: 'commit',
+    });
+
 export interface WardHostOptions {
     /**
      * Roll a WM found below the newest head this host holds an attestation for forward, by having
@@ -184,6 +199,21 @@ export class WardHost {
 
     /** The write session this host last activated with a device proof. */
     private session: Uint8Array | null = null;
+
+    /**
+     * Links (`servedKey`) a device of this wallet refused when this host served them. A host
+     * cannot check a link's authorisation -- only a device can -- so a copy of a genuine row with
+     * a forged one looks as good as the original until a device says no. Such a link then goes
+     * last wherever another link leads into the same state.
+     *
+     * IN MEMORY ONLY, for as long as this wardd runs: never stored, never replicated, so a
+     * device's verdict cannot remove or hide a row from Evolu or from any other host. A WARD
+     * Manager that keeps the accepted history will make this unnecessary.
+     */
+    private readonly refused = new Set<string>();
+
+    /** The links of the last `WardChainLinkAck` the device has not answered yet. */
+    private unanswered: WardChainLinkJson[] = [];
 
     /** An opening proof activates a session. Page and publication attestations only read the head. */
     private async attestSession(
@@ -272,11 +302,13 @@ export class WardHost {
         const links = this.trusted(stored);
         const { head } = await this.wmHead();
         // the replica is rebuilt on every call; narrate it only when what it is built from changed
-        const from = `${links.length}/${head?.counter ?? '-'}/${head?.root ? toHex(head.root) : ''}`;
+        const from =
+            `${links.length}/${head?.counter ?? '-'}/${head?.root ? toHex(head.root) : ''}` +
+            `/${this.refused.size}`;
         const narrate = this.log && from !== this.rebuilt;
         this.rebuilt = from;
 
-        const built = materialize(links, head, narrate ? this.log : undefined);
+        const built = materialize(links, head, narrate ? this.log : undefined, this.refused);
 
         // rows left out for want of the device's signature count as corrupt, as rows that do not
         // build do: `status` says how many stored rows this host does not use
@@ -301,6 +333,8 @@ export class WardHost {
                 behind,
                 // stored rows left out of the replica because they do not reproduce their root
                 corrupt,
+                // links a device refused since this wardd started; served last, kept stored
+                refused: this.refused.size,
                 // whether the records reach other hosts; absent for a store without a relay
                 ...(this.backend.replication
                     ? { replication: await this.backend.replication() }
@@ -346,7 +380,11 @@ export class WardHost {
         return this.exclusive(() => this.catchUpInner(device));
     }
 
-    private async catchUpInner(device: Device) {
+    private catchUpInner(device: Device) {
+        return this.retryRefused(onePerAck => this.catchUpOnce(device, onePerAck));
+    }
+
+    private async catchUpOnce(device: Device, onePerAck: boolean) {
         const { trie, head } = await this.replica();
         const target = this.newestAttested(trie, head, await this.backend.loadAttestations());
         const at = target?.at ?? head;
@@ -372,6 +410,7 @@ export class WardHost {
                         ...attested,
                     },
                 }),
+                { onePerAck },
             ),
             'WardAdoptAck',
         );
@@ -779,37 +818,110 @@ export class WardHost {
     /**
      * Answer the device's `WardChainRequest`s from `trie` until it sends something else. A request
      * with `with_acceptance` (WardRollback) also gets each link's kept WM attestation, found by the
-     * link's step, in smaller pages so they fit the device's buffer.
+     * link's step, in smaller pages so they fit the device's buffer. `onePerAck` serves one link
+     * per ack, so a refusal names the link it was about.
      */
-    async answerChain(device: Device, trie: WardTrie, reply: RelayMessage) {
+    async answerChain(
+        device: Device,
+        trie: WardTrie,
+        reply: RelayMessage,
+        { onePerAck = false }: { onePerAck?: boolean } = {},
+    ) {
         let receipts: Map<string, StoredAttestation> | undefined;
         while (reply.name === 'WardChainRequest') {
             const req = reply.message as Json;
             const withAcceptance = !!req.with_acceptance;
             if (withAcceptance && !receipts) receipts = await this.receiptsByStep();
-            const links = serveChain(
-                trie,
-                req.to_counter ?? 0,
-                req.to_root ?? null,
-                withAcceptance ? ACCEPTANCE_PAGE_SIZE : undefined,
-            ).map(link => {
-                const a = withAcceptance ? receipts?.get(stepKeyOf(link)) : undefined;
+            let pageSize: number | undefined;
+            if (onePerAck) pageSize = 1;
+            else if (withAcceptance) pageSize = ACCEPTANCE_PAGE_SIZE;
+            const links = serveChain(trie, req.to_counter ?? 0, req.to_root ?? null, pageSize).map(
+                link => {
+                    const a = withAcceptance ? receipts?.get(stepKeyOf(link)) : undefined;
 
-                return a
-                    ? {
-                          ...link,
-                          acceptance: {
-                              nonce: a.nonce,
-                              timestamp: a.timestamp,
-                              wm_signature: a.signature,
-                          },
-                      }
-                    : link;
-            });
+                    return a
+                        ? {
+                              ...link,
+                              acceptance: {
+                                  nonce: a.nonce,
+                                  timestamp: a.timestamp,
+                                  wm_signature: a.signature,
+                              },
+                          }
+                        : link;
+                },
+            );
+            this.unanswered = links;
             reply = await device({ name: 'WardChainLinkAck', message: { links } });
+            // A device that answers with another request, or ends the walk, took every link of
+            // the ack. A refusal leaves them unanswered for `retryRefused`.
+            if (reply.name !== 'Failure') this.unanswered = [];
         }
 
         return reply;
+    }
+
+    /**
+     * Run `attempt` -- a sync or a catch-up -- and run it again when the device refuses a link
+     * this host served while another link leads into the same state. The refused link goes last
+     * for as long as this wardd runs (`refused`); the stored rows are not touched.
+     *
+     * A refusal is pinned to a link only when the last ack held that one link; after a refusal of
+     * a longer ack the attempt is run again with one link per ack to find it. Any other failure,
+     * a refusal with no other link to offer, or more than `MAX_REFUSAL_RETRIES` attempts, fails
+     * the call as before.
+     */
+    private async retryRefused<T>(attempt: (onePerAck: boolean) => Promise<T>): Promise<T> {
+        let onePerAck = false;
+        for (let retries = 0; ; retries++) {
+            this.unanswered = [];
+            try {
+                return await attempt(onePerAck);
+            } catch (e) {
+                const refusedAck = this.unanswered;
+                const isLinkRefusal =
+                    e instanceof RelayFailure && e.code === 'device_failure' && refusedAck.length;
+                if (!isLinkRefusal || retries >= MAX_REFUSAL_RETRIES) throw e;
+                if (refusedAck.length > 1) {
+                    if (onePerAck) throw e;
+                    onePerAck = true;
+                    continue;
+                }
+                const [link] = refusedAck as [WardChainLinkJson];
+                const key = wireKey(link);
+                if (this.refused.has(key) || !(await this.hasOtherLinkInto(link, key))) throw e;
+                this.refused.add(key);
+                this.log?.(
+                    `sync: the device refused the link #${link.from_counter} -> #${link.to_counter}` +
+                        ` (${e.message}); it is served last from now on, trying again`,
+                );
+            }
+        }
+    }
+
+    /** Whether a stored link other than `key`, and not refused, ends where `link` ends. */
+    private async hasOtherLinkInto(link: WardChainLinkJson, key: string): Promise<boolean> {
+        const into = rootOf(link.to_root);
+
+        return (await this.rows()).some(row => {
+            if (
+                !isStoredLink(row) ||
+                row.toCounter !== link.to_counter ||
+                !sameRoot(bytesOrNull(row.toRoot), into)
+            ) {
+                return false;
+            }
+            const rowKey = servedKey({
+                fromCounter: row.fromCounter,
+                fromRoot: bytesOrNull(row.fromRoot),
+                toCounter: row.toCounter,
+                toRoot: bytesOrNull(row.toRoot),
+                authCommit: toBytes(row.authCommit),
+                operation: row.operation,
+            });
+
+            return rowKey !== key && !this.refused.has(rowKey);
+        });
     }
 
     /** The newest verified kept attestation of each step. */
@@ -1027,12 +1139,26 @@ export class WardHost {
      *   caller says so -- the device then rejoins, discarding its changes above the fork, which the
      *   user confirms on the device.
      */
-    private async syncInner(device: Device, opts: { rejoin?: boolean }): Promise<HostSyncResult> {
+    /**
+     * A rejoin is not tried again: the device asks the user before it discards anything, and a
+     * second attempt would ask again.
+     */
+    private syncInner(device: Device, opts: { rejoin?: boolean }): Promise<HostSyncResult> {
+        if (opts.rejoin) return this.syncOnce(device, opts, false);
+
+        return this.retryRefused(onePerAck => this.syncOnce(device, opts, onePerAck));
+    }
+
+    private async syncOnce(
+        device: Device,
+        opts: { rejoin?: boolean },
+        onePerAck: boolean,
+    ): Promise<HostSyncResult> {
         const { wm } = this;
         if (!wm) {
             // WITHOUT A WM a sync is a catch-up to the replica's head, which the device persists:
             // genesis on first use, and after every write this host has stored
-            const r = await this.catchUpInner(device);
+            const r = await this.catchUpOnce(device, onePerAck);
 
             return { counter: r.counter, root: r.root, how: 'catchUp' };
         }
@@ -1082,6 +1208,7 @@ export class WardHost {
                     device,
                     trie,
                     await device({ name: 'WardVerifyChain', message: liveStep(a) }),
+                    { onePerAck },
                 ),
                 'WardAdoptAck',
             );
@@ -1142,6 +1269,8 @@ export class WardHost {
                 .map(l => `${l.toCounter}/${toHex(l.toRoot ?? EMPTY_ROOT)}`),
         );
         onWmLine.add(`${to.counter}/${toHex(to.root ?? EMPTY_ROOT)}`);
+        // Every history starts at genesis, so a device still there is on the WM's too.
+        onWmLine.add(`0/${toHex(EMPTY_ROOT)}`);
         const candidates =
             dev.counter === 0
                 ? [dev.root]
