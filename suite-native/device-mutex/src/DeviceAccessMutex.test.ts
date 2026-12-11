@@ -15,6 +15,16 @@ const deviceAccessCallbackMock = () =>
         }, 50);
     });
 
+beforeEach(() => {
+    jest.useFakeTimers();
+});
+
+afterEach(async () => {
+    clearAndUnlockDeviceAccessQueue();
+    await jest.runOnlyPendingTimersAsync();
+    jest.useRealTimers();
+});
+
 describe('DeviceAccessMutex', () => {
     test('Locking and unlocking the deviceAccessMutex', async () => {
         expect(deviceAccessMutex.isLocked).toBe(false);
@@ -74,6 +84,7 @@ describe('RequestDeviceAccess', () => {
             expect(deviceAccessMutex.isLocked).toBe(true);
 
             // Execute each of the tasks.
+            await jest.advanceTimersByTimeAsync(50);
             await queuedTasks[index];
 
             expectedQueueLength = Math.max(0, expectedQueueLength - 1);
@@ -102,13 +113,22 @@ describe('RequestPrioritizedDeviceAccess', () => {
 
         expect(deviceAccessMutex.isLocked).toBe(true);
 
-        // Execute prioritized task.
-        await requestPrioritizedDeviceAccess(deviceAccessCallbackMock);
+        // Execute prioritized task (runs after active task and first queued task).
+        let isLockedOnFinish: boolean | undefined;
+        let queueLengthOnFinish: number | undefined;
+        const prioritizedTask = requestPrioritizedDeviceAccess(deviceAccessCallbackMock).then(
+            () => {
+                isLockedOnFinish = deviceAccessMutex.isLocked;
+                queueLengthOnFinish = deviceAccessMutex.taskQueue.length;
+            },
+        );
+        await jest.advanceTimersByTimeAsync(150);
+        await prioritizedTask;
 
         // The prioritized task should be put at the beginning of the queue, so after its execution,
-        // so there should be still the rest of the tasks in the queue.
-        expect(deviceAccessMutex.isLocked).toBe(true);
-        expect(deviceAccessMutex.taskQueue.length).toBe(2);
+        // there should still be the rest of the tasks in the queue.
+        expect(isLockedOnFinish).toBe(true);
+        expect(queueLengthOnFinish).toBe(2);
     });
 });
 
@@ -116,11 +136,15 @@ describe('clearAndUnlockDeviceAccessQueue', () => {
     test('cleared tasks should not be executed', async () => {
         const numberOfTasks = 5;
 
+        // Hold the lock so all subsequently requested tasks wait in the queue.
+        await deviceAccessMutex.lock();
+
         // Put multiple tasks in the queue.
         const queuedTasks = A.makeWithIndex(numberOfTasks, () =>
             requestDeviceAccess(deviceAccessCallbackMock),
         );
         expect(deviceAccessMutex.isLocked).toBe(true);
+        expect(deviceAccessMutex.taskQueue.length).toBe(numberOfTasks);
 
         clearAndUnlockDeviceAccessQueue();
 

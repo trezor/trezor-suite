@@ -67,7 +67,7 @@ describe('isFilterValueMatchingAccountLabelOrNetworkName', () => {
         expect(isFilterValueMatchingAccount(account, filterValue)).toBe(true);
     });
 
-    test('should return true if filter value matches the account type: taproot', () => {
+    test('should return false if filter value does not match the account type: taproot', () => {
         const filterValue = 'taproot';
 
         expect(isFilterValueMatchingAccount(account, filterValue)).toBe(false);
