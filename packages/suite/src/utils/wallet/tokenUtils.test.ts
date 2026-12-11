@@ -1,5 +1,5 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { type Account, type RatesByKey, asTimestamp } from '@suite-common/wallet-types';
+import { type Account, type Rate, type RatesByKey, asTimestamp } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
@@ -122,7 +122,7 @@ describe('getTokenFiatAmount', () => {
         balance: '10',
     });
 
-    const createRateEntry = (overrides: Partial<RatesByKey[string]> = {}) => ({
+    const createRateEntry = (overrides: Partial<Rate> = {}) => ({
         lastTickerTimestamp: asTimestamp(0),
         lastSuccessfulFetchTimestamp: asTimestamp(0),
         isLoading: false,

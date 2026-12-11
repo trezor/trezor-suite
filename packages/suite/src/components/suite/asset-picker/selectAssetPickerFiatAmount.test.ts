@@ -83,7 +83,6 @@ describe('selectAssetPickerFiatAmount', () => {
                     fiatRate: {
                         ...fiatRate,
                         rate: undefined,
-                        usdRate: undefined,
                         error: 'Error: Missing token definition',
                     },
                     fiatValue: new BigNumber(0),
@@ -96,7 +95,7 @@ describe('selectAssetPickerFiatAmount', () => {
                 state,
                 createTokenOption(account, {
                     ...token,
-                    fiatRate: { ...fiatRate, rate: 0, usdRate: 0 },
+                    fiatRate: { ...fiatRate, rate: 0 },
                     fiatValue: new BigNumber(0),
                 }),
                 '2',
