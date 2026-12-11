@@ -46,6 +46,8 @@ export { default as telemetryGet } from './telemetryGet';
 export { default as thpGetCredentials } from './thpGetCredentials';
 export { default as thpRemoveCredentials } from './thpRemoveCredentials';
 export { default as verifyMessage } from './verifyMessage';
+export { default as wardDeleteEntry } from './ward/wardDeleteEntry';
+export { default as wardDisplayAddress } from './ward/wardDisplayAddress';
 export { default as wardFlushQueue } from './ward/wardFlushQueue';
 export { default as wardGetEntry } from './ward/wardGetEntry';
 export { default as wardQueueDeleteEntry } from './ward/wardQueueDeleteEntry';

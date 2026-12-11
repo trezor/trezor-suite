@@ -1,6 +1,6 @@
 // original file https://github.com/trezor/connect/blob/develop/src/js/device/DeviceCommands.js
 
-import { DEVICE, normalizeButtonRequestPayload } from '@trezor/connect-common';
+import { DEVICE, type WardProvider, normalizeButtonRequestPayload } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { Logger } from '@trezor/logger';
 import { MessagesSchema as Messages, redactMessage } from '@trezor/protobuf';
@@ -127,6 +127,7 @@ export class DeviceCurrentSession implements TypedCallProvider {
     private disposed?: Error;
     private callPromise?: Promise<unknown>;
     private abortController?: AbortController;
+    private callWardProvider?: WardProvider;
 
     constructor(device: IDevice, transport: Transport, session: Session, logger: Logger) {
         this.device = device;
@@ -190,6 +191,24 @@ export class DeviceCurrentSession implements TypedCallProvider {
                 'Runtime',
                 `assertType: Response of unexpected type: ${receivedType}. Should be ${expectedType}`,
             );
+        }
+    }
+
+    /**
+     * Answers the WARD pulls of every call made inside `fn` from `provider` rather than from the
+     * `wardProvider` Core registered at init. It is for a method that brings its own WARD source
+     * for the length of its call -- a wardd session it synced for that call -- while its device
+     * calls stay plain `typedCall`s. A relay is unaffected: its pulls are returned to the relay.
+     */
+    async withWardProvider<T>(provider: WardProvider, fn: () => Promise<T>): Promise<T> {
+        if (this.callWardProvider) {
+            throw ERRORS.TypedError('Runtime', 'a WARD provider is already set for this call');
+        }
+        this.callWardProvider = provider;
+        try {
+            return await fn();
+        } finally {
+            this.callWardProvider = undefined;
         }
     }
 
@@ -362,10 +381,15 @@ export class DeviceCurrentSession implements TypedCallProvider {
                     // WARD's PULL model: the device interrupts the call to ask the host for the
                     // leaf at a keyed path, and resumes once it has the ack. Answered by the
                     // `wardProvider` Core registered at init -- no UI, unlike its neighbours here.
-                    const promptRes = await Promise.race([
-                        this.device.prompt(DEVICE.WARD_ENTRY, { request: res.message }),
-                        abortPromise.then(nestedError),
-                    ]);
+                    // A method that set its own provider (`withWardProvider`) answers instead.
+                    const { callWardProvider } = this;
+                    const request = res.message;
+                    const answer = callWardProvider
+                        ? Promise.resolve()
+                              .then(() => callWardProvider.serveEntry(request))
+                              .then(success, error)
+                        : this.device.prompt(DEVICE.WARD_ENTRY, { request });
+                    const promptRes = await Promise.race([answer, abortPromise.then(nestedError)]);
 
                     if (!promptRes.success) {
                         const cancelRes = await this.call('Cancel', {});
