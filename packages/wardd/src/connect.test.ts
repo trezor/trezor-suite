@@ -9,6 +9,11 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
 import WardRelay from '@trezor/connect-core/src/api/ward/wardRelay';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
+import {
+    type RelayContext,
+    relayRefusal,
+} from '@trezor/connect-core/src/device/DeviceCurrentSession';
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
 import { createWarddProvider } from '@trezor/connect-core/src/ward/createWarddProvider';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
 import { WarddClient, stripAbsent } from '@trezor/connect-core/src/ward/warddClient';
@@ -54,25 +59,33 @@ const relay = (device: FakeDevice, socket: string, payload: Record<string, unkno
         id: 1,
         payload: { method: 'wardRelay', token: TOKEN, socket, ...payload },
     } as never);
-    const relayCall = jest.fn(async (name: string, message: Record<string, unknown>) => {
-        // the session's schema check on what it SENDS, as `relayCall` runs it: stricter than the
-        // encoder (repeated fields must be present), and it refused an ack the encoder took
-        Assert(
-            (MessagesSchema.MessageType.properties as unknown as Record<string, never>)[name]!,
-            message,
-        );
-        const reply = await device.call({
-            name,
-            message: stripAbsent(throughCodec(name, message)),
-        });
-        if (reply.name === 'Failure') {
-            // as the session does: a device Failure throws a TrezorError
-            const { ERRORS } = await import('@trezor/connect-common/src/constants');
-            throw new ERRORS.TrezorError('Failure_DataError', String(reply.message.message));
-        }
+    const relayCall = jest.fn(
+        async (name: string, message: Record<string, unknown>, relayed: RelayContext) => {
+            // the session's refusal of what this wardd call may not send, as `relayCall` runs it
+            const refusal = relayRefusal(relayed, name, message);
+            if (refusal) {
+                const { ERRORS } = await import('@trezor/connect-common/src/constants');
+                throw ERRORS.TypedError('Method_InvalidParameter', refusal);
+            }
+            // the session's schema check on what it SENDS, as `relayCall` runs it: stricter than the
+            // encoder (repeated fields must be present), and it refused an ack the encoder took
+            Assert(
+                (MessagesSchema.MessageType.properties as unknown as Record<string, never>)[name]!,
+                message,
+            );
+            const reply = await device.call({
+                name,
+                message: stripAbsent(throughCodec(name, message)),
+            });
+            if (reply.name === 'Failure') {
+                // as the session does: a device Failure throws a TrezorError
+                const { ERRORS } = await import('@trezor/connect-common/src/constants');
+                throw new ERRORS.TrezorError('Failure_DataError', String(reply.message.message));
+            }
 
-        return { type: reply.name, message: throughCodec(reply.name, reply.message as never) };
-    });
+            return { type: reply.name, message: throughCodec(reply.name, reply.message as never) };
+        },
+    );
     method.getDevice = () => ({ getCommands: () => ({ relayCall }) }) as never;
 
     return { run: () => method.run(), relayCall };
@@ -173,6 +186,33 @@ describe('Connect wardRelay against wardd', () => {
             return { type: reply.name, message: reply.message };
         });
         await expect(refusing.run()).rejects.toThrow('wardd device_failure: refused');
+    });
+});
+
+describe('Connect wardRelay against a wardd without a WM (the MVP)', () => {
+    it('flushes and syncs through WardCatchUp, which sync and flush may send', async () => {
+        const wardd = await Wardd.create({ dataDir: null, memory: true, withoutWm: true });
+        const server = await startServer({ wardd, token: TOKEN, socketPath: tmpSocketPath() });
+        try {
+            const keys = newWallet();
+            const a = new FakeDevice(keys, { wm: false });
+            a.enqueue('alice', 'v1');
+            // the store named: a firmware without a WM answers no WardSync
+            const flushed = relay(a, server.socketPath, { op: 'flush', wardId: toHex(a.wardId) });
+            await expect(flushed.run()).resolves.toMatchObject({ counter: 1, published: 1 });
+            expect(flushed.relayCall.mock.calls.map(([name]) => name)).toContain('WardCatchUp');
+
+            const b = new FakeDevice(keys, { wm: false });
+            const synced = relay(b, server.socketPath, { op: 'sync', wardId: toHex(b.wardId) });
+            await expect(synced.run()).resolves.toMatchObject({ counter: 1, how: 'catchUp' });
+            expect(synced.relayCall.mock.calls.map(([name]) => name)).toEqual([
+                'WardCatchUp',
+                'WardChainLinkAck',
+            ]);
+            expect(b.head.counter).toBe(1);
+        } finally {
+            await server.close();
+        }
     });
 });
 
