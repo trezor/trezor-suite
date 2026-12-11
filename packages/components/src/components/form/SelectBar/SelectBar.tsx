@@ -11,6 +11,7 @@ import { commonFocusStyles, focusStyleTransition } from '../../../utils/utils';
 import { Box } from '../../Box/Box';
 import { Column, Flex } from '../../Flex/Flex';
 import { Grid } from '../../Grid/Grid';
+import { Tooltip } from '../../Tooltip/Tooltip';
 import { Text } from '../../typography/Text/Text';
 
 export const allowedSelectBarFrameProps = ['margin'] as const satisfies FramePropsKeys[];
@@ -82,6 +83,7 @@ type ValueTypes = number | string | boolean;
 type Option<V extends ValueTypes> = {
     label: ReactNode;
     value: V;
+    tooltip?: ReactNode;
 };
 
 export type SelectBarProps<V extends ValueTypes> = {
@@ -210,9 +212,9 @@ export const SelectBar = <V extends ValueTypes>({
                                     : false;
                             const textIntent = mapStateToTextIntent(isSelected);
 
-                            return (
+                            const pill = (
                                 <Text
-                                    key={String(option.value)}
+                                    width="100%"
                                     intent={textIntent.intent}
                                     priority={textIntent.priority}
                                     isDisabled={isDisabled}
@@ -241,7 +243,6 @@ export const SelectBar = <V extends ValueTypes>({
                                                 as="div"
                                                 align="center"
                                                 width="100%"
-                                                maxWidth="100%"
                                                 minWidth={0}
                                                 ellipsisLineCount={1}
                                             >
@@ -255,6 +256,12 @@ export const SelectBar = <V extends ValueTypes>({
                                         </Column>
                                     </Option>
                                 </Text>
+                            );
+
+                            return (
+                                <Tooltip key={String(option.value)} content={option.tooltip}>
+                                    {pill}
+                                </Tooltip>
                             );
                         })}
                     </Grid>
