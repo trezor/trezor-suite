@@ -3,7 +3,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type GetTokensOutputType, getTokens } from '@suite-common/wallet-core';
 import { type Account, type Rate, type RatesByKey } from '@suite-common/wallet-types';
-import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { getFiatRateKey, getTokenFiatBalance } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TokenInfo } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -22,13 +22,6 @@ const compareFiatValues = (a: BigNumber | null, b: BigNumber | null) => {
 
     return Number(b !== null) - Number(a !== null);
 };
-
-// Sums only the known values; `null` when none is known.
-export const sumFiatValues = (values: (BigNumber | null)[]) =>
-    values.reduce<BigNumber | null>(
-        (total, value) => (value === null ? total : (total ?? new BigNumber(0)).plus(value)),
-        null,
-    );
 
 // sort by 1. total fiat, 2. token price, 3. symbol length, 4. alphabetically
 export const sortTokensWithRates = (a: TokensWithRates, b: TokensWithRates) => {
@@ -59,17 +52,16 @@ export const enhanceTokensWithRates = (
             baseCurrencyCode,
             token.contract as TokenAddress,
         );
-        const fiatRate = rates?.[tokenFiatRateKey];
-
-        const fiatValue =
-            fiatRate?.rate === undefined
-                ? null
-                : new BigNumber(token.balance || 0).multipliedBy(fiatRate.rate);
 
         return {
             ...token,
-            fiatRate,
-            fiatValue,
+            fiatRate: rates?.[tokenFiatRateKey],
+            fiatValue: getTokenFiatBalance({
+                accountSymbol: symbol,
+                token,
+                baseCurrencyCode,
+                rates,
+            }),
         };
     });
 

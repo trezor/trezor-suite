@@ -3,15 +3,9 @@ import { type Account, type RatesByKey, asTimestamp } from '@suite-common/wallet
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
 
 import { getTokensFixtures } from './__fixtures__/tokenUtils';
-import {
-    enhanceTokensWithRates,
-    getTokens,
-    sortTokensWithRates,
-    sumFiatValues,
-} from './tokenUtils';
+import { enhanceTokensWithRates, getTokens, sortTokensWithRates } from './tokenUtils';
 
 describe('getTokens', () => {
     getTokensFixtures.forEach(
@@ -127,24 +121,5 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
     it('returns nothing for an account without tokens', () => {
         expect(sortTokens(undefined)).toEqual([]);
         expect(sortTokens([])).toEqual([]);
-    });
-});
-
-describe('sumFiatValues', () => {
-    it.each([
-        { description: 'no values', values: [], expected: null },
-        { description: 'only unknown values', values: [null, null], expected: null },
-        {
-            description: 'known values',
-            values: [new BigNumber(1), new BigNumber(2)],
-            expected: '3',
-        },
-        {
-            description: 'known and unknown values',
-            values: [new BigNumber(1), null, new BigNumber(2)],
-            expected: '3',
-        },
-    ])('sums $description', ({ values, expected }) => {
-        expect(sumFiatValues(values)?.toFixed() ?? null).toBe(expected);
     });
 });
