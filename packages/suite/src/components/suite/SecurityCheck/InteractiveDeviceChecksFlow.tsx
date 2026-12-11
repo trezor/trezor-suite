@@ -60,7 +60,10 @@ export const useInteractiveDeviceChecksFlowState = () => {
     const isAnyCheckRequired = deviceNeedsManualCheck || isDeviceAuthenticityCheckRequired;
 
     // If the MDC has been already done, but not DAC, skip straight to DAC...
-    const shouldSkipMDC = !deviceNeedsManualCheck && isDeviceAuthenticityCheckRequired;
+    // Fresh devices complete DAC inside onboarding. Only the standalone flow needs sticky success.
+    const usesStandaloneCheck = selectedDevice?.features?.initialized === true;
+    const shouldSkipMDC =
+        usesStandaloneCheck && !deviceNeedsManualCheck && isDeviceAuthenticityCheckRequired;
     const [isAuthenticityCheckStepActive, setIsAuthenticityCheckStepActive] =
         useState(shouldSkipMDC);
 
@@ -72,10 +75,17 @@ export const useInteractiveDeviceChecksFlowState = () => {
     // Reset to step 1 (MDC) if the device disconnects, or any other reason why it no longer supports DAC.
     // Meanwhile, MDC can be performed with device in any state.
     useEffect(() => {
-        if (isAuthenticityCheckStepActive && !isDeviceAuthenticityCheckSupportedAndEnabled) {
+        if (
+            isAuthenticityCheckStepActive &&
+            (!usesStandaloneCheck || !isDeviceAuthenticityCheckSupportedAndEnabled)
+        ) {
             setIsAuthenticityCheckStepActive(false);
         }
-    }, [isAuthenticityCheckStepActive, isDeviceAuthenticityCheckSupportedAndEnabled]);
+    }, [
+        isAuthenticityCheckStepActive,
+        isDeviceAuthenticityCheckSupportedAndEnabled,
+        usesStandaloneCheck,
+    ]);
 
     const areDeviceChecksExcludedByPrerequisite = useSelector(
         selectAreDeviceChecksExcludedByPrerequisite,

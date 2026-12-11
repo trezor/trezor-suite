@@ -7,8 +7,8 @@ import { closeModal } from '@suite/modal';
 import { type RecoveryState, recoveryRerunThunk } from '@suite/recovery';
 import {
     type GotoThunkState,
+    type RouterRootState,
     type SuiteRouterHistoryDep,
-    closeModalAppThunk,
     gotoThunk,
     selectRouterApp,
 } from '@suite/router';
@@ -17,6 +17,7 @@ import {
     selectIsDeviceAuthenticityCheckEnabled,
     selectIsUnlockedBootloaderAllowed,
 } from '@suite/settings';
+import { events as commonEvents } from '@suite-common/analytics';
 import {
     type DeviceRootState,
     selectHasBitcoinOnlyFirmware,
@@ -36,10 +37,14 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import * as ONBOARDING from '#src/actions/onboarding/constants/onboarding';
-import { stepCategories } from '#src/config/onboarding/steps';
+import { getOnboardingStepIndex, stepCategories } from '#src/config/onboarding/steps';
 import * as STEP from '#src/constants/onboarding/steps';
-import { type OnboardingRootState } from '#src/reducers/onboarding/onboardingState';
 import {
+    type OnboardingRootState,
+    type SecurityStepStatus,
+} from '#src/reducers/onboarding/onboardingState';
+import {
+    selectOnboarding,
     selectOnboardingActiveStepId,
     selectOnboardingAnalytics,
     selectOnboardingPath,
@@ -53,6 +58,36 @@ import {
 } from '#src/utils/onboarding/steps';
 
 const goToStep = createAction<AnyStepId>(ONBOARDING.SET_STEP_ACTIVE);
+
+type GoToOnboardingStepThunkState = RouterRootState & OnboardingRootState;
+
+type GoToOnboardingStepThunkDeps = WithServices<DesktopAnalyticsDep>;
+
+export const goToOnboardingStepThunk =
+    (stepId: AnyStepId, { initial = false } = {}) =>
+    (
+        dispatch: Dispatch,
+        getState: () => GoToOnboardingStepThunkState,
+        { services }: GoToOnboardingStepThunkDeps,
+    ) => {
+        const previous = selectOnboardingActiveStepId(getState());
+        dispatch(goToStep(stepId));
+        if (
+            selectOnboarding(getState()).isActive &&
+            selectRouterApp(getState()) === 'onboarding' &&
+            selectOnboardingActiveStepId(getState()) === stepId &&
+            (initial || previous !== stepId)
+        ) {
+            services.analytics.report({
+                type: commonEvents.onboardingStepViewedEvent.name,
+                payload: {
+                    stepName: stepId,
+                    stepIndex: getOnboardingStepIndex(stepId),
+                    platform: 'desktop',
+                },
+            });
+        }
+    };
 
 const addPath = createAction<AnyPath>(ONBOARDING.ADD_PATH);
 
@@ -73,13 +108,22 @@ const getAllStepsInPath = (getState: () => GetAllStepsInPathState) => {
     return allSteps.filter(step => isStepUsed(step, isStepUsedProps));
 };
 
-type GoToPreviousStepThunkState = DeviceRootState & OnboardingRootState & SuiteSettingsRootState;
+type GoToPreviousStepThunkState = DeviceRootState &
+    GoToOnboardingStepThunkState &
+    SuiteSettingsRootState;
 
 const goToPreviousStepThunk =
     (stepId?: AnyStepId) =>
-    (dispatch: Dispatch<UnknownAction>, getState: () => GoToPreviousStepThunkState) => {
+    (
+        dispatch: ThunkDispatch<
+            GoToPreviousStepThunkState,
+            GoToOnboardingStepThunkDeps,
+            UnknownAction
+        >,
+        getState: () => GoToPreviousStepThunkState,
+    ) => {
         if (stepId) {
-            return dispatch(goToStep(stepId));
+            return dispatch(goToOnboardingStepThunk(stepId));
         }
         const stepsInPath = getAllStepsInPath(getState);
         const prevStep = findPrevStep(selectOnboardingActiveStepId(getState()), stepsInPath);
@@ -98,7 +142,7 @@ const goToPreviousStepThunk =
             // nothing
         }
 
-        dispatch(goToStep(prevStep.id));
+        dispatch(goToOnboardingStepThunk(prevStep.id));
     };
 
 const resetOnboarding = createAction(ONBOARDING.RESET_ONBOARDING);
@@ -137,7 +181,7 @@ const goToSuiteThunk =
 
         dispatch(initialRunCompletedThunk({ isFreshDeviceSetup }));
         dispatch(resetOnboarding());
-        dispatch(closeModalAppThunk(true));
+        dispatch(gotoThunk({ routeName: 'suite-index' }));
 
         // For Bitcoin-only firmware, pre-activate BTC so the user lands on a populated dashboard
         // instead of the empty "activate assets" state. Only do this on initial setup, when no
@@ -215,7 +259,7 @@ const goToNextStepThunk =
         getState: () => GoToNextStepThunkState,
     ) => {
         if (nextStepId) {
-            return dispatch(goToStep(nextStepId));
+            return dispatch(goToOnboardingStepThunk(nextStepId));
         }
         const device = selectSelectedDevice(getState());
         const stepsInPath = getAllStepsInPath(getState);
@@ -230,7 +274,7 @@ const goToNextStepThunk =
 
             return;
         }
-        dispatch(goToStep(nextStep.id));
+        dispatch(goToOnboardingStepThunk(nextStep.id));
     };
 
 const enableOnboardingReducer = createAction<boolean>(ONBOARDING.ENABLE_ONBOARDING_REDUCER);
@@ -239,6 +283,9 @@ const updateAnalytics = createAction<Partial<OnboardingAnalytics>>(ONBOARDING.AN
 
 const updateBackupType = createAction<BackupType>(ONBOARDING.SELECT_BACKUP_TYPE);
 
+const setSecurityStepStatus = createAction<SecurityStepStatus>(
+    '@onboarding/set-security-step-status',
+);
 const updateBackupMedium = createAction<BackupMedium>(ONBOARDING.SELECT_BACKUP_MEDIUM);
 
 type BeginOnboardingTutorialThunkState = DeviceRootState &
@@ -287,9 +334,11 @@ const resolveNextAfterSkippedThunk =
         return resolvedNextStep?.id;
     };
 
-type RerunRecoveryThunkState = DeviceRootState & GotoThunkState & { recovery: RecoveryState };
+export type RerunRecoveryThunkState = DeviceRootState &
+    GotoThunkState &
+    OnboardingRootState & { recovery: RecoveryState };
 
-type RerunRecoveryThunkDeps = { services: DesktopAnalyticsDep & SuiteRouterHistoryDep };
+export type RerunRecoveryThunkDeps = { services: DesktopAnalyticsDep & SuiteRouterHistoryDep };
 
 const rerunRecoveryThunk =
     () =>
@@ -308,9 +357,13 @@ const rerunRecoveryThunk =
             dispatch(gotoThunk({ routeName: 'recovery-index' }));
         } else {
             if (selectRouterApp(getState()) !== 'onboarding') {
-                dispatch(gotoThunk({ routeName: 'onboarding-index' }));
+                await dispatch(gotoThunk({ routeName: 'onboarding-index' }));
+                // Navigation can finish while a lock keeps the previous route active.
+                if (selectRouterApp(getState()) !== 'onboarding') return;
             }
-            dispatch(goToStep('recovery'));
+            const initial = !selectOnboarding(getState()).isActive;
+            dispatch(enableOnboardingReducer(true));
+            dispatch(goToOnboardingStepThunk('recovery', { initial }));
             dispatch(addPath('recovery'));
         }
     };
@@ -327,6 +380,7 @@ export {
     updateAnalytics,
     beginOnboardingTutorialThunk,
     updateBackupType,
+    setSecurityStepStatus,
     updateBackupMedium,
     resolveNextAfterSkippedThunk,
     rerunRecoveryThunk,
