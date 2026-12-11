@@ -1,6 +1,7 @@
-import { Box } from '@suite-native/atoms';
+import { Box, HStack, Text } from '@suite-native/atoms';
+import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
-import { TradeInfoRow, TradeStatusSubItem } from '@suite-native/trading-atoms';
+import { TradeInfoRow } from '@suite-native/trading-atoms';
 
 export type ExchangeConfirmationTransactionIdRowProps = {
     txid: string | null;
@@ -19,16 +20,27 @@ export const ExchangeConfirmationTransactionIdRow = ({
     }
 
     return (
-        <TradeInfoRow onPress={onPress} testID={EXCHANGE_CONFIRMATION_TRANSACTION_ID_ROW_TEST_ID}>
-            <Box flex={1}>
-                <TradeStatusSubItem
-                    label={
-                        <Translation id="moduleTrading.tradingConfirmationScreen.transactionId" />
-                    }
-                    value={txid}
-                    onPress={onPress}
-                />
-            </Box>
+        <TradeInfoRow
+            onPress={onPress}
+            spacing="sp64"
+            testID={EXCHANGE_CONFIRMATION_TRANSACTION_ID_ROW_TEST_ID}
+        >
+            <Text variant="body-sm" color="contentSecondary">
+                <Translation id="moduleTrading.tradingConfirmationScreen.transactionId" />
+            </Text>
+            <HStack spacing={0} alignItems="center" flexShrink={1}>
+                <Box flexShrink={1}>
+                    <Text
+                        variant="body-sm"
+                        color="contentPrimary"
+                        numberOfLines={1}
+                        ellipsizeMode="middle"
+                    >
+                        {txid}
+                    </Text>
+                </Box>
+                <Icon name="caretDown" size="mediumLarge" color="contentPrimary" />
+            </HStack>
         </TradeInfoRow>
     );
 };
