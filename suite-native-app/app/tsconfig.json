@@ -159,17 +159,13 @@
         },
         { "path": "../storybook" },
         {
-            "path": "../../suite-native/performance-metrics"
-        },
-        {
             "path": "../../suite-native/test-utils-store"
         },
         { "path": "../../packages/connect-core" },
         {
             "path": "../../packages/connect-mobile"
         },
-        { "path": "../../packages/eslint" },
-        { "path": "../../packages/perf-e2e" }
+        { "path": "../../packages/eslint" }
     ],
     "include": [".", "**/*.json"]
 }

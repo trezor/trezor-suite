@@ -19,21 +19,8 @@ const transformForProduction = filename =>
     }).code;
 
 describe('babel.config.js console stripping in production', () => {
-    it('keeps console.log in the performance sample logger, which Detox runs read', () => {
-        const code = transformForProduction(
-            path.join(appRoot, '../../suite-native/performance-metrics/src/performanceLog.ts'),
-        );
-
-        expect(code).toContain("console.log('sample')");
-    });
-
-    it('strips console.log from every other file and keeps console.error', () => {
-        const code = transformForProduction(
-            path.join(
-                appRoot,
-                '../../suite-native/performance-metrics/src/useScreenPerformance.ts',
-            ),
-        );
+    it('strips console.log and keeps console.error', () => {
+        const code = transformForProduction(path.join(appRoot, 'src/App.tsx'));
 
         expect(code).not.toContain('console.log');
         expect(code).toContain("console.error('failure')");

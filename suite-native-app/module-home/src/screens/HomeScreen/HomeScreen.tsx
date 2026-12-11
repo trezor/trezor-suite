@@ -9,7 +9,6 @@ import {
 } from '@suite-native/bluetooth';
 import { DeviceManagerScreenHeader } from '@suite-native/device-manager';
 import { Screen } from '@suite-native/navigation';
-import { ScreenPerformanceRoot, useIsHomeScreenReady } from '@suite-native/performance-metrics';
 import { exhaustive } from '@trezor/type-utils';
 
 import { DiscoveryNotFinished } from './components/DiscoveryNotFinished';
@@ -51,7 +50,6 @@ const HomeScreenContent = ({ homeScreenState }: HomeScreenContentProps) => {
 
 export const HomeScreen = () => {
     const { showSystemUnpairingAlert } = useBluetoothAlerts();
-    const isScreenReady = useIsHomeScreenReady();
 
     const homeScreenState = useSelector(selectHomeScreenState);
     const isBluetoothDeviceOsUnpairingRequired = useSelector(
@@ -71,15 +69,13 @@ export const HomeScreen = () => {
     useShowAutoEjectAlert();
 
     return (
-        <ScreenPerformanceRoot screen="home" isReady={isScreenReady}>
-            <Screen
-                header={<DeviceManagerScreenHeader />}
-                isScrollable={isScrollable}
-                noHorizontalPadding={isPortfolioContentVisible}
-                noBottomPadding={!isScrollable}
-            >
-                <HomeScreenContent homeScreenState={homeScreenState} />
-            </Screen>
-        </ScreenPerformanceRoot>
+        <Screen
+            header={<DeviceManagerScreenHeader />}
+            isScrollable={isScrollable}
+            noHorizontalPadding={isPortfolioContentVisible}
+            noBottomPadding={!isScrollable}
+        >
+            <HomeScreenContent homeScreenState={homeScreenState} />
+        </Screen>
     );
 };
