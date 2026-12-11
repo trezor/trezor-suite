@@ -4,9 +4,10 @@ import { fetchCurrentFiatRates, fetchLastWeekFiatRates } from '@suite-common/fia
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
-import { asAccountDescriptor, asTimestamp } from '@suite-common/wallet-types';
+import { asTimestamp } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
