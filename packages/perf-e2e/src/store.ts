@@ -172,7 +172,7 @@ export type DashboardUrlParams = {
     branch?: string;
 };
 
-/** The page `packages/perf-e2e/dashboard/index.html` is deployed as, with its view preselected. */
+/** The page `packages/perf-dashboard` is deployed as, with its view preselected. */
 export const dashboardUrl = ({ platform, prNumber, branch }: DashboardUrlParams): string => {
     const query = new URLSearchParams({ platform });
 

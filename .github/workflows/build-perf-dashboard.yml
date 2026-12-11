@@ -9,7 +9,9 @@ on:
     branches:
       - develop
     paths:
-      - "packages/perf-e2e/dashboard/**"
+      - "packages/perf-dashboard/**"
+      # The page imports the index row format from here.
+      - "packages/perf-e2e/src/**"
       - ".github/workflows/build-perf-dashboard.yml"
   workflow_dispatch:
 
@@ -23,7 +25,7 @@ jobs:
     # A manual run from another branch would replace the shared page with that branch's copy.
     if: ${{ github.repository == 'trezor/trezor-suite' && github.ref == 'refs/heads/develop' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write # to assume the dev-deploy role
@@ -33,16 +35,40 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Restore develop Yarn cache
+        uses: ./.github/actions/restore-yarn-cache
+
+      - name: Install dependencies
+        run: yarn workspaces focus @trezor/perf-dashboard
+
+      - name: Build the dashboard
+        run: yarn workspace @trezor/perf-dashboard build
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
           role-to-assume: arn:aws:iam::538326561891:role/gh_actions_trezor_suite_dev_deploy
           aws-region: eu-central-1
 
+      # Only ever under dashboard/: one level up holds the history itself.
       - name: Upload the dashboard
+        env:
+          BUILD: packages/perf-dashboard/dist
+          DESTINATION: s3://dev.suite.sldev.cz/e2e/perf/v1/dashboard
         run: |
-          aws s3 cp --no-progress \
-            packages/perf-e2e/dashboard/index.html \
-            "s3://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html" \
+          set -euo pipefail
+          # Hashed assets first, so the page never points at a file that is not there yet, and they
+          # never change under a name, so they may be cached.
+          aws s3 sync --no-progress --exclude "index.html" \
+            --cache-control "public, max-age=31536000, immutable" \
+            "$BUILD/" "$DESTINATION/"
+          aws s3 cp --no-progress "$BUILD/index.html" "$DESTINATION/index.html" \
             --content-type "text/html; charset=utf-8" \
             --cache-control "no-cache, max-age=0"
+          # Then drop the assets of the previous build, which the page no longer references.
+          aws s3 sync --no-progress --delete --exclude "index.html" "$BUILD/" "$DESTINATION/"
