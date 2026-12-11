@@ -24,6 +24,10 @@ import {
     sanitizeHex,
 } from '@trezor/network-ethereum-suite-common';
 import {
+    type EthereumNetworkSymbol,
+    isSupportedEthereumNetwork,
+} from '@trezor/network-ethereum-types';
+import {
     type PrecomposedLevels,
     type WalletAccountTransaction,
 } from '@trezor/network-module-suite-common-types';
@@ -284,16 +288,15 @@ export const verifyEthereumStakingLiveState = async ({
     return invalidLiveState({ code: 'UNSUPPORTED_STAKE_TYPE', stakeType });
 };
 
+const ETH_NETWORK_BY_SYMBOL: PartialRecord<EthereumNetworkSymbol, EthNetwork> = {
+    thod: 'hoodi',
+    eth: 'mainnet',
+};
+
 export const getEthNetworkForWalletSdk = (
     symbol: NetworkSymbol | 'unknown' | undefined,
-): EthNetwork | null => {
-    const ethNetworks: PartialRecord<string, EthNetwork> = {
-        thod: 'hoodi',
-        eth: 'mainnet',
-    };
-
-    return (symbol && symbol !== 'unknown' ? ethNetworks[symbol] : null) ?? null;
-};
+): EthNetwork | null =>
+    symbol && isSupportedEthereumNetwork(symbol) ? (ETH_NETWORK_BY_SYMBOL[symbol] ?? null) : null;
 
 const getEthNetworkAddresses = (symbol: NetworkSymbol): EthNetworkAddresses | null => {
     const ethNetwork = getEthNetworkForWalletSdk(symbol);
