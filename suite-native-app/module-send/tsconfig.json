@@ -60,9 +60,6 @@
         {
             "path": "../../suite-native/navigation"
         },
-        {
-            "path": "../../suite-native/performance-metrics"
-        },
         { "path": "../../suite-native/qr-code" },
         { "path": "../../suite-native/send" },
         { "path": "../../suite-native/tokens" },

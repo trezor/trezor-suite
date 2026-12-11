@@ -181,8 +181,6 @@ jobs:
           CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
           CURRENTS_TAG: ${{ inputs.currents_tags }}
           COMMIT_INFO_BRANCH: ${{ github.head_ref }}
-          # On a pull request GITHUB_SHA is the ephemeral merge commit, not what was pushed.
-          PERF_COMMIT_ID: ${{ github.event.pull_request.head.sha || github.sha }}
         with:
           api-level: 34
           emulator-build: "16740729" # 37.2.13
@@ -243,25 +241,6 @@ jobs:
           adb shell ls /data/tombstones/ 2>/dev/null \
             && adb pull /data/tombstones/. "$LOG_DIR/tombstones" \
             || true
-
-      - name: Summarize performance report
-        if: always()
-        continue-on-error: true
-        shell: bash
-        env:
-          # Absolute: `yarn workspace … exec` runs inside suite-native-app/app.
-          PERF_REPORT: ${{ github.workspace }}/suite-native-app/app/artifacts/performance/perf-report.json
-          SHARD: ${{ matrix.TEST_GROUP }}
-        run: yarn workspace @suite-native-app/app exec tsx e2e/support/performance/summarize.ts
-
-      - name: "Store performance report"
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: android-perf-report-${{ matrix.TEST_GROUP }}
-          path: suite-native-app/app/artifacts/performance/perf-report.json
-          if-no-files-found: ignore
-          retention-days: 14
 
       - name: "Store emulator crash reports"
         if: ${{ !cancelled() }}

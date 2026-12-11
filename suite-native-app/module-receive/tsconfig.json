@@ -56,9 +56,6 @@
         {
             "path": "../../suite-native/navigation"
         },
-        {
-            "path": "../../suite-native/performance-metrics"
-        },
         { "path": "../../suite-native/qr-code" },
         { "path": "../../suite-native/toasts" },
         { "path": "../../suite-native/tokens" },

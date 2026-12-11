@@ -10,10 +10,8 @@ export type PerfMetricKey =
 // never enforced.
 export type PerfMetrics = Record<PerfMetricKey, number | null>;
 
-/** A `score` is a 0-100 grade, not a quantity, so like a count it is printed as a bare number. */
-export type MetricUnit = 'ms' | 'count' | 'score';
+export type MetricUnit = 'ms' | 'count';
 
-/** Generic over the key and unit so the native report, with its own metrics, shares the rules. */
 export type MetricDefinition<
     K extends string = PerfMetricKey,
     U extends MetricUnit = MetricUnit,

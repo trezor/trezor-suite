@@ -12,7 +12,6 @@ import {
     Screen,
     type StackToStackCompositeScreenProps,
 } from '@suite-native/navigation';
-import { ScreenPerformanceRoot, useIsAccountsScreenReady } from '@suite-native/performance-metrics';
 
 type ScreenNavigationProps = StackToStackCompositeScreenProps<
     AccountsStackParamList,
@@ -21,8 +20,6 @@ type ScreenNavigationProps = StackToStackCompositeScreenProps<
 >;
 
 export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => {
-    const isScreenReady = useIsAccountsScreenReady();
-
     const networksFilter = useMemo(
         () => route.params?.networksFilter ?? [],
         [route.params?.networksFilter],
@@ -33,26 +30,22 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
     };
 
     return (
-        <ScreenPerformanceRoot screen="accounts" isReady={isScreenReady}>
-            <Screen
-                header={<DeviceManagerScreenHeader />}
-                isScrollable={false}
-                noHorizontalPadding
-                noBottomPadding
+        <Screen
+            header={<DeviceManagerScreenHeader />}
+            isScrollable={false}
+            noHorizontalPadding
+            noBottomPadding
+        >
+            <AccountsListWithFilter
+                title={<Translation id="moduleAccountManagement.accountsScreen.accountsTitle" />}
+                onSelectAccount={handleSelectAccount}
+                flowType="accounts"
+                networksFilter={networksFilter}
+                networkFilterType="accounts"
+                noHeaderPaddingTop
             >
-                <AccountsListWithFilter
-                    title={
-                        <Translation id="moduleAccountManagement.accountsScreen.accountsTitle" />
-                    }
-                    onSelectAccount={handleSelectAccount}
-                    flowType="accounts"
-                    networksFilter={networksFilter}
-                    networkFilterType="accounts"
-                    noHeaderPaddingTop
-                >
-                    <AccountsRediscoveryNeededWarning marginBottom="sp16" />
-                </AccountsListWithFilter>
-            </Screen>
-        </ScreenPerformanceRoot>
+                <AccountsRediscoveryNeededWarning marginBottom="sp16" />
+            </AccountsListWithFilter>
+        </Screen>
     );
 };
