@@ -23,7 +23,6 @@ import {
     selectDeviceStakingEntriesByWarning,
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
-    selectDeviceStakingPositionEntriesBySymbol,
     selectDeviceStakingPositionsCount,
     selectDeviceStakingSymbols,
 } from './stakingDeviceSelectors';
@@ -276,7 +275,7 @@ describe('selectDeviceStakingPositionEntries', () => {
     it('keeps the references across a recreated state', () => {
         const first = selectDeviceStakingPositionEntries(createState());
 
-        selectDeviceStakingPositionEntriesBySymbol(createState(), asNetworkSymbol('sol'));
+        selectDeviceActiveStakingPositionEntriesBySymbol(createState(), asNetworkSymbol('sol'));
 
         expect(selectDeviceStakingPositionEntries(createState())).toBe(first);
         expect(selectDeviceStakingPositionEntries(createState())[0]).toBe(first[0]);
@@ -322,27 +321,6 @@ describe('selectDeviceActiveStakingPositionEntriesBySymbol', () => {
         expect(
             selectDeviceActiveStakingPositionEntriesBySymbol(state, asNetworkSymbol('eth')),
         ).toBe(selectDeviceActiveStakingPositionEntriesBySymbol(state, asNetworkSymbol('btc')));
-    });
-});
-
-describe('selectDeviceStakingPositionEntriesBySymbol', () => {
-    it('keeps the entries of one network', () => {
-        const state = createState();
-
-        expect(
-            selectDeviceStakingPositionEntriesBySymbol(state, asNetworkSymbol('eth')).map(
-                ({ accountKey }) => accountKey,
-            ),
-        ).toEqual([ethAccount.key, secondEthAccount.key]);
-        expect(selectDeviceStakingPositionEntriesBySymbol(state, asNetworkSymbol('sol'))).toBe(
-            selectDeviceStakingPositionEntriesBySymbol(createState(), asNetworkSymbol('sol')),
-        );
-    });
-
-    it('shares the empty list for a network without positions', () => {
-        expect(
-            selectDeviceStakingPositionEntriesBySymbol(createState(), asNetworkSymbol('btc')),
-        ).toBe(selectDeviceStakingPositionEntriesBySymbol(createState(), asNetworkSymbol('dsol')));
     });
 });
 

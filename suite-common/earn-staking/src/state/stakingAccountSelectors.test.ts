@@ -9,24 +9,12 @@ import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
-import {
-    type WalletSettingsState,
-    fiatRatesInitialState,
-    initialWalletSettingsState,
-} from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type CurrentRate,
-    type CurrentRatesByKey,
-    asTimestamp,
-} from '@suite-common/wallet-types';
+import { type AccountsRootState } from '@suite-common/wallet-core';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { getFiatRateKey } from '@suite-common/wallet-utils';
-import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
-    type StakingAccountFiatRootState,
     selectAccountCryptoBalanceWithStaking,
     selectCountedStakingPositionEntriesByAccount,
     selectHasStakingAccountWarning,
@@ -34,13 +22,13 @@ import {
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
     selectStakingAccountAmountStakedElsewhere,
-    selectStakingAccountFiatAmount,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
 } from './stakingAccountSelectors';
+import { type StakingRootState } from './stakingReducer';
 import { mockStakingState } from '../../mocks';
 
 const amount = (value: string) => stakingAmountSchema.parse(value);
@@ -145,37 +133,19 @@ const POSITIONS: Partial<Record<AccountKey, readonly StakingPosition[]>> = {
     [trxAccount.key]: [trxPosition],
 };
 
-const createRate = (symbol: NetworkSymbol, rate: number): CurrentRate => ({
-    rate,
-    usdRate: rate,
-    lastTickerTimestamp: asTimestamp(0),
-    lastSuccessfulFetchTimestamp: asTimestamp(0),
-    isLoading: false,
-    error: null,
-    ticker: { symbol },
-});
-
 type CreateStateParams = {
     descriptors?: readonly StakingProductDescriptor[];
     positions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
     accounts?: Account[];
-    rates?: CurrentRatesByKey;
-    localCurrency?: WalletSettingsState['localCurrency'];
 };
 
 const createState = ({
     descriptors = DESCRIPTORS,
     positions = POSITIONS,
     accounts = ACCOUNTS,
-    rates = {},
-    localCurrency = 'usd',
-}: CreateStateParams = {}): StakingAccountFiatRootState => ({
+}: CreateStateParams = {}): StakingRootState & AccountsRootState => ({
     earn: { staking: mockStakingState({ descriptors, positions }) },
-    wallet: {
-        accounts,
-        fiat: { ...fiatRatesInitialState, current: rates },
-        settings: { ...initialWalletSettingsState, localCurrency },
-    },
+    wallet: { accounts },
 });
 
 const unknownAccountKey = mockAccountKey({ descriptor: 'unknown', symbol: asNetworkSymbol('eth') });
@@ -631,51 +601,6 @@ describe('selectHasStakingAccountWarning', () => {
         });
 
         expect(selectHasStakingAccountWarning(state, solAccount.key, 'missing-drep')).toBe(false);
-    });
-});
-
-describe('selectStakingAccountFiatAmount', () => {
-    const usdRates: CurrentRatesByKey = {
-        [getFiatRateKey(asNetworkSymbol('eth'), 'usd')]: createRate(asNetworkSymbol('eth'), 2000),
-        [getFiatRateKey(asNetworkSymbol('ada'), 'usd')]: createRate(asNetworkSymbol('ada'), 0.5),
-    };
-
-    it('values the amount outside the balance at the native token rate', () => {
-        const state = createState({ rates: usdRates });
-
-        expect(selectStakingAccountFiatAmount(state, ethAccount.key)?.toFixed()).toBe('5000');
-        expect(selectStakingAccountFiatAmount(state, adaAccount.key)?.toFixed()).toBe('2.625');
-    });
-
-    it.each([
-        { name: 'without a rate', account: solAccount },
-        { name: 'on a testnet', account: thodAccount },
-        { name: 'without the account', account: { key: unknownAccountKey } },
-    ])('is unknown $name', ({ account }) => {
-        expect(
-            selectStakingAccountFiatAmount(createState({ rates: usdRates }), account.key),
-        ).toBeNull();
-    });
-
-    it('follows the base currency', () => {
-        const state = createState({
-            rates: {
-                ...usdRates,
-                [getFiatRateKey(asNetworkSymbol('eth'), 'eur')]: createRate(
-                    asNetworkSymbol('eth'),
-                    1800,
-                ),
-            },
-            localCurrency: 'eur',
-        });
-
-        expect(selectStakingAccountFiatAmount(state, ethAccount.key)?.toFixed()).toBe('4500');
-    });
-
-    it('keeps the reference across a recreated state', () => {
-        expect(
-            selectStakingAccountFiatAmount(createState({ rates: usdRates }), ethAccount.key),
-        ).toBe(selectStakingAccountFiatAmount(createState({ rates: usdRates }), ethAccount.key));
     });
 });
 

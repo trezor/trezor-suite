@@ -14,24 +14,14 @@ import {
 } from '@suite-common/earn-staking-common';
 import {
     type AccountsRootState,
-    type FiatRatesRootState,
     type TransactionsRootState,
-    type WalletSettingsRootState,
     selectAccountByKey,
     selectAccountTransactions,
     selectAreAllAccountTransactionsLoaded,
-    selectBaseCurrency,
-    selectCurrentFiatRateByKey,
 } from '@suite-common/wallet-core';
-import type { AccountKey, BaseCurrencyAmount } from '@suite-common/wallet-types';
-import {
-    getAccountBalanceWithStaking,
-    getFiatRateKey,
-    isPositiveBalance,
-    toFiatCurrency,
-} from '@suite-common/wallet-utils';
+import type { AccountKey } from '@suite-common/wallet-types';
+import { getAccountBalanceWithStaking, isPositiveBalance } from '@suite-common/wallet-utils';
 import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
-import type { NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,
@@ -63,11 +53,6 @@ export type StakingPositionNotice =
     | { kind: 'no-stake-pool' }
     | { kind: 'external-provider' }
     | { kind: 'votes-left'; count: string };
-
-export type StakingAccountFiatRootState = StakingRootState &
-    AccountsRootState &
-    FiatRatesRootState &
-    WalletSettingsRootState;
 
 const createStakingPositionEntry = weakMapMemoize(
     (
@@ -236,44 +221,6 @@ export const selectHasStakingAccountWarning = (
     selectCountedStakingPositionEntriesByAccount(state, accountKey).some(({ position }) =>
         hasStakingPositionWarning(position, code),
     );
-
-const selectAccountSymbolParam = (
-    state: AccountsRootState,
-    accountKey: AccountKey,
-): NetworkSymbol | null => selectAccountByKey(state, accountKey)?.symbol ?? null;
-
-const selectStakingAccountFiatRate = (
-    state: AccountsRootState & FiatRatesRootState & WalletSettingsRootState,
-    accountKey: AccountKey,
-): number | null => {
-    const symbol = selectAccountSymbolParam(state, accountKey);
-
-    if (symbol === null) return null;
-
-    const baseCurrency = selectBaseCurrency(state);
-
-    const fiatRateKey = getFiatRateKey(symbol, baseCurrency);
-    const currentFiatRate = selectCurrentFiatRateByKey(state, fiatRateKey);
-
-    return currentFiatRate?.rate ?? null;
-};
-
-export const selectStakingAccountFiatAmount = createWeakMapSelector(
-    [
-        selectAccountSymbolParam,
-        selectStakingAccountFiatRate,
-        selectStakingAccountAmountOutsideBalance,
-    ],
-    (symbol, rate, amountOutsideBalance): BaseCurrencyAmount | null => {
-        if (symbol === null || rate === null) {
-            return null;
-        }
-
-        const amount = formatStakingAmount({ amount: amountOutsideBalance, networkSymbol: symbol });
-
-        return toFiatCurrency({ amount, rate });
-    },
-);
 
 /** The account's coin balance with what is staked outside of it counted in. */
 export const selectAccountCryptoBalanceWithStaking = createWeakMapSelector(
