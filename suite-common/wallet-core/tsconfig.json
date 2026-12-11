@@ -55,6 +55,9 @@
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/eslint" },
         {
+            "path": "../../networks/bitcoin/network-bitcoin-suite-common"
+        },
+        {
             "path": "../../networks/cardano/network-cardano"
         },
         {
