@@ -27,7 +27,7 @@ import path from 'path';
 import { HttpWm } from '@trezor/ward-core';
 
 import { lockDataDir, prepareDataDir, readOrCreateToken } from './dataDir';
-import { isStorageError, markEvoluStoresFailed } from './evoluBackend';
+import { evoluStores, isStorageError, markEvoluStoresFailed } from './evoluBackend';
 import { httpFetch } from './http';
 import { defaultSocketPath, startServer } from './server';
 import { Wardd } from './service';
@@ -69,8 +69,13 @@ const main = async () => {
     const wardd = await Wardd.create({
         dataDir: memory ? null : dataDir,
         memory,
-        relayUrl: value('relay'),
-        quotaManagerUrl: value('quota-manager'),
+        openBackend: memory
+            ? undefined
+            : evoluStores({
+                  dataDir,
+                  relayUrl: value('relay'),
+                  quotaManagerUrl: value('quota-manager'),
+              }),
         wm: value('wm') ? new HttpWm(value('wm')!, httpFetch) : undefined,
         withoutWm,
         log: verbose ? log : undefined,

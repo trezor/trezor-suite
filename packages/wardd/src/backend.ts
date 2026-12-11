@@ -132,6 +132,17 @@ export interface WardBackend {
     close(): Promise<void>;
 }
 
+export type OpenBackendParams = {
+    wardId: Uint8Array;
+    wardOwnerSecret: string;
+};
+
+/**
+ * Opens a wallet's store for the host wardd runs in. wardd calls it once per wallet and WARD owner
+ * secret, and `Wardd.close` closes what it returns.
+ */
+export type OpenWardBackend = (params: OpenBackendParams) => Promise<WardBackend>;
+
 const short = (hex: string | null) => (hex ? `${hex.slice(0, 12)}…` : 'empty');
 
 /**
