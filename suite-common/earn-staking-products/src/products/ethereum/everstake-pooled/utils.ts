@@ -13,6 +13,7 @@ import {
     isPendingStakingTransaction,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
+import { getFunctionSelectorFromCalldata } from '@trezor/network-ethereum/constants';
 import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import { ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID } from './constants';
@@ -39,12 +40,17 @@ export const findEverstakePoolByAccount = (account: StakingAccount): EverstakePo
 };
 
 // The pool contract's method tells the operation; a transfer or a call elsewhere stakes nothing.
+// A pending transaction the app records itself at the broadcast is not parsed yet, so its method
+// is read from the raw calldata.
 export const getEverstakeOperation = ({
     ethereumSpecific,
 }: StakingTransaction): StakingOperation | undefined => {
-    const methodId = ethereumSpecific?.parsedData?.methodId?.toLowerCase() ?? '';
+    const methodId =
+        ethereumSpecific?.parsedData?.methodId ??
+        getFunctionSelectorFromCalldata(ethereumSpecific?.data) ??
+        '';
 
-    return getOwnValue(ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID, methodId);
+    return getOwnValue(ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID, methodId.toLowerCase());
 };
 
 type EverstakeInstantFillAddresses = {
