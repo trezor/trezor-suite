@@ -236,6 +236,20 @@ jobs:
           # The fork follows the latest mainnet block, so cached RPC responses are never reused.
           cache: false
 
+      # Provides `surfpool` for the tests that run Suite against a local Solana mainnet fork.
+      - name: Install Surfpool
+        env:
+          SURFPOOL_VERSION: v1.7.0
+          SURFPOOL_SHA256: 5bef2b0b186a74622508f104b6d2e4e2db040932b6d8f3a811172e241f802a63
+        run: |
+          archive="$RUNNER_TEMP/surfpool-linux-x64.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/solana-foundation/surfpool/releases/download/${SURFPOOL_VERSION}/surfpool-linux-x64.tar.gz"
+          echo "${SURFPOOL_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/surfpool"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/surfpool" surfpool
+          echo "$RUNNER_TEMP/surfpool" >> "$GITHUB_PATH"
+
       # Blockbook indexing the Anvil fork. Building it compiles RocksDB, so the image is cached and
       # rebuilt only when its Dockerfile changes.
       - name: Restore Anvil Blockbook image

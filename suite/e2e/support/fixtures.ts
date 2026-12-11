@@ -59,6 +59,7 @@ import { WalletPage } from './pageObjects/walletPage';
 import { YieldConsentModal } from './pageObjects/yield/yieldConsentModal';
 import { YieldFlowSection } from './pageObjects/yield/yieldFlowSection';
 import { YieldSection } from './pageObjects/yield/yieldSection';
+import { SurfpoolFork, type SurfpoolForkOptions } from './surfpool';
 import { suiteBaseTest } from './testExtends/suiteBaseFixture';
 import { TradingStoreFixture } from './tradingStore';
 
@@ -89,6 +90,8 @@ type Fixtures = {
     anvilFork: AnvilForkOptions;
     anvil: AnvilFork;
     anvilBlockbook: AnvilBlockbook;
+    surfpoolFork: SurfpoolForkOptions;
+    surfpool: SurfpoolFork;
     firmwareReleaseConfigMock: FirmwareReleaseConfigMock;
     solanaStakingMock: SolanaStakingMock;
     tradingMock: TradingMock;
@@ -213,6 +216,20 @@ const test = suiteBaseTest.extend<Fixtures>({
         // Own timeout, so a slow Blockbook start does not eat the test's time.
         { timeout: BLOCKBOOK_STARTUP_TIMEOUT_MS + 60_000 },
     ],
+    surfpoolFork: [{}, { option: true }],
+    surfpool: async ({ surfpoolFork }, use, testInfo) => {
+        const surfpool = new SurfpoolFork(surfpoolFork);
+        await surfpool.start();
+        await use(surfpool);
+        if (testInfo.status !== testInfo.expectedStatus) {
+            await testInfo.attach('surfpool.log', {
+                body: surfpool.logTail,
+                contentType: 'text/plain',
+            });
+            console.warn(`[surfpool] log tail of a failed test:\n${surfpool.logTail}`);
+        }
+        await surfpool.stop();
+    },
     firmwareReleaseConfigMock: async ({ page, device, trezorUserEnv }, use) => {
         const firmwareReleaseConfigMock = new FirmwareReleaseConfigMock(
             page,

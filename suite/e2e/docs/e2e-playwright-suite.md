@@ -12,6 +12,7 @@ _Note: All paths below are relative to the root of trezor-suite repository, if n
 - [Trezor user env](https://github.com/trezor/trezor-user-env)
 - No other instance of `Suite` or `trezord` service is running
 - [Foundry](https://getfoundry.sh/) (`anvil`), only for tests that use the `anvil` fixture
+- [Surfpool](https://github.com/solana-foundation/surfpool) (`surfpool`), only for tests that use the `surfpool` fixture
 
 ### EVM network forks (Anvil)
 
@@ -25,6 +26,15 @@ Optional environment variables:
 - `ANVIL_FORK_URL_<SYMBOL>` (e.g. `ANVIL_FORK_URL_ETH`) – upstream RPC to fork from, defaults to the network's public endpoint in `support/anvilNetworks.ts`
 - `ANVIL_FORK_BLOCK_NUMBER_<SYMBOL>` – pins the fork to a block, defaults to the latest block
 - `BLOCKBOOK_IMAGE` – Docker image with the Blockbook for `anvilBlockbook`, defaults to `anvil-blockbook`
+
+### Solana mainnet fork (Surfpool)
+
+Tests that use the `surfpool` fixture (e.g. `wallet/send-sol-surfpool.test.ts`) start a fresh `surfpool` fork of Solana mainnet for each test and connect Suite to it as a custom `solana` backend, so signed transactions are executed on the fork. How to write and debug them is in the [Solana Fork skill](../skills/solana-fork/SKILL.md).
+
+Optional environment variables:
+
+- `SURFPOOL_BIN` – path to the `surfpool` binary, defaults to `surfpool` in `PATH`
+- `SURFPOOL_FORK_URL` – mainnet RPC to fork from, defaults to the public `https://api.mainnet-beta.solana.com`
 
 ### Common steps
 
