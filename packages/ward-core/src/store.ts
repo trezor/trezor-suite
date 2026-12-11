@@ -27,6 +27,12 @@ export interface Link {
 const sameRoot = (a: Uint8Array | null, b: Uint8Array | null) =>
     equalBytes(a ?? EMPTY_ROOT, b ?? EMPTY_ROOT);
 
+/**
+ * A state as a map key: the empty tree is one state however its root is written.
+ */
+export const stateKey = (counter: number, root: Uint8Array | null): string =>
+    `${counter}/${toHex(root ?? EMPTY_ROOT)}`;
+
 export class TransitionLog {
     links: Link[] = [];
     /** counter -> the device's `wm_sig` for the transition that reached it */
@@ -43,23 +49,32 @@ export class TransitionLog {
     }
 
     /**
-     * The predecessors of a state, walking BACK from it -- the device's backward walk. THE NEWEST
-     * MATCH WINS where several rows end at the same (counter, root): once a demotion exists a
-     * counter can be reached twice, and the later edge is the live history.
+     * Picks the link to walk back through among SEVERAL ending at one state, oldest first. Unset,
+     * the newest wins: once a demotion exists a counter can be reached twice, and the later edge
+     * is the live history. A host that knows more -- which links reach genesis, which a device
+     * refused -- sets its own (wardd's replica does).
+     */
+    choose?: (candidates: readonly Link[]) => Link | undefined;
+
+    /**
+     * The predecessors of a state, walking BACK from it -- the device's backward walk. Only links
+     * that LOWER the counter count, as the device accepts no other, so every walk ends.
      */
     linksEndingAt(toCounter: number, toRoot: Uint8Array | null, limit = 64): Link[] {
         const out: Link[] = [];
+        const incoming = new Map<string, Link[]>();
+        for (const link of this.links) {
+            if (link.fromCounter >= link.toCounter) continue;
+            const key = stateKey(link.toCounter, link.toRoot);
+            const into = incoming.get(key);
+            if (into) into.push(link);
+            else incoming.set(key, [link]);
+        }
         let counter = toCounter;
         let root = toRoot;
         while (out.length < limit) {
-            let found: Link | undefined;
-            for (let i = this.links.length - 1; i >= 0; i--) {
-                const link = this.links[i]!;
-                if (link.toCounter === counter && sameRoot(link.toRoot, root)) {
-                    found = link;
-                    break;
-                }
-            }
+            const candidates = incoming.get(stateKey(counter, root)) ?? [];
+            const found = this.choose ? this.choose(candidates) : candidates.at(-1);
             if (!found) break;
             out.push(found);
             counter = found.fromCounter;
@@ -69,7 +84,8 @@ export class TransitionLog {
         return out;
     }
 
-    /** The last counter two states share, walking both back; null if never. */
+    /** The last counter two states share, walking both back; null if never. Every step back
+     * lowers a counter, so this ends. */
     forkPoint(a: [number, Uint8Array | null], b: [number, Uint8Array | null]): number | null {
         let [ac, ar] = a;
         let [bc, br] = b;
