@@ -996,7 +996,7 @@ describe('commonSelectors', () => {
 
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
-                'exchange',
+                'sell',
             );
 
             expect(result.length).toBe(1);

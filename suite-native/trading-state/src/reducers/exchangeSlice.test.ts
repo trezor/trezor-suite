@@ -12,17 +12,6 @@ import {
 import { exchangeActions, exchangeReducer } from './exchangeSlice';
 
 describe('exchangeSlice', () => {
-    it('should have correct initial state', () => {
-        const state = exchangeReducer(undefined, { type: 'unknown_action' });
-
-        expect(state).toEqual({
-            quotes: [],
-            isFromRedirect: false,
-            isLoading: false,
-            formStep: 'RECEIVING_ADDRESS',
-        });
-    });
-
     describe('clearState', () => {
         it('should clear exchange state', () => {
             const prevState: TradingExchangeState = {

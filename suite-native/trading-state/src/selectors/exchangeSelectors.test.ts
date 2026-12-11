@@ -173,10 +173,6 @@ describe('exchangeSelectors', () => {
                 expect.objectContaining({ cryptoId: 'invalid-crypto-id' }),
             );
         });
-
-        describe.skip('debug-only networks', () => {
-            // There are currently no debug only networks. Skipping
-        });
     });
 
     describe('selectTradingExchangeQuotes', () => {
