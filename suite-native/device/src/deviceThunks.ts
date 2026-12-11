@@ -13,6 +13,7 @@ import { persistentDeviceDataActions } from '@suite-common/persistent-device-dat
 import { type BackupType } from '@suite-common/suite-types';
 import {
     type ResetDeviceWithEntropyCheckThunkDeps,
+    type ResetDeviceWithEntropyCheckThunkState,
     resetDeviceWithEntropyCheckThunk,
 } from '@suite-common/wallet-core';
 import {
@@ -48,7 +49,8 @@ const getResetDeviceConfig = (walletBackupType: BackupType): PROTO.ResetDevice =
     }
 };
 
-type CreateAndBackupWalletThunkState = DeviceRootState & MessageSystemRootState;
+type CreateAndBackupWalletThunkState = ResetDeviceWithEntropyCheckThunkState &
+    MessageSystemRootState;
 
 type CreateAndBackupWalletThunkDeps = ResetDeviceWithEntropyCheckThunkDeps;
 
