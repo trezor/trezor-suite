@@ -93,6 +93,8 @@ export * from './staking/ethereum/ethereumStakingConstants';
 export * from './staking/ethereum/ethereumStakingSignUtils';
 export * from './staking/ethereum/ethereumStakingUtils';
 export type * from './staking/ethereum/types';
+export * from './staking/lido/lidoStakingRequests';
+export * from './staking/lido/lidoStakingUtils';
 export * from './staking/shared/stakingConstants';
 export * from './staking/shared/stakingFormUtils';
 export * from './staking/shared/stakingSelectors';
