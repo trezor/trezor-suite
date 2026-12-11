@@ -9,6 +9,7 @@ import { getRandomInt } from '@trezor/utils';
 import { generateEntropy, verifyEntropy } from '../api/firmware/verifyEntropy';
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
+import { ENTROPY_CHECK_XPUB_PATHS } from '../data/config';
 import { validatePath } from '../utils/pathUtils';
 import { calculateXPubHashes } from './firmware/calculateXPubHash';
 
@@ -53,8 +54,10 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
     // https://github.com/trezor/trezor-firmware/blob/57868ad48f4c462bb1f4fa57572067e89a039a60/docs/common/message-workflows.md#entropy-check-workflow
     private async entropyCheckWorkflow(sendCoreMessage: MethodContext['sendCoreMessage']) {
         const cmd = this.getDevice().getCommands();
-        const paths = ["m/84'/0'/0'", "m/44'/60'/0'"] as const;
-        const parsedPaths = paths.map(path => ({ path, address_n: validatePath(path) }));
+        const parsedPaths = ENTROPY_CHECK_XPUB_PATHS.map(path => ({
+            path,
+            address_n: validatePath(path),
+        }));
 
         // error.message should be one of ERRORS_WITHOUT_DEVICE_INTERACTION, otherwise it could be a fake device's attempt to bypass the entropy check.
         const handleErr = (error: any) => {
@@ -63,6 +66,8 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
                 : ERRORS.TypedError('Failure_EntropyCheck', error.message);
         };
 
+        // Get xpubs at the given BIP43 derivation paths, all in the format of legacy Bitcoin P2PKH `xpub`
+        // regardless of path, so that every network, including Ethereum, is handled the same way.
         const getXPubs = async () => {
             const xpubs: XPubsPerBip43Path = {};
             for (const { path, address_n } of parsedPaths) {

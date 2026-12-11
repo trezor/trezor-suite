@@ -1,6 +1,15 @@
 import type { FirmwareRule } from '@trezor/connect-common';
 import { TREZOR_USB_DESCRIPTORS } from '@trezor/transport-common';
 
+// Parent node of the normal and legacy Ethereum (and EVM) accounts, checked by the discovery entropy check.
+export const ENTROPY_CHECK_ETHEREUM_XPUB_PATH = "m/44'/60'/0'";
+// Node of the first normal bitcoin account (SegWit)
+export const ENTROPY_CHECK_BTC_XPUB_PATH = "m/84'/0'/0'";
+export const ENTROPY_CHECK_XPUB_PATHS = [
+    ENTROPY_CHECK_BTC_XPUB_PATH,
+    ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
+] as const;
+
 type Config = {
     webusb: typeof TREZOR_USB_DESCRIPTORS;
     supportedFirmware: Array<FirmwareRule>;

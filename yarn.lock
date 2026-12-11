@@ -19876,6 +19876,7 @@ __metadata:
   dependencies:
     "@babel/preset-typescript": "npm:^7.29.7"
     "@bufbuild/protobuf": "npm:^2.11.0"
+    "@noble/curves": "npm:^2.0.1"
     "@noble/hashes": "npm:^2.0.1"
     "@scure/base": "npm:^2.0.0"
     "@scure/bip39": "npm:^2.4.0"
