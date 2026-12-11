@@ -60,22 +60,25 @@ const HANDSHAKE_TIMEOUT_ACTION = connectPopupActions.setError({
 // What the bootstrap iframe forwards from connect-web, stamped with the origin it verified.
 const callerChannel = { here: '@trezor/connect-web', peer: '@trezor/connect-popup' };
 
-const handshakeRequest = (origin: unknown) => ({
+const handshakeRequest = (origin: unknown, pageId?: unknown) => ({
     type: 'channel-handshake-request',
     channel: callerChannel,
     origin,
+    pageId,
 });
-const handshake = (origin: unknown) => ({
+const handshake = (origin: unknown, pageId?: unknown) => ({
     type: POPUP.HANDSHAKE,
     channel: callerChannel,
     origin,
+    pageId,
     id: 1,
     payload: { manifest: { appName: 'App' }, version: '1.0.0' },
 });
-const call = (origin: unknown) => ({
+const call = (origin: unknown, pageId?: unknown) => ({
     type: CORE_CALL,
     channel: callerChannel,
     origin,
+    pageId,
     id: 2,
     payload: { method: 'getFeatures' },
 });
@@ -105,9 +108,11 @@ const renderWebLink = (url = `/?connect-popup-req=${REQUEST_ID}`) => {
 
     // The other end of the channel: where the caller's messages come from.
     const bootstrap = new MockBroadcastChannel(`@trezor/connect-popup/${REQUEST_ID}`);
+    const sent: unknown[] = [];
+    bootstrap.addEventListener('message', event => sent.push(event.data));
     const receive = (message: unknown) => act(() => bootstrap.postMessage(message));
 
-    return { ...view, actions, bootstrap, receive };
+    return { ...view, actions, bootstrap, receive, sent };
 };
 
 describe(useConnectPopupWeb.name, () => {
@@ -168,6 +173,102 @@ describe(useConnectPopupWeb.name, () => {
             expect(getLinkOrigin()).toBe(CALLER_ORIGIN);
             expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
             expect(actions).toEqual([]);
+        });
+    });
+
+    describe('the page of the caller', () => {
+        const CALLER_PAGE = 'page-a';
+        const OTHER_PAGE = 'page-b';
+
+        it('is the first page id the bootstrap stamped, and another page is dropped', () => {
+            const { receive } = renderWebLink();
+
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+            receive(handshake(CALLER_ORIGIN, OTHER_PAGE));
+            receive(call(CALLER_ORIGIN, OTHER_PAGE));
+
+            expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
+        });
+
+        it('keeps passing on a message without a page id, as an older bootstrap sends it', () => {
+            const { receive } = renderWebLink();
+
+            receive(handshakeRequest(CALLER_ORIGIN));
+            receive(call(CALLER_ORIGIN));
+
+            expect(getForwardedTypes()).toEqual(['channel-handshake-request', CORE_CALL]);
+        });
+
+        // The bootstrap of the named page stamps every message, so one without an id comes from
+        // another iframe on the channel.
+        it('drops a message without a page id once the page has been named', () => {
+            const { receive } = renderWebLink();
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+
+            receive(call(CALLER_ORIGIN));
+            receive({ type: POPUP.CLOSED, channel: callerChannel });
+            receive({ type: CORE_CALL_CANCEL, channel: callerChannel });
+
+            expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
+        });
+
+        it('is stamped on the replies to the caller', () => {
+            const { receive, sent } = renderWebLink();
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+
+            const link = getLastCall()[0];
+            if (!link) throw new Error('The web link never called useConnectPopup.');
+
+            act(() => link.sendMessage({ type: 'channel-handshake-confirm' }));
+
+            expect(sent).toContainEqual(
+                expect.objectContaining({
+                    type: 'channel-handshake-confirm',
+                    pageId: CALLER_PAGE,
+                }),
+            );
+        });
+
+        it('is stamped on the POPUP.CLOSED sent when the popup unloads', () => {
+            const { receive, sent } = renderWebLink();
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+
+            act(() => {
+                window.dispatchEvent(new Event('beforeunload'));
+            });
+
+            expect(sent).toContainEqual({
+                type: POPUP.CLOSED,
+                channel: { here: '@trezor/connect-popup', peer: '@trezor/connect-web' },
+                pageId: CALLER_PAGE,
+            });
+        });
+
+        it.each([CORE_CALL_CANCEL, POPUP.CLOSED])('drops %s from another page', type => {
+            const { receive } = renderWebLink();
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+
+            receive({ type, channel: callerChannel, pageId: OTHER_PAGE });
+
+            expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
+        });
+
+        it('passes on every message the named page sends', () => {
+            const { receive } = renderWebLink();
+            receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
+
+            receive(handshake(CALLER_ORIGIN, CALLER_PAGE));
+            receive(call(CALLER_ORIGIN, CALLER_PAGE));
+            receive({ type: CORE_CALL_CANCEL, channel: callerChannel, pageId: CALLER_PAGE });
+            receive({ type: POPUP.CLOSED, channel: callerChannel, pageId: CALLER_PAGE });
+
+            expect(getForwardedTypes()).toEqual([
+                'channel-handshake-request',
+                POPUP.HANDSHAKE,
+                CORE_CALL,
+                CORE_CALL_CANCEL,
+                POPUP.CLOSED,
+            ]);
         });
     });
 
@@ -387,6 +488,58 @@ describe(useConnectPopupWeb.name, () => {
 
         expect(close).toHaveBeenCalledTimes(1);
         expect(getForwardedTypes()).toEqual([]);
+    });
+
+    it('closes itself for another popup of its own origin only', () => {
+        const close = jest.spyOn(window, 'close').mockImplementation(() => {});
+        const { receive } = renderWebLink();
+
+        receive(handshakeRequest(CALLER_ORIGIN, 'page-a'));
+
+        // Another page on the same channel cannot close the popup of the page that owns it, with
+        // an older bootstrap that stamps no origin or from another origin.
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            pageId: 'page-b',
+        });
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            origin: OTHER_ORIGIN,
+            pageId: 'page-b',
+        });
+        expect(close).not.toHaveBeenCalled();
+
+        // A new popup of the page that owns the channel still takes the call over.
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            origin: CALLER_ORIGIN,
+            pageId: 'page-a',
+        });
+        expect(close).toHaveBeenCalledTimes(1);
+
+        // So does one of the page after it rebuilt its bootstrap iframe, with a new page id.
+        receive({
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+            origin: CALLER_ORIGIN,
+            pageId: 'page-c',
+        });
+        expect(close).toHaveBeenCalledTimes(2);
     });
 
     describe('the handshake timeout', () => {
