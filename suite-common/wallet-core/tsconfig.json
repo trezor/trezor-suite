@@ -46,7 +46,6 @@
         {
             "path": "../../packages/connect-common"
         },
-        { "path": "../../packages/connect-core" },
         { "path": "../../packages/crypto-utils" },
         {
             "path": "../../packages/dependency-injection"

@@ -1,5 +1,6 @@
 import type { IsSupportedNetworkDep } from './IsSupportedNetwork';
 import type { AddressValidatorDep } from './createAddressValidator';
+import type { EnhancePrecomposedTransactionDep } from './createEnhancePrecomposedTransaction';
 import type { GetAccountSyncIntervalDep } from './createGetAccountSyncInterval';
 import type { GetIconPathsDep } from './createGetIconPaths';
 import type { GetNamedAddressSupportDep } from './createGetNamedAddressSupport';
@@ -20,6 +21,7 @@ export type NetworksServices = NetworkIconDep &
     GetNetworkConfigDep &
     GetNetworkByCoingeckoIdDep &
     LoadNetworkModulesDep &
+    EnhancePrecomposedTransactionDep &
     SignTransactionDep;
 
 export type NetworksDep = { networks: NetworksServices };

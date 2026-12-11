@@ -18,9 +18,11 @@ import { type StakingDep } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
     type AddressValidatorDep,
+    type EnhancePrecomposedTransactionDep,
     type GetNamedAddressSupportDep,
     type NetworkModuleRepositoryDep,
     type SignTransactionDep,
+    createEnhancePrecomposedTransaction,
     createNetworkModuleRepository,
     createSignTransaction,
     networksActions,
@@ -134,6 +136,7 @@ type SendFormTestServices = SuiteRouterHistoryDep &
     StakingDep &
     SuiteSyncDep & {
         networks: AddressValidatorDep &
+            EnhancePrecomposedTransactionDep &
             GetNamedAddressSupportDep &
             NetworkModuleRepositoryDep &
             SignTransactionDep;
@@ -201,20 +204,23 @@ const createTestServices = ({
                 getTrezorConnect: () => TrezorConnect,
                 getTrezorBlockchain: () => TrezorBlockchain,
             });
-            const signTransaction = createSignTransaction({
-                networkModuleRepository: createNetworkModuleRepository({
-                    networkModules: [
-                        createBitcoinSuiteCommonNetworkModule(networkModuleDeps),
-                        createEthereumSuiteCommonNetworkModule(networkModuleDeps),
-                        createRippleSuiteCommonNetworkModule(networkModuleDeps),
-                    ],
-                }),
+            const networkModuleRepository = createNetworkModuleRepository({
+                networkModules: [
+                    createBitcoinSuiteCommonNetworkModule(networkModuleDeps),
+                    createEthereumSuiteCommonNetworkModule(networkModuleDeps),
+                    createRippleSuiteCommonNetworkModule(networkModuleDeps),
+                ],
             });
+            const enhancePrecomposedTransaction = createEnhancePrecomposedTransaction({
+                networkModuleRepository,
+            });
+            const signTransaction = createSignTransaction({ networkModuleRepository });
 
             return {
                 ...extraServices,
                 networks: {
                     ...extraServices.networks,
+                    enhancePrecomposedTransaction,
                     signTransaction,
                 },
             };

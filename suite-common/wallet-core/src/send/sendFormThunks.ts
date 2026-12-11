@@ -2,10 +2,12 @@ import { G } from '@mobily/ts-belt';
 import { isRejected } from '@reduxjs/toolkit';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type SignTransactionDep } from '@suite-common/networks';
+import {
+    type EnhancePrecomposedTransactionDep,
+    type SignTransactionDep,
+} from '@suite-common/networks';
 import { type OnModalCancelDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -24,7 +26,6 @@ import {
     isAllowanceUnlimited,
     isCardanoTx,
     isExchangeTradingForm,
-    isRbfCancelTransaction,
     isRbfTransaction,
     subunitsToUnits,
     tryGetAccountIdentity,
@@ -32,28 +33,13 @@ import {
 import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type PROTO } from '@trezor/connect';
-import {
-    type DefinitionsChannel,
-    asCoinSymbol,
-    getDefinitionsVersionForFirmware,
-    getEthereumDefinitionsBaseUrl,
-} from '@trezor/connect-common';
-import { getSolanaTokenDefinition } from '@trezor/connect-core/src/api/solana/solanaDefinitions';
-import { type Getter } from '@trezor/dependency-injection';
-import { getFirmwareVersionArray } from '@trezor/device-utils';
-import {
-    Calldata,
-    getEvmTransactionTextSignature,
-    isEvmApprovalTxByTextSignature,
-    isEvmYieldTxByTextSignature,
-} from '@trezor/network-ethereum-suite-common';
+import { asCoinSymbol } from '@trezor/connect-common';
+import { Calldata } from '@trezor/network-ethereum-suite-common';
 import {
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
     type PrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
-    type PrecomposedTransactionFinalCancelRbf,
     type PrecomposedTransactionFinalCardano,
     type SignTransactionError,
     type SignTransactionResult,
@@ -793,11 +779,9 @@ export const signTransactionThunk = createThunk<
 
 export type EnhancePrecomposedTransactionThunkState = DeviceRootState;
 
-export type EnhancePrecomposedTransactionThunkDeps = {
-    services: {
-        getDebugSettings: Getter<[], { definitionsChannel?: DefinitionsChannel }>;
-    };
-};
+export type EnhancePrecomposedTransactionThunkDeps = WithServices<{
+    networks: EnhancePrecomposedTransactionDep;
+}>;
 
 export const enhancePrecomposedTransactionThunk = createThunk<
     GeneralPrecomposedTransactionFinal,
@@ -818,94 +802,18 @@ export const enhancePrecomposedTransactionThunk = createThunk<
         { getState, dispatch, rejectWithValue, extra },
     ) => {
         const device = selectSelectedDevice(getState());
-        const selectedAccountNetwork = getNetwork(selectedAccount.symbol);
         if (!device)
             return rejectWithValue({
                 error: 'enhance-transaction-failed',
                 message: 'Device not found',
             });
 
-        const createRbfEnhancedTransaction = (): GeneralPrecomposedTransactionFinal => {
-            if (!isCardanoTx(selectedAccount, precomposedTransaction) && formValues.rbfParams) {
-                // A cancel (zero-value replace) tx is already tagged rbfType: 'cancel' by its own
-                // compose step (e.g. useEthereumCancelTxCompose) — preserve that instead of always
-                // relabeling as 'bump-fee', which mislabels the review modal/analytics for cancels.
-                if (isRbfCancelTransaction(precomposedTransaction)) {
-                    const enhancedCancelPrecomposedTx: PrecomposedTransactionFinalCancelRbf = {
-                        ...precomposedTransaction,
-                        rbfType: 'cancel',
-                        prevTxid: formValues.rbfParams.txid,
-                    };
-
-                    return enhancedCancelPrecomposedTx;
-                }
-
-                const enhancedRbfPrecomposedTx: PrecomposedTransactionFinalBumpFeeRbf = {
-                    ...precomposedTransaction,
-                    rbfType: 'bump-fee',
-                    prevTxid: formValues.rbfParams.txid,
-                    feeDifference: new BigNumber(precomposedTransaction.fee)
-                        .minus(
-                            formValues.rbfParams.type === 'bitcoin'
-                                ? formValues.rbfParams.baseFee
-                                : 0,
-                        )
-                        .toFixed(),
-                    useNativeRbf: selectedAccount.networkType === 'bitcoin',
-                };
-
-                return enhancedRbfPrecomposedTx;
-            }
-
-            return precomposedTransaction;
-        };
-
-        let enhancedPrecomposedTransaction = createRbfEnhancedTransaction();
-
-        // Contract calldata (e.g. DEX swap) must not carry `token` on the precomposed object:
-        // signing uses prepareEthereumTransaction, which would replace calldata with an ERC-20
-        // transfer if `token` is set.
-        const sig = getEvmTransactionTextSignature(formValues.transactionData);
-        if (
-            selectedAccount.networkType === 'ethereum' &&
-            formValues.transactionData &&
-            !isEvmApprovalTxByTextSignature(sig) &&
-            !isEvmYieldTxByTextSignature(sig)
-        ) {
-            enhancedPrecomposedTransaction = cloneObject(enhancedPrecomposedTransaction);
-            delete (enhancedPrecomposedTransaction as { token?: unknown }).token;
-        }
-
-        let isTokenKnown;
-        if (
-            !isCardanoTx(selectedAccount, enhancedPrecomposedTransaction) &&
-            selectedAccount.networkType === 'ethereum' &&
-            enhancedPrecomposedTransaction.token?.contract &&
-            selectedAccountNetwork.chainId
-        ) {
-            // Probe the same definitions Connect will send to the device.
-            const baseUrl = getEthereumDefinitionsBaseUrl(
-                getDefinitionsVersionForFirmware(getFirmwareVersionArray(device) ?? undefined),
-                extra.services.getDebugSettings().definitionsChannel,
-            );
-            isTokenKnown = await fetch(
-                `${baseUrl}/chain-id/${selectedAccountNetwork.chainId}/token-${enhancedPrecomposedTransaction.token.contract.substring(2).toLowerCase()}.dat`,
-                { method: 'HEAD' },
-            )
-                .then(response => response.ok)
-                .catch(() => false);
-        }
-
-        if (
-            selectedAccount.networkType === 'solana' &&
-            enhancedPrecomposedTransaction.token?.contract
-        ) {
-            const tokenDefinition = await getSolanaTokenDefinition({
-                mintAddress: enhancedPrecomposedTransaction.token.contract,
+        const { precomposedTransaction: enhancedPrecomposedTransaction, isTokenKnown } =
+            await extra.services.networks.enhancePrecomposedTransaction(selectedAccount.symbol, {
+                formState: formValues,
+                precomposedTransaction,
+                device,
             });
-
-            isTokenKnown = !!tokenDefinition;
-        }
 
         dispatch(
             sendFormActions.storePrecomposedTransaction({

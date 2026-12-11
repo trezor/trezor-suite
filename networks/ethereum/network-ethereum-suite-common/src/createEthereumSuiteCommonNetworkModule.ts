@@ -13,11 +13,16 @@ import {
 } from './namedAddress/createEthereumNamedAddressResolverCompositionRoot';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
 import {
+    type EthereumEnhancePrecomposedTransactionDeps,
+    createEthereumEnhancePrecomposedTransaction,
+} from './send/enhanceEthereumPrecomposedTransaction';
+import {
     type EthereumSignTransactionDeps,
     createEthereumSignTransaction,
 } from './send/signEthereumTransaction';
 
 export type EthereumSuiteCommonNetworkModuleDeps = EthereumNamedAddressResolverCompositionRootDeps &
+    EthereumEnhancePrecomposedTransactionDeps &
     EthereumSignTransactionDeps;
 
 export type EthereumSuiteCommonNetworkModule = SuiteCommonNetworkModule;
@@ -38,6 +43,7 @@ export const createEthereumSuiteCommonNetworkModule = (
         namedAddressResolver: ethereumNamedAddressResolver,
         getNetworkConfig,
         getAccountSyncInterval,
+        enhancePrecomposedTransaction: createEthereumEnhancePrecomposedTransaction(deps),
         signTransaction: createEthereumSignTransaction(deps),
     });
 };

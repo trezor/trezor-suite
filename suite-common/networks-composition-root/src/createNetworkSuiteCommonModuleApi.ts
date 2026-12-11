@@ -16,6 +16,7 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import { toGetter } from '@trezor/dependency-injection';
 import type {
+    GetDefinitionsChannelDep,
     NetworkSuiteCommonModuleApi,
     SignTransactionAccount,
 } from '@trezor/network-module-suite-common-types';
@@ -27,23 +28,26 @@ export type NetworkSuiteCommonModuleApiState = WalletSettingsRootState &
 export type NetworkSuiteCommonModuleApiDeps = {
     getState: () => NetworkSuiteCommonModuleApiState;
     dispatch: Dispatch;
-} & GetTrezorConnectDep<
-    | 'signTransaction'
-    | 'cardanoSignTransaction'
-    | 'ethereumSignTransaction'
-    | 'rippleSignTransaction'
-    | 'solanaComposeTransaction'
-    | 'solanaSignTransaction'
-    | 'stellarSignTransaction'
-    | 'tronComposeTransaction'
-    | 'tronSignTransaction'
->;
+} & GetDefinitionsChannelDep &
+    GetTrezorConnectDep<
+        | 'signTransaction'
+        | 'cardanoSignTransaction'
+        | 'ethereumSignTransaction'
+        | 'rippleSignTransaction'
+        | 'solanaComposeTransaction'
+        | 'solanaSignTransaction'
+        | 'stellarSignTransaction'
+        | 'tronComposeTransaction'
+        | 'tronSignTransaction'
+    >;
 
 export const createNetworkSuiteCommonModuleApi = (
     deps: NetworkSuiteCommonModuleApiDeps,
 ): NetworkSuiteCommonModuleApi => ({
     getTrezorConnect: deps.getTrezorConnect,
     getTrezorBlockchain: () => TrezorBlockchain,
+    getDefinitionsChannel: deps.getDefinitionsChannel,
+    fetch: globalThis.fetch.bind(globalThis),
     getIsAddressChunkified: toGetter(
         deps.getState,
         (state: WalletSettingsRootState) =>

@@ -19,6 +19,7 @@
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/calldata": "workspace:*",
         "@trezor/connect-common": "workspace:*",
+        "@trezor/device-utils": "workspace:*",
         "@trezor/network-ethereum": "workspace:*",
         "@trezor/network-ethereum-assets": "workspace:*",
         "@trezor/network-ethereum-types": "workspace:*",
