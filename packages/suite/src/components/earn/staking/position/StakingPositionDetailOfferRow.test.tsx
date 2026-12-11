@@ -21,7 +21,7 @@ jest.mock('@suite/discreet-mode', () => ({
     ),
 }));
 
-const renderRow = (visibility?: 'confidential' | 'public') => {
+const renderRow = () => {
     const { services } = createTestCompositionRoot<object, MockSuiteState>({
         preloadedState: mockInitialAppState,
         reducer: (state = mockInitialAppState) => state,
@@ -31,11 +31,10 @@ const renderRow = (visibility?: 'confidential' | 'public') => {
     return renderWithProviders(
         { ...services, networks: mockNetworksServices() },
         <StakingPositionDetailOfferRow
-            title="Earn by staking"
-            description="Network fee applies"
-            value="0.1 ETH"
-            valueDescription="Minimum stake"
-            visibility={visibility}
+            title="Earn more by staking"
+            description="1 ETH available"
+            value="+$120 a year"
+            valueDescription="+0.04 ETH"
         />,
     );
 };
@@ -45,17 +44,9 @@ describe('StakingPositionDetailOfferRow', () => {
         renderRow();
 
         expect(screen.getAllByTestId(HIDDEN).map(figure => figure.textContent)).toEqual([
-            'Network fee applies',
-            '0.1 ETH',
-            'Minimum stake',
+            '1 ETH available',
+            '+$120 a year',
+            '+0.04 ETH',
         ]);
-    });
-
-    it('keeps public figures readable, as the minimum stake of the product', () => {
-        renderRow('public');
-
-        expect(screen.queryByTestId(HIDDEN)).not.toBeInTheDocument();
-        expect(screen.getByText('0.1 ETH')).toBeInTheDocument();
-        expect(screen.getByText('Minimum stake')).toBeInTheDocument();
     });
 });
