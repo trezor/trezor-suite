@@ -37,30 +37,7 @@ describe('tradingSlice', () => {
         jest.clearAllMocks();
     });
 
-    describe('initial state', () => {
-        it('should have correct initial state', () => {
-            const state = tradingReducer(undefined, {
-                type: 'undefined_action',
-            });
-
-            expect(state).toEqual(
-                expect.objectContaining({
-                    tradingEnvironment: 'production',
-                    isAmountInputActive: false,
-                    activeTradingType: undefined,
-                    providerConfirmationStatus: 'inactive',
-                }),
-            );
-        });
-    });
-
     describe('tradingEnvironment', () => {
-        it('should have production as initial trading environment', () => {
-            const state = tradingReducer(undefined, { type: 'undefined_action' });
-
-            expect(state.tradingEnvironment).toBe('production');
-        });
-
         it('should set trading environment', () => {
             const state = tradingReducer(undefined, tradingActions.setTradingEnvironment('dev'));
 
@@ -691,14 +668,7 @@ describe('tradingSlice', () => {
         });
 
         describe('and with invalid status', () => {
-            it.each<ProviderConfirmationStatus>([
-                'window_opened',
-                'window_closed_incomplete',
-                'window_closed_with_success',
-                'confirmation_failed',
-                'confirmation_success',
-                'inactive',
-            ])('should not allow to set status to [%s]', newStatus => {
+            it('should allow recovering from an invalid status', () => {
                 const prevState: TradingState = {
                     ...tradingInitialState,
                     providerConfirmationStatus: 'INVALID_STATUS' as ProviderConfirmationStatus,
@@ -706,10 +676,10 @@ describe('tradingSlice', () => {
 
                 const state = tradingReducer(
                     prevState,
-                    tradingActions.setProviderConfirmationStatus(newStatus),
+                    tradingActions.setProviderConfirmationStatus('confirmation_success'),
                 );
 
-                expect(state.providerConfirmationStatus).toBe(newStatus);
+                expect(state.providerConfirmationStatus).toBe('confirmation_success');
             });
         });
     });

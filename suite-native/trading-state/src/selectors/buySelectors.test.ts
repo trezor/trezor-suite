@@ -127,10 +127,6 @@ describe('buySelectors', () => {
 
             expect(selectBuyTradeableAssets(state)).toEqual([]);
         });
-
-        describe.skip('debug-only networks', () => {
-            // There are currently no debug only networks. Skipping
-        });
     });
 
     describe('selectBuyFormDefaultValues', () => {
@@ -240,7 +236,7 @@ describe('buySelectors', () => {
 
             const result = selectBuySupportedFiatCurrencies(state);
             expect(result).toEqual([]);
-            expect(selectBuySupportedFiatCurrencies(state)).toEqual(result);
+            expect(selectBuySupportedFiatCurrencies(state)).toBe(result);
         });
     });
 
