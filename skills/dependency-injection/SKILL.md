@@ -1,15 +1,24 @@
 ---
 name: dependency-injection
-description: Dependency Injection pattern for service definitions, factories, and composition roots. Use when working with packages that use the DI pattern.
+description: Dependency Injection pattern for service definitions, factories, and composition roots. Use when writing or changing any orchestration logic; new orchestration logic is a service, never a thunk.
 ---
 
 # Dependency injection
 
-Some parts of the codebase use the Dependency Injection (DI) pattern. Instead of importing dependencies directly, pass them to the service as parameters. This allows better testability and separation of concerns.
+Orchestration logic is composed from services with explicit dependencies, wired once in composition
+roots, as decided in [ADR-005](../../docs/adr/005-dependency-injection.md). State logic stays in
+reducers and selectors, and pure domain rules stay plain functions, imported directly and tested
+without mocks; neither is a service ([Terminology](../../docs/adr/005-dependency-injection.md#terminology)).
+Instead of importing
+dependencies directly, pass them to the service as parameters. This allows better testability and
+separation of concerns.
 
 ## Skill boundaries
 
-Use this skill mainly for packages that directly mention this skill.
+Use this skill for all new orchestration logic. Do not write new thunks, add `extra.thunks` entries
+or keep module-level mutable state. Existing thunks move to services feature by feature (ADR-005,
+Migration); until then, new orchestration logic for a remaining thunk goes into a service that the thunk calls
+through `extra.services`.
 
 ## Service definition standard
 
@@ -127,6 +136,8 @@ This is the place where the tree of dependencies is created and wired together.
 - We have top-level composition roots for Desktop, Web, and Native.
 - There may be some module/package level composition roots. Think of them as simply another
   service factory, but the service in this case is the whole module/package.
+- Composition roots must be synchronous. They construct and wire services; asynchronous startup
+  belongs in services that are called after composition is complete.
 
 Composition root:
 
