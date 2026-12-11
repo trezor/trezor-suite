@@ -3714,6 +3714,39 @@ export const messages = defineMessages({
         description: 'Subheading on PIN page',
         id: 'TR_PIN_SUBHEADING',
     },
+    TR_PIN_SETUP_HEADING: {
+        defaultMessage: 'Set a PIN',
+        id: 'TR_PIN_SETUP_HEADING',
+    },
+    TR_PIN_SETUP_PURPOSE: {
+        defaultMessage: 'Your PIN stops other people from using your Trezor.',
+        id: 'TR_PIN_SETUP_PURPOSE',
+    },
+    TR_PIN_SETUP_TIP_STRENGTH: {
+        defaultMessage: 'Make it hard to guess.',
+        id: 'TR_PIN_SETUP_TIP_STRENGTH',
+    },
+    TR_PIN_SETUP_TIP_STRENGTH_DESCRIPTION: {
+        defaultMessage: 'Avoid obvious numbers like birthdays, years or 123456.',
+        id: 'TR_PIN_SETUP_TIP_STRENGTH_DESCRIPTION',
+    },
+    TR_PIN_SETUP_TIP_SETTINGS: {
+        defaultMessage: 'Change it anytime.',
+        id: 'TR_PIN_SETUP_TIP_SETTINGS',
+    },
+    TR_PIN_SETUP_TIP_SETTINGS_DESCRIPTION: {
+        defaultMessage: 'You can change your PIN later in Settings.',
+        id: 'TR_PIN_SETUP_TIP_SETTINGS_DESCRIPTION',
+    },
+    TR_PIN_SETUP_TIP_KEYPAD: {
+        defaultMessage: 'The numbers change places.',
+        id: 'TR_PIN_SETUP_TIP_KEYPAD',
+    },
+    TR_PIN_SETUP_TIP_KEYPAD_DESCRIPTION: {
+        defaultMessage:
+            'They change position on your Trezor, making it harder for others to see what you enter.',
+        id: 'TR_PIN_SETUP_TIP_KEYPAD_DESCRIPTION',
+    },
     TR_PLEASE_ALLOW_YOUR_CAMERA: {
         defaultMessage: 'Enable your camera to scan QR codes.',
         id: 'TR_PLEASE_ALLOW_YOUR_CAMERA',
