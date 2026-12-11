@@ -113,6 +113,7 @@ export interface TradingSellFormContextProps
         TradingCommonFormBuySellProps {
     type: TradingSellType;
     isComposing: boolean;
+    hasComposeFailed: boolean;
     composedLevels?: PrecomposedLevels | PrecomposedLevelsCardano;
     feeInfo: FeeInfo;
     // form - additional helpers for form
@@ -150,6 +151,7 @@ export interface TradingExchangeFormContextProps
 
     amountLimits?: CryptoAmountLimitProps;
     isComposing: boolean;
+    hasComposeFailed: boolean;
     composedLevels?: PrecomposedLevels | PrecomposedLevelsCardano;
     receiveAccount?: Account;
     verifiedAddress: TradingVerifiedAddress;
@@ -241,6 +243,7 @@ export interface TradingUseComposeTransactionStateProps {
 
 export interface TradingUseComposeTransactionReturnProps extends TradingUseComposeTransactionStateProps {
     isComposing: boolean;
+    hasComposeFailed: boolean;
     composedLevels: PrecomposedLevels | PrecomposedLevelsCardano | undefined;
     feeInfo: FeeInfo;
     changeFeeLevel: (level: FeeLevel['label']) => void;
