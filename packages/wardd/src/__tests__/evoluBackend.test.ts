@@ -15,6 +15,10 @@ import {
     AppendFailed,
     type ErrorStore,
     EvoluWardBackend,
+    RecoveringWardBackend,
+    type ReopenableBackend,
+    isStorageError,
+    markEvoluStoresFailed,
     relayErrorOf,
     settled,
     wardOwner,
@@ -238,5 +242,201 @@ describe('relayErrorOf: what the relay reported, however Evolu passes it on', ()
         expect(relayErrorOf({ type: 'SqliteError' })).toBe(null);
         expect(relayErrorOf({ type: 'UnknownError', error: [{ type: 'SqliteError' }] })).toBe(null);
         expect(relayErrorOf(null)).toBe(null);
+    });
+});
+
+describe('EvoluWardBackend.append when Evolu reports an error that is not about this write', () => {
+    it('resolves once the row is stored: the error store is shared by every wallet', async () => {
+        const backend = await EvoluWardBackend.open({
+            wardId: randomBytes(32),
+            wardOwnerSecret: toHex(randomBytes(32)),
+            dataDir: null,
+        });
+        try {
+            const internals = backend as unknown as {
+                errors: ErrorStore;
+                evolu: { upsert: (...args: unknown[]) => unknown };
+            };
+            const shared = errorStore();
+            internals.errors = shared;
+            const upsert = internals.evolu.upsert.bind(internals.evolu);
+            internals.evolu.upsert = (...args: unknown[]) => {
+                const done = upsert(...args);
+                // Another wallet's failure, announced while this write is under way.
+                shared.set({ type: 'TimestampDriftError' });
+
+                return done;
+            };
+            const one = link(1);
+
+            await expect(backend.append(one)).resolves.toBe(undefined);
+            expect(await backend.load()).toEqual([one]);
+        } finally {
+            await backend.close();
+        }
+    });
+});
+
+describe('RecoveringWardBackend', () => {
+    /** A stand-in store whose appends follow `outcomes`, one per call. */
+    const standIn = (outcomes: ('ok' | 'failed' | 'broken')[]) => {
+        const store = {
+            closed: false,
+            appended: [] as StoredLink[],
+            load: () => Promise.resolve(store.appended),
+            loadAttestations: () => Promise.resolve([]),
+            appendAttestation: () => Promise.resolve(),
+            append: (stored: StoredLink) => {
+                const outcome = outcomes.shift() ?? 'ok';
+                if (outcome === 'failed') return Promise.reject(new AppendFailed('wedged'));
+                if (outcome === 'broken') return Promise.reject(new Error('a bug'));
+                store.appended.push(stored);
+
+                return Promise.resolve();
+            },
+            close: () => {
+                store.closed = true;
+
+                return Promise.resolve();
+            },
+        };
+
+        return store;
+    };
+
+    const recovering = (stores: ReturnType<typeof standIn>[]) => {
+        const opened: ReturnType<typeof standIn>[] = [];
+        const open = (): Promise<ReopenableBackend> => {
+            const next = stores.shift()!;
+            opened.push(next);
+
+            return Promise.resolve(next);
+        };
+        const first = stores.shift()!;
+        opened.push(first);
+
+        return { backend: new RecoveringWardBackend(open, first), opened };
+    };
+
+    it('reopens a store whose write failed, and writes once more on the reopened one', async () => {
+        const { backend, opened } = recovering([standIn(['failed']), standIn([])]);
+        const one = link(1);
+
+        await backend.append(one);
+
+        expect(opened).toHaveLength(2);
+        expect(opened[0]!.closed).toBe(true);
+        expect(await backend.load()).toEqual([one]);
+        await backend.close();
+    });
+
+    it('fails the write when the reopened store fails too, and reopens again before the next', async () => {
+        const { backend, opened } = recovering([
+            standIn(['failed']),
+            standIn(['failed']),
+            standIn([]),
+        ]);
+
+        await expect(backend.append(link(1))).rejects.toBeInstanceOf(AppendFailed);
+        await backend.append(link(1));
+
+        expect(opened).toHaveLength(3);
+        await backend.close();
+    });
+
+    it('passes on any other error without reopening', async () => {
+        const { backend, opened } = recovering([standIn(['broken']), standIn([])]);
+
+        await expect(backend.append(link(1))).rejects.toThrow('a bug');
+        expect(opened).toHaveLength(1);
+        await backend.close();
+    });
+
+    it('reopens every open store before its next use once they are marked failed', async () => {
+        const { backend, opened } = recovering([standIn([]), standIn([])]);
+        markEvoluStoresFailed();
+
+        await backend.load();
+
+        expect(opened).toHaveLength(2);
+        expect(opened[0]!.closed).toBe(true);
+        await backend.close();
+    });
+
+    it('gives up on a reopen that does not finish in time, and reopens again on the next call', async () => {
+        const late = standIn([]);
+        const healthy = standIn([]);
+        let opens = 0;
+        let lateOpened: (store: ReopenableBackend) => void = () => {};
+        const open = (): Promise<ReopenableBackend> => {
+            opens++;
+            if (opens === 1) return new Promise(resolve => (lateOpened = resolve));
+
+            return Promise.resolve(healthy);
+        };
+        const backend = new RecoveringWardBackend(open, standIn([]), 50);
+        markEvoluStoresFailed();
+
+        await expect(backend.load()).rejects.toThrow('did not open within 50 ms');
+        lateOpened(late);
+        await backend.append(link(1));
+
+        expect(opens).toBe(2);
+        expect(late.closed).toBe(true);
+        expect(healthy.appended).toHaveLength(1);
+        await backend.close();
+    });
+
+    it('recovers a real store whose writes never complete, from its files', async () => {
+        const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ward-recover-'));
+        const options = {
+            wardId: randomBytes(32),
+            wardOwnerSecret: toHex(randomBytes(32)),
+            dataDir,
+            appendTimeoutMs: 100,
+        };
+        let opens = 0;
+        const open = async () => {
+            const store = await EvoluWardBackend.open(options);
+            opens++;
+            if (opens === 2) {
+                // The first write after this one went in: a mutation that never completes.
+                (store as unknown as { evolu: { upsert: () => unknown } }).evolu.upsert =
+                    () => ({});
+            }
+
+            return store;
+        };
+        const backend = new RecoveringWardBackend(open, await open());
+        try {
+            const before = link(1);
+            await backend.append(before);
+            markEvoluStoresFailed();
+            await backend.load();
+            const after = link(2);
+
+            await backend.append(after);
+
+            expect(opens).toBe(3);
+            expect(await backend.load()).toEqual(expect.arrayContaining([before, after]));
+        } finally {
+            await backend.close();
+            await fs.rm(dataDir, { recursive: true, force: true });
+        }
+    });
+});
+
+describe('isStorageError', () => {
+    it('recognises SQLite failing, and nothing else', () => {
+        const busy = Object.assign(new Error('database is locked'), {
+            name: 'SqliteError',
+            code: 'SQLITE_BUSY',
+        });
+        const full = Object.assign(new Error('disk full'), { code: 'SQLITE_FULL' });
+
+        expect(isStorageError(busy)).toBe(true);
+        expect(isStorageError(full)).toBe(true);
+        expect(isStorageError(new TypeError('a bug'))).toBe(false);
+        expect(isStorageError({ name: 'SqliteError' })).toBe(false);
     });
 });

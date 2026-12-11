@@ -247,25 +247,34 @@ export class AppendFailed extends Error {
  * A RELAY error does not reject: it concerns replication (`RelayLink`), and the record is stored
  * here whatever the relay does.
  *
- * ANY OTHER error while pending rejects, not only "ours": the store does not say which mutation failed,
- * and rejecting a write that in fact landed costs nothing here -- the log is append-only, so it is a
- * row no WM head points at, exactly what a lost race leaves.
+ * ANY OTHER error while pending rejects, not only "ours": the store does not say which mutation
+ * failed, and every wallet's Evolu in this process reports to it. So an error gives the write a
+ * short grace (`errorGraceMs`) to complete first: one that completes landed, whatever was reported;
+ * one whose completion never comes -- what a failed mutation looks like -- is failed then.
  */
+/** How long a write may still complete after Evolu reported an error; see `settled`. */
+const DEFAULT_ERROR_GRACE_MS = 500;
+
 export const settled = (
     start: (done: () => void) => void,
-    opts: { errors: ErrorStore; timeoutMs: number },
+    opts: { errors: ErrorStore; timeoutMs: number; errorGraceMs?: number },
 ): Promise<void> =>
     new Promise<void>((resolve, reject) => {
         const before = opts.errors.get();
         let finished = false;
         // the two handles to release, set once the write is under way
-        const held: { timer?: ReturnType<typeof setTimeout>; unsubscribe: () => void } = {
+        const held: {
+            timer?: ReturnType<typeof setTimeout>;
+            graceTimer?: ReturnType<typeof setTimeout>;
+            unsubscribe: () => void;
+        } = {
             unsubscribe: () => {},
         };
         const finish = (error?: Error) => {
             if (finished) return;
             finished = true;
             clearTimeout(held.timer);
+            clearTimeout(held.graceTimer);
             held.unsubscribe();
             if (error) reject(error);
             else resolve();
@@ -273,7 +282,13 @@ export const settled = (
         held.unsubscribe = opts.errors.subscribe(() => {
             const error = opts.errors.get();
             if (error && error !== before && !relayErrorOf(error)) {
-                finish(new AppendFailed(`Evolu reported an error: ${JSON.stringify(error)}`));
+                held.graceTimer ??= setTimeout(
+                    () =>
+                        finish(
+                            new AppendFailed(`Evolu reported an error: ${JSON.stringify(error)}`),
+                        ),
+                    opts.errorGraceMs ?? DEFAULT_ERROR_GRACE_MS,
+                );
             }
         });
         held.timer = setTimeout(
@@ -481,12 +496,16 @@ export class EvoluWardBackend implements WardBackend {
 
         const write = () => {
             const query = table === 'wardLink' ? this.query : this.attestationQuery;
+            const heldRow = () => this.evolu.getQueryRows(query).find(row => row.id === rowId);
+            const isStored = () => {
+                const row = heldRow();
+
+                return !!row && !row.isDeleted && row.toCounter === toCounter && row.body === body;
+            };
             // Evolu records a new history entry for every upsert. Compare the whole row so an
             // identical append is free and a changed body can repair a damaged row.
-            const held = this.evolu.getQueryRows(query).find(row => row.id === rowId);
-            if (held && !held.isDeleted && held.toCounter === toCounter && held.body === body) {
-                return Promise.resolve();
-            }
+            if (isStored()) return Promise.resolve();
+            const held = heldRow();
 
             return settled(
                 done => {
@@ -505,7 +524,12 @@ export class EvoluWardBackend implements WardBackend {
                     );
                 },
                 { errors: this.errors, timeoutMs: this.appendTimeoutMs },
-            );
+            ).catch((e: unknown) => {
+                // The error store is shared by every wallet in this process, and a completion can
+                // come late: what decides is whether the row is stored.
+                if (e instanceof AppendFailed && isStored()) return;
+                throw e;
+            });
         };
         const done = (
             previous ? previous.done.then(write, write) : Promise.resolve().then(write)
@@ -535,3 +559,153 @@ export class EvoluWardBackend implements WardBackend {
         await this.run[Symbol.asyncDispose]();
     }
 }
+
+/** What `RecoveringWardBackend` reopens: a backend it can also ask to synchronize again. */
+export type ReopenableBackend = WardBackend & { resync?(): void };
+
+const DEFAULT_OPEN_TIMEOUT_MS = 30_000;
+
+/** Every recovering backend open in this process, for `markEvoluStoresFailed`. */
+const openStores = new Set<RecoveringWardBackend>();
+
+/**
+ * A wallet's store that RECOVERS from a failed write. When an Evolu mutation fails, Evolu leaves
+ * the request queue of that instance waiting for it forever, so every later write would time out
+ * and nothing would synchronize until wardd restarts. Instead, the store is closed and opened again
+ * from its files, and the write is tried once more. A write that fails on the reopened store fails
+ * the call, and the store is reopened again before the next one: a clock Evolu refuses (it runs
+ * ahead) keeps failing writes only until the wall clock passes it.
+ */
+export class RecoveringWardBackend implements WardBackend {
+    private current: Promise<ReopenableBackend>;
+    private isFailed = false;
+
+    constructor(
+        private readonly open: () => Promise<ReopenableBackend>,
+        first: ReopenableBackend,
+        /** How long a reopen may take before it counts as failed, and is tried again. */
+        private readonly openTimeoutMs = DEFAULT_OPEN_TIMEOUT_MS,
+    ) {
+        this.current = Promise.resolve(first);
+        openStores.add(this);
+    }
+
+    /** Opens the store; see `EvoluWardBackend.open`. */
+    static async openEvolu(opts: EvoluBackendOptions): Promise<RecoveringWardBackend> {
+        const open = () => EvoluWardBackend.open(opts);
+
+        return new RecoveringWardBackend(open, await open());
+    }
+
+    /** Reopens the store before its next use: its writes cannot be trusted to settle. */
+    markFailed(): void {
+        this.isFailed = true;
+    }
+
+    private healthy(): Promise<ReopenableBackend> {
+        if (this.isFailed) {
+            this.isFailed = false;
+            const failed = this.current;
+            const reopened = failed
+                .then(
+                    backend => backend.close().catch(() => {}),
+                    () => {},
+                )
+                .then(() => this.reopen());
+            // A reopen that fails, or never finishes, is tried again on the next call rather
+            // than holding every later call of this wallet.
+            reopened.catch(() => this.markFailed());
+            this.current = reopened;
+        }
+
+        return this.current;
+    }
+
+    private reopen(): Promise<ReopenableBackend> {
+        return new Promise((resolve, reject) => {
+            let isLate = false;
+            const timer = setTimeout(() => {
+                isLate = true;
+                reject(new AppendFailed(`the store did not open within ${this.openTimeoutMs} ms`));
+            }, this.openTimeoutMs);
+            this.open().then(
+                backend => {
+                    clearTimeout(timer);
+                    // Opened after it was given up on: nothing uses it, so it is closed.
+                    if (isLate) backend.close().catch(() => {});
+                    else resolve(backend);
+                },
+                (e: unknown) => {
+                    clearTimeout(timer);
+                    reject(e);
+                },
+            );
+        });
+    }
+
+    private async write(op: (backend: ReopenableBackend) => Promise<void>): Promise<void> {
+        try {
+            return await op(await this.healthy());
+        } catch (e) {
+            if (!(e instanceof AppendFailed)) throw e;
+            this.markFailed();
+        }
+        try {
+            return await op(await this.healthy());
+        } catch (e) {
+            if (e instanceof AppendFailed) this.markFailed();
+            throw e;
+        }
+    }
+
+    async load(): Promise<StoredLink[]> {
+        return (await this.healthy()).load();
+    }
+
+    append(link: StoredLink): Promise<void> {
+        return this.write(backend => backend.append(link));
+    }
+
+    async loadAttestations(): Promise<StoredAttestation[]> {
+        return (await this.healthy()).loadAttestations();
+    }
+
+    appendAttestation(attestation: StoredAttestation): Promise<void> {
+        return this.write(backend => backend.appendAttestation(attestation));
+    }
+
+    async replication(): Promise<ReplicationStatus> {
+        const backend = await this.healthy();
+        if (!backend.replication) throw new Error('this store has no relay to report on');
+
+        return backend.replication();
+    }
+
+    async resync(): Promise<void> {
+        (await this.healthy()).resync?.();
+    }
+
+    async close(): Promise<void> {
+        openStores.delete(this);
+        await (await this.current).close();
+    }
+}
+
+/**
+ * Whether `error` is SQLite failing under Evolu: a locked or full disk, an I/O error. Evolu's
+ * in-process database worker throws it where no caller can catch it.
+ */
+export const isStorageError = (error: unknown): error is Error => {
+    if (!(error instanceof Error)) return false;
+    const { code } = error as NodeJS.ErrnoException;
+
+    return error.name === 'SqliteError' || (typeof code === 'string' && code.startsWith('SQLITE_'));
+};
+
+/**
+ * Marks every open store as failed, so each is reopened before its next use: for an error thrown
+ * where no caller can catch it, such as SQLite failing inside Evolu's database worker.
+ */
+export const markEvoluStoresFailed = (): void => {
+    for (const store of openStores) store.markFailed();
+};
