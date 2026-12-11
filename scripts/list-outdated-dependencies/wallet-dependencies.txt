@@ -1,3 +1,4 @@
+@expo/material-symbols
 @expo/ui
 @hookform/resolvers
 @reduxjs/toolkit

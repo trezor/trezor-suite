@@ -1,9 +1,9 @@
-// This is the iOS implementation selected by Metro through the `.ios` filename suffix.
 import { useCallback, useRef } from 'react';
-import { Linking, Share } from 'react-native';
+import { Linking } from 'react-native';
 import { type ViewShotRef, captureRef } from 'react-native-view-shot';
 
 import * as Clipboard from 'expo-clipboard';
+import * as Sharing from 'expo-sharing';
 
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -12,17 +12,20 @@ import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
 import { exhaustive } from '@trezor/type-utils';
 
-import { saveQRCodeImageToPhotos } from '../utils/saveQRCodeImageToPhotos.ios';
+import { saveQRCodeImageToPhotos } from '../utils/saveQRCodeImageToPhotos';
 
+// The capture resolves to a bare path on iOS and to a `file://` URI on Android.
 const getShareableFileURI = (uri: string): string =>
     uri.startsWith('file://') ? uri : `file://${uri}`;
 
-const captureQRCodeImageURI = (qrCodeView: ViewShotRef): Promise<string> =>
-    captureRef(qrCodeView, {
-        fileName: 'trezor-receive-address-qr',
-        format: 'png',
-        result: 'tmpfile',
-    });
+const captureQRCodeImageURI = async (qrCodeView: ViewShotRef): Promise<string> =>
+    getShareableFileURI(
+        await captureRef(qrCodeView, {
+            fileName: 'trezor-receive-address-qr',
+            format: 'png',
+            result: 'tmpfile',
+        }),
+    );
 
 const captureQRCodeImageBase64 = (qrCodeView: ViewShotRef): Promise<string> =>
     captureRef(qrCodeView, {
@@ -54,16 +57,12 @@ export const useReceiveQRCodeActions = () => {
 
         try {
             const qrCodeImageURI = await captureQRCodeImageURI(qrCodeViewRef.current);
-
-            const { action } = await Share.share({
-                url: getShareableFileURI(qrCodeImageURI),
-                title: translate('moduleReceive.addressActions.shareQRCodeImage'),
+            await Sharing.shareAsync(qrCodeImageURI, {
+                dialogTitle: translate('moduleReceive.addressActions.shareQRCodeImage'),
+                mimeType: 'image/png',
+                UTI: 'public.png',
             });
-
-            if (action === Share.dismissedAction) {
-                return;
-            }
-
+            // The share sheet does not report whether the user shared or dismissed it.
             analytics.report({
                 type: events.receiveQRCodeActionEvent.name,
                 payload: { action: 'share' },
@@ -107,9 +106,7 @@ export const useReceiveQRCodeActions = () => {
         }
 
         try {
-            const result = await saveQRCodeImageToPhotos(async () =>
-                getShareableFileURI(await captureQRCodeImageURI(qrCodeView)),
-            );
+            const result = await saveQRCodeImageToPhotos(() => captureQRCodeImageURI(qrCodeView));
 
             switch (result) {
                 case 'saved':
