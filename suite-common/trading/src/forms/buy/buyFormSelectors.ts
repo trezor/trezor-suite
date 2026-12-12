@@ -270,6 +270,15 @@ export const selectBuyFormAmountError = (
     state: BuyFormSelectorState,
 ): TradingAmountError | undefined => selectBuyFormValidation(state).errors.amount;
 
+export const selectBuyFormIsSubdivisionMissing = (
+    state: BuyFormSelectorState,
+    buyInfo: BuyFormBuyInfo | undefined,
+) =>
+    isCountrySubdivisionEmpty(
+        selectBuyFormCountry(state, buyInfo),
+        selectBuyFormCountrySubdivision(state, buyInfo),
+    );
+
 const selectBuyFormIsQuotesRequestAllowed = (
     state: BuyFormSelectorState,
     buyInfo: BuyFormBuyInfo | undefined,
@@ -277,10 +286,7 @@ const selectBuyFormIsQuotesRequestAllowed = (
     selectBuyFormIsOpen(state) &&
     parseFloat(selectBuyFormAmount(state)) > 0 &&
     !selectBuyFormAmountError(state) &&
-    !isCountrySubdivisionEmpty(
-        selectBuyFormCountry(state, buyInfo),
-        selectBuyFormCountrySubdivision(state, buyInfo),
-    );
+    !selectBuyFormIsSubdivisionMissing(state, buyInfo);
 
 export const selectBuyFormQuotesRequestKey = (
     state: BuyFormSelectorState,
@@ -334,3 +340,11 @@ export const selectBuyFormIsQuoteReady = (
     selectBuyFormIsQuotesRequestAllowed(state, buyInfo) &&
     !selectBuyFormIsFetchingQuotes(state) &&
     selectBuyFormHasQuote(state);
+
+export const selectBuyFormHasNoOffer = (
+    state: BuyFormSelectorState,
+    buyInfo: BuyFormBuyInfo | undefined,
+) =>
+    selectBuyFormIsQuotesRequestAllowed(state, buyInfo) &&
+    !selectBuyFormIsFetchingQuotes(state) &&
+    !selectBuyFormHasQuote(state);
