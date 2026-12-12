@@ -26,6 +26,7 @@ export type EarnAnalyticsStep =
     | 'earn-dashboard'
     | 'entry-period-stake-modal'
     | 'funds-maintained-modal'
+    | 'insufficient-balance-screen'
     | 'stake-form-modal'
     | 'stake-in-a-nutshell-modal'
     | 'staking-dashboard'

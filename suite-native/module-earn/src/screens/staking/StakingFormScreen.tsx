@@ -47,7 +47,7 @@ export const StakingFormScreen = () => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.StakingForm>>();
 
-    const stakingForm = useStakingForm(accountKey);
+    const stakingForm = useStakingForm(accountKey, !!pendingTransaction);
 
     const { isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,
@@ -80,17 +80,24 @@ export const StakingFormScreen = () => {
     const handleCurrencyChange = useCallback((activeView: ActiveView) => {
         setCurrency(activeView === 'primary' ? 'crypto' : 'fiat');
     }, []);
+    const showNoBalance =
+        !!stakingForm &&
+        !pendingTransaction &&
+        isBalanceBelowStakingMinimum({
+            availableBalance: stakingForm.account.availableBalance,
+            limits: stakingLimits,
+        });
     const registerNavigateBackAnalytics = useNavigateBackAnalytics(
         {
             type: events.stakingStakeEvent.name,
             payload: {
                 action: 'cancel',
-                step: 'stake-form-modal',
+                step: showNoBalance ? 'insufficient-balance-screen' : 'stake-form-modal',
                 networkSymbol: networkSymbol ?? undefined,
-                currency,
+                ...(!showNoBalance && { currency }),
             },
         },
-        !isPending,
+        !!stakingForm && !isPending,
     );
 
     if (!stakingForm) {
@@ -113,13 +120,7 @@ export const StakingFormScreen = () => {
         formState: { isValid },
     } = form;
 
-    if (
-        !pendingTransaction &&
-        isBalanceBelowStakingMinimum({
-            availableBalance: account.availableBalance,
-            limits: stakingLimits,
-        })
-    ) {
+    if (showNoBalance) {
         return <StakingNoBalanceContent accountKey={accountKey} />;
     }
 

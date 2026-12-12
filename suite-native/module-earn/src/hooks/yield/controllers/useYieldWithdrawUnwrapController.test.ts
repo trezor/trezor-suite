@@ -72,6 +72,23 @@ const renderUnwrapController = async (operation: YieldWithdrawOperation = 'redee
 };
 
 describe('useYieldWithdrawUnwrapController', () => {
+    it('reports skipping unwrap without cancelling the withdrawal', async () => {
+        const { analytics } = await renderUnwrapController();
+
+        await act(() => useYieldWrappedNativeStepMock.mock.calls.at(-1)?.[0].onSkipAnalytics());
+
+        expect(analytics.report).toHaveBeenCalledWith({
+            type: 'yield/withdraw',
+            payload: {
+                type: 'unwrap',
+                action: 'skip',
+                operation: 'redeem',
+                networkSymbol: resolvedYieldFlowData.account.symbol,
+                vaultId: resolvedYieldFlowData.vault.id,
+            },
+        });
+    });
+
     it('attributes an unwrap compose error to the withdraw operation', async () => {
         const { analytics } = await renderUnwrapController('withdraw');
 

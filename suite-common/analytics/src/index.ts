@@ -42,6 +42,7 @@ export {
 export { transactionCancelEvent } from './events/transactionCancelEvent';
 export { getTransactionCreatedEventPayload } from './utils/getTransactionCreatedEventPayload';
 
+export { type StakingFeeFailure } from './events/yieldInteractionEvent';
 export { yieldEarnEntryEvent } from './events/yieldEarnEntryEvent';
 export { earnTilePressedEvent } from './events/earnTilePressedEvent';
 export {

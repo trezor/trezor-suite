@@ -156,7 +156,7 @@ export const YieldWithdrawForm = () => {
             payload: {
                 type: 'unwrap',
                 operation,
-                action: 'cancel',
+                action: 'skip',
                 networkSymbol: token.networkSymbol,
                 vaultId: vault.id,
             },

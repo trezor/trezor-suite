@@ -52,7 +52,7 @@ export const useYieldDepositWrapController = () => {
 
     // Attribute this wrap step to the deposit flow in analytics.
     const reportMaxSelected = useCallback(
-        () => reportInteraction({ element: 'deposit-max' }),
+        () => reportInteraction({ element: 'deposit-max', value: 'wrap' }),
         [reportInteraction],
     );
 
@@ -78,7 +78,7 @@ export const useYieldDepositWrapController = () => {
         }) === 'insufficient';
 
     const handleSkipAnalytics = useCallback(
-        () => reportDeposit({ action: 'cancel', type: 'wrap' }),
+        () => reportDeposit({ action: 'skip', type: 'wrap' }),
         [reportDeposit],
     );
 

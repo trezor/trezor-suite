@@ -62,7 +62,7 @@ export const useYieldWithdrawUnwrapController = () => {
     const wrappedBalance = token?.balance ?? '0';
 
     const handleSkipAnalytics = useCallback(
-        () => reportWithdraw({ action: 'cancel', type: 'unwrap', operation }),
+        () => reportWithdraw({ action: 'skip', type: 'unwrap', operation }),
         [operation, reportWithdraw],
     );
 

@@ -101,6 +101,7 @@ export const StakingClaimReviewScreen = () => {
         accountKey,
         formState: claimFormState,
         formDraftPrefix: 'claim',
+        isSubmitted: !!pendingTransaction,
     });
 
     const { isLimitExceeded: isAccountLimitExceeded, formattedAmount: claimableLimitAmount } =
