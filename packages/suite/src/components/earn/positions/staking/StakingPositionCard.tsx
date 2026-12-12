@@ -18,6 +18,7 @@ import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingP
 
 import { EarnPositionCard } from '../EarnPositionCard';
 import { StakingPositionBadges } from './StakingPositionBadges';
+import { useReportStakingNavigation } from '../../staking/useReportStakingNavigation';
 
 type StakingPositionCardProps = {
     position: StakingPosition;
@@ -33,6 +34,7 @@ export const StakingPositionCard = ({
     const { name: productName, networkSymbol, rateKind } = descriptor;
 
     const { dispatch } = useServices(injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
     const { CryptoAmountFormatter } = useFormatters();
 
     const account = useSelector((state: AccountsRootState) =>
@@ -51,6 +53,7 @@ export const StakingPositionCard = ({
 
     const onPositionCardClick = () => {
         if (!account) return;
+        reportStakingNavigation('earn-positions', account.symbol);
 
         dispatch(goToStakingPositionThunk({ accountKey, productId: descriptor.id }));
     };

@@ -46,6 +46,7 @@ import { EarnStakingRemainingVotes } from './EarnStakingRemainingVotes';
 import { getEarnStakingPotentialRewards } from './getEarnStakingPotentialRewards';
 import { EarnAccountCell } from '../common/EarnAccountCell';
 import { useStakingAccountStatus } from './hooks/useStakingAccountStatus';
+import { useReportStakingNavigation } from '../../staking/useReportStakingNavigation';
 
 type TronEarnFlow = 'stake' | 'vote' | 'withdraw';
 
@@ -85,6 +86,7 @@ interface EarnStakingAccountRowProps {
 export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAccountRowProps) => {
     const { CryptoAmountFormatter } = useFormatters();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
     const { isBelowMobile } = useLayoutSize();
 
     const { rate, rateKind } = useNetworkStakingRate({
@@ -213,14 +215,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
 
         dispatch(goToStakingPositionThunk({ accountKey: account.key }));
 
-        analytics.report({
-            type: events.stakingNavigateEvent.name,
-            payload: {
-                action: 'navigate',
-                from: `dashboard/staking-dashboard/${stakingStatus}`,
-                networkSymbol: account.symbol,
-            },
-        });
+        reportStakingNavigation(`dashboard/staking-dashboard/${stakingStatus}`, account.symbol);
     };
 
     const openStakeModal = (event: React.MouseEvent<HTMLButtonElement>) => {
