@@ -91,15 +91,19 @@ describe(openBuyFormThunk.typePrefix, () => {
         return dispatch;
     };
 
-    it('opens the form before restoring the receive address', async () => {
+    it('restores the receive address before opening the form', async () => {
         const dispatch = await runOpen();
 
-        const dispatched = dispatch.mock.calls.map(([action]) => action);
-        const openedIndex = dispatched.findIndex(action => buyFormActions.opened.match(action));
-        const firstThunkIndex = dispatched.findIndex(action => typeof action === 'function');
+        const dispatched = dispatch.mock.calls.map(([action]) =>
+            typeof action === 'function' ? 'thunk' : action.type,
+        );
 
-        expect(openedIndex).toBeGreaterThanOrEqual(0);
-        expect(openedIndex).toBeLessThan(firstThunkIndex);
+        expect(dispatched).toEqual([
+            openBuyFormThunk.pending.type,
+            'thunk',
+            buyFormActions.opened.type,
+            openBuyFormThunk.fulfilled.type,
+        ]);
     });
 });
 

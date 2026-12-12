@@ -12,16 +12,17 @@ export type BuyFormReceiveSelectorState = BuyFormSelectorState &
     DebugRootState &
     NetworkSupportRootState;
 
+export const buyFormReceiveSelectors = createBuyFormReceiveSelectors<BuyFormReceiveSelectorState>({
+    selectWalletSelectedAccountKey: selectSelectedAccountKey,
+    selectIsDebugModeActive,
+});
+
 export const {
     selectBuyFormReceiveAccounts,
     selectBuyFormReceiveAccount,
     selectBuyFormReceiveAddress,
     selectBuyFormIsSubmittable,
-    submitBuyFormThunk,
-} = createBuyFormReceiveSelectors<BuyFormReceiveSelectorState>({
-    selectWalletSelectedAccountKey: selectSelectedAccountKey,
-    selectIsDebugModeActive,
-});
+} = buyFormReceiveSelectors;
 
 export const selectBuyFormCanAddReceiveAccount = (state: BuyFormReceiveSelectorState) => {
     const networkSymbol = selectBuyFormNetworkSymbol(state);

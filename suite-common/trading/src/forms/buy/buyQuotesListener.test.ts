@@ -2,27 +2,37 @@ import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/to
 
 import { getNetwork } from '@suite-common/wallet-config';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getCachedBuyFormAsset } from './buyFormCatalogs';
-import { type BuyFormBuyInfo } from './buyFormSelectors';
-import { type BuyFormRootState, buyFormActions } from './buyFormSlice';
+import { type BuyFormBuyInfo, type BuyFormSelectorState } from './buyFormSelectors';
+import { buyFormActions } from './buyFormSlice';
 import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
+import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import {
+    type QuoteRefetchingState,
+    initialState as tradingInitialState,
+} from '../../reducers/tradingCommonReducer';
+import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelectors';
 import { buyThunks } from '../../thunks/buy';
+import { tradingThunks } from '../../thunks/common';
 import { type TradingAssetOption } from '../../types';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
-type ListenerTestState = BuyFormRootState & { rate: number };
+type ListenerTestState = BuyFormSelectorState & { rate: number };
 
 jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: ListenerTestState) => state.tradingForms.buy.isOpen;
     const selectBuyFormQuotesDraft = (
         state: ListenerTestState,
         buyInfo: BuyFormBuyInfo | undefined,
+        receiveAddress: string | undefined,
     ) =>
         selectBuyFormIsOpen(state) && state.tradingForms.buy.amount
-            ? { amount: state.tradingForms.buy.amount, country: buyInfo?.country }
+            ? { amount: state.tradingForms.buy.amount, country: buyInfo?.country, receiveAddress }
             : undefined;
 
     return {
@@ -31,7 +41,9 @@ jest.mock('./buyFormSelectors', () => {
         selectBuyFormQuotesRequestKey: (
             state: ListenerTestState,
             buyInfo: BuyFormBuyInfo | undefined,
-        ) => `${JSON.stringify(selectBuyFormQuotesDraft(state, buyInfo))}|${state.rate}`,
+            receiveAddress: string | undefined,
+        ) =>
+            `${JSON.stringify(selectBuyFormQuotesDraft(state, buyInfo, receiveAddress))}|${state.rate}`,
     };
 });
 
@@ -41,7 +53,7 @@ jest.mock('./buyFormCatalogs', () => ({
 }));
 
 jest.mock('../../selectors/tradingSelectors', () => ({
-    selectTradingQuoteRefetchingState: () => ({ status: 'idle' }),
+    selectTradingQuoteRefetchingState: jest.fn(),
 }));
 
 jest.mock('../../thunks/buy', () => ({
@@ -51,6 +63,18 @@ jest.mock('../../thunks/buy', () => ({
         ),
     },
 }));
+
+jest.mock('../../thunks/common', () => ({
+    tradingThunks: {
+        setTradeApiKeyThunk: jest.fn(() => ({ type: '@test/set-trade-api-key' })),
+    },
+}));
+
+const receiveAccount = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
+const receiveAccountAddress = 'bc1qreceive';
+
+const stoppedRefetching: QuoteRefetchingState = tradingInitialState.quoteRefetchingState;
+const runningRefetching: QuoteRefetchingState = { ...stoppedRefetching, status: 'running' };
 
 const buyCatalog: TradingBuyCatalog = {
     buyInfo: { country: 'CZ', providers: [], defaultAmountsOfFiatCurrencies: new Map() },
@@ -62,9 +86,28 @@ const buyCatalog: TradingBuyCatalog = {
 const asset = { id: 'bitcoin', networkSymbol: 'btc' } as TradingAssetOption;
 
 const createStore = (queryClient = mockTradingQueryClient()) => {
-    const quotesListenerMiddleware: Middleware = prepareBuyQuotesListenerMiddleware(() => ({
-        services: { queryClient },
-    }));
+    const quotesListenerMiddleware: Middleware =
+        prepareBuyQuotesListenerMiddleware<ListenerTestState>(
+            () => ({ services: { queryClient } }),
+            {
+                selectBuyFormReceiveAccount: state => {
+                    const { receive } = state.tradingForms.buy;
+
+                    return receive?.type === 'account' && receive.accountKey === receiveAccount.key
+                        ? receiveAccount
+                        : null;
+                },
+                selectBuyFormRequestReceiveAddress: state => {
+                    const { receive } = state.tradingForms.buy;
+
+                    if (receive?.type === 'external') {
+                        return receive.address;
+                    }
+
+                    return receive?.type === 'account' ? receiveAccountAddress : undefined;
+                },
+            },
+        );
 
     return configureStore({
         reducer: {
@@ -80,6 +123,7 @@ const createStore = (queryClient = mockTradingQueryClient()) => {
 beforeEach(() => {
     jest.useFakeTimers();
     jest.mocked(getCachedBuyFormAsset).mockReturnValue(asset);
+    jest.mocked(selectTradingQuoteRefetchingState).mockReturnValue(stoppedRefetching);
 });
 
 afterEach(() => {
@@ -96,7 +140,12 @@ it('fetches quotes with the draft of the open form and its asset', async () => {
 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({
-        formValues: { amount: '100', country: undefined, cryptoSelect: asset },
+        formValues: {
+            amount: '100',
+            country: undefined,
+            receiveAddress: undefined,
+            cryptoSelect: asset,
+        },
         network: getNetwork('btc'),
         shouldSendInSats: false,
     });
@@ -162,4 +211,61 @@ it('fetches quotes right away when the form opens', async () => {
     await jest.advanceTimersByTimeAsync(0);
 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
+});
+
+it('fetches quotes for a new receive address without waiting for the debounce', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+    store.dispatch(buyFormActions.externalReceiveAddressChanged({ address: 'rReceiveAddress' }));
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(2);
+    expect(buyThunks.handleRequestThunk).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            formValues: expect.objectContaining({ receiveAddress: 'rReceiveAddress' }),
+        }),
+    );
+});
+
+it('sets the trade API key of the receive account before fetching quotes', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.receiveAccountChanged({ accountKey: receiveAccount.key }));
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(tradingThunks.setTradeApiKeyThunk).toHaveBeenCalledWith({ account: receiveAccount });
+    expect(
+        Math.min(...jest.mocked(tradingThunks.setTradeApiKeyThunk).mock.invocationCallOrder),
+    ).toBeLessThan(Math.min(...jest.mocked(buyThunks.handleRequestThunk).mock.invocationCallOrder));
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith(
+        expect.objectContaining({
+            formValues: expect.objectContaining({ receiveAddress: receiveAccountAddress }),
+        }),
+    );
+});
+
+it('sets the trade API key of the receive account before every quotes refetch', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.receiveAccountChanged({ accountKey: receiveAccount.key }));
+    jest.mocked(selectTradingQuoteRefetchingState).mockReturnValue(runningRefetching);
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+    jest.mocked(tradingThunks.setTradeApiKeyThunk).mockClear();
+    jest.mocked(buyThunks.handleRequestThunk).mockClear();
+
+    await jest.advanceTimersByTimeAsync(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000);
+
+    expect(tradingThunks.setTradeApiKeyThunk).toHaveBeenCalledTimes(1);
+    expect(tradingThunks.setTradeApiKeyThunk).toHaveBeenCalledWith({ account: receiveAccount });
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
+    expect(
+        Math.min(...jest.mocked(tradingThunks.setTradeApiKeyThunk).mock.invocationCallOrder),
+    ).toBeLessThan(Math.min(...jest.mocked(buyThunks.handleRequestThunk).mock.invocationCallOrder));
 });
