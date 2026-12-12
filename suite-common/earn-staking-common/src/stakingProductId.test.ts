@@ -45,10 +45,10 @@ describe('staking product id', () => {
     });
 
     it('keeps dots and hyphens in provider ids', () => {
-        expect(parseStakingProductId('trx:trx:p2p.org:native')).toEqual({
+        expect(parseStakingProductId('trx:trx:p2p.org-test:native')).toEqual({
             networkSymbol: 'trx',
             assetSymbol: 'trx',
-            providerId: 'p2p.org',
+            providerId: 'p2p.org-test',
             type: 'native',
         });
     });
