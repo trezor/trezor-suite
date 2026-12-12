@@ -1,9 +1,11 @@
 import { EventType } from '../constants';
+import { type EarnParentFlow, earnParentFlowAttribute } from '../earnAttributes';
 import type { AttributeDef, EventDef } from '../eventDefinition';
 
 // TODO: Extend this union to send and trading when those flows report transaction/broadcast-status.
 export type TransactionBroadcastStatusFlow =
     | 'stake'
+    | 'freeze'
     | 'unstake'
     | 'claim'
     | 'withdraw'
@@ -21,6 +23,7 @@ type Attributes = {
     stage: AttributeDef<'broadcast' | 'confirmation'>;
     status: AttributeDef<'success' | 'error'>;
     networkSymbol: AttributeDef<string>;
+    parentFlow?: AttributeDef<EarnParentFlow>;
     flow: AttributeDef<TransactionBroadcastStatusFlow>;
     isCancellation: AttributeDef<boolean>;
     isRbf: AttributeDef<boolean>;
@@ -45,6 +48,7 @@ export const transactionBroadcastStatusEvent: EventDef<
             description:
                 'success or error at the reported stage; no specific error details are included',
         },
+        parentFlow: earnParentFlowAttribute,
         networkSymbol: {
             changelog: [{ version: '26.11.0', notes: 'added' }],
             description: 'Blockchain network symbol, e.g. eth, sol, ada or trx',
@@ -60,9 +64,15 @@ export const transactionBroadcastStatusEvent: EventDef<
                 'True for a replacement transaction, including fee bumps and on-chain cancellations. A speedup has isRbf=true and isCancellation=false. Preserved for broadcast and confirmation outcomes.',
         },
         flow: {
-            changelog: [{ version: '26.11.0', notes: 'added' }],
+            changelog: [
+                { version: '26.11.0', notes: 'added' },
+                {
+                    version: '27.1.0',
+                    notes: 'Tron staking now reports freeze then vote at both stages. Previously both transactions reported stake.',
+                },
+            ],
             description:
-                'Staking operation or yield step. Approvals, revokes, wraps and unwraps use generic operation names; merkl-claim identifies Merkl reward claims. Withdraw and redeem retain their distinct yield flow types.',
+                'Individual staking operation or yield step. A confirmed Tron vote with parentFlow=stake completes staking. Approvals, revokes, wraps and unwraps use generic operation names; merkl-claim identifies Merkl reward claims. Withdraw and redeem retain their distinct yield flow types.',
         },
     },
 };

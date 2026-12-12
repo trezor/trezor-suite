@@ -61,6 +61,7 @@ export const prepareEarnTransactionsMiddleware = createMiddlewareWithExtraDeps<
                 status,
                 networkSymbol: account.symbol,
                 flow: tracked.flow,
+                ...(tracked.parentFlow && { parentFlow: tracked.parentFlow }),
                 isCancellation: tracked.isCancellation,
                 isRbf: tracked.isRbf,
             },
@@ -88,7 +89,14 @@ export const prepareEarnTransactionsMiddleware = createMiddlewareWithExtraDeps<
     };
 
     if (transactionsActions.transactionBroadcastStatus.match(action)) {
-        const { account, flow, status, isCancellation = false, isRbf = false } = action.payload;
+        const {
+            account,
+            flow,
+            parentFlow,
+            status,
+            isCancellation = false,
+            isRbf = false,
+        } = action.payload;
         extra.services.analytics.report({
             type: events.transactionBroadcastStatusEvent.name,
             payload: {
@@ -96,6 +104,7 @@ export const prepareEarnTransactionsMiddleware = createMiddlewareWithExtraDeps<
                 status,
                 networkSymbol: account.symbol,
                 flow,
+                ...(parentFlow && { parentFlow }),
                 isCancellation,
                 isRbf,
             },
