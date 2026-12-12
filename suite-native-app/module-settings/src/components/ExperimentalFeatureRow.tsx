@@ -16,9 +16,15 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 type ExperimentalFeatureRowProps = {
     feature: ExperimentalFeature;
+    isDisabled?: boolean;
+    onDisabledPress?: () => void;
 };
 
-export const ExperimentalFeatureRow = ({ feature }: ExperimentalFeatureRowProps) => {
+export const ExperimentalFeatureRow = ({
+    feature,
+    isDisabled = false,
+    onDisabledPress,
+}: ExperimentalFeatureRowProps) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const isFeatureEnabled = useSelector((state: SettingsSliceRootState) =>
         selectIsExperimentalFeatureEnabled(state, feature),
@@ -46,8 +52,10 @@ export const ExperimentalFeatureRow = ({ feature }: ExperimentalFeatureRowProps)
     return (
         <TouchableSwitchRow
             icon={config.icon}
-            isChecked={isFeatureEnabled}
+            isChecked={!isDisabled && isFeatureEnabled}
+            isDisabled={isDisabled}
             onChange={handleToggle}
+            onDisabledPress={onDisabledPress}
             text={<Translation id={config.titleKey} />}
             description={<Translation id={config.descriptionKey} />}
             accessibilityLabel={`${feature} toggle`}

@@ -21,6 +21,7 @@
         "@suite-common/device-authenticity": "workspace:*",
         "@suite-common/discreet-mode": "workspace:*",
         "@suite-common/logger": "workspace:*",
+        "@suite-common/message-system": "workspace:*",
         "@suite-common/mev": "workspace:*",
         "@suite-common/suite-constants": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",

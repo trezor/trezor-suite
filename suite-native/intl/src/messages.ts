@@ -1678,6 +1678,9 @@ export const messages = {
                 title: 'SLIP-24 (clear signing)',
                 description:
                     'View transaction details on your Trezor in a human-readable format before confirming.',
+                unavailableAlert: {
+                    title: 'SLIP-24 is temporarily unavailable',
+                },
             },
             noneAvailable: {
                 title: 'None available',
