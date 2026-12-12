@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useMemo } from 'react';
 
-import { ASSET_ITEM_HEIGHT, AssetItem } from '@suite/assets';
+import { ASSET_ITEM_HEIGHT, AssetItem, AssetsList } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { type GlobalReceiveAssetListItem } from '@suite-common/receive';
 import { type TradingAssetOption } from '@suite-common/trading';
@@ -9,7 +9,6 @@ import { exhaustive } from '@trezor/type-utils';
 
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
-import { AssetsList } from '#src/components/suite/asset-picker/components/AssetsList/AssetsList';
 import {
     ASSET_ROW_GROUP_LABEL_HEIGHT,
     ASSET_ROW_HEIGHTS_BY_SIZE,
