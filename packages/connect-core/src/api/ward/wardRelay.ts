@@ -7,7 +7,7 @@ import type { MethodMessage } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
 import type { DeviceCommands } from '../../device/DeviceCommands';
 import type { RelayContext } from '../../device/DeviceCurrentSession';
-import { deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
+import { deriveWardOwnerId, deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
 import { WarddClient, WarddError, type WarddMessage, stripAbsent } from '../../ward/warddClient';
 
 /**
@@ -90,12 +90,20 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
             const relayed = (method: string, params: Record<string, unknown>) =>
                 wardd.call(method, params, message => device({ method, params }, message));
             // every op names its wallet -- `status` included, or wardd has no store to report on
-            await this.openStore(cmd, relayed);
-            if (op === 'sync') return await relayed('sync', { rejoin: !!this.params.rejoin });
-            if (op === 'flush') return await relayed('flush', { maxBatch: this.params.maxBatch });
-            if (op === 'catchUp') return await relayed('catchUp', {});
+            const wardOwnerId = await this.openStore(cmd, relayed);
+            // The WARD owner this call gave wardd the secret of, derived here: a caller funding
+            // storage funds this one, never only what wardd reports.
+            const withOwner = (result: Record<string, unknown>) =>
+                wardOwnerId ? { ...result, wardOwnerId } : result;
+            if (op === 'sync') {
+                return withOwner(await relayed('sync', { rejoin: !!this.params.rejoin }));
+            }
+            if (op === 'flush') {
+                return withOwner(await relayed('flush', { maxBatch: this.params.maxBatch }));
+            }
+            if (op === 'catchUp') return withOwner(await relayed('catchUp', {}));
 
-            return await wardd.call('status');
+            return withOwner(await wardd.call('status'));
         } catch (error) {
             if (error instanceof WarddError)
                 throw ERRORS.TypedError('Runtime', `wardd ${error.message}`);
@@ -124,9 +132,12 @@ export default class WardRelay extends AbstractMethod<'wardRelay', WardRelaySche
             });
             evoluNode = node.message.data;
         }
+        const wardOwnerSecret = evoluNode ? deriveWardOwnerSecret(evoluNode) : undefined;
         await relayed('openStore', {
             ...(wardId ? { wardId } : {}),
-            ...(evoluNode ? { wardOwnerSecret: deriveWardOwnerSecret(evoluNode) } : {}),
+            ...(wardOwnerSecret ? { wardOwnerSecret } : {}),
         });
+
+        return wardOwnerSecret ? deriveWardOwnerId(wardOwnerSecret) : undefined;
     }
 }
