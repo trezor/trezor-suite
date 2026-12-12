@@ -280,7 +280,9 @@ export class DeviceFixture {
         }
 
         if (options?.wrapByWords) {
-            return this.wrapTextByWords(text, T3T1_EXACT_LINE_LENGTH);
+            return this.wrapTextByWords(text, T3T1_EXACT_LINE_LENGTH, {
+                hyphenate: options.isAmount,
+            });
         }
 
         return this.wrapTextByLineLimit(text, T3T1_EXACT_LINE_LENGTH, ['\n']);

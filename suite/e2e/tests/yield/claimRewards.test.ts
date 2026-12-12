@@ -1,17 +1,13 @@
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
-import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
 import {
-    YIELD_CLAIMED_MORPHO_TOKEN,
     YIELD_MERKL_CLAIM_REWARD,
     YIELD_MERKL_SMALL_CLAIM_REWARD,
     YIELD_NEW_BLOCK,
-    YIELD_USDC_VAULT_SHARE_TOKEN,
 } from '../../support/mocks/yieldMock';
+import { confirmMorphoClaim, usdcPosition } from '../../support/mocks/yieldSettlement';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const CLAIM_REWARD_TOKEN = YIELD_MERKL_CLAIM_REWARD.token.symbol;
@@ -19,16 +15,6 @@ const CLAIM_REWARD_AMOUNT = `${YIELD_MERKL_CLAIM_REWARD.claimableUnits} ${CLAIM_
 const SMALL_CLAIM_REWARD_AMOUNT = `${YIELD_MERKL_SMALL_CLAIM_REWARD.claimableUnits} ${CLAIM_REWARD_TOKEN}`;
 const CLAIM_REWARD_FIAT_AMOUNT = '≈ $2.50';
 const CLAIM_MAX_FEE = '0.00010840280031 ETH';
-
-type BuildEthAccountTokensParams = { withClaimedMorpho: boolean };
-
-const buildEthAccountTokens = ({ withClaimedMorpho }: BuildEthAccountTokensParams) => [
-    ...ETH_MOCKED_ACCOUNT.tokens.map(token =>
-        token.symbol === 'USDC' ? { ...token, balance: '990000000' } : token,
-    ),
-    YIELD_USDC_VAULT_SHARE_TOKEN,
-    ...(withClaimedMorpho ? [YIELD_CLAIMED_MORPHO_TOKEN] : []),
-];
 
 const CLAIM_TXID = '0x5555555555555555555555555555555555555555555555555555555555555555';
 
@@ -43,12 +29,7 @@ test.describe('stablecoin yield claim', { tag: ['@webOnly', '@T3W1', '@T3T1'] },
         await onboardingPage.completeOnboarding();
         await blockbookMock.start('eth');
         blockbookMock.setBroadcastTxid(CLAIM_TXID);
-        blockbookMock.updateAccountState({
-            txs: 3,
-            nonce: '2',
-            transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
-            tokens: buildEthAccountTokens({ withClaimedMorpho: false }),
-        });
+        blockbookMock.updateAccountState(usdcPosition);
         await yieldMock.start();
         await yieldMock.mockMerklRewards(YIELD_MERKL_SMALL_CLAIM_REWARD);
         await settingsPage.changeNetworks({
@@ -180,24 +161,13 @@ test.describe('stablecoin yield claim', { tag: ['@webOnly', '@T3W1', '@T3T1'] },
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
 
-                blockbookMock.updateAccountState({
-                    txs: 4,
-                    nonce: '3',
-                    tokens: buildEthAccountTokens({ withClaimedMorpho: true }),
-                });
                 await devicePrompt.sendButton.click();
 
                 await expect(yieldFlowSection.claimedToast).toBeVisible();
                 await expect(yieldFlowSection.claimedToastMessage).toHaveTranslation(
                     'TOAST_TX_CLAIM_PENDING',
                 );
-                blockbookMock.updateAccountState({
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: CLAIM_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
-                });
+                confirmMorphoClaim(blockbookMock, CLAIM_TXID);
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
