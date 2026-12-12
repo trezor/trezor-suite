@@ -1,6 +1,13 @@
 import { EventType } from '../constants';
 import type { AttributeDef, EventDef } from '../eventDefinition';
 
+export type FeeEstimationFailure =
+    | 'compose-rejected'
+    | 'preparation-failed'
+    | 'invalid-estimate'
+    | 'estimation-failed'
+    | 'unexpected';
+
 type Attributes = {
     element: AttributeDef<
         | 'apy-tooltip'
@@ -25,6 +32,7 @@ type Attributes = {
         | 'fee-estimation-recovered'
     >;
     value?: AttributeDef<string>;
+    feeFailure?: AttributeDef<FeeEstimationFailure>;
     networkSymbol?: AttributeDef<string>;
     vaultId?: AttributeDef<string>;
     tokenSymbols?: AttributeDef<string[]>;
@@ -44,6 +52,10 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
         {
             version: '26.11.0',
             notes: 'Reused for mobile Earn fee error banners, retry and recovery; no new event or attributes.',
+        },
+        {
+            version: '27.1.0',
+            notes: 'added `feeFailure` for mobile staking fee estimation errors',
         },
     ],
 
@@ -93,6 +105,11 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
                     notes: 'added `vault-detail` value for `how-it-works` (desktop)',
                 },
             ],
+        },
+        feeFailure: {
+            description:
+                'Mobile only, on `fee-estimation-error-banner` for stake, unstake and claim: `compose-rejected` (the compose request failed), `preparation-failed` (the transaction could not be prepared), `invalid-estimate` (the returned estimate was invalid), `estimation-failed` (any other estimation error), `unexpected` (no fee was returned or the result could not be processed).',
+            changelog: [{ version: '27.1.0', notes: 'added' }],
         },
         networkSymbol: {
             changelog: [
