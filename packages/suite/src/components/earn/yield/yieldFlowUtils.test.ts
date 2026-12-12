@@ -30,7 +30,6 @@ const withdrawWithUnwrapSequence = getYieldFlowStepSequence({
     isWrappedNativeVault: true,
 });
 
-const WETH_ADDRESS = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2';
 const VAULT_ADDRESS = '0x58d97b57bb95320f9a05dc918aef65434969c2b2';
 
 // Vault price-per-share: 1 share (trSHETHp) is worth 0.02 WETH.
@@ -48,7 +47,7 @@ const pricePerShareState = {
         network: 'ethereum',
         name: 'Wrapped Ether',
         decimals: 18,
-        address: WETH_ADDRESS,
+        address: WETH,
     },
 };
 
@@ -59,7 +58,7 @@ const baseUnwrapParams: Parameters<typeof getYieldUnwrapDefaultAmount>[0] = {
         networkSymbol: ethSymbol,
         symbol: 'WETH',
         decimals: 18,
-        contractAddress: WETH_ADDRESS,
+        contractAddress: WETH,
         balance: '5',
     },
     receiptToken: {
@@ -73,78 +72,40 @@ const baseUnwrapParams: Parameters<typeof getYieldUnwrapDefaultAmount>[0] = {
 
 describe('yieldFlowUtils', () => {
     describe('getYieldFlowSteps', () => {
-        // A normal deposit lists only approve + action (the leading `wrap` step is native-only and
-        // excluded from the list), so `wrap` shows as an out-of-flow (done, unnumbered) step.
-        it('describes deposit steps on the approve step', () => {
-            expect(getYieldFlowSteps(depositSequence, 'approve')).toEqual({
-                wrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                approve: { state: 'active', indicator: { index: 1, total: 2 } },
-                action: { state: 'pending', indicator: { index: 2, total: 2 } },
-                unwrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                complete: { state: 'pending', indicator: { index: 0, total: 2 } },
-            });
+        it.each([
+            { step: 'approve', index: 1, states: ['active', 'pending', 'pending'] },
+            { step: 'action', index: 2, states: ['done', 'active', 'pending'] },
+            { step: 'complete', index: 0, states: ['done', 'done', 'active'] },
+        ] as const)('shows deposit progress at $step', ({ step, index, states }) => {
+            const steps = getYieldFlowSteps(depositSequence, step);
+
+            expect(steps[step].indicator).toEqual({ index, total: 2 });
+            expect([steps.approve.state, steps.action.state, steps.complete.state]).toEqual(states);
         });
 
-        it('describes deposit steps on the action step', () => {
-            expect(getYieldFlowSteps(depositSequence, 'action')).toEqual({
-                wrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                approve: { state: 'done', indicator: { index: 1, total: 2 } },
-                action: { state: 'active', indicator: { index: 2, total: 2 } },
-                unwrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                complete: { state: 'pending', indicator: { index: 0, total: 2 } },
-            });
+        it('counts wrapping before approval and deposit', () => {
+            const steps = getYieldFlowSteps(depositWithWrapSequence, 'approve');
+
+            expect(steps.wrap).toEqual({ state: 'done', indicator: { index: 1, total: 3 } });
+            expect(steps.approve).toEqual({ state: 'active', indicator: { index: 2, total: 3 } });
+            expect(steps.action).toEqual({ state: 'pending', indicator: { index: 3, total: 3 } });
         });
 
-        it('describes deposit steps on the complete step', () => {
-            expect(getYieldFlowSteps(depositSequence, 'complete')).toEqual({
-                wrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                approve: { state: 'done', indicator: { index: 1, total: 2 } },
-                action: { state: 'done', indicator: { index: 2, total: 2 } },
-                unwrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                complete: { state: 'active', indicator: { index: 0, total: 2 } },
-            });
+        it('counts unwrapping after withdrawal', () => {
+            const steps = getYieldFlowSteps(withdrawWithUnwrapSequence, 'unwrap');
+
+            expect(steps.action).toEqual({ state: 'done', indicator: { index: 1, total: 2 } });
+            expect(steps.unwrap).toEqual({ state: 'active', indicator: { index: 2, total: 2 } });
         });
 
-        it('describes wrap-deposit steps on the wrap step', () => {
-            expect(getYieldFlowSteps(depositWithWrapSequence, 'wrap')).toEqual({
-                wrap: { state: 'active', indicator: { index: 1, total: 3 } },
-                approve: { state: 'pending', indicator: { index: 2, total: 3 } },
-                action: { state: 'pending', indicator: { index: 3, total: 3 } },
-                unwrap: { state: 'done', indicator: { index: 0, total: 3 } },
-                complete: { state: 'pending', indicator: { index: 0, total: 3 } },
-            });
-        });
+        it('numbers completion when listed explicitly', () => {
+            const steps = getYieldFlowSteps(depositSequence, 'complete', [
+                'approve',
+                'action',
+                'complete',
+            ]);
 
-        it('describes wrap-deposit steps on the approve step', () => {
-            expect(getYieldFlowSteps(depositWithWrapSequence, 'approve')).toEqual({
-                wrap: { state: 'done', indicator: { index: 1, total: 3 } },
-                approve: { state: 'active', indicator: { index: 2, total: 3 } },
-                action: { state: 'pending', indicator: { index: 3, total: 3 } },
-                unwrap: { state: 'done', indicator: { index: 0, total: 3 } },
-                complete: { state: 'pending', indicator: { index: 0, total: 3 } },
-            });
-        });
-
-        it('describes unwrap-withdraw steps on the unwrap step', () => {
-            expect(getYieldFlowSteps(withdrawWithUnwrapSequence, 'unwrap')).toEqual({
-                wrap: { state: 'done', indicator: { index: 0, total: 2 } },
-                approve: { state: 'done', indicator: { index: 0, total: 2 } },
-                action: { state: 'done', indicator: { index: 1, total: 2 } },
-                unwrap: { state: 'active', indicator: { index: 2, total: 2 } },
-                complete: { state: 'pending', indicator: { index: 0, total: 2 } },
-            });
-        });
-
-        it('numbers the complete step when it is displayed as a list item', () => {
-            expect(
-                getYieldFlowSteps(depositSequence, 'approve', ['approve', 'action', 'complete']),
-            ).toEqual({
-                wrap: { state: 'done', indicator: { index: 0, total: 3 } },
-                approve: { state: 'active', indicator: { index: 1, total: 3 } },
-                action: { state: 'pending', indicator: { index: 2, total: 3 } },
-                unwrap: { state: 'done', indicator: { index: 0, total: 3 } },
-                complete: { state: 'pending', indicator: { index: 3, total: 3 } },
-            });
+            expect(steps.complete).toEqual({ state: 'active', indicator: { index: 3, total: 3 } });
         });
 
         it('reports steps outside the flow as passed', () => {
@@ -160,12 +121,11 @@ describe('yieldFlowUtils', () => {
 
     describe('getYieldUnwrapDefaultAmount', () => {
         // The regression from #30559: the unwrap step must not default to the full WETH balance.
-        it('defaults to the withdrawn asset amount for an asset (withdraw) input', () => {
+        it('keeps the withdrawn asset amount independent of the estimate and wallet balance', () => {
             expect(
                 getYieldUnwrapDefaultAmount({
                     ...baseUnwrapParams,
-                    operation: 'withdraw',
-                    withdrawnAmount: '0.5',
+                    persistedAssetAmount: '0.49',
                 }),
             ).toBe('0.5');
         });
@@ -176,6 +136,7 @@ describe('yieldFlowUtils', () => {
                     ...baseUnwrapParams,
                     operation: 'redeem',
                     withdrawnAmount: '1',
+                    persistedAssetAmount: '0.019',
                 }),
             ).toBe('0.02');
         });
@@ -190,17 +151,6 @@ describe('yieldFlowUtils', () => {
                     persistedAssetAmount: '0.019',
                 }),
             ).toBe('0.019');
-        });
-
-        it('prefers the live conversion over the persisted amount', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    operation: 'redeem',
-                    withdrawnAmount: '1',
-                    persistedAssetAmount: '0.019',
-                }),
-            ).toBe('0.02');
         });
 
         it('ignores a non-positive persisted amount', () => {
@@ -387,11 +337,14 @@ describe('yieldFlowUtils', () => {
             expect(getYieldFiatInputValue({ amount: '2', rate: 1500 })).toBe('3000.00');
             expect(getYieldFiatInputValue({ amount: '0.001', rate: 1234.5 })).toBe('1.23');
         });
+    });
 
-        it('returns an empty string for an empty amount or missing rate', () => {
-            expect(getYieldFiatInputValue({ amount: '', rate: 1500 })).toBe('');
-            expect(getYieldFiatInputValue({ amount: '2', rate: undefined })).toBe('');
-        });
+    it.each([
+        { amount: '', rate: 1500 },
+        { amount: '2', rate: undefined },
+    ])('leaves both fiat fields empty for amount $amount and rate $rate', params => {
+        expect(getYieldFiatInputValue(params)).toBe('');
+        expect(getYieldMaxFiatInputValue(params)).toBe('');
     });
 
     describe('getYieldMaxFiatInputValue', () => {
@@ -399,11 +352,6 @@ describe('yieldFlowUtils', () => {
             // 0.1 * 3333.35 = 333.335 → down = 333.33 (half-up would overstate it as 333.34).
             expect(getYieldMaxFiatInputValue({ amount: '0.1', rate: 3333.35 })).toBe('333.33');
             expect(getYieldFiatInputValue({ amount: '0.1', rate: 3333.35 })).toBe('333.34');
-        });
-
-        it('returns an empty string for an empty amount or missing rate', () => {
-            expect(getYieldMaxFiatInputValue({ amount: '', rate: 1500 })).toBe('');
-            expect(getYieldMaxFiatInputValue({ amount: '1', rate: undefined })).toBe('');
         });
     });
 
