@@ -100,7 +100,7 @@ export const useYieldDepositApprovalController = () => {
     });
     const { amountValue, availableBalance, form, handleMaxPress } = depositForm;
     const handleMaxPressWithAnalytics = useCallback(() => {
-        reportInteraction({ element: 'deposit-max' });
+        reportInteraction({ element: 'deposit-max', value: 'approve' });
         handleMaxPress();
     }, [handleMaxPress, reportInteraction]);
     const {

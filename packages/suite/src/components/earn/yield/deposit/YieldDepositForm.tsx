@@ -308,11 +308,12 @@ export const YieldDepositForm = () => {
         skipWrap();
     };
 
-    const handleMaxClick = () => {
+    const handleMaxClick = (step: 'wrap' | 'approve' | 'deposit') => {
         analytics.report({
             type: events.yieldInteractionEvent.name,
             payload: {
                 element: 'deposit-max',
+                value: step,
                 networkSymbol: token.networkSymbol,
                 vaultId: vault.id,
             },
@@ -430,7 +431,7 @@ export const YieldDepositForm = () => {
                                             warning={renderWrapWarning()}
                                             pendingTransaction={wrapPendingTransaction}
                                             fiatToggle={fiatToggle}
-                                            onMaxClick={handleMaxClick}
+                                            onMaxClick={() => handleMaxClick('wrap')}
                                             onSubmit={handleOnWrap}
                                             onSkip={
                                                 !isDisabled && hasWrappedTokenBalance
@@ -482,7 +483,7 @@ export const YieldDepositForm = () => {
                                         isLoading={isSubmittingApprove}
                                         pendingApproveTransaction={approvalPendingTransaction}
                                         fiatToggle={fiatToggle}
-                                        onMaxClick={handleMaxClick}
+                                        onMaxClick={() => handleMaxClick('approve')}
                                         onApprovalSubmit={handleOnApprovalSubmit}
                                         // An unreadable allowance coerces to '0', which would
                                         // otherwise hide Skip just when it is the only way on.
@@ -542,7 +543,7 @@ export const YieldDepositForm = () => {
                                         isPending={isSubmittingAction}
                                         pendingTransaction={depositPendingTransaction}
                                         fiatToggle={fiatToggle}
-                                        onMaxClick={handleMaxClick}
+                                        onMaxClick={() => handleMaxClick('deposit')}
                                         onSubmit={handleOnDeposit}
                                         onPendingTxClick={openPendingTransaction}
                                     />
