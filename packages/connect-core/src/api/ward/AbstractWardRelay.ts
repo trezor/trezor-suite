@@ -4,8 +4,7 @@ import type { WardRelayParams } from '@trezor/connect-common/src/types/api/ward/
 
 import type { MethodMessage, MethodReturnType } from '../../core/AbstractMethod';
 import { AbstractMethod } from '../../core/AbstractMethod';
-import type { DeviceCommands } from '../../device/DeviceCommands';
-import { deriveWardOwnerId, deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
+import { openWardStore } from '../../ward/openWardStore';
 import { createRelayDevice } from '../../ward/relayDevice';
 import { WarddClient, WarddError } from '../../ward/warddClient';
 
@@ -70,7 +69,7 @@ export abstract class AbstractWardRelay<Name extends WardRelayMethodName> extend
             const relayed = (method: string, params: Record<string, unknown>) =>
                 wardd.call(method, params, createRelayDevice(cmd, { method, params }));
             // Every op needs the wallet's store, `status` included.
-            const wardOwnerId = await this.openStore(cmd, relayed);
+            const wardOwnerId = await openWardStore({ cmd, wallet: this.params, relayed });
             // The WARD owner this call gave wardd the secret of, derived here: a caller funding
             // storage funds this one, never only what wardd reports.
             const withOwner = (result: Record<string, unknown>) =>
@@ -91,30 +90,5 @@ export abstract class AbstractWardRelay<Name extends WardRelayMethodName> extend
         } finally {
             client?.close();
         }
-    }
-
-    // Without `wardId`, wardd asks the device for its wallet through the relayed call.
-    private async openStore(
-        cmd: ReturnType<typeof DeviceCommands>,
-        relayed: (
-            method: string,
-            params: Record<string, unknown>,
-        ) => Promise<Record<string, unknown>>,
-    ) {
-        const { wardId } = this.params;
-        let { evoluNode } = this.params;
-        if (!evoluNode && this.params.proof_of_delegated_identity) {
-            const node = await cmd.typedCall('EvoluGetNode', 'EvoluNode', {
-                proof_of_delegated_identity: this.params.proof_of_delegated_identity,
-            });
-            evoluNode = node.message.data;
-        }
-        const wardOwnerSecret = evoluNode ? deriveWardOwnerSecret(evoluNode) : undefined;
-        await relayed('openStore', {
-            ...(wardId ? { wardId } : {}),
-            ...(wardOwnerSecret ? { wardOwnerSecret } : {}),
-        });
-
-        return wardOwnerSecret ? deriveWardOwnerId(wardOwnerSecret) : undefined;
     }
 }
