@@ -537,7 +537,15 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
             expect(toLegacyReading({ account, reading })).toEqual(expected);
             expect(toLegacyDetailsReading(reading)).toEqual(expectedDetails);
             expect(toLegacyUtilsReading({ account, reading })).toEqual(expectedUtils);
-            expect(reading.position?.operations ?? []).toEqual(expectedOperations);
+
+            if (expected.hasStaking) {
+                expect(reading.position).toMatchObject({
+                    activations: [],
+                    operations: expectedOperations,
+                });
+            } else {
+                expect(reading.position).toBeNull();
+            }
         },
     );
 
@@ -676,12 +684,6 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each(SCENARIOS)('$scenario has no activations', async ({ scenario }) => {
-            const { position } = await readPositions(mockCardanoStakingAccount(scenario));
-
-            expect(position?.activations ?? []).toEqual([]);
-        });
-
         it('activates the whole balance while the first stake is pending', async () => {
             const account = mockCardanoStakingAccount('notDelegated');
             const pendingRegistration = mockStakingTransaction({

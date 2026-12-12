@@ -752,21 +752,43 @@ describe('selectStakingAccountShownProductDescriptor for a requested product', (
         );
     });
 
-    // Navigation asks for no product and the page for the one navigation picked, so the page stays.
-    it('resolves the product it shows without a request to itself', () => {
-        const states = [createResolverState(), createAccountState()];
+    it.each([
+        {
+            name: 'exclusive products',
+            state: createResolverState(),
+            expectedByAccount: {
+                [everstakeAccount.key]: exclusiveEverstake,
+                [fivebinariesAccount.key]: exclusiveFivebinaries,
+                [unstakedAdaAccount.key]: exclusiveEverstake,
+                [ethAccount.key]: manage,
+                [solAccount.key]: subset,
+            },
+        },
+        {
+            name: 'all accounts',
+            state: createAccountState(),
+            expectedByAccount: {
+                [everstakeAccount.key]: adaEverstake,
+                [fivebinariesAccount.key]: adaFivebinaries,
+                [externalAccount.key]: adaExternal,
+                [unstakedAdaAccount.key]: adaEverstake,
+                [undelegatedAdaAccount.key]: adaExternal,
+                [ethAccount.key]: manage,
+                [solAccount.key]: subset,
+                [btcAccount.key]: null,
+            },
+        },
+    ])('keeps the product selected on arrival for $name', ({ state, expectedByAccount }) => {
+        for (const { key } of state.wallet.accounts) {
+            const shown = selectStakingAccountShownProductDescriptor(state, key);
 
-        states.forEach(state => {
-            state.wallet.accounts.forEach(account => {
-                const shown = selectStakingAccountShownProductDescriptor(state, account.key);
-
-                if (shown === null) return;
-
-                expect(
-                    selectStakingAccountShownProductDescriptor(state, account.key, shown.id),
-                ).toEqual(shown);
-            });
-        });
+            expect(shown).toEqual(expectedByAccount[key]);
+            if (shown !== null) {
+                expect(selectStakingAccountShownProductDescriptor(state, key, shown.id)).toEqual(
+                    shown,
+                );
+            }
+        }
     });
 
     it('is null for a product that is not registered', () => {
