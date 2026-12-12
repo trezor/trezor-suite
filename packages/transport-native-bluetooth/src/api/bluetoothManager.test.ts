@@ -31,6 +31,33 @@ const setup = () => {
 };
 
 describe(BluetoothManager.name, () => {
+    beforeEach(() => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('reports disabled location services and logs only the BLE code', async () => {
+        const { manager, native } = setup();
+        const onError = jest.fn();
+        await manager.startDeviceScan({ isKnownDevice: () => false, onError });
+        const listener = native.startDeviceScan.mock.calls[0][2];
+        listener(
+            Object.assign(new Error('Native details'), {
+                errorCode: BleErrorCode.LocationServicesDisabled,
+            }),
+            null,
+        );
+
+        expect(onError).toHaveBeenCalledWith('location-disabled');
+        expect(jest.mocked(console.error).mock.calls).toEqual([
+            ['BluetoothManager', 'Scan error', BleErrorCode.LocationServicesDisabled],
+        ]);
+        await manager.stopDeviceScan();
+    });
+
     it('serializes native teardown and restart even after a failed start', async () => {
         const { manager, native } = setup();
         const onError = jest.fn();
@@ -69,6 +96,7 @@ describe(BluetoothManager.name, () => {
             'started',
         ]);
         expect(onError).toHaveBeenCalledWith('scan-failed');
+        expect(console.error).toHaveBeenCalledWith('BluetoothManager', 'Scan error');
         await manager.stopDeviceScan();
     });
 
@@ -88,6 +116,9 @@ describe(BluetoothManager.name, () => {
             ['nearby', undefined],
         ]);
         expect(statuses).toEqual(['connecting', 'connection-error']);
+        expect(jest.mocked(console.error).mock.calls).toEqual([
+            ['BluetoothManager', 'Error connecting to device'],
+        ]);
     });
 
     it('cancels the host connection and emits one terminal event when pairing is rejected', async () => {

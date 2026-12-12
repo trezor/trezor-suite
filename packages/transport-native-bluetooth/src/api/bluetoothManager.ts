@@ -59,8 +59,13 @@ const debugLog = (...args: any[]) => {
     }
 };
 
-const errorLog = (...args: any[]) => {
-    console.error('BluetoothManager', ...args);
+const errorLog = (message: string, error?: unknown) => {
+    // Native error messages can include device identifiers.
+    if (error instanceof BleError && typeof error.errorCode === 'number') {
+        console.error('BluetoothManager', message, error.errorCode);
+    } else {
+        console.error('BluetoothManager', message);
+    }
 };
 
 export class BluetoothManager {
@@ -141,13 +146,18 @@ export class BluetoothManager {
     };
 
     public startDeviceScan = ({ isKnownDevice, onError }: StartDeviceScanParams) => {
+        const handleScanError = (error: unknown) => {
+            errorLog('Scan error', error);
+            onError(
+                error instanceof BleError &&
+                    error.errorCode === BleErrorCode.LocationServicesDisabled
+                    ? 'location-disabled'
+                    : 'scan-failed',
+            );
+        };
         const scanListener = (error: BleError | null, scannedDevice: Device | null) => {
             if (error) {
-                onError(
-                    error.errorCode === BleErrorCode.LocationServicesDisabled
-                        ? 'location-disabled'
-                        : 'scan-failed',
-                );
+                handleScanError(error);
 
                 return;
             }
@@ -181,7 +191,7 @@ export class BluetoothManager {
                 scanListener,
             );
             this.startStaleNearbyDevicesRemoval();
-        }).catch(() => onError('scan-failed'));
+        }).catch(handleScanError);
     };
 
     public stopDeviceScan = () =>
@@ -258,6 +268,7 @@ export class BluetoothManager {
                 connectionStatus: { type: 'connected' },
             });
         } catch (error) {
+            errorLog('Error connecting to device', error);
             const wasPairingRemoved =
                 error instanceof BleError &&
                 (error.iosErrorCode === PEER_REMOVED_PAIRING_INFORMATION ||
@@ -478,7 +489,7 @@ export class BluetoothManager {
             await device.writeCharacteristic.writeWithoutResponse(message.toString('base64'));
             debugLog('Write successful');
         } catch (error) {
-            errorLog('Write failed', JSON.stringify(error));
+            errorLog('Write failed', error);
         }
     };
 }
