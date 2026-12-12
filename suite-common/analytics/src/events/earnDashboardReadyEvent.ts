@@ -26,7 +26,7 @@ export const earnDashboardReadyEvent: EventDef<Attributes, EventType.EarnDashboa
     attributes: {
         hasClaimBanner: {
             description:
-                'Whether the claim-rewards banner / claimable-rewards section is shown to the user on this entry',
+                'Whether the dashboard has any claimable Yield rewards. Desktop also displays a disabled banner for an active Yield position with no rewards. Use hasYieldPosition OR hasClaimBanner for desktop banner visibility. This flag alone does not indicate whether the Claim button is enabled.',
             changelog: [{ version: '26.5.2', notes: 'added' }],
         },
         hasYieldPosition: {
