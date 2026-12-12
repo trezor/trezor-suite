@@ -1,21 +1,23 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import {
-    type TradingPaymentMethodListProps,
-    type TradingPaymentMethodProps,
-} from '@suite-common/trading';
-import { CardList, Modal, Row } from '@trezor/components';
+import { type TradingPaymentMethodType } from '@suite-common/trading';
+import { CardList, Column, Modal, Row } from '@trezor/components';
 
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
 import { PaymentMethodIcon } from '../PaymentMethod/PaymentMethodIcon';
 
-export type PaymentMethodSelectValue = TradingPaymentMethodProps;
+export type PaymentMethodSelectOption = {
+    value: TradingPaymentMethodType;
+    label: string;
+    amount: ReactNode;
+    note: ReactNode;
+};
 
 type PaymentMethodSelectProps = {
-    value: PaymentMethodSelectValue;
-    onChange: (paymentMethod: PaymentMethodSelectValue) => void;
-    options: TradingPaymentMethodListProps[];
+    value: TradingPaymentMethodType;
+    onChange: (paymentMethod: TradingPaymentMethodType) => void;
+    options: PaymentMethodSelectOption[];
     label: TranslationKey;
     isLoading?: boolean;
 };
@@ -31,7 +33,7 @@ export const PaymentMethodSelect = ({
 
     const selectedOption = options.find(option => option.value === value);
 
-    const handleSelect = (paymentMethod: PaymentMethodSelectValue) => {
+    const handleSelect = (paymentMethod: TradingPaymentMethodType) => {
         onChange(paymentMethod);
         setIsModalOpen(false);
     };
@@ -64,9 +66,20 @@ export const PaymentMethodSelect = ({
                                 onClick={() => handleSelect(option.value)}
                                 data-testid={`@trading/form/payment-method-select/option/${option.value}`}
                             >
-                                <Row gap={16} alignItems="center">
+                                <Row
+                                    justifyContent="start"
+                                    gap={16}
+                                    alignItems="start"
+                                    width="100%"
+                                >
                                     <PaymentMethodIcon paymentMethod={option.value} />
-                                    {option.label}
+                                    <Column width="100%" gap={4}>
+                                        <Row justifyContent="space-between" gap={8}>
+                                            {option.label}
+                                            {option.amount}
+                                        </Row>
+                                        {option.note}
+                                    </Column>
                                 </Row>
                             </CardList.Item>
                         ))}
