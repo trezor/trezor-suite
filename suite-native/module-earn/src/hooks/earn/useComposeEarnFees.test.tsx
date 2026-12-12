@@ -451,6 +451,39 @@ describe('useComposeEarnFees recovery', () => {
 
     const solanaFlows = ['stake', 'unstake', 'claim'] as const;
 
+    it.each(solanaFlows)(
+        'does not re-estimate SOL %s when returning to the submitted form',
+        async formDraftPrefix => {
+            const account = mockWalletAccount({ symbol: sol });
+            const analytics = mockNativeAnalytics();
+            const props = {
+                accountKey: account.key,
+                formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
+                formDraftPrefix,
+                isSubmitted: false,
+            };
+            const { result, rerender } = await renderHookWithStoreProvider(useComposeEarnFees, {
+                services: { store: createTestStore(account), analytics },
+                initialProps: props,
+            });
+            await settleDebounce();
+            expect(result.current.isFeeReady).toBe(true);
+
+            mockIsFocused = false;
+            await rerender(props);
+            mockSolanaCompose.mockResolvedValueOnce(rejected());
+            mockIsFocused = true;
+            await rerender({ ...props, isSubmitted: true });
+            await settleDebounce();
+
+            expect(mockSolanaCompose).toHaveBeenCalledTimes(1);
+            expect(result.current.isFeeReady).toBe(false);
+            expect(result.current.isComposingFeeLevels).toBe(false);
+            expect(result.current.hasFeeEstimationError).toBe(false);
+            expect(analytics.report).not.toHaveBeenCalled();
+        },
+    );
+
     it.each(solanaFlows)('keeps the SOL %s fee on background refresh', async formDraftPrefix => {
         const account = mockSolanaStakingAccount('deactivated');
         const stakes = account.misc?.solStakingAccounts ?? [];

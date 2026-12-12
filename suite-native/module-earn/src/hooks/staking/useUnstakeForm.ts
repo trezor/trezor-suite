@@ -28,7 +28,7 @@ import { buildEarnComposeFormState } from '../../utils/earn/utils';
 import { unstakeFormValidationSchema } from '../../utils/staking/unstakeFormSchema';
 import { useComposeEarnFees } from '../earn/useComposeEarnFees';
 
-export const useUnstakeForm = (accountKey: AccountKey) => {
+export const useUnstakeForm = (accountKey: AccountKey, isSubmitted = false) => {
     const { translate } = useTranslate();
 
     const account = useSelector((state: AccountsRootState) =>
@@ -90,6 +90,7 @@ export const useUnstakeForm = (accountKey: AccountKey) => {
         accountKey,
         formState: unstakeFormState,
         formDraftPrefix: 'unstake',
+        isSubmitted,
     });
 
     const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
