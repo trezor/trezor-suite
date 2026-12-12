@@ -1,13 +1,5 @@
 import type { TrxStats } from '@suite-common/earn-staking-api';
-import {
-    STAKING_OPERATION_ERROR_CODES,
-    StakingAdapterError,
-} from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import {
     MOCK_STAKING_NOW_SECONDS,
     MOCK_TRON_LUGANODES_SR,
@@ -106,16 +98,5 @@ describe('createTronNativeProduct', () => {
                 options: {},
             }),
         ).toEqual({ min: '1000000', max: '99500000' });
-    });
-
-    it('has no operations yet', async () => {
-        await expect(
-            createCuratedProduct().composeStep({
-                account: mockStakingAccount({ symbol: asNetworkSymbol('trx') }),
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });
