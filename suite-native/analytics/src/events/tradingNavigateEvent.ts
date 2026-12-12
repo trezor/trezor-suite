@@ -36,6 +36,10 @@ export const tradingNavigateEvent: EventDef<Attributes, EventType.TradingNavigat
                     version: '25.10.1',
                     notes: 'Added `trade/buy` | `trade/sell` | `trade/exchange` values',
                 },
+                {
+                    version: '27.1.1',
+                    notes: 'Added `staking-insufficient-balance` for Buy from staking',
+                },
             ],
             description: 'From where is the navigation triggered',
         },
