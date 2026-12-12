@@ -156,7 +156,11 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 );
                 await expect(yieldFlowSection.wrapButton).toBeEnabled();
                 await yieldFlowSection.maxButton.click();
-                await interactionEvents.expectNext({ ...VAULT_CONTEXT, element: 'deposit-max' });
+                await interactionEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    element: 'deposit-max',
+                    value: 'wrap',
+                });
                 await expect(yieldFlowSection.amountInput).toHaveValue('1,233.995');
             });
 

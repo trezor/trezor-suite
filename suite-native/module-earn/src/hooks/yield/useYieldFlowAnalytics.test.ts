@@ -56,12 +56,17 @@ describe('useYieldFlowAnalytics', () => {
         const { result, analytics } = await renderFlowAnalytics();
 
         await act(() => {
-            result.current.reportInteraction({ element: 'deposit-max' });
+            result.current.reportInteraction({ element: 'deposit-max', value: 'approve' });
         });
 
         expect(analytics.report).toHaveBeenCalledWith({
             type: 'yield/interaction',
-            payload: { element: 'deposit-max', networkSymbol: ethSymbol, vaultId: VAULT_ID },
+            payload: {
+                element: 'deposit-max',
+                value: 'approve',
+                networkSymbol: ethSymbol,
+                vaultId: VAULT_ID,
+            },
         });
     });
 
