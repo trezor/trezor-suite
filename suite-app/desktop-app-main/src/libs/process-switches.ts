@@ -6,6 +6,7 @@ export type SuiteSwitch =
     | 'disable-updater'
     | 'updater-url'
     | 'bridge-test'
+    | 'bridge-port'
     | 'bridge-daemon'
     | 'bridge-daemon-show-ui'
     | 'log-level'
