@@ -1,30 +1,40 @@
 import {
     selectBuyFormIsFetchingQuotes,
     selectBuyFormPaymentMethod,
-    selectTradingPaymentMethodsByType,
+    selectTradingBuyQuotesPerPaymentMethod,
 } from '@suite-common/trading';
 
-import { PaymentMethodSelect } from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
+import { BuyQuoteAmount } from './BuyQuoteAmount';
+import { BuyQuoteShortfallNote } from './BuyQuoteShortfallNote';
+import {
+    PaymentMethodSelect,
+    type PaymentMethodSelectOption,
+} from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 export const BuyPaymentMethodField = () => {
     const paymentMethod = useBuyFormSelector(selectBuyFormPaymentMethod);
-    const paymentMethods = useBuyFormSelector(state =>
-        selectTradingPaymentMethodsByType(state, 'buy'),
-    );
+    const quotes = useBuyFormSelector(selectTradingBuyQuotesPerPaymentMethod);
     const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
     const { changePaymentMethod } = useBuyFormActions();
 
-    if (!paymentMethods || paymentMethods.length === 0) {
+    if (quotes.length === 0 || !paymentMethod) {
         return null;
     }
 
+    const options = quotes.map((quote): PaymentMethodSelectOption => ({
+        value: quote.paymentMethod,
+        label: quote.paymentMethodName,
+        amount: <BuyQuoteAmount quote={quote} />,
+        note: <BuyQuoteShortfallNote quote={quote} />,
+    }));
+
     return (
         <PaymentMethodSelect
-            value={paymentMethod ?? ''}
+            value={paymentMethod}
             onChange={changePaymentMethod}
-            options={paymentMethods}
+            options={options}
             label="TR_TRADING_PAYMENT_METHOD"
             isLoading={isFetchingQuotes}
         />
