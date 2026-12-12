@@ -18,6 +18,7 @@ Available flags:
 | `--disable-updater`           | Disables the auto updater (if enabled in feature flags)                                                                                                                                |
 | `--updater-url=URL`           | Set custom URL for auto-updater (default is github)                                                                                                                                    |
 | `--bridge-test`               | Run the internal node-bridge in UDP mode (for use with the device emulator)                                                                                                            |
+| `--bridge-port=PORT`          | Run the internal node-bridge on `PORT` instead of 21328, and point Connect's `BridgeTransport` at it. Needs `--automation-tools`; ignored in codesigned builds.                        |
 | `--bridge-daemon`             | Start Suite in daemon mode (no UI initially)                                                                                                                                           |
 | `--bridge-daemon-show-ui`     | Start Suite in daemon mode with UI right away                                                                                                                                          |
 | `--log-level=NAME`            | Set the logging level [name (value)]: mute (0), error (1), warn (2), info (3), debug (4). All logs with a value equal or lower will be displayed. Defaults to `info` (`debug` in dev). |
