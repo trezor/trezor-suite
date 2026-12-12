@@ -1,30 +1,24 @@
 import { AssetIcon, AssetSymbol } from '@suite/assets';
-import { type TradingAssetOption } from '@suite-common/trading';
 import { Row } from '@trezor/components';
 
-type AssetLabelProps = {
-    asset: TradingAssetOption;
-    symbolTestId?: string;
-};
+import { type AssetSelectOption } from './assetSelectTypes';
 
-export const AssetLabel = ({ asset, symbolTestId }: AssetLabelProps) => {
-    const contractAddress = asset.isNativeToken ? undefined : asset.contractAddress;
+type AssetLabelProps = Pick<AssetSelectOption, 'networkSymbol' | 'contractAddress'>;
 
-    return (
-        <Row gap={8} alignItems="center">
-            <AssetIcon
-                size={24}
-                networkSymbol={asset.networkSymbol}
+export const AssetLabel = ({ networkSymbol, contractAddress }: AssetLabelProps) => (
+    <Row gap={8} alignItems="center">
+        <AssetIcon
+            size={24}
+            networkSymbol={networkSymbol}
+            contractAddress={contractAddress}
+            showNetworkIcon
+        />
+        <span data-testid="@asset-picker/display-symbol">
+            <AssetSymbol
+                networkSymbol={networkSymbol}
                 contractAddress={contractAddress}
-                showNetworkIcon
+                isTruncated
             />
-            <span data-testid={symbolTestId}>
-                <AssetSymbol
-                    networkSymbol={asset.networkSymbol}
-                    contractAddress={contractAddress}
-                    isTruncated
-                />
-            </span>
-        </Row>
-    );
-};
+        </span>
+    </Row>
+);
