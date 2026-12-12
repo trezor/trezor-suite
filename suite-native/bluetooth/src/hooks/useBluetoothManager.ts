@@ -1,32 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { type BleError, BleErrorCode } from '@trezor/transport-native-bluetooth';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
 
-import { selectBluetoothAdapterStatus, selectBluetoothPermissionStatus } from '../selectors';
+import { setIsManagerActive } from '../bluetoothSlice';
+import { selectBluetoothPermissionStatus } from '../selectors';
 import { useBluetoothAlerts } from './useBluetoothAlerts';
 import { useBluetoothPermissions } from './useBluetoothPermissions';
-import { useBluetoothScanner } from './useBluetoothScanner';
 
 export const useBluetoothManager = () => {
     const { requestBluetoothPermission } = useBluetoothPermissions();
-    const { showOrHideBluetoothAlert, showLocationServicesDisabledAlert } = useBluetoothAlerts();
-    const { startDeviceScan } = useBluetoothScanner();
+    const { showOrHideBluetoothAlert } = useBluetoothAlerts();
+    const { dispatch } = useServices(injectDispatch);
 
     const bluetoothPermissionStatus = useSelector(selectBluetoothPermissionStatus);
-    const bluetoothAdapterStatus = useSelector(selectBluetoothAdapterStatus);
-
     const [hasPermissionBeenRequested, setHasPermissionBeenRequested] = useState(false);
 
-    const scanErrorHandler = useCallback(
-        (error: BleError) => {
-            if (error.errorCode === BleErrorCode.LocationServicesDisabled) {
-                showLocationServicesDisabledAlert();
-            }
-        },
-        [showLocationServicesDisabledAlert],
-    );
+    useEffect(() => {
+        dispatch(setIsManagerActive(true));
+
+        return () => {
+            dispatch(setIsManagerActive(false));
+        };
+    }, [dispatch]);
 
     useEffect(() => {
         // Auto-request the permission only once when the screen is shown.
@@ -55,10 +53,4 @@ export const useBluetoothManager = () => {
             subscription.remove();
         };
     }, [showOrHideBluetoothAlert]);
-
-    useEffect(() => {
-        if (bluetoothAdapterStatus === 'enabled') {
-            return startDeviceScan(scanErrorHandler);
-        }
-    }, [bluetoothAdapterStatus, startDeviceScan, scanErrorHandler]);
 };
