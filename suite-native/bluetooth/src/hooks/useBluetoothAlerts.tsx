@@ -1,8 +1,6 @@
 import { Platform } from 'react-native';
 import { openSettings } from 'react-native-permissions';
 
-import { useNavigation } from '@react-navigation/native';
-
 import { bluetoothActions } from '@suite-common/bluetooth';
 import { useAlert } from '@suite-native/alerts';
 import { useTranslate } from '@suite-native/intl';
@@ -18,7 +16,6 @@ const isIos = Platform.OS === 'ios';
 export const useBluetoothAlerts = () => {
     const { showAlert, hideAlert } = useAlert();
     const { translate } = useTranslate();
-    const navigation = useNavigation();
     const { bluetoothService, dispatch } = useServices(injectBluetoothService, injectDispatch);
 
     const showPairingFailedAlert = () => {
@@ -70,7 +67,7 @@ export const useBluetoothAlerts = () => {
         });
     };
 
-    const showPairingStatus = (status: PairingStatus) => {
+    const showPairingStatus = (status: PairingStatus, onCancel: () => void) => {
         if (status === 'denied') {
             showAlert({
                 type: 'bluetoothAdapter',
@@ -79,7 +76,7 @@ export const useBluetoothAlerts = () => {
                 primaryButtonTitle: translate('bluetooth.alerts.permissionDenied.primaryButton'),
                 onPressPrimaryButton: bluetoothService.requestPermission,
                 secondaryButtonTitle: translate('generic.buttons.cancel'),
-                onPressSecondaryButton: navigation.goBack,
+                onPressSecondaryButton: onCancel,
             });
         } else if (status === 'blocked') {
             showAlert({
@@ -89,7 +86,7 @@ export const useBluetoothAlerts = () => {
                 primaryButtonTitle: translate('bluetooth.alerts.permissionBlocked.primaryButton'),
                 onPressPrimaryButton: openSettings,
                 secondaryButtonTitle: translate('generic.buttons.cancel'),
-                onPressSecondaryButton: navigation.goBack,
+                onPressSecondaryButton: onCancel,
             });
         } else if (status === 'disabled') {
             showAlert({
@@ -111,7 +108,7 @@ export const useBluetoothAlerts = () => {
                           ),
                           onPressPrimaryButton: openBluetoothSettings,
                           secondaryButtonTitle: translate('generic.buttons.cancel'),
-                          onPressSecondaryButton: navigation.goBack,
+                          onPressSecondaryButton: onCancel,
                       }),
             });
         } else if (status === 'enabled') {
@@ -125,7 +122,7 @@ export const useBluetoothAlerts = () => {
                 ),
                 onPressPrimaryButton: openLocationServicesSettings,
                 secondaryButtonTitle: translate('generic.buttons.cancel'),
-                onPressSecondaryButton: navigation.goBack,
+                onPressSecondaryButton: onCancel,
             });
         }
     };

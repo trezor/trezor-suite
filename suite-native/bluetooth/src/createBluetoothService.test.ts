@@ -77,20 +77,16 @@ const setup = (permission: BluetoothPermissionStatus = 'granted') => {
 };
 
 describe(createBluetoothService.name, () => {
-    it('shares one scan across pairing screens and uses the latest known devices without restarting', async () => {
+    it('keeps scanning for known devices after leaving pairing without restarting', async () => {
         const { service, manager, powerOn, setKnownDevices, dispose } = setup();
         await powerOn();
         expect(manager.startDeviceScan).not.toHaveBeenCalled();
 
         const leaveSearch = service.startPairing(mock());
-        const leaveList = service.startPairing(mock());
         const scan = manager.startDeviceScan.mock.calls[0]![0];
         expect(scan.isKnownDevice(known.id)).toBe(false);
-        leaveSearch();
-        expect(manager.stopDeviceScan).not.toHaveBeenCalled();
-
         setKnownDevices([known]);
-        leaveList();
+        leaveSearch();
         expect(scan.isKnownDevice(known.id)).toBe(true);
         expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
         expect(manager.stopDeviceScan).not.toHaveBeenCalled();
@@ -175,13 +171,25 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
-    it('routes scan errors to the current screen and ignores errors from a previous scan', async () => {
+    it('does not retry a failed scan when canceling pairing with known devices', async () => {
+        const { service, manager, powerOn, setKnownDevices, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        const status = mock<() => void>();
+        const cancel = service.startPairing(status);
+        const scan = manager.startDeviceScan.mock.calls[0]![0];
+        scan.onError('location-disabled');
+        cancel();
+        expect(status.mock.calls).toEqual([['enabled'], ['location-disabled']]);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
+        dispose();
+    });
+
+    it('routes scan errors to the pairing screen and ignores errors from a previous scan', async () => {
         const { service, manager, powerOn, activity, dispose } = setup();
         await powerOn();
         const search = mock<() => void>();
         const leaveSearch = service.startPairing(search);
-        const leaveList = service.startPairing(mock());
-        leaveList();
         const scan = manager.startDeviceScan.mock.calls[0]![0];
         scan.onError('location-disabled');
         expect(search).toHaveBeenLastCalledWith('location-disabled');

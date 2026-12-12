@@ -52,7 +52,7 @@ const toBluetoothDevice = (device: TransportBluetoothDevice) => ({
 });
 
 export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothService => {
-    const pairingScreens: PairingListener[] = [];
+    let onPairingStatus: PairingListener | undefined;
     const connecting = new Set<BluetoothDeviceId>();
     let onConnection: ConnectionListener | undefined;
     let unsubscribeAdapter: Unsubscribe | undefined;
@@ -83,7 +83,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
 
     const syncScan = () => {
         const shouldScan =
-            canConnect() && (pairingScreens.length > 0 || deps.getDiscovery().hasKnownDevices);
+            canConnect() && (onPairingStatus !== undefined || deps.getDiscovery().hasKnownDevices);
         if (!shouldScan) {
             stopScan?.();
 
@@ -102,7 +102,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
                 if (stopScan !== stop) return;
 
                 stop();
-                if (reason === 'location-disabled') pairingScreens.at(-1)?.(reason);
+                if (reason === 'location-disabled') onPairingStatus?.(reason);
             },
         });
     };
@@ -117,14 +117,13 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     };
 
     const updatePairingScreen = () => {
-        const listener = pairingScreens.at(-1);
-        if (!listener || !isActive || pendingPermission) return;
+        if (!onPairingStatus || !isActive || pendingPermission) return;
 
         const { permission, adapter } = deps.getDiscovery();
         if (permission === 'denied' || permission === 'blocked') {
-            listener(permission);
+            onPairingStatus(permission);
         } else if (permission === 'granted' && (adapter === 'enabled' || adapter === 'disabled')) {
-            listener(adapter);
+            onPairingStatus(adapter);
         }
     };
 
@@ -175,7 +174,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     const shouldRequestPermission = () =>
         isActive &&
         !pendingPermission &&
-        pairingScreens.length > 0 &&
+        onPairingStatus !== undefined &&
         !hasRequestedPermission &&
         deps.getDiscovery().permission === 'denied';
 
@@ -243,7 +242,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     };
 
     const startPairing: BluetoothService['startPairing'] = listener => {
-        pairingScreens.push(listener);
+        onPairingStatus = listener;
         if (shouldRequestPermission()) {
             void requestPermission();
         } else {
@@ -252,12 +251,11 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         }
 
         return () => {
-            const index = pairingScreens.indexOf(listener);
-            if (index < 0) return;
+            if (onPairingStatus !== listener) return;
 
-            pairingScreens.splice(index, 1);
-            if (!pairingScreens.length) hasRequestedPermission = false;
-            syncScan();
+            onPairingStatus = undefined;
+            hasRequestedPermission = false;
+            if (!deps.getDiscovery().hasKnownDevices) stopScan?.();
         };
     };
 

@@ -9,9 +9,9 @@ import {
     type BluetoothDevice,
     BluetoothDeviceList,
     type NativeBluetoothRootState,
+    injectBluetoothService,
     selectKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothPairing,
 } from '@suite-native/bluetooth';
 import {
     type AuthorizeDeviceStackParamList,
@@ -29,9 +29,11 @@ type NavigationProps = StackNavigationProps<
 >;
 
 export const ConnectBluetoothDeviceScreen = () => {
-    const connect = useBluetoothPairing();
     const navigation = useNavigation<NavigationProps>();
-    const { analytics } = useServices(injectNativeAnalytics);
+    const { analytics, bluetoothService } = useServices(
+        injectNativeAnalytics,
+        injectBluetoothService,
+    );
 
     // Once a device is connected, it's added to known devices and thus disappears from the list
     // before the transition to the next screen finishes. This ensures it doesn't feel glitchy.
@@ -47,7 +49,7 @@ export const ConnectBluetoothDeviceScreen = () => {
                 option: 'connect',
             },
         });
-        void connect(device.id);
+        void bluetoothService.connect(device.id);
     };
 
     useEffect(() => {

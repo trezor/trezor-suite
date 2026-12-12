@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useEffectEvent } from 'react';
 import { Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 
@@ -6,10 +6,12 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import { useAlert } from '@suite-native/alerts';
 import {
+    type PairingStatus,
+    injectBluetoothService,
     selectBluetoothAdapterStatus,
     selectHasKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothPairing,
+    useBluetoothAlerts,
 } from '@suite-native/bluetooth';
 import { TurnOnAndUnlockDeviceScreenContent } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -18,6 +20,7 @@ import {
     AuthorizeDeviceStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { useServices } from '@trezor/dependency-injection';
 
 import { BluetoothPairingAnimation } from '../../components/connect/BluetoothPairingAnimation';
 import { BluetoothPairingSettings } from '../../components/connect/BluetoothPairingSettings';
@@ -120,7 +123,31 @@ export const TurnOnAndUnlockDeviceScreen = () => {
         }
     }, [nearbyPairableBluetoothDevices, hideAlert, navigation]);
 
-    useBluetoothPairing();
+    // This screen owns pairing even while the device list is on top of it.
+    const { bluetoothService } = useServices(injectBluetoothService);
+    const { showPairingStatus } = useBluetoothAlerts();
+    const cancelPairing = () => {
+        const { routes, index } = navigation.getState();
+        const currentScreen = routes[index]?.name;
+        if (currentScreen === AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice) {
+            // Disabling Bluetooth already closed the empty list.
+            navigation.goBack();
+        } else if (currentScreen === AuthorizeDeviceStackRoutes.ConnectBluetoothDevice) {
+            // Pairing can also open directly from Home without the crossroads.
+            if (index === 1) {
+                navigation.getParent()?.goBack();
+            } else {
+                navigation.pop(2);
+            }
+        }
+    };
+    const onPairingStatus = useEffectEvent((status: PairingStatus) =>
+        showPairingStatus(status, cancelPairing),
+    );
+    useEffect(
+        () => bluetoothService.startPairing(status => onPairingStatus(status)),
+        [bluetoothService],
+    );
 
     return (
         <ConnectDeviceScreen closeActionType={Platform.select({ android: 'back' })}>

@@ -7,9 +7,12 @@ export * from './hooks/useBluetoothAlerts';
 export { openBluetoothSettings } from './bluetoothSettings';
 export * from './components/BluetoothDeviceList';
 export { createBluetoothCompositionRoot } from './createBluetoothCompositionRoot';
-export { type BluetoothServiceDep, injectBluetoothService } from './createBluetoothService';
+export {
+    type BluetoothServiceDep,
+    type PairingStatus,
+    injectBluetoothService,
+} from './createBluetoothService';
 export {
     type UnpairBluetoothDeviceDep,
     injectUnpairBluetoothDevice,
 } from './createUnpairBluetoothDevice';
-export { useBluetoothPairing } from './hooks/useBluetoothPairing';
