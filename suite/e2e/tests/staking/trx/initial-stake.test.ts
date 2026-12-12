@@ -151,8 +151,10 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(freezeAmountInput).toHaveValue('0.25');
                 await expect(freezeContinueButton).toBeEnabled();
 
+                // Re-enter the rounded amount in fiat before the deferred clear can overwrite it.
                 await freezeAmountInput.clear();
                 await freezeAmountInput.fill('0.25');
+                await expect(freezeAmountInput).toHaveValue('0.25');
                 await expect(tronStakingSection.freezeAmountError).toHaveTranslation(
                     'TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE',
                     { values: { amount: '0.26', displaySymbol: 'USD' } },
@@ -160,8 +162,10 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(freezeContinueButton).toBeDisabled();
 
                 await freezeAmountInput.fill('0.26');
+                await expect(freezeAmountInput).toHaveValue('0.26');
                 await expect(freezeContinueButton).toBeEnabled();
                 await freezeCurrencySwitch.click();
+                await expect(freezeAmountInput).toHaveValue('1.011673');
             });
 
             await test.step('Fill the freeze form', async () => {
