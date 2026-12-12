@@ -195,6 +195,13 @@ it('shows the low-balance screen when no transaction was submitted', async () =>
     expect(view.getByTestId('staking-no-balance')).toBeTruthy();
     expect(view.queryByText('Fiat input')).toBeNull();
     expect(view.queryByTestId('pending-transaction-modal')).toBeNull();
+
+    await view.goBack();
+    expect(view.analytics.report).toHaveBeenCalledTimes(1);
+    expect(view.analytics.report).toHaveBeenCalledWith({
+        type: 'staking/stake',
+        payload: { action: 'cancel', step: 'insufficient-balance-screen', networkSymbol: 'eth' },
+    });
 });
 
 it.each([
