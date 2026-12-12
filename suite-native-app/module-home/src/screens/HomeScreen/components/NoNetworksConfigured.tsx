@@ -31,11 +31,12 @@ export const NoNetworksConfigured = () => {
         <VStack flex={1} spacing="sp16" paddingBottom="sp32">
             <Card>
                 <VStack spacing="sp24">
-                    {/* Prevents translation clipping on CenteredTitleHeader in some languages. */}
                     <Box alignItems="center">
                         <AddAssetsSvg />
                     </Box>
+                    {/* At its measured text width, Android can wrap the last word outside the title's height. */}
                     <CenteredTitleHeader
+                        style={{ alignSelf: 'stretch' }}
                         title={<Translation id="moduleHome.emptyState.initializedDevice.title" />}
                         subtitle={
                             <Translation id="moduleHome.emptyState.initializedDevice.subtitle" />
