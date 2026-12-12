@@ -4,6 +4,7 @@ import { type Reducer } from '@reduxjs/toolkit';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { initialMetadataState } from '@suite/metadata';
 import { type GotoThunkDeps, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
@@ -57,20 +58,32 @@ const renderCard = () => {
         services: () => ({ suiteRouterHistory: mockSuiteRouterHistory() }),
     });
 
+    const analytics = mockDesktopAnalytics(jest.fn());
     renderWithProviders(
-        { ...services, networks: mockNetworksServices() },
+        { ...services, analytics, networks: mockNetworksServices() },
         <YieldPositionCard position={position} />,
     );
 
-    return services.store;
+    return { store: services.store, analytics };
 };
 
 describe('YieldPositionCard', () => {
     it('opens the vault detail of the position', async () => {
-        const store = renderCard();
+        const { store, analytics } = renderCard();
 
         await userEvent.click(screen.getByText('Vault USDC'));
 
+        expect(analytics.report).toHaveBeenCalledTimes(1);
+        expect(analytics.report).toHaveBeenCalledWith({
+            type: 'yield/navigate',
+            payload: {
+                action: 'continue',
+                from: 'earn-positions',
+                to: 'vault-detail',
+                networkSymbol: 'eth',
+                vaultId: position.yieldId,
+            },
+        });
         await waitFor(() => {
             expect(store.getState().router.route?.name).toBe('earn-yield-vault');
         });
