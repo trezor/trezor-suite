@@ -1,3 +1,6 @@
+import { promises as fs } from 'fs';
+
+import { isDevEnv } from '@suite-common/suite-utils';
 import TrezorConnect, {
     type ConnectSettings,
     type ConnectSettingsTransport,
@@ -9,7 +12,6 @@ import { ERRORS, initLog } from '@trezor/connect-common';
 import { type IpcProxyHandlerOptions, createIpcProxyHandler } from '@trezor/ipc-proxy';
 import { NodeUsbTransport, UdpTransport } from '@trezor/transport';
 import { BridgeTransport } from '@trezor/transport-common';
-import { err } from '@trezor/type-utils';
 
 import { bluetoothModuleState } from './bluetooth';
 import { getStoredFirmwares } from './firmware';
@@ -23,6 +25,8 @@ import {
     getProcessLocalWarddParams,
 } from '../libs/local-wardd';
 import { getSwitchValue } from '../libs/process-switches';
+import { createWardStorageRelay } from '../libs/ward-storage-relay';
+import { createWarddHost, getWarddDevKnobs } from '../libs/wardd-host';
 
 export const SERVICE_NAME = '@trezor/connect';
 
@@ -96,7 +100,13 @@ export const getTransportsParam = (
     ];
 };
 
-export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, logger }) => {
+export const initBackground: ModuleInitBackground = ({
+    store,
+    powerSaveBlocker,
+    logger,
+    mainWindowProxy,
+    mainThreadEmitter,
+}) => {
     let createLogger: ConnectSettings['createLogger'];
 
     // Mirror the bridge's clamp (see modules/bridge.ts): an unknown/undefined persisted value falls
@@ -106,10 +116,39 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
 
     logger.info(SERVICE_NAME, `Starting service`);
 
+    const localWarddParams = getProcessLocalWarddParams();
+    // In every mode, so that the page's ready always has a handler.
+    const wardStorageRelay = createWardStorageRelay({ mainWindowProxy, logger });
+    const warddHost = createWarddHost({
+        wardStorageRelay,
+        hostedPaths: localWarddParams.hostedPaths,
+        devKnobs: getWarddDevKnobs({
+            env: {
+                SUITE_WARDD_WM: process.env.SUITE_WARDD_WM,
+                SUITE_WARDD_LOG: process.env.SUITE_WARDD_LOG,
+            },
+            isDevEnv,
+        }),
+        mainThreadEmitter,
+        logger,
+        removeFile: file => fs.unlink(file),
+        lstat: file => fs.lstat(file),
+        platform: process.platform,
+    });
     const localWardd = createLocalWardd({
-        ...getProcessLocalWarddParams(),
-        // Until Suite runs its own wardd, its calls carry a token no wardd knows and fail open.
-        ensureHostedWardd: () => Promise.resolve(err('Suite does not run its own wardd yet')),
+        ...localWarddParams,
+        ensureHostedWardd: warddHost.ensureStarted,
+    });
+
+    // wardd keeps its stores in the renderer, so it runs only while the main window's renderer
+    // does. A reload keeps it running: the new page answers the stores it does not know, and
+    // wardd opens them again.
+    mainWindowProxy.on('init', mainWindow => {
+        mainWindow.on('closed', () => warddHost.stop('window-closed'));
+        mainWindow.webContents.on('render-process-gone', () =>
+            warddHost.stop('render-process-gone'),
+        );
+        mainWindow.webContents.on('destroyed', () => warddHost.stop('destroyed'));
     });
 
     const ipcProxyOptions: IpcProxyHandlerOptions<typeof TrezorConnect> = {
@@ -224,9 +263,10 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
         // TODO: doing nothing for now.
     };
 
-    const onQuit = () => {
+    const onQuit = async () => {
         unregisterProxy();
         TrezorConnect.dispose();
+        await warddHost.stop('quit');
     };
 
     return { onQuit, onLoad };

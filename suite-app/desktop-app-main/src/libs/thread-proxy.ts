@@ -38,6 +38,11 @@ export class ThreadProxy<_Target extends object> {
         return !!this.utility;
     }
 
+    /** The process's id while it runs. */
+    get pid() {
+        return this.utility?.pid;
+    }
+
     /**
      * @param settings.name file name (without extension) of the corresponding file in `desktop-app-main/src/threads`
      * @param settings.keepAlive if true, tries to respawn the process immediately when it unexpectedly exits
