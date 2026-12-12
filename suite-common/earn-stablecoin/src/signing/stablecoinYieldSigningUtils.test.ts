@@ -66,11 +66,16 @@ const expectedSignedFields = {
 
 describe('buildEarnTransactionReview', () => {
     it('keeps the composed fee when no fee was selected', () => {
-        const { transactionForSigning } = buildEarnTransactionReview({
+        const { transactionForSigning, precomposedTransaction } = buildEarnTransactionReview({
             ...reviewParams,
             unsignedTransaction: eip1559UnsignedTransaction,
         });
 
+        expect(precomposedTransaction.outputs[0]).toMatchObject({
+            address: VAULT,
+            amount: '100000000',
+        });
+        expect(precomposedTransaction.totalSpent).toBe('100000000');
         expect(transactionForSigning).toEqual({
             ...expectedSignedFields,
             gasLimit: COMPOSED_GAS_LIMIT,
