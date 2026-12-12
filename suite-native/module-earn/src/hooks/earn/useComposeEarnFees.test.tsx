@@ -33,6 +33,7 @@ import { createDeferred } from '@trezor/utils';
 import { updateEarnSelectedFeeLevelThunk, useComposeEarnFees } from './useComposeEarnFees';
 import { useEarnSelectedPrecomposedTransaction } from './useEarnSelectedPrecomposedTransaction';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
+import { useStakingForm } from '../staking/useStakingForm';
 
 type ComposeResult = {
     type: string;
@@ -396,7 +397,35 @@ describe('useComposeEarnFees recovery', () => {
         );
     });
 
-    it('keeps the first Solana claim fee visible through discovery and block-height updates', async () => {
+    it('keeps Retry available after Solana account discovery until the user retries', async () => {
+        const account = mockWalletAccount({ symbol: sol, availableBalance: '3000000000' });
+        const store = createTestStore(account);
+        mockSolanaCompose.mockResolvedValueOnce(rejected());
+
+        const { result } = await renderHookWithStoreProvider(() => useStakingForm(account.key), {
+            services: { store, analytics: mockNativeAnalytics() },
+        });
+        await act(async () => {
+            result.current?.form.setValue('amount', '1.1', { shouldValidate: true });
+            await result.current?.form.trigger();
+        });
+        await settleDebounce();
+        expect(result.current?.hasFeeEstimationError).toBe(true);
+
+        await act(() => store.dispatch(refreshTestAccounts([{ ...account }])));
+        await settleDebounce();
+        expect(result.current?.hasFeeEstimationError).toBe(true);
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(1);
+
+        await act(() => result.current?.retryFeeEstimation());
+        await settleDebounce();
+        expect(result.current?.isFeeReady).toBe(true);
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(2);
+    });
+
+    const solanaFlows = ['stake', 'unstake', 'claim'] as const;
+
+    it.each(solanaFlows)('keeps the SOL %s fee on background refresh', async formDraftPrefix => {
         const account = mockSolanaStakingAccount('deactivated');
         const stakes = account.misc?.solStakingAccounts ?? [];
         expect(stakes).toHaveLength(1);
@@ -406,7 +435,7 @@ describe('useComposeEarnFees recovery', () => {
             initialProps: {
                 accountKey: account.key,
                 formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
-                formDraftPrefix: 'claim',
+                formDraftPrefix,
             },
         });
         expect(result.current.isComposingFeeLevels).toBe(true);

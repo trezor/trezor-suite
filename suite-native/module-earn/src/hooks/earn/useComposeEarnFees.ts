@@ -80,16 +80,15 @@ type UseComposeEarnFeesParams = {
 const selectCompositionInputs = (
     state: AccountsRootState & FeesRootState,
     accountKey: AccountKey,
-    formDraftPrefix: EarnFormDraftPrefix,
 ) => {
     const account = selectAccountByKey(state, accountKey);
     const feeInfo = selectConvertedNetworkFeeInfo(state, account?.symbol);
     if (!account || !feeInfo) return null;
 
     const { symbol, key, networkType, availableBalance, misc } = account;
-    if (networkType === 'solana' && formDraftPrefix === 'claim') {
+    if (networkType === 'solana') {
         return {
-            kind: 'solana-claim' as const,
+            kind: 'solana' as const,
             symbol,
             key,
             availableBalance,
@@ -105,7 +104,7 @@ const selectCompositionInputs = (
 type CompositionInputs = ReturnType<typeof selectCompositionInputs>;
 
 const areCompositionInputsEqual = (previous: CompositionInputs, current: CompositionInputs) => {
-    if (previous?.kind !== 'solana-claim' || current?.kind !== 'solana-claim') {
+    if (previous?.kind !== 'solana' || current?.kind !== 'solana') {
         return shallowEqual(previous, current);
     }
 
@@ -147,8 +146,7 @@ export const useComposeEarnFees = ({
         setHasFeeEstimationError,
     } = useEarnFeeEstimationError(formDraftKey);
     const compositionInputs = useSelector(
-        (state: AccountsRootState & FeesRootState) =>
-            selectCompositionInputs(state, accountKey, formDraftPrefix),
+        (state: AccountsRootState & FeesRootState) => selectCompositionInputs(state, accountKey),
         areCompositionInputsEqual,
     );
     const feeLevels = useSelector((state: NativeSendRootState) => selectFeeLevels(state));

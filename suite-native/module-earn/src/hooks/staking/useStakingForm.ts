@@ -7,7 +7,7 @@ import {
     type AccountsRootState,
     WALLET_SDK_SOURCE_MOBILE,
     buildStakeData,
-    getEthereumStakingAddressByType,
+    getStakingContractAddress,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -55,19 +55,21 @@ export const useStakingForm = (accountKey: AccountKey) => {
         formState: { isValid },
     } = form;
 
+    const networkType = account?.networkType;
+    const contractAddress = account ? getStakingContractAddress(account, 'stake') : undefined;
     const stakeFormState = useMemo(() => {
-        if (!account || !isValid || !amountValue) return undefined;
+        if (contractAddress === undefined || !isValid || !amountValue) return undefined;
 
-        if (account.networkType === 'solana') {
-            return buildEarnComposeFormState(account.descriptor, amountValue, '');
+        if (networkType === 'solana') {
+            return buildEarnComposeFormState(contractAddress, amountValue, '');
         }
 
         return buildEarnComposeFormState(
-            getEthereumStakingAddressByType(account.symbol, 'stake'),
+            contractAddress,
             amountValue,
             buildStakeData(WALLET_SDK_SOURCE_MOBILE),
         );
-    }, [account, isValid, amountValue]);
+    }, [contractAddress, networkType, isValid, amountValue]);
 
     const fees = useComposeEarnFees({
         accountKey,
