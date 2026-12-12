@@ -1,5 +1,6 @@
 import { type RefObject, memo, useMemo } from 'react';
 
+import { useListScrollReset } from '@suite/assets';
 import { type TranslationKey, useTranslation } from '@suite/intl';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectEnabledNetworks } from '@suite-common/wallet-core';
@@ -7,7 +8,6 @@ import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SearchAsset } from '@trezor/product-components';
 
-import { useListScrollReset } from '#src/components/suite/asset-picker/hooks/useListScrollReset';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectProtocolSendFormNetworkSymbol } from '#src/selectors/suite/protocolSelectors';
 

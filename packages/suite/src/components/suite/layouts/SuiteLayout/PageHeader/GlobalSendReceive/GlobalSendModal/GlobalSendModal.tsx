@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
+import { AssetsList } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Box, Divider } from '@trezor/components';
@@ -10,7 +11,6 @@ import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/A
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
-import { AssetsList } from '#src/components/suite/asset-picker/components/AssetsList/AssetsList';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
