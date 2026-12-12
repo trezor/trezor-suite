@@ -513,11 +513,18 @@ describe('tron curated product parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each(SCENARIOS)('$scenario has no activations', async ({ scenario }) => {
-            const { position } = await readPosition(mockTronStakingAccount(scenario));
+        it.each(['none', 'votedLuganodes'] as const)(
+            'reports the expected position and activations for %s',
+            async scenario => {
+                const { position } = await readPosition(mockTronStakingAccount(scenario));
 
-            expect(position?.activations ?? []).toEqual([]);
-        });
+                if (scenario === 'none') {
+                    expect(position).toBeNull();
+                } else {
+                    expect(position).toMatchObject({ activations: [] });
+                }
+            },
+        );
 
         // isTronClaimSupported: WithdrawBalanceContract needs firmware 2.12.2.
         it('pays claimable rewards and gates the claim on firmware', () => {
