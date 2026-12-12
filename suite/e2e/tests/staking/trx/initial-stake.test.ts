@@ -151,8 +151,12 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(freezeAmountInput).toHaveValue('0.25');
                 await expect(freezeContinueButton).toBeEnabled();
 
-                await freezeAmountInput.clear();
-                await freezeAmountInput.fill('0.25');
+                // Retype the rounded display value so validation uses fiat as the source.
+                await freezeAmountInput.selectText();
+                await freezeAmountInput.press('Backspace');
+                await expect(freezeAmountInput).toHaveValue('');
+                await freezeAmountInput.pressSequentially('0.25', { delay: 85 });
+                await expect(freezeAmountInput).toHaveValue('0.25');
                 await expect(tronStakingSection.freezeAmountError).toHaveTranslation(
                     'TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE',
                     { values: { amount: '0.26', displaySymbol: 'USD' } },
@@ -160,6 +164,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(freezeContinueButton).toBeDisabled();
 
                 await freezeAmountInput.fill('0.26');
+                await expect(freezeAmountInput).toHaveValue('0.26');
                 await expect(freezeContinueButton).toBeEnabled();
                 await freezeCurrencySwitch.click();
             });
