@@ -285,20 +285,23 @@ const NATIVE_COIN_RATE_IN_ITS_OWN_UNIT = 1;
 // Providers answer with a market quote a little off one (CoinGecko gave 0.99981), and the send
 // form converts the typed amount through it, so 100,000 sat typed in bitcoin became 100,019 sat.
 const isNativeCoinInItsOwnUnit = (ticker: TickerId, baseCurrencyCode: BaseCurrencyCode) =>
-    ticker.tokenAddress === undefined && ticker.symbol === baseCurrencyCode;
+    !ticker.tokenAddress && ticker.symbol === baseCurrencyCode;
 
-// Only a rate the provider answered with is corrected, so a missing rate stays missing.
-const withNativeCoinRateOfOne = <T extends { rate?: number }>(
+// Only a rate the provider answered with is corrected, so a missing rate, including Blockbook's -1,
+// stays missing.
+const applyNativeCoinRateOfOne = <T extends { rate?: number }>(
     result: T | null,
     ticker: TickerId,
     baseCurrencyCode: BaseCurrencyCode,
 ): T | null =>
-    result?.rate !== undefined && isNativeCoinInItsOwnUnit(ticker, baseCurrencyCode)
+    result?.rate !== undefined &&
+    result.rate >= 0 &&
+    isNativeCoinInItsOwnUnit(ticker, baseCurrencyCode)
         ? { ...result, rate: NATIVE_COIN_RATE_IN_ITS_OWN_UNIT }
         : result;
 
 // Blockbook's -1 for a timestamp it has no rate for stays, as it marks a gap, not a rate.
-const withNativeCoinHistoricRatesOfOne = (
+const applyNativeCoinHistoricRatesOfOne = (
     result: HistoricRates | null,
     ticker: TickerId,
     baseCurrencyCode: BaseCurrencyCode,
@@ -330,7 +333,7 @@ const withNativeCoinHistoricRatesOfOne = (
 export const fetchCurrentFiatRates = async (
     params: FiatRatesParams,
 ): Promise<CurrentFiatRatesResult | null> =>
-    withNativeCoinRateOfOne(
+    applyNativeCoinRateOfOne(
         await fetchProviderCurrentFiatRates(params),
         params.ticker,
         params.localCurrency,
@@ -339,7 +342,7 @@ export const fetchCurrentFiatRates = async (
 export const fetchLastWeekFiatRates = async (
     params: FiatRatesParams,
 ): Promise<FiatRatesResult | null> =>
-    withNativeCoinRateOfOne(
+    applyNativeCoinRateOfOne(
         await fetchProviderLastWeekFiatRates(params),
         params.ticker,
         params.localCurrency,
@@ -352,7 +355,7 @@ export const getFiatRatesForTimestamps = async (
     isElectrumBackend: boolean,
     isCoingeckoForced: boolean = false,
 ): Promise<HistoricRates | null> =>
-    withNativeCoinHistoricRatesOfOne(
+    applyNativeCoinHistoricRatesOfOne(
         await getProviderFiatRatesForTimestamps(
             ticker,
             timestamps,

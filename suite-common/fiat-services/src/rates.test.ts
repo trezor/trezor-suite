@@ -1,13 +1,10 @@
+import { toTokenAddress } from '@suite-common/tokens';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as blockbookService from './blockbook';
 import * as coingeckoService from './coingecko';
-import {
-    fetchCurrentFiatRates,
-    fetchLastWeekFiatRates,
-    getFiatRatesForTimestamps,
-} from './rates';
+import { fetchCurrentFiatRates, fetchLastWeekFiatRates, getFiatRatesForTimestamps } from './rates';
 
 jest.mock('@trezor/blockchain-core', () => ({
     TrezorBlockchain: { getCurrentFiatRates: jest.fn(), getFiatRatesForTimestamps: jest.fn() },
@@ -16,7 +13,11 @@ jest.mock('./coingecko', () => ({
     fetchCurrentFiatRates: jest.fn(),
     getFiatRatesForTimestamps: jest.fn(),
 }));
-jest.mock('./blockbook', () => ({ fetchCurrentFiatRates: jest.fn() }));
+jest.mock('./blockbook', () => ({
+    fetchCurrentFiatRates: jest.fn(),
+    fetchLastWeekRates: jest.fn(),
+    getFiatRatesForTimestamps: jest.fn(),
+}));
 
 const ETH = asNetworkSymbol('eth');
 const BTC = asNetworkSymbol('btc');
@@ -26,13 +27,15 @@ const backendTimestampRates = jest.mocked(TrezorBlockchain.getFiatRatesForTimest
 const coingeckoRates = jest.mocked(coingeckoService.fetchCurrentFiatRates);
 const coingeckoTimestampRates = jest.mocked(coingeckoService.getFiatRatesForTimestamps);
 const blockbookRates = jest.mocked(blockbookService.fetchCurrentFiatRates);
+const blockbookLastWeekRates = jest.mocked(blockbookService.fetchLastWeekRates);
+const blockbookTimestampRates = jest.mocked(blockbookService.getFiatRatesForTimestamps);
 
 // Providers price bitcoin in bitcoin a little off one, e.g. CoinGecko's 0.99981.
 const BTC_IN_BTC_PROVIDER_RATE = 0.99981;
 
-describe('fetchCurrentFiatRates', () => {
-    beforeEach(() => jest.clearAllMocks());
+beforeEach(() => jest.clearAllMocks());
 
+describe('fetchCurrentFiatRates', () => {
     it('asks Blockbook for dollars next to the chosen currency', async () => {
         backendRates.mockResolvedValue({
             success: true,
@@ -203,6 +206,20 @@ describe('fetchCurrentFiatRates', () => {
 
         expect(result).toMatchObject({ rate: 0.05, usdRate: 2500 });
     });
+
+    it('keeps the provider rate for a token priced in bitcoin', async () => {
+        backendRates.mockResolvedValue({
+            success: true,
+            payload: { ts: 1, rates: { btc: 0.00002, usd: 1 } },
+        } as never);
+
+        const result = await fetchCurrentFiatRates({
+            ticker: { symbol: BTC, tokenAddress: toTokenAddress('token') },
+            localCurrency: 'btc',
+        });
+
+        expect(result).toMatchObject({ rate: 0.00002, usdRate: 1 });
+    });
 });
 
 describe(fetchLastWeekFiatRates.name, () => {
@@ -218,6 +235,20 @@ describe(fetchLastWeekFiatRates.name, () => {
         });
 
         expect(result).toEqual({ rate: 1, lastTickerTimestamp: 1_000_000 });
+    });
+
+    it('leaves the -1 of an unknown bitcoin rate behind Electrum as it is', async () => {
+        blockbookLastWeekRates.mockResolvedValue({
+            tickers: [{ ts: 1_000_000, rates: { btc: -1 } }],
+        } as never);
+
+        const result = await fetchLastWeekFiatRates({
+            ticker: { symbol: BTC },
+            localCurrency: 'btc',
+            backendType: 'electrum',
+        });
+
+        expect(result).toEqual({ rate: -1, lastTickerTimestamp: 1_000_000 });
     });
 });
 
@@ -266,6 +297,29 @@ describe(getFiatRatesForTimestamps.name, () => {
         );
 
         expect(result?.tickers).toEqual([{ ts: 1_000_000, rates: { btc: 1 } }]);
+    });
+
+    it('prices bitcoin in bitcoin at one behind Electrum, keeping gaps and other currencies', async () => {
+        blockbookTimestampRates.mockResolvedValue({
+            ts: 1,
+            symbol: BTC,
+            tickers: [
+                { ts: 1_000_000, rates: { btc: BTC_IN_BTC_PROVIDER_RATE, usd: 48000 } },
+                { ts: 1_003_600, rates: { btc: -1, usd: 48100 } },
+            ],
+        } as never);
+
+        const result = await getFiatRatesForTimestamps(
+            { symbol: BTC },
+            [1_000_000, 1_003_600],
+            'btc',
+            true,
+        );
+
+        expect(result?.tickers).toEqual([
+            { ts: 1_000_000, rates: { btc: 1, usd: 48000 } },
+            { ts: 1_003_600, rates: { btc: -1, usd: 48100 } },
+        ]);
     });
 
     it('prices bitcoin in bitcoin at exactly one at every CoinGecko timestamp', async () => {
