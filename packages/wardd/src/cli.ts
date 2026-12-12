@@ -66,7 +66,7 @@ const main = async () => {
     // Suite Sync names its relay and Quota Manager together, so a production wardd never pairs
     // the production Quota Manager with a relay that admits any owner, or the other way round.
     const suiteSync = value('suite-sync');
-    if (suiteSync !== undefined && !(suiteSync in SUITE_SYNC_ENDPOINTS)) {
+    if (suiteSync !== undefined && !Object.hasOwn(SUITE_SYNC_ENDPOINTS, suiteSync)) {
         console.error(`--suite-sync takes ${Object.keys(SUITE_SYNC_ENDPOINTS).join(', ')}`);
         process.exit(2);
     }
