@@ -1,7 +1,7 @@
-import React, { useCallback } from 'react';
+import React, { useEffect, useEffectEvent } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useFocusEffect } from '@react-navigation/native';
+import { useIsFocused } from '@react-navigation/native';
 
 import {
     selectIsBluetoothDeviceOsUnpairingRequired,
@@ -60,13 +60,13 @@ export const HomeScreen = () => {
     const isPortfolioContentVisible = homeScreenState === 'portfolioContent';
     const isScrollable = !isPortfolioContentVisible;
 
-    useFocusEffect(
-        useCallback(() => {
-            if (isBluetoothDeviceOsUnpairingRequired) {
-                showSystemUnpairingAlert();
-            }
-        }, [isBluetoothDeviceOsUnpairingRequired, showSystemUnpairingAlert]),
-    );
+    const isFocused = useIsFocused();
+    const onUnpairingRequired = useEffectEvent(showSystemUnpairingAlert);
+    useEffect(() => {
+        if (isFocused && isBluetoothDeviceOsUnpairingRequired) {
+            onUnpairingRequired();
+        }
+    }, [isFocused, isBluetoothDeviceOsUnpairingRequired]);
 
     useShowAutoEjectAlert();
 
