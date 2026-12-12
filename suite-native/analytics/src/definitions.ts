@@ -31,6 +31,7 @@ export type FirmwareUpdateStartType = 'normal' | 'retry';
 export type FirmwareUpdateLocation = 'settings' | 'onboarding' | null;
 
 export type TradingNavigateFrom =
+    | 'staking-insufficient-balance'
     | 'trade'
     | 'account'
     | 'dashboard'

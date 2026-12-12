@@ -8,7 +8,9 @@ import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider, screen } from '@suite-native/test-utils-store';
 import {
+    MOCK_ACCOUNT_DEVICE_SESSION_ID,
     btcAsset,
+    eth2legacyAccount,
     ethAsset,
     getBtcAccount,
     getEthAccount,
@@ -28,6 +30,14 @@ import { useExchangeFormDefaultAssets } from './useExchangeFormDefaultAssets';
 import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
+
+let mockPrefillReceive: { cryptoId: CryptoId; accountKey: Account['key'] } | undefined;
+
+jest.mock('@react-navigation/native', () => ({
+    ...jest.requireActual('@react-navigation/native'),
+    useNavigation: () => ({ setParams: jest.fn() }),
+    useRoute: () => ({ params: { tradingType: 'exchange', prefillReceive: mockPrefillReceive } }),
+}));
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
@@ -82,6 +92,7 @@ describe('useExchangeFormDefaultAssets', () => {
         );
 
     beforeEach(() => {
+        reportMock.mockClear();
         store = createTradingTestStore({
             tradeType: 'exchange',
             overrides: {
@@ -91,7 +102,34 @@ describe('useExchangeFormDefaultAssets', () => {
     });
 
     afterEach(async () => {
+        mockPrefillReceive = undefined;
         await screen.unmount();
+    });
+
+    it('keeps the requested token and account when the default send asset is the same token', async () => {
+        mockPrefillReceive = { cryptoId: USDT_CRYPTO_ID, accountKey: eth2legacyAccount.key };
+        mockedSelectMyAssets.mockReturnValue([createAccountSection(ethAccount, [USDT_CRYPTO_ID])]);
+        store = createTradingTestStore({
+            tradeType: 'exchange',
+            overrides: {
+                device: {
+                    selectedDevice: { state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID } },
+                },
+                wallet: {
+                    trading: {
+                        info: { coins: { [USDT_CRYPTO_ID]: usdtCoinInfo } },
+                        exchange: { exchangeInfo: { buyCryptoIds: [USDT_CRYPTO_ID] } },
+                    },
+                },
+            },
+        });
+
+        const { result } = await renderExchangeFormWithDefaults();
+
+        expect(result.current.getValues('receiveAsset')?.cryptoId).toBe(USDT_CRYPTO_ID);
+        expect(result.current.getValues('receiveAccount')?.account.key).toBe(eth2legacyAccount.key);
+        expect(result.current.getValues('sendAsset')).toBeUndefined();
+        expect(reportMock).not.toHaveBeenCalled();
     });
 
     it('should preselect USDT to bitcoin when the user holds USDT', async () => {

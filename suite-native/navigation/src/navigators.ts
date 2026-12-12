@@ -642,6 +642,7 @@ export type TradingScreenParams = {
     selectedMyAssetAccountKey?: AccountKey;
     selectedMyAssetCryptoId?: string;
     selectedTradeableAssetCryptoId?: string;
+    prefillReceive?: { cryptoId: string; accountKey: AccountKey };
 };
 
 export type TradingStackParamList = {

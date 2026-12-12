@@ -89,6 +89,7 @@ export const YieldDepositNoBalanceScreen = () => {
 
     const { handleBuyPress, handleReceivePress, handleSwapPress } = useEarnNoBalanceActions({
         accountKey: route.params.accountKey,
+        networkSymbol: account?.symbol,
         tokenContract: isWrappedNativeVault ? undefined : route.params.tokenContract,
         onActionPress: reportActionPress,
     });
