@@ -56,11 +56,12 @@ const createTransaction = ({
 
 describe('EVM pending transaction tracking', () => {
     it('finds a replacement by its EVM nonce after the original txid disappears', () => {
+        const unrelated = createTransaction({ txid: 'earlier', nonce: 6 });
         const replacement = createTransaction({ txid: 'replacement', nonce: 7 });
 
         expect(
             findTrackedEvmTransaction({
-                transactions: [replacement],
+                transactions: [unrelated, replacement],
                 txid: 'original',
                 nonce: 7,
             }),
