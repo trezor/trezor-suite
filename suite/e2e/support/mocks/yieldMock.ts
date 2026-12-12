@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { formatUnits, parseUnits, toHex } from 'viem';
 
 import { step } from '../common';
 
@@ -270,6 +271,7 @@ const createBlockaidBenignResponse = ({ sent, received }: CreateBlockaidBenignRe
     },
 });
 
+const usdcSharesMinted = BigInt(YIELD_USDC_VAULT_SHARE_TOKEN.balance);
 const BLOCKAID_DEPOSIT_RESPONSE = createBlockaidBenignResponse({
     sent: {
         asset: USDC_ASSET,
@@ -280,8 +282,8 @@ const BLOCKAID_DEPOSIT_RESPONSE = createBlockaidBenignResponse({
     },
     received: {
         asset: USDC_VAULT_SHARE_ASSET,
-        rawValue: '0x8a01083041395266',
-        value: '9.944238455556494216',
+        rawValue: toHex(usdcSharesMinted),
+        value: formatUnits(usdcSharesMinted, USDC_VAULT_SHARE_ASSET.decimals),
         usdPrice: '9.996535861217905605',
         summary: 'Receiving 9.944 trSHUSDCp',
     },
@@ -304,23 +306,7 @@ const BLOCKAID_WITHDRAW_RESPONSE = createBlockaidBenignResponse({
     },
 });
 
-// Redemption of 3 trSHUSDCp shares pays out 3 × pricePerShare = 3.016822 USDC.
-const BLOCKAID_REDEEM_RESPONSE = createBlockaidBenignResponse({
-    sent: {
-        asset: USDC_VAULT_SHARE_ASSET,
-        rawValue: '0x29a2241af62c0000',
-        value: '3.0',
-        usdPrice: '3.015781224726041',
-        summary: 'Sending 3 trSHUSDCp',
-    },
-    received: {
-        asset: USDC_ASSET,
-        rawValue: '0x2e0876',
-        value: '3.016822',
-        usdPrice: '3.015781224726041',
-        summary: 'Receiving 3.016822 USDC',
-    },
-});
+type UsdcRedeemParams = { shares: string; payout: string };
 
 // Wrapping calls WETH deposit() with the amount as native value: 10 ETH out, 10 WETH in.
 const BLOCKAID_WRAP_RESPONSE = createBlockaidBenignResponse({
@@ -405,6 +391,11 @@ const BLOCKAID_CLAIM_RESPONSE = createBlockaidBenignResponse({
     },
 });
 
+export const YIELD_MERKL_PROOFS = [
+    '0x8e18f5e7ec457f26c11ed8659eda26b740a0dbe125e1276c675f89b9916cee5a',
+    '0x6da49a874e58d9268789b2c5d7fda203407321b8f2b985cc31cc83d07e683591',
+] as const;
+
 const createMerklRewardsResponse = (
     entries: { chainId: number; address: string }[],
     reward: YieldMerklClaimReward,
@@ -419,10 +410,7 @@ const createMerklRewardsResponse = (
                 claimed: '0',
                 pending: '0',
                 token: reward.token,
-                proofs: [
-                    '0x8e18f5e7ec457f26c11ed8659eda26b740a0dbe125e1276c675f89b9916cee5a',
-                    '0x6da49a874e58d9268789b2c5d7fda203407321b8f2b985cc31cc83d07e683591',
-                ],
+                proofs: YIELD_MERKL_PROOFS,
                 claimable: reward.claimable,
             },
         ],
@@ -746,10 +734,25 @@ export class YieldMock {
     }
 
     @step()
-    async mockUsdcRedeem() {
-        await this.page.route(BLOCKAID_API_PATTERN, route =>
-            route.fulfill({ json: BLOCKAID_REDEEM_RESPONSE }),
-        );
+    async mockUsdcRedeem({ shares, payout }: UsdcRedeemParams) {
+        const response = createBlockaidBenignResponse({
+            sent: {
+                asset: USDC_VAULT_SHARE_ASSET,
+                rawValue: toHex(parseUnits(shares, USDC_VAULT_SHARE_ASSET.decimals)),
+                value: shares,
+                usdPrice: payout,
+                summary: `Sending ${shares} trSHUSDCp`,
+            },
+            received: {
+                asset: USDC_ASSET,
+                rawValue: toHex(parseUnits(payout, USDC_ASSET.decimals)),
+                value: payout,
+                usdPrice: payout,
+                summary: `Receiving ${payout} USDC`,
+            },
+        });
+
+        await this.page.route(BLOCKAID_API_PATTERN, route => route.fulfill({ json: response }));
     }
 
     // Serves claimable Merkl rewards for every queried account. Once Suite polls with

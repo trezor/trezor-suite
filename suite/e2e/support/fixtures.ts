@@ -269,8 +269,8 @@ const test = suiteBaseTest.extend<Fixtures>({
     yieldSection: async ({ page }, use) => {
         await use(new YieldSection(page));
     },
-    yieldFlowSection: async ({ page }, use) => {
-        await use(new YieldFlowSection(page));
+    yieldFlowSection: async ({ page, device, devicePrompt }, use) => {
+        await use(new YieldFlowSection(page, device, devicePrompt));
     },
     yieldConsentModal: async ({ page }, use) => {
         await use(new YieldConsentModal(page));

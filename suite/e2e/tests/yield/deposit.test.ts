@@ -5,20 +5,15 @@ import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
-import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
-import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
-import {
-    YIELD_NEW_BLOCK,
-    YIELD_USDC_VAULT_SHARE_TOKEN,
-    YIELD_VAULTS,
-} from '../../support/mocks/yieldMock';
+import { YIELD_NEW_BLOCK, YIELD_VAULTS } from '../../support/mocks/yieldMock';
+import { confirmVaultApproval, confirmVaultDeposit } from '../../support/mocks/yieldSettlement';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const { usdcPrime, usdtPrime } = YIELD_VAULTS;
 const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Vault'];
 const EXPECT_YIELD_DASHBOARD_ROWS = [usdcPrime, usdtPrime];
+const DEPOSIT_AMOUNT = '10';
 // The toast shows the approved amount compactly, and a stablecoin reads money-like.
 const COMPACT_APPROVED_AMOUNT = '10.00';
 const APPROVE_MAX_FEE = '0.00003161748342375 ETH';
@@ -40,6 +35,7 @@ const DASHBOARD_CONTEXT = {
 const FEEDBACK_RATING = '5';
 const FEEDBACK_CONTEXT = { category: 'yield', context: 'deposit', provider: usdcPrime.id };
 
+const APPROVE_TXID = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const DEPOSIT_TXID = '0x1111111111111111111111111111111111111111111111111111111111111111';
 
 test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
@@ -235,9 +231,10 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.fiatInput).toBeHidden();
             });
 
-            await test.step('Approve USDC spending', async () => {
+            const approval = await test.step('Approve USDC spending', async () => {
                 await page.clock.install();
                 await yieldMock.mockUsdcDeposit();
+                blockbookMock.setBroadcastTxid(APPROVE_TXID);
 
                 await expect(yieldFlowSection.approveButton).toBeDisabled();
 
@@ -251,7 +248,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 );
                 await expect(yieldFlowSection.approveButton).toBeEnabled();
 
-                await yieldFlowSection.amountInput.fill('10');
+                await yieldFlowSection.amountInput.fill(DEPOSIT_AMOUNT);
                 await expect(yieldFlowSection.approveOverBalanceWarning).toBeHidden();
                 await yieldFlowSection.approveButton.click();
                 await depositEvents.expectNext({
@@ -321,17 +318,19 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
                     'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
                 );
-                blockbookMock.updateAccountState({
-                    txs: 2,
-                    transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
+                const approved = confirmVaultApproval(blockbookMock, {
+                    txid: APPROVE_TXID,
+                    amount: DEPOSIT_AMOUNT,
+                    asset: 'USDC',
                 });
-                blockbookMock.updateAllowance('10000000'); // 10 USDC
                 await page.clock.fastForward('01:00');
                 await depositEvents.expectNext({
                     ...DEPOSIT_CONTEXT,
                     type: 'approve-success',
                     durationMs: expect.stringMatching(/^\d+$/),
                 });
+
+                return approved;
             });
 
             await test.step('Deposit USDC', async () => {
@@ -395,17 +394,6 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
 
-                blockbookMock.updateAllowance('0');
-                blockbookMock.updateAccountState({
-                    txs: 3,
-                    nonce: '2',
-                    tokens: [
-                        ...ETH_MOCKED_ACCOUNT.tokens.map(token =>
-                            token.symbol === 'USDC' ? { ...token, balance: '990000000' } : token,
-                        ),
-                        YIELD_USDC_VAULT_SHARE_TOKEN,
-                    ],
-                });
                 await devicePrompt.sendButton.click();
                 await expect(toastSection.yieldDeposit).toBeVisible();
 
@@ -418,13 +406,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.transactionDetailTxid).toHaveText(DEPOSIT_TXID);
                 await page.modalCloseButton.click();
 
-                blockbookMock.updateAccountState({
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: DEPOSIT_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
-                });
+                confirmVaultDeposit(blockbookMock, DEPOSIT_TXID, approval);
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
