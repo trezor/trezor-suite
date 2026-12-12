@@ -31,6 +31,7 @@ An ungated page never requests the chunk and registers no listener at all:
 the MCP's listener check finds nothing and nothing runs.
 Unit tests hold this for codesigned builds at each step:
 the gate, the loader, the listener registration and the early perf hook.
+On desktop the same gate also admits the test-only [`--bridge-port`](../packages/desktop-app/runtime-flags.md) flag.
 With the gate on, the tools give full, unredacted state and dispatch,
 as `window.store` and `window.TrezorConnect` already do for e2e tests.
 They are not a public API.
