@@ -174,20 +174,33 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Wait for transaction confirmation', async () => {
+                // Only 0.05 ETH moves from the pool to the withdrawal treasury immediately.
+                const { ethereumSpecific } = ETH_STAKE_CONFIRMED_TX;
+                const partialFill = {
+                    ...ETH_STAKE_CONFIRMED_TX,
+                    ethereumSpecific: {
+                        ...ethereumSpecific,
+                        internalTransfers: ethereumSpecific.internalTransfers.map(transfer =>
+                            transfer.value === ETH_STAKE_CONFIRMED_TX.value
+                                ? { ...transfer, value: '50000000000000000' }
+                                : transfer,
+                        ),
+                    },
+                };
                 blockbookMock.updateAccountState({
-                    transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
+                    transactions: [partialFill, ETH_BASE_TX],
                     unconfirmedTxs: 0,
                     stakingPools: [
                         {
                             contract: '0x624087DD1904ab122A32878Ce9e933C7071F53B9',
                             name: 'Everstake',
                             pendingBalance: '0', // lowered by confirmation
-                            pendingDepositedBalance: '100204158497493752', // increased by confirmation
-                            depositedBalance: '3000000000000000000000',
+                            pendingDepositedBalance: '50204158497493752',
+                            depositedBalance: '3000050000000000000000',
                             withdrawTotalAmount: '0',
                             claimableAmount: '0',
                             restakedReward: '234000000000000000000',
-                            autocompoundBalance: '3234000000000000000000',
+                            autocompoundBalance: '3234050000000000000000',
                         },
                     ],
                 });
@@ -195,14 +208,29 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.expectStakingPhase('addingToPool');
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '0.1002\u00A0ETH',
-                        staked: '3,234.00\u00A0ETH',
+                        pending: '0.0502\u00A0ETH',
+                        staked: '3,234.05\u00A0ETH',
                         rewards: '234.00\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
                 await expect(stakingSection.pendingTransactionText).toBeHidden();
                 await expect(stakingSection.speedUpButton).toBeHidden();
+            });
+
+            await test.step('Show a one-day wait only for the remaining stake', async () => {
+                await expect(stakingSection.instantBannerHeader).toHaveTranslation(
+                    'TR_EARN_AMOUNT_STAKED_INSTANTLY',
+                    {
+                        values: { amount: '0.05', symbol: 'ETH' },
+                    },
+                );
+                await expect(stakingSection.instantBannerParagraph).toHaveTranslation(
+                    'TR_EARN_INSTANTLY_STAKED',
+                    { values: { amount: '0.05', symbol: 'ETH', days: 1 } },
+                );
+                await stakingSection.instantBannerGotItButton.click();
+                await expect(stakingSection.instantBanner).toBeHidden();
             });
 
             await test.step('Wait for staking activation', async () => {
@@ -231,23 +259,6 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                     },
                 });
                 await stakingSection.expectStakingPhase('receivingRewards');
-            });
-
-            await test.step('Verify banner about instant staking', async () => {
-                await expect(stakingSection.instantBannerHeader).toHaveTranslation(
-                    'TR_EARN_AMOUNT_STAKED_INSTANTLY',
-                    {
-                        values: { amount: '0.100204158497493752', symbol: 'ETH' },
-                    },
-                );
-                await expect(stakingSection.instantBannerParagraph).toHaveTranslation(
-                    'TR_EARN_INSTANTLY_STAKED',
-                    {
-                        values: { amount: '0.100204158497493752', symbol: 'ETH', days: '1' },
-                    },
-                );
-                await stakingSection.instantBannerGotItButton.click();
-                await expect(stakingSection.instantBanner).toBeHidden();
             });
         },
     );
