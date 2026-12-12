@@ -75,13 +75,11 @@ import { type SellInfo } from '../reducers/sellReducer';
 import type { TradingRootState } from '../reducers/tradingCommonReducer';
 import {
     type SelectedTradingAsset,
-    type TradingBuyPaymentMethodProps,
     type TradingExchangeAllowance,
     type TradingExchangeFormType,
     type TradingFiatCurrenciesProps,
     type TradingPaymentMethodListProps,
     type TradingPaymentMethodProps,
-    type TradingSellPaymentMethodProps,
     type TradingTradeMapProps,
     type TradingTransaction,
     type TradingTransactionExchange,
@@ -989,8 +987,8 @@ export const selectTradingBuyPaymentMethods = createMemoizedSelector(
     [selectTradingBuyQuotesPerPaymentMethod],
     quotes =>
         quotes.map(quote => ({
-            value: quote.paymentMethod as TradingBuyPaymentMethodProps,
-            label: quote.paymentMethodName ?? '',
+            value: quote.paymentMethod,
+            label: quote.paymentMethodName,
         })),
 );
 
@@ -998,8 +996,8 @@ export const selectTradingSellPaymentMethods = createMemoizedSelector(
     [selectTradingSellQuotesPerPaymentMethod],
     quotes =>
         quotes.map(quote => ({
-            value: quote.paymentMethod as TradingSellPaymentMethodProps,
-            label: quote.paymentMethodName ?? '',
+            value: quote.paymentMethod,
+            label: quote.paymentMethodName,
         })),
 );
 

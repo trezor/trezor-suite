@@ -11,6 +11,7 @@ import { type ProviderLabelValues } from '../ProviderLabel/providerLabelMapper';
 type ProviderSelectOption = ProviderLabelValues & {
     value: string;
     amount: ReactNode;
+    note: ReactNode;
 };
 
 type ProviderSelectProps = {
@@ -68,26 +69,29 @@ export const ProviderSelect = ({
                                     data-testid="@trading/offers/quote"
                                     isDisabled={isLoading}
                                 >
-                                    <Grid
-                                        columns="250px 1fr 1fr"
-                                        gap={16}
-                                        alignItems="center"
-                                        width="100%"
-                                    >
-                                        <ProviderLabel
-                                            name={option.name}
-                                            logoUrl={option.logoUrl}
-                                            iconSize={32}
-                                        />
-                                        <KycRequiredLabel />
-                                        <Column justifyContent="flex-end">
-                                            {isLoading ? (
-                                                <Skeleton animate width={100} />
-                                            ) : (
-                                                option.amount
-                                            )}
-                                        </Column>
-                                    </Grid>
+                                    <Column width="100%">
+                                        <Grid
+                                            columns="250px 1fr 1fr"
+                                            gap={16}
+                                            alignItems="center"
+                                            width="100%"
+                                        >
+                                            <ProviderLabel
+                                                name={option.name}
+                                                logoUrl={option.logoUrl}
+                                                iconSize={32}
+                                            />
+                                            <KycRequiredLabel />
+                                            <Column justifyContent="flex-end">
+                                                {isLoading ? (
+                                                    <Skeleton animate width={100} />
+                                                ) : (
+                                                    option.amount
+                                                )}
+                                            </Column>
+                                        </Grid>
+                                        {option.note}
+                                    </Column>
                                 </CardList.Item>
                             ))}
                         </CardList>
