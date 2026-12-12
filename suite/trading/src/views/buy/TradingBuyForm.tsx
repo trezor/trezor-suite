@@ -16,6 +16,8 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { BuyContinueButton } from './components/BuyContinueButton';
 import { BuyDetails } from './components/BuyDetails';
+import { BuyOfferMessage } from './components/BuyOfferMessage';
+import { BuyTorWarning } from './components/BuyTorWarning';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { useBuyFormActions } from './hooks/useBuyFormActions';
@@ -65,6 +67,8 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
                     <BuyYouGet />
                 </FormCard>
                 <BuyDetails />
+                <BuyOfferMessage />
+                <BuyTorWarning />
                 <BuyContinueButton />
                 {hasQuote && receiveAddress && (
                     <Button

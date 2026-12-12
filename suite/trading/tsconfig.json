@@ -53,6 +53,7 @@
         { "path": "../modal" },
         { "path": "../router" },
         { "path": "../settings" },
+        { "path": "../tor" },
         {
             "path": "../../packages/blockchain-link-types"
         },
