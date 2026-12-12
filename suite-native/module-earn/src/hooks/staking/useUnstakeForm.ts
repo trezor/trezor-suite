@@ -11,6 +11,7 @@ import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     WALLET_SDK_SOURCE_MOBILE,
+    getStakingContractAddress,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -21,7 +22,6 @@ import {
     UNSTAKE_INTERCHANGES,
     buildUnstakeData,
     fromEther,
-    getEthereumStakingAddressByType,
 } from '@trezor/network-ethereum-suite-common';
 
 import { type EarnFormValues } from '../../utils/earn/earnFormSchema';
@@ -68,23 +68,25 @@ export const useUnstakeForm = (accountKey: AccountKey) => {
         formState: { isValid },
     } = form;
 
+    const networkType = account?.networkType;
+    const contractAddress = account ? getStakingContractAddress(account, 'unstake') : undefined;
     const unstakeFormState = useMemo(() => {
-        if (!account || !isValid || !amountValue) return undefined;
+        if (contractAddress === undefined || !isValid || !amountValue) return undefined;
 
-        if (account.networkType === 'solana') {
+        if (networkType === 'solana') {
             // Solana compose uses output amount (not calldata); pass the real amount, not '0'.
-            return buildEarnComposeFormState(account.descriptor, amountValue, '');
+            return buildEarnComposeFormState(contractAddress, amountValue, '');
         }
 
         const amountWei = fromEther(amountValue).toWei();
         if (!isPositiveBalance(amountWei)) return undefined;
 
         return buildEarnComposeFormState(
-            getEthereumStakingAddressByType(account.symbol, 'unstake'),
+            contractAddress,
             '0',
             buildUnstakeData(amountWei, UNSTAKE_INTERCHANGES, WALLET_SDK_SOURCE_MOBILE),
         );
-    }, [account, isValid, amountValue]);
+    }, [contractAddress, networkType, isValid, amountValue]);
 
     const fees = useComposeEarnFees({
         accountKey,
