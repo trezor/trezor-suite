@@ -4,6 +4,12 @@ import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { selectTradeServerEnvironment } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
+import {
+    buyFormActions,
+    openBuyFormThunk,
+    selectBuyFormHasQuote,
+    selectBuyFormIsFetchingQuotes,
+} from '@suite-common/trading';
 import { Button, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -15,13 +21,9 @@ import { BuyYouPay } from './components/BuyYouPay';
 import { useBuyFormActions } from './hooks/useBuyFormActions';
 import { useBuyFormSelector } from './hooks/useBuyFormSelector';
 import {
-    selectBuyFormHasQuote,
-    selectBuyFormIsFetchingQuotes,
     selectBuyFormIsSubmittable,
     selectBuyFormReceiveAddress,
-} from './state/buyFormSelectors';
-import { buyFormActions } from './state/buyFormSlice';
-import { openBuyFormThunk } from './state/buyFormThunks';
+} from './state/buyFormReceiveSelectors';
 import { FormCard } from '../../components/FormCard/FormCard';
 import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
 import { TradingEnvironmentWarning } from '../../components/TradingEnvironmentWarning/TradingEnvironmentWarning';

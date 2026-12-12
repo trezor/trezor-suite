@@ -1,15 +1,15 @@
 import { selectLanguage } from '@suite/settings';
-
-import { AmountInput } from '../../../components/AmountInput/AmountInput';
-import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 import {
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
     selectBuyFormCryptoAmount,
     selectBuyFormFiatAmount,
     selectBuyFormIsAmountLoading,
-} from '../state/buyFormSelectors';
+} from '@suite-common/trading';
+
+import { AmountInput } from '../../../components/AmountInput/AmountInput';
+import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 type BuyAmountFieldProps = {
     side: 'fiat' | 'crypto';

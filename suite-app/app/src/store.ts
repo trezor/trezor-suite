@@ -12,12 +12,7 @@ import { type BackupState, backupMiddleware, backupReducer } from '@suite/backup
 import { type DesktopBluetoothState, prepareDesktopBluetoothReducer } from '@suite/bluetooth';
 import { type RecoveryState, recoveryReducer } from '@suite/recovery';
 import { type DesktopSuiteSyncState, prepareSuiteSyncReducer } from '@suite/suite-sync';
-import {
-    type TradingFlowState,
-    type TradingFormsState,
-    tradingFlowReducer,
-    tradingFormsReducer,
-} from '@suite/trading';
+import { type TradingFlowState, tradingFlowReducer } from '@suite/trading';
 import { type FirmwareUpdateState, prepareFirmwareReducer } from '@suite-common/firmware';
 import { type GeolocationState, geolocationReducer } from '@suite-common/geolocation';
 import { type NetworksState, networksReducer } from '@suite-common/networks';
@@ -34,6 +29,7 @@ import {
     type TokenDefinitionsState,
     prepareTokenDefinitionsReducer,
 } from '@suite-common/token-definitions';
+import { type TradingFormsState, tradingFormsReducer } from '@suite-common/trading';
 import {
     type BioAuthState,
     type DesktopState,

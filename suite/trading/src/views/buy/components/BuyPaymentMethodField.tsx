@@ -1,12 +1,12 @@
-import { selectTradingPaymentMethodsByType } from '@suite-common/trading';
+import {
+    selectBuyFormIsFetchingQuotes,
+    selectBuyFormPaymentMethod,
+    selectTradingPaymentMethodsByType,
+} from '@suite-common/trading';
 
 import { PaymentMethodSelect } from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
-import {
-    selectBuyFormIsFetchingQuotes,
-    selectBuyFormPaymentMethod,
-} from '../state/buyFormSelectors';
 
 export const BuyPaymentMethodField = () => {
     const paymentMethod = useBuyFormSelector(selectBuyFormPaymentMethod);

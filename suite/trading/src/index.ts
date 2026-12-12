@@ -2,7 +2,6 @@ export * from './constants/errorMessages';
 export * from './hooks';
 export * from './tradingFlow';
 export * from './tradingMiddleware';
-export * from './tradingFormsReducer';
 export { TradingEnvironmentWarning } from './components/TradingEnvironmentWarning/TradingEnvironmentWarning';
 export { PaymentMethodIcon } from './components/PaymentMethod/PaymentMethodIcon';
 export { PaymentMethodPlainType } from './components/PaymentMethod/PaymentMethodPlainType';
