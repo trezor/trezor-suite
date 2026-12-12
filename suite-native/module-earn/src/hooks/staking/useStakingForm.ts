@@ -6,16 +6,14 @@ import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     WALLET_SDK_SOURCE_MOBILE,
+    getStakingContractAddress,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
-import {
-    buildStakeData,
-    getEthereumStakingAddressByType,
-} from '@trezor/network-ethereum-suite-common';
+import { buildStakeData } from '@trezor/network-ethereum-suite-common';
 
 import { type EarnFormValues, earnFormValidationSchema } from '../../utils/earn/earnFormSchema';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
@@ -57,19 +55,21 @@ export const useStakingForm = (accountKey: AccountKey) => {
         formState: { isValid },
     } = form;
 
+    const networkType = account?.networkType;
+    const contractAddress = account ? getStakingContractAddress(account, 'stake') : undefined;
     const stakeFormState = useMemo(() => {
-        if (!account || !isValid || !amountValue) return undefined;
+        if (contractAddress === undefined || !isValid || !amountValue) return undefined;
 
-        if (account.networkType === 'solana') {
-            return buildEarnComposeFormState(account.descriptor, amountValue, '');
+        if (networkType === 'solana') {
+            return buildEarnComposeFormState(contractAddress, amountValue, '');
         }
 
         return buildEarnComposeFormState(
-            getEthereumStakingAddressByType(account.symbol, 'stake'),
+            contractAddress,
             amountValue,
             buildStakeData(WALLET_SDK_SOURCE_MOBILE),
         );
-    }, [account, isValid, amountValue]);
+    }, [contractAddress, networkType, isValid, amountValue]);
 
     const fees = useComposeEarnFees({
         accountKey,
