@@ -1,3 +1,4 @@
+import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { TotalBalanceCard, TotalBalanceHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
@@ -22,7 +23,7 @@ type EarnBalanceCardProps = {
 };
 
 export const EarnBalanceCard = ({ positionsCount }: EarnBalanceCardProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { isDiscoveryRunning } = useDiscovery();
     const { yieldOpportunities } = useYieldOpportunities();
     const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
@@ -39,7 +40,13 @@ export const EarnBalanceCard = ({ positionsCount }: EarnBalanceCardProps) => {
         selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading),
     );
 
-    const onMyPositionsClick = () => dispatch(gotoThunk({ routeName: 'earn-positions' }));
+    const onMyPositionsClick = () => {
+        analytics.report({
+            type: events.navigateFlowEvent.name,
+            payload: { action: 'navigate', type: 'earn-positions', from: 'earn-dashboard' },
+        });
+        dispatch(gotoThunk({ routeName: 'earn-positions' }));
+    };
 
     const isLoading = isDiscoveryRunning || isFiatRatesLoading;
     const fiatValue = isFiatTotalUnavailable ? undefined : new BigNumber(totalEarnFiatAmount);

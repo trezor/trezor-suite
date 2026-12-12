@@ -34,6 +34,7 @@ import { EarnYieldPotentialRewards } from './EarnYieldPotentialRewards';
 import { EarnYieldYearlyRewards } from './EarnYieldYearlyRewards';
 import { type YieldAccountOpportunity } from './types';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
+import { useOpenYieldVault } from '../../yield/hooks/useOpenYieldVault';
 import { EarnAccountCell } from '../common/EarnAccountCell';
 import { useYieldAccountOpportunityAnchor } from './hooks/useYieldAccountOpportunityAnchor';
 
@@ -63,6 +64,12 @@ export const EarnYieldAccountOpportunity = ({
     const { setAnchorElement, shouldHighlight } = useYieldAccountOpportunityAnchor(opportunity);
 
     const vaultContractAddress = getYieldVaultContractAddress(opportunity.vault);
+    const navigateToYieldVault = useOpenYieldVault({
+        from: 'earn-dashboard',
+        account: opportunity.account,
+        vaultId: opportunity.vault.id,
+        vaultAddress: vaultContractAddress,
+    });
     const depositMessageSystem = useMessageSystemYield('deposit', { vaultContractAddress });
     const withdrawMessageSystem = useMessageSystemYield('withdraw', { vaultContractAddress });
 
@@ -238,22 +245,6 @@ export const EarnYieldAccountOpportunity = ({
         dispatch(
             gotoThunk({
                 routeName: 'earn-yield-withdraw',
-                params: getEarnRouteParams({
-                    account: opportunity.account,
-                    vaultAddress: vaultContractAddress,
-                }),
-            }),
-        );
-    };
-
-    const navigateToYieldVault = () => {
-        if (!opportunity.account || !vaultContractAddress) {
-            return;
-        }
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-vault',
                 params: getEarnRouteParams({
                     account: opportunity.account,
                     vaultAddress: vaultContractAddress,

@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { BaseCurrencyValue } from '@suite/amount';
+import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk } from '@suite/router';
 import { formatStakingAmount, useStakingRate } from '@suite-common/earn-staking';
 import {
@@ -31,7 +32,7 @@ export const StakingPositionCard = ({
 }: StakingPositionCardProps) => {
     const { name: productName, networkSymbol, rateKind } = descriptor;
 
-    const { dispatch } = useServices(injectDispatch);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { CryptoAmountFormatter } = useFormatters();
 
     const account = useSelector((state: AccountsRootState) =>
@@ -51,6 +52,10 @@ export const StakingPositionCard = ({
     const onPositionCardClick = () => {
         if (!account) return;
 
+        analytics.report({
+            type: events.stakingNavigateEvent.name,
+            payload: { action: 'navigate', from: 'earn-positions', networkSymbol: account.symbol },
+        });
         dispatch(
             gotoThunk({
                 routeName: 'earn-staking-position',
