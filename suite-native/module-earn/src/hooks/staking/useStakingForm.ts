@@ -19,7 +19,7 @@ import { type EarnFormValues, earnFormValidationSchema } from '../../utils/earn/
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
 import { useComposeEarnFees } from '../earn/useComposeEarnFees';
 
-export const useStakingForm = (accountKey: AccountKey) => {
+export const useStakingForm = (accountKey: AccountKey, isSubmitted = false) => {
     const { translate } = useTranslate();
     const { CryptoAmountFormatter } = useFormatters();
     const account = useSelector((state: AccountsRootState) =>
@@ -75,6 +75,7 @@ export const useStakingForm = (accountKey: AccountKey) => {
         accountKey,
         formState: stakeFormState,
         formDraftPrefix: 'stake',
+        isSubmitted,
     });
 
     if (!account) return null;

@@ -76,6 +76,7 @@ type UseComposeEarnFeesParams = {
     accountKey: AccountKey;
     formState: FormState | undefined;
     formDraftPrefix: EarnFormDraftPrefix;
+    isSubmitted?: boolean;
 };
 
 const selectCompositionInputs = (
@@ -128,10 +129,13 @@ export const useComposeEarnFees = ({
     accountKey,
     formState,
     formDraftPrefix,
+    isSubmitted = false,
 }: UseComposeEarnFeesParams) => {
     const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const debounce = useDebounce();
     const isFocused = useIsFocused();
+    // A successful broadcast returns to the same form behind the pending transaction sheet.
+    const canCompose = isFocused && !isSubmitted;
     const {
         draft: formDraft,
         formDraftKey,
@@ -288,7 +292,7 @@ export const useComposeEarnFees = ({
     useEffect(() => {
         const requestId = requestIdRef.current + 1;
         requestIdRef.current = requestId;
-        if (!isFocused) {
+        if (!canCompose) {
             setComposedForm(undefined);
 
             return;
@@ -298,7 +302,7 @@ export const useComposeEarnFees = ({
         setIsComposingFeeLevels(!!formState && !!compositionInputs);
         debounce(() => composeFeeLevels(requestId));
     }, [
-        isFocused,
+        canCompose,
         dispatch,
         accountKey,
         formDraftKey,
@@ -322,13 +326,15 @@ export const useComposeEarnFees = ({
     );
 
     const isCurrentFeeComposing =
-        isComposingFeeLevels || (!!formState && !isCurrentComposition && !hasFeeEstimationError);
+        !isSubmitted &&
+        (isComposingFeeLevels || (!!formState && !isCurrentComposition && !hasFeeEstimationError));
     const { isFeeUnavailable } = getFeeAvailability({
         feeLevels,
         selectedFee,
         isLoading: isCurrentFeeComposing,
     });
     const isFeeReady =
+        !isSubmitted &&
         !!formState &&
         isCurrentComposition &&
         !isComposingFeeLevels &&
@@ -339,7 +345,7 @@ export const useComposeEarnFees = ({
         contextKey: formDraftKey,
         flow: formDraftPrefix,
         networkSymbol: compositionInputs?.symbol,
-        isEnabled: isFocused && !!formState,
+        isEnabled: canCompose && !!formState,
         hasEstimationError: hasFeeEstimationError,
         feeFailure,
         isFeeUnavailable,
