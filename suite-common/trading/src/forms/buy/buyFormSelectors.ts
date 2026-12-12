@@ -22,6 +22,7 @@ import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingBuyAmountLimits,
     selectTradingBuyInfo,
+    selectTradingBuyOfferQuotes,
     selectTradingCoins,
     selectTradingInfo,
     selectTradingSelectedPaymentMethodByType,
@@ -47,6 +48,7 @@ import {
     getSupportedFiatCurrencyWithFallback,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
+import { getOfferedProvider } from '../../utils/offerProviderUtils';
 import { getReceiveExtraField } from '../../utils/receiveSelectionUtils';
 import { type TradingAmountError } from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
@@ -101,8 +103,15 @@ export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) =>
     selectTradingSelectedPaymentMethodByType(state, 'buy', selectBuyForm(state).paymentMethod)
         ?.value;
 
+export const selectBuyFormOfferQuotes = (state: BuyFormSelectorState) =>
+    selectTradingBuyOfferQuotes(state, selectBuyFormPaymentMethod(state));
+
+const selectBuyFormProvider = (state: BuyFormSelectorState) =>
+    getOfferedProvider(selectBuyFormOfferQuotes(state), selectBuyForm(state).provider);
+
 export const selectBuyFormQuote = (state: BuyFormSelectorState) =>
     selectTradingSelectedQuoteByFormValues(state, 'buy', {
+        provider: selectBuyFormProvider(state),
         paymentMethod: selectBuyFormPaymentMethod(state),
     });
 

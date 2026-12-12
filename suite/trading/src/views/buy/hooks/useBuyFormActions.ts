@@ -38,6 +38,8 @@ export const useBuyFormActions = () => {
             dispatch(buyFormActions.countrySubdivisionChanged(change)),
         changePaymentMethod: (paymentMethod: TradingPaymentMethodProps) =>
             dispatch(buyFormActions.paymentMethodChanged({ paymentMethod })),
+        changeProvider: (provider: string) =>
+            dispatch(buyFormActions.providerChanged({ provider })),
         submit: () => dispatch(submitBuyFormThunk()),
     };
 };
