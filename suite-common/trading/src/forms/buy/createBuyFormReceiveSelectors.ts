@@ -13,7 +13,6 @@ import {
     selectBuyFormNetworkSymbol,
     selectBuyFormReceive,
 } from './buyFormSelectors';
-import { type SubmitBuyFormThunk, createSubmitBuyFormThunk } from './createSubmitBuyFormThunk';
 import { selectTradingBuyReceiveAccountKey } from '../../selectors/tradingSelectors';
 import { getReceiveAccountKey, getReceiveAddress } from '../../utils/receiveSelectionUtils';
 
@@ -26,13 +25,13 @@ export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
     selectBuyFormReceiveAccounts: (state: TState) => Account[];
     selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
     selectBuyFormReceiveAccount: (state: TState) => Account | null;
+    selectBuyFormRequestReceiveAddress: (state: TState) => string | undefined;
     selectBuyFormReceiveAddress: (state: TState) => string | undefined;
     selectBuyFormIsReceiveAddressMissing: (
         state: TState,
         buyInfo: BuyFormBuyInfo | undefined,
     ) => boolean;
     selectBuyFormIsSubmittable: (state: TState, buyInfo: BuyFormBuyInfo | undefined) => boolean;
-    submitBuyFormThunk: SubmitBuyFormThunk<TState>;
 };
 
 export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorState>(
@@ -83,6 +82,12 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
             receiveAccounts.find(account => account.key === receiveAccountKey) ?? null,
     );
 
+    const selectBuyFormRequestReceiveAddress = createMemoizedSelector(
+        [selectBuyFormReceive, selectBuyFormReceiveAccount],
+        (receive, receiveAccount) =>
+            getReceiveAddress({ receive, receiveAccount, canUseExternalAddress: true }),
+    );
+
     const selectBuyFormReceiveAddress = createMemoizedSelector(
         [selectBuyFormReceive, selectBuyFormReceiveAccount, selectBuyFormCanUseExternalAddress],
         (receive, receiveAccount, canUseExternalAddress) =>
@@ -101,13 +106,9 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
         selectBuyFormReceiveAccounts,
         selectBuyFormReceiveAccountKey,
         selectBuyFormReceiveAccount,
+        selectBuyFormRequestReceiveAddress,
         selectBuyFormReceiveAddress,
         selectBuyFormIsReceiveAddressMissing,
         selectBuyFormIsSubmittable,
-        submitBuyFormThunk: createSubmitBuyFormThunk<TState>({
-            selectBuyFormIsSubmittable,
-            selectBuyFormReceiveAccountKey,
-            selectBuyFormReceiveAddress,
-        }),
     };
 };

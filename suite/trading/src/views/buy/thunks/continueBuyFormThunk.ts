@@ -10,6 +10,7 @@ import {
     getCachedTradingBuyProvider,
     getCachedTradingCoinInfo,
     selectBuyFormQuote,
+    selectBuyFormReceiveExtraField,
     selectTradingAccountKeyByTradeType,
     selectTradingBuyQuotesRequest,
     selectTradingFormAccount,
@@ -22,7 +23,7 @@ import {
     type BuyFormReceiveSelectorState,
     selectBuyFormIsSubmittable,
     selectBuyFormReceiveAccount,
-    submitBuyFormThunk,
+    selectBuyFormReceiveAddress,
 } from '../state/buyFormReceiveSelectors';
 import { createBuyQuoteLink } from '../utils/createBuyQuoteLink';
 
@@ -59,7 +60,9 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
     if (!selectTradingAccountKeyByTradeType(getState(), 'buy')) {
         dispatch(tradingBuyActions.setTradingAccountKey(account.key));
     }
-    dispatch(submitBuyFormThunk());
+    dispatch(tradingBuyActions.setReceiveAccountKey(receiveAccount?.key));
+    dispatch(tradingBuyActions.setReceiveAddress(selectBuyFormReceiveAddress(getState())));
+    dispatch(tradingBuyActions.setExtraField(selectBuyFormReceiveExtraField(getState())));
 
     const returnUrl = await createBuyQuoteLink(
         extra.services,

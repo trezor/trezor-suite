@@ -18,11 +18,13 @@ import {
     selectBuyFormQuotesRequestKey,
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
+import { type BuyFormReceiveSelectors } from './createBuyFormReceiveSelectors';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelectors';
 import { buyThunks } from '../../thunks/buy';
+import { tradingThunks } from '../../thunks/common';
 import { type HandleBuyRequestThunkProps } from '../../types';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
@@ -34,29 +36,41 @@ const isDebouncedQuotesChange = isAnyOf(
     updateFiatRatesThunk.fulfilled,
 );
 
-type BuyQuotesListenerDispatch = ThunkDispatch<
-    BuyFormSelectorState,
+export type BuyQuotesListenerReceiveSelectors<TState extends BuyFormSelectorState> = Pick<
+    BuyFormReceiveSelectors<TState>,
+    'selectBuyFormReceiveAccount' | 'selectBuyFormRequestReceiveAddress'
+>;
+
+type BuyQuotesListenerDispatch<TState extends BuyFormSelectorState> = ThunkDispatch<
+    TState,
     BuyQuotesListenerDeps,
     UnknownAction
 >;
 
-export const prepareBuyQuotesListenerMiddleware = (
+export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelectorState>(
     getExtra: () => BuyQuotesListenerDeps | null,
+    receiveSelectors: BuyQuotesListenerReceiveSelectors<TState>,
 ) => {
     const buyQuotesListenerMiddleware = createListenerMiddleware<
-        BuyFormSelectorState,
-        BuyQuotesListenerDispatch
+        TState,
+        BuyQuotesListenerDispatch<TState>
     >();
     const getQueryClient = () => getExtra()?.services.queryClient;
 
-    const selectQuotesRequestKey = (state: BuyFormSelectorState) =>
-        selectBuyFormQuotesRequestKey(state, getCachedBuyFormBuyInfo(getQueryClient()));
+    const selectQuotesRequestKey = (state: TState) =>
+        selectBuyFormQuotesRequestKey(
+            state,
+            getCachedBuyFormBuyInfo(getQueryClient()),
+            receiveSelectors.selectBuyFormRequestReceiveAddress(state),
+        );
 
-    const getQuotesRequest = (
-        state: BuyFormSelectorState,
-    ): HandleBuyRequestThunkProps | undefined => {
+    const getQuotesRequest = (state: TState): HandleBuyRequestThunkProps | undefined => {
         const queryClient = getQueryClient();
-        const draft = selectBuyFormQuotesDraft(state, getCachedBuyFormBuyInfo(queryClient));
+        const draft = selectBuyFormQuotesDraft(
+            state,
+            getCachedBuyFormBuyInfo(queryClient),
+            receiveSelectors.selectBuyFormRequestReceiveAddress(state),
+        );
         const asset = getCachedBuyFormAsset(queryClient, state);
 
         if (!draft || !asset) {
@@ -108,6 +122,13 @@ export const prepareBuyQuotesListenerMiddleware = (
             }
 
             const fetchQuotes = async () => {
+                api.dispatch(
+                    tradingThunks.setTradeApiKeyThunk({
+                        account:
+                            receiveSelectors.selectBuyFormReceiveAccount(api.getState()) ??
+                            undefined,
+                    }),
+                );
                 const quotesRequest = api.dispatch(buyThunks.handleRequestThunk(request));
                 const abortQuotesRequest = () => quotesRequest.abort();
                 api.signal.addEventListener('abort', abortQuotesRequest, { once: true });

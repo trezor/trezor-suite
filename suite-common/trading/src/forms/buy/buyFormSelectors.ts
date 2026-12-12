@@ -276,6 +276,7 @@ const selectBuyFormIsQuotesRequestAllowed = (
 export const selectBuyFormQuotesRequestKey = (
     state: BuyFormSelectorState,
     buyInfo: BuyFormBuyInfo | undefined,
+    receiveAddress: string | undefined,
 ) => {
     if (!selectBuyFormIsQuotesRequestAllowed(state, buyInfo)) {
         return undefined;
@@ -288,6 +289,7 @@ export const selectBuyFormQuotesRequestKey = (
         selectBuyFormCryptoId(state),
         selectBuyFormCountry(state, buyInfo),
         selectBuyFormCountrySubdivision(state, buyInfo),
+        receiveAddress,
     ].join('|');
 };
 
@@ -296,6 +298,7 @@ export type BuyFormQuotesDraft = Omit<TradingBuyFormProps, 'cryptoSelect'>;
 export const selectBuyFormQuotesDraft = (
     state: BuyFormSelectorState,
     buyInfo: BuyFormBuyInfo | undefined,
+    receiveAddress: string | undefined,
 ): BuyFormQuotesDraft | undefined => {
     if (!selectBuyFormIsQuotesRequestAllowed(state, buyInfo)) {
         return undefined;
@@ -313,6 +316,7 @@ export const selectBuyFormQuotesDraft = (
             selectBuyFormCountrySubdivision(state, buyInfo),
             country,
         ),
+        receiveAddress,
     };
 };
 

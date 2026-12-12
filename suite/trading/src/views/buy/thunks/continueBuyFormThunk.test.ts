@@ -33,6 +33,13 @@ import {
 import { submitRequestForm } from '../../../utils/submitRequestForm';
 import { selectBuyFormIsSubmittable } from '../state/buyFormReceiveSelectors';
 
+const RECEIVE_ACCOUNT: Account = mockWalletAccount({
+    symbol: asNetworkSymbol('eth'),
+    descriptor: asAccountDescriptor('0xReceiveAccount'),
+});
+const RECEIVE_ADDRESS = '0xReceiveAddress';
+const RECEIVE_EXTRA_FIELD = '123';
+
 type SelectQuoteArgs = Parameters<typeof buyThunks.selectQuoteThunk>[0];
 type LoginForm = NonNullable<Parameters<SelectQuoteArgs['loginRequest']>[0]>;
 
@@ -50,6 +57,7 @@ const mockSelectQuoteThunk = jest.fn((args: SelectQuoteArgs) =>
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
     selectBuyFormQuote: jest.fn(),
+    selectBuyFormReceiveExtraField: () => RECEIVE_EXTRA_FIELD,
     buyThunks: {
         ...jest.requireActual('@suite-common/trading').buyThunks,
         selectQuoteThunk: (args: SelectQuoteArgs) => mockSelectQuoteThunk(args),
@@ -72,8 +80,8 @@ jest.mock('../../../utils/submitRequestForm', () => ({
 
 jest.mock('../state/buyFormReceiveSelectors', () => ({
     selectBuyFormIsSubmittable: jest.fn(),
-    selectBuyFormReceiveAccount: () => null,
-    submitBuyFormThunk: () => ({ type: '@test/buy-form-submit' }),
+    selectBuyFormReceiveAccount: () => RECEIVE_ACCOUNT,
+    selectBuyFormReceiveAddress: () => RECEIVE_ADDRESS,
 }));
 
 const ACCOUNT: Account = mockWalletAccount({
@@ -267,7 +275,13 @@ describe('continueBuyFormThunk', () => {
         expect(store.getActions()).toContainEqual(
             tradingBuyActions.setTradingAccountKey(ACCOUNT.key),
         );
-        expect(store.getActions()).toContainEqual({ type: '@test/buy-form-submit' });
+        expect(store.getActions()).toEqual(
+            expect.arrayContaining([
+                tradingBuyActions.setReceiveAccountKey(RECEIVE_ACCOUNT.key),
+                tradingBuyActions.setReceiveAddress(RECEIVE_ADDRESS),
+                tradingBuyActions.setExtraField(RECEIVE_EXTRA_FIELD),
+            ]),
+        );
     });
 
     it('keeps the trading account that is already set', async () => {
@@ -293,7 +307,9 @@ describe('continueBuyFormThunk', () => {
 
         expect(report).not.toHaveBeenCalled();
         expect(mockSelectQuoteThunk).not.toHaveBeenCalled();
-        expect(store.getActions()).not.toContainEqual({ type: '@test/buy-form-submit' });
+        expect(store.getActions()).not.toContainEqual(
+            expect.objectContaining({ type: tradingBuyActions.setReceiveAddress.type }),
+        );
     });
 
     it('returns early without reporting analytics when the quotes request is missing', async () => {

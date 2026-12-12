@@ -19,7 +19,7 @@ import {
 } from '../../selectors/tradingSelectors';
 import { isReceiveAddressValid } from '../../utils/exchange/receiveAddressCoherence';
 
-export const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
+const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
 
 export type ChangeBuyFormAssetThunkState = BuyFormSelectorState;
 
@@ -96,6 +96,6 @@ export const openBuyFormThunk = createThunk<
     void,
     { state: OpenBuyFormThunkState; extra: OpenBuyFormThunkDeps }
 >(`${BUY_FORM_THUNK_PREFIX}/open`, (_, { dispatch }) => {
-    dispatch(buyFormActions.opened());
     dispatch(restoreBuyFormReceiveAddressThunk());
+    dispatch(buyFormActions.opened());
 });
