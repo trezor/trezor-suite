@@ -41,7 +41,10 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
 
     const { rate } = useNetworkStakingRate({ networkSymbol, accountKey });
 
-    const { handleBuyPress, handleReceivePress } = useEarnNoBalanceActions({ accountKey });
+    const { handleBuyPress, handleReceivePress } = useEarnNoBalanceActions({
+        accountKey,
+        networkSymbol: account?.symbol,
+    });
     const { CryptoAmountFormatter } = useFormatters();
 
     if (!account) {
