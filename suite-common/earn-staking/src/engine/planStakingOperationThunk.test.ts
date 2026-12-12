@@ -4,6 +4,7 @@ import {
     StakingAdapterError,
     type StakingPlan,
     type StakingProductAdapter,
+    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
@@ -39,9 +40,10 @@ const attemptId = 'attempt-1';
 const eth = mockStakingProductDescriptor();
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const plan = mockStakingPlan({
+    options: { instant: true },
     steps: [
-        mockStakingStep({ id: 'freeze', kind: 'freeze', awaitConfirmation: true }),
-        mockStakingStep({ id: 'vote', kind: 'vote' }),
+        mockStakingStep({ id: 'stake-1', awaitConfirmation: true }),
+        mockStakingStep({ id: 'stake-2' }),
     ],
 });
 const sessionKey = getStakingSessionKey({
@@ -150,21 +152,6 @@ describe('planStakingOperationThunk', () => {
         expect(selectStakingSession(store.getState(), sessionKey)?.plan).toEqual(plan);
     });
 
-    it('hands the stored position to the adapter', async () => {
-        const { store, adapter } = initStore({
-            staking: mockStakingState({
-                descriptors: [eth],
-                positions: { [account.key]: [mockStakingPosition()] },
-            }),
-        });
-
-        await planStake(store);
-
-        expect(adapter.planOperation).toHaveBeenCalledWith(
-            expect.objectContaining({ position: mockStakingPosition() }),
-        );
-    });
-
     it('replaces an idle session with the same key', async () => {
         const idle = mockStakingSession({ plan, accountKey: account.key, createdAt: 1 });
         const { store, actions } = initStore({
@@ -199,19 +186,36 @@ describe('planStakingOperationThunk', () => {
         expect(result.payload).toBe('product-not-found');
     });
 
-    it('plans an operation the stored position offers', async () => {
+    it('stores the unstake plan under the requested account and product', async () => {
+        const position = mockStakingPosition();
+        const amount = position.balances.staked;
+        const unstakePlan = mockStakingPlan({
+            operation: 'unstake',
+            amount,
+            steps: [mockStakingStep({ id: 'unstake', kind: 'unstake' })],
+        });
         const { store, adapter } = initStore({
+            planOperation: mock(() => Promise.resolve(unstakePlan)),
             staking: mockStakingState({
                 descriptors: [eth],
-                positions: { [account.key]: [mockStakingPosition()] },
+                positions: { [account.key]: [position] },
             }),
         });
-        const result = await planStake(store, { operation: 'unstake' });
+        const key = getStakingSessionKey({
+            accountKey: account.key,
+            productId: eth.id,
+            operation: 'unstake',
+        });
+        const result = await planStake(store, { operation: 'unstake', amount, options: {} });
 
-        expect(planStakingOperationThunk.fulfilled.match(result)).toBe(true);
+        expect(result.payload).toBe(key);
         expect(adapter.planOperation).toHaveBeenCalledWith(
-            expect.objectContaining({ operation: 'unstake' }),
+            expect.objectContaining({ operation: 'unstake', amount, position }),
         );
+        expect(selectStakingSession(store.getState(), key)).toMatchObject({
+            plan: { productId: eth.id, operation: 'unstake', amount },
+            steps: [{ kind: 'unstake', status: 'pending' }],
+        });
     });
 
     it.each([
@@ -238,11 +242,15 @@ describe('planStakingOperationThunk', () => {
     });
 
     it('rejects while a session with the same key has an active step', async () => {
-        const freeze = { sessionKey, stepId: 'freeze', attemptId };
+        const firstStep = { sessionKey, stepId: 'stake-1', attemptId };
         const { store, adapter, actions } = initStore({
             staking: [
-                stakingActions.stepComposed({ ...freeze, composed: mockComposedStakingStep() }),
-                stakingActions.stepSigning({ ...freeze, feeLevel: 'normal', signingStartedAt: 1 }),
+                stakingActions.stepComposed({ ...firstStep, composed: mockComposedStakingStep() }),
+                stakingActions.stepSigning({
+                    ...firstStep,
+                    feeLevel: 'normal',
+                    signingStartedAt: 1,
+                }),
             ].reduce(
                 stakingReducer,
                 mockStakingState({
@@ -262,7 +270,10 @@ describe('planStakingOperationThunk', () => {
         jest.useFakeTimers();
 
         let store: Store | null = null;
-        const newerPlan = mockStakingPlan({ amount: '2000000000000000000' as never });
+        const newerPlan = mockStakingPlan({
+            ...plan,
+            amount: stakingAmountSchema.parse('2000000000000000000'),
+        });
         let calls = 0;
         const started = initStore({
             planOperation: mock(async () => {
@@ -271,7 +282,9 @@ describe('planStakingOperationThunk', () => {
                 if (calls > 1) return newerPlan;
 
                 jest.setSystemTime(Date.now() + 1);
-                await store?.dispatch(planStakingOperationThunk(params)).unwrap();
+                await store
+                    ?.dispatch(planStakingOperationThunk({ ...params, amount: newerPlan.amount }))
+                    .unwrap();
 
                 return plan;
             }),
