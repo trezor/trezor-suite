@@ -92,19 +92,20 @@ describe('yieldUtils', () => {
             });
         });
 
-        it('throws when calldata cannot be encoded', () => {
-            expect(() =>
-                buildYieldWithdrawCalldata({
-                    amount: '10',
-                    flowData,
-                    ownerAddress: 'not-an-address' as unknown as Parameters<
-                        typeof buildYieldWithdrawCalldata
-                    >[0]['ownerAddress'],
-                    receiverAddress: ACCOUNT_DESCRIPTOR,
-                    operation: 'withdraw',
-                }),
-            ).toThrow('Failed to encode withdraw calldata');
-        });
+        it.each(['withdraw', 'redeem'] as const)(
+            'rejects a different receiver for %s',
+            operation => {
+                expect(() =>
+                    buildYieldWithdrawCalldata({
+                        amount: '10',
+                        flowData,
+                        ownerAddress: ACCOUNT_DESCRIPTOR,
+                        receiverAddress: asEvmAddress(VAULT_ADDRESS),
+                        operation,
+                    }),
+                ).toThrow('NOT_SAME_AS_SENDER');
+            },
+        );
     });
 
     describe('getNextYieldFlowStep', () => {
