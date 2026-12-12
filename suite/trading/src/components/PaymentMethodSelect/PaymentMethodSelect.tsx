@@ -5,7 +5,7 @@ import {
     type TradingPaymentMethodListProps,
     type TradingPaymentMethodProps,
 } from '@suite-common/trading';
-import { CardList, Modal, Row, Skeleton } from '@trezor/components';
+import { CardList, Modal, Row } from '@trezor/components';
 
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
 import { PaymentMethodIcon } from '../PaymentMethod/PaymentMethodIcon';
@@ -41,11 +41,10 @@ export const PaymentMethodSelect = ({
             <FormSelectRow
                 label={<Translation id={label} />}
                 onClick={() => setIsModalOpen(true)}
-                isDisabled={isLoading}
+                isLoading={isLoading}
                 data-testid="@trading/form/payment-method-select"
             >
-                {isLoading && <Skeleton animate />}
-                {!isLoading && !!selectedOption && (
+                {!!selectedOption && (
                     <Row gap={8} alignItems="center">
                         <PaymentMethodIcon paymentMethod={selectedOption.value} size={20} />
                         {selectedOption.label}

@@ -1,6 +1,13 @@
 import { type ReactNode } from 'react';
 
-import { GhostContainer, type GhostContainerProps, Icon, Row, Text } from '@trezor/components';
+import {
+    GhostContainer,
+    type GhostContainerProps,
+    Icon,
+    Row,
+    Skeleton,
+    Text,
+} from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 
 type FormSelectRowProps = Pick<
@@ -8,6 +15,7 @@ type FormSelectRowProps = Pick<
     'children' | 'onClick' | 'isDisabled' | 'data-testid'
 > & {
     label: ReactNode;
+    isLoading?: boolean;
 };
 
 export const FormSelectRow = ({
@@ -15,11 +23,12 @@ export const FormSelectRow = ({
     children,
     onClick,
     isDisabled = false,
+    isLoading = false,
     'data-testid': dataTestId,
 }: FormSelectRowProps) => (
     <GhostContainer
         onClick={onClick}
-        isDisabled={isDisabled}
+        isDisabled={isDisabled || isLoading}
         borderRadius={0}
         data-testid={dataTestId}
     >
@@ -32,16 +41,20 @@ export const FormSelectRow = ({
             <Text typographyStyle="body-sm" align="start" intent="neutral" priority="secondary">
                 {label}
             </Text>
-            <Row gap={16} alignItems="center">
-                <Text
-                    typographyStyle="body-sm"
-                    as="div"
-                    data-testid={dataTestId && `${dataTestId}/value`}
-                >
-                    {children}
-                </Text>
-                <Icon as={CaretRightIcon} size={16} intent="neutral" priority="secondary" />
-            </Row>
+            {isLoading ? (
+                <Skeleton animate />
+            ) : (
+                <Row gap={16} alignItems="center">
+                    <Text
+                        typographyStyle="body-sm"
+                        as="div"
+                        data-testid={dataTestId && `${dataTestId}/value`}
+                    >
+                        {children}
+                    </Text>
+                    <Icon as={CaretRightIcon} size={16} intent="neutral" priority="secondary" />
+                </Row>
+            )}
         </Row>
     </GhostContainer>
 );
