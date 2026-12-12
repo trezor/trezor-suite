@@ -4,6 +4,7 @@ import { shallowEqual, useSelector } from 'react-redux';
 import { useIsFocused } from '@react-navigation/native';
 import { isFulfilled } from '@reduxjs/toolkit';
 
+import { type StakingFeeFailure } from '@suite-common/analytics';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -121,6 +122,13 @@ const areCompositionInputsEqual = (previous: CompositionInputs, current: Composi
     );
 };
 
+const getStakingFeeFailure = (error: string): StakingFeeFailure | undefined => {
+    if (error === 'TR_STAKE_TX_PREPARATION_FAILED') return 'preparation-failed';
+    if (error === 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID') return 'invalid-estimate';
+
+    return isPrecomposedTransactionError(error) ? undefined : 'estimation-failed';
+};
+
 // Triggers fee level composition for earn flows and stores the draft so `<FeeSelector>` can read it.
 export const useComposeEarnFees = ({
     accountKey,
@@ -141,6 +149,7 @@ export const useComposeEarnFees = ({
     const [composedForm, setComposedForm] = useState<UseComposeEarnFeesParams>();
     const {
         feeEstimationRetryKey,
+        feeFailure,
         hasFeeEstimationError,
         retryFeeEstimation,
         setHasFeeEstimationError,
@@ -189,6 +198,11 @@ export const useComposeEarnFees = ({
                 maxPriorityFeePerGas: maxPriorityFeePerGas ?? formState.maxPriorityFeePerGas,
             };
 
+            const failEstimation = (reason: StakingFeeFailure) => {
+                setHasFeeEstimationError(true, reason);
+                dispatch(transactionManagementActions.storeFeeLevels({ feeLevels: {} }));
+            };
+
             try {
                 const response =
                     account.networkType === 'solana'
@@ -217,25 +231,15 @@ export const useComposeEarnFees = ({
                     FormState | undefined;
                 if (hasNewCustomFee(mergedFormState, latestDraft)) return;
 
-                if (
-                    !isFulfilled(response) ||
-                    !response.payload?.normal ||
-                    (response.payload.normal.type === 'error' &&
-                        (response.payload.normal.error === 'TR_STAKE_TX_PREPARATION_FAILED' ||
-                            response.payload.normal.error === 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID' ||
-                            !isPrecomposedTransactionError(response.payload.normal.error)))
-                ) {
-                    setHasFeeEstimationError(true);
-                    dispatch(
-                        transactionManagementActions.storeFeeLevels({
-                            feeLevels: {},
-                        }),
-                    );
+                if (!isFulfilled(response)) return failEstimation('request-rejected');
+                if (!response.payload?.normal) return failEstimation('missing-level');
 
-                    return;
+                const { normal, custom } = response.payload;
+                if (normal.type === 'error') {
+                    const reason = getStakingFeeFailure(normal.error);
+                    if (reason) return failEstimation(reason);
                 }
 
-                const { custom } = response.payload;
                 const composedFeeLevels =
                     account.networkType === 'ethereum' && isFinalPrecomposedTransaction(custom)
                         ? { ...response.payload, custom: validateEarnCustomFee(custom) }
@@ -246,9 +250,8 @@ export const useComposeEarnFees = ({
 
                 setComposedForm({ accountKey, formDraftPrefix, formState });
 
-                const normalLevel = response.payload.normal;
-                if (!mergedFormState.feePerUnit && isFinalPrecomposedTransaction(normalLevel)) {
-                    mergedFormState.feePerUnit = normalLevel.feePerByte;
+                if (!mergedFormState.feePerUnit && isFinalPrecomposedTransaction(normal)) {
+                    mergedFormState.feePerUnit = normal.feePerByte;
                 }
 
                 // Read the live selection even if its React update has not rendered yet.
@@ -263,12 +266,7 @@ export const useComposeEarnFees = ({
                     requestId === requestIdRef.current &&
                     !hasNewCustomFee(mergedFormState, latestDraft)
                 ) {
-                    setHasFeeEstimationError(true);
-                    dispatch(
-                        transactionManagementActions.storeFeeLevels({
-                            feeLevels: {},
-                        }),
-                    );
+                    failEstimation('unexpected');
                 }
             } finally {
                 if (requestId === requestIdRef.current) {
@@ -348,6 +346,7 @@ export const useComposeEarnFees = ({
         networkSymbol: compositionInputs?.symbol,
         isEnabled: isFocused && !!formState,
         hasEstimationError: hasFeeEstimationError,
+        feeFailure,
         isFeeUnavailable,
         isReady: isFeeReady,
         retry: retryFeeEstimation,

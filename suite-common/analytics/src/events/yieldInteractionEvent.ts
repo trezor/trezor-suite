@@ -1,6 +1,14 @@
 import { EventType } from '../constants';
 import type { AttributeDef, EventDef } from '../eventDefinition';
 
+export type StakingFeeFailure =
+    | 'request-rejected'
+    | 'missing-level'
+    | 'preparation-failed'
+    | 'invalid-estimate'
+    | 'estimation-failed'
+    | 'unexpected';
+
 type Attributes = {
     element: AttributeDef<
         | 'apy-tooltip'
@@ -25,6 +33,7 @@ type Attributes = {
         | 'fee-estimation-recovered'
     >;
     value?: AttributeDef<string>;
+    feeFailure?: AttributeDef<StakingFeeFailure>;
     networkSymbol?: AttributeDef<string>;
     vaultId?: AttributeDef<string>;
     tokenSymbols?: AttributeDef<string[]>;
@@ -44,6 +53,10 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
         {
             version: '26.11.0',
             notes: 'Reused for mobile Earn fee error banners, retry and recovery; no new event or attributes.',
+        },
+        {
+            version: '27.1.0',
+            notes: 'Added feeFailure for mobile staking fee estimation errors.',
         },
     ],
 
@@ -93,6 +106,11 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
                     notes: 'added `vault-detail` value for `how-it-works` (desktop)',
                 },
             ],
+        },
+        feeFailure: {
+            description:
+                'Only on mobile fee-estimation-error-banner for stake, unstake and claim. request-rejected covers rejected compose actions, including exceptions caught by the thunk. missing-level means no normal fee was returned. preparation-failed, invalid-estimate and estimation-failed identify transaction preparation, invalid estimates and other estimation errors respectively. unexpected means dispatch or result handling threw outside the thunk.',
+            changelog: [{ version: '27.1.0', notes: 'added' }],
         },
         networkSymbol: {
             changelog: [
