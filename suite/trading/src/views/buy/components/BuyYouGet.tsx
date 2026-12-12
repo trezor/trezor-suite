@@ -2,7 +2,7 @@ import { Translation } from '@suite/intl';
 import { Row } from '@trezor/components';
 
 import { BuyAmountField } from './BuyAmountField';
-import { BuyAssetField } from './BuyAssetField/BuyAssetField';
+import { BuyAssetField } from './BuyAssetField';
 import { BuyBaseCurrencyAmountField } from './BuyBaseCurrencyAmountField';
 import { BuyFieldError } from './BuyFieldError';
 import { FormSection } from '../../../components/FormSection/FormSection';
