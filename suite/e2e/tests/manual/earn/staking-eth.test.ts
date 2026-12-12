@@ -16,7 +16,7 @@ test.describe.skip('ETH staking', { tag: ['@group=manual'] }, () => {
                     'Funded Ethereum account, ideally with an existing stake and claimable rewards',
                 ],
                 steps: [
-                    'Navigate to the funded Ethereum account and open the "Staking" tab',
+                    'Open Earn and select the staking row for the funded Ethereum account',
                     'Click "Stake" (or "Start staking" for a first-time flow)',
                     'For first-time staking, confirm the "Staking in a nutshell" window, check "I acknowledge…" and continue',
                     'In the "Stake ETH" modal, confirm the "10%", "25%", "50%" and "Max" buttons populate the amount',

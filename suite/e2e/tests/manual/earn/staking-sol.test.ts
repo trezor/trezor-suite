@@ -12,11 +12,10 @@ test.describe.skip('SOL staking', { tag: ['@group=manual'] }, () => {
                 prerequisites: [
                     'Seeded Trezor device',
                     'Connected Trezor Suite',
-                    'Funded Solana account, ideally with an existing stake',
+                    'Funded Solana account with enough SOL for the stake, reserve and network fee',
                 ],
                 steps: [
-                    'Navigate to the funded Solana account and open the "Staking" tab',
-                    'Confirm stake created outside of Trezor Suite is listed in the staking overview',
+                    'Open Earn and select the staking row for the funded Solana account',
                     'Click "Stake" (or "Start staking" for a first-time flow)',
                     'For first-time staking, confirm the "Staking in a nutshell" window, check "I acknowledge…" and continue',
                     'In the "Stake SOL" modal, confirm the "10%", "25%", "50%" and "Max" buttons populate the amount',
@@ -49,7 +48,7 @@ test.describe.skip('SOL staking', { tag: ['@group=manual'] }, () => {
                     'Solana account with a stake delegated to a validator other than Everstake (created externally)',
                 ],
                 steps: [
-                    'Navigate to the Solana account with external staking and open the "Staking" tab',
+                    'Open Earn and select the Solana account with an external stake',
                     'Confirm the externally delegated stake is listed with its validator',
                     'Confirm the external stake amount is included in the account staking overview',
                     'Confirm Suite communicates which actions are (not) available for the external stake',
@@ -73,7 +72,7 @@ test.describe.skip('SOL staking', { tag: ['@group=manual'] }, () => {
                     'Solana account with a stake that has already earned rewards',
                 ],
                 steps: [
-                    'Navigate to the Solana account and open the "Staking" tab',
+                    'Open Earn and select the staking row for the Solana account',
                     'Locate the rewards history section',
                     'Confirm past reward payouts are listed with epoch/date and amount',
                     'Confirm the total rewards value matches the sum of listed payouts',
@@ -98,7 +97,7 @@ test.describe.skip('SOL staking', { tag: ['@group=manual'] }, () => {
                     'Solana account eligible for the staking rewards warning',
                 ],
                 steps: [
-                    'Navigate to the Solana account "Staking" tab',
+                    'Open Earn and select the staking row for the Solana account',
                     'Confirm the staking rewards warning banner is displayed where applicable',
                     'Confirm the warning text explains the rewards condition correctly',
                     'Confirm any link in the warning opens the correct resource',

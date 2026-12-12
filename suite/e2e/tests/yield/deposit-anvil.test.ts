@@ -1,7 +1,8 @@
-import { erc20Abi, erc4626Abi, formatUnits, parseEther, parseUnits } from 'viem';
+import { erc20Abi, erc4626Abi, formatUnits, parseEther, parseEventLogs, parseUnits } from 'viem';
 
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { getIndexOrThrow } from '@trezor/utils';
 
 import { toCompactAmount } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
@@ -65,7 +66,7 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
     });
 
     test(
-        'User can deposit USDC into a yield vault and the deposit is executed on chain',
+        'User can deposit USDC and redeem the entire position on chain',
         { annotation: createTestAnnotation({ stream: TestStream.Earn }) },
         async ({
             page,
@@ -283,6 +284,74 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                 });
                 await expect(yieldSection.depositMoreButton(usdcPrime.id)).toBeVisible();
                 await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeHidden();
+            });
+
+            await test.step('Redeem Max without editing the share amount', async () => {
+                const shares = await anvil.readErc20Balance(YIELD_USDC_VAULT_ADDRESS, ownerAddress);
+                const { decimals } = await anvil.readErc20Metadata(YIELD_USDC_VAULT_ADDRESS);
+                const amount = formatUnits(shares, decimals);
+                const preview = await anvil.readContract({
+                    address: YIELD_USDC_VAULT_ADDRESS,
+                    abi: erc4626Abi,
+                    functionName: 'previewRedeem',
+                    args: [shares],
+                });
+                expect(preview).toBeGreaterThan(0n);
+                await yieldMock.mockUsdcRedeem({
+                    shares: amount,
+                    payout: formatUnits(preview, usdcDecimals),
+                });
+                await yieldSection.withdrawButton(usdcPrime.id).click();
+                await yieldFlowSection.maxButton.click();
+                await expect(yieldFlowSection.amountInput).toHaveValue(amount);
+                await yieldFlowSection.withdrawButton.click();
+                await txSimulationModal.confirmButton.click();
+                await yieldFlowSection.confirmUsdcRedemption(amount);
+
+                // Keep the transaction pending so the receipt belongs to the exact exit Suite sent.
+                await anvil.setAutomine(false);
+                await devicePrompt.sendButton.click();
+                await expect.poll(() => anvil.getPendingTransactionHashes()).toHaveLength(1);
+                const hash = getIndexOrThrow(await anvil.getPendingTransactionHashes(), 0);
+                await anvil.mine(3);
+                await anvil.setAutomine(true);
+                const receipt = await anvil.getTransactionReceipt(hash);
+                expect(receipt.status).toBe('success');
+                const withdrawals = parseEventLogs({
+                    abi: erc4626Abi,
+                    eventName: 'Withdraw',
+                    logs: receipt.logs.filter(
+                        log => log.address.toLowerCase() === YIELD_USDC_VAULT_ADDRESS.toLowerCase(),
+                    ),
+                });
+                expect(withdrawals).toHaveLength(1);
+                const { args } = getIndexOrThrow(withdrawals, 0);
+                expect(args.owner.toLowerCase()).toBe(ownerAddress.toLowerCase());
+                expect(args.receiver.toLowerCase()).toBe(ownerAddress.toLowerCase());
+                expect(args.shares).toBe(shares);
+                expect(args.assets).toBeGreaterThanOrEqual(preview);
+                await expect(anvil.readErc20Balance(USDC_CONTRACT, ownerAddress)).resolves.toBe(
+                    fundedUsdc - depositSubunits + args.assets,
+                );
+                await expect(
+                    anvil.readErc20Balance(YIELD_USDC_VAULT_ADDRESS, ownerAddress),
+                ).resolves.toBe(0n);
+            });
+
+            await test.step('The fully redeemed position leaves the dashboard', async () => {
+                await expect(async () => {
+                    await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
+                    await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
+                        'TR_EARN_YIELD_WITHDRAW_COMPLETE',
+                    );
+                }).toPass({ timeout: CONFIRMATION_TIMEOUT });
+                await yieldFlowSection.backToOverviewButton.click();
+                await expect(async () => {
+                    await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
+                    await expect(yieldSection.depositNowButton(usdcPrime.id)).toBeVisible();
+                }).toPass({ timeout: CONFIRMATION_TIMEOUT });
+                await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeHidden();
+                await expect(yieldSection.depositedAmount(usdcPrime.id)).toBeHidden();
             });
         },
     );

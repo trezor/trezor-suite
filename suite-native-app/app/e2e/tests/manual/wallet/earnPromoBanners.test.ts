@@ -4,19 +4,20 @@ import { it } from '../../../support/wrappedIt';
 
 describe.skip('Manual', () => {
     it(
-        'Earn promo banners on home screen',
+        'Earn shortcuts on Home and the Solana account overview',
         {
-            testCase:
-                'Earn promo banners are displayed on the home screen and navigate to the right flows',
+            testCase: 'Home and account promotions open Earn and can be dismissed independently',
             prerequisites: [
-                'connected device',
-                'seed with ETH and SOL funds eligible for earn opportunities',
+                'Connected multi-coin device with a funded Solana account eligible for staking',
+                'ETH vault and DeFi yield campaigns enabled and no Earn banners dismissed',
             ],
             steps: [
-                'Open the home screen and verify the earn promo banners are displayed (ETH vault, DeFi yield, SOL staking)',
-                'Tap the banner and verify the app navigates to the corresponding earn flow',
-                'Dismiss a banner and verify it stays hidden after the app is restarted',
-                'Verify earnable assets on the home screen display the Earn badge',
+                'On Home, find the ETH vault banner in the carousel. Tap its action and verify the Earn screen opens',
+                'Return Home and repeat with the DeFi yield banner',
+                'Dismiss the DeFi yield banner and restart the app. Check the ETH vault banner remains and the dismissed banner stays hidden',
+                'Compare the staking rate on the eligible SOL asset with the Solana offer on Earn',
+                'Open the Solana account overview and tap Explore on its staking banner. Verify the Earn screen opens',
+                'Return to the Solana account, dismiss its banner and reopen the same account. Verify the banner stays hidden',
             ],
             category: TestCategory.Earn,
             priority: TestPriority.Medium,

@@ -1,16 +1,13 @@
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
-import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
 import {
     YIELD_NEW_BLOCK,
     YIELD_USDC_DEPOSITED_AMOUNT,
-    YIELD_USDC_VAULT_SHARE_TOKEN,
     YIELD_VAULTS,
 } from '../../support/mocks/yieldMock';
+import { confirmUsdcExit, usdcPosition } from '../../support/mocks/yieldSettlement';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const { usdcPrime } = YIELD_VAULTS;
@@ -20,18 +17,6 @@ const WITHDRAW_AMOUNT = '5';
 const YIELD_USDC_DEPOSITED_AMOUNT_COMPACT = '10.00';
 const YIELD_USDC_REMAINING_AMOUNT_COMPACT = '5.00';
 const WITHDRAW_MAX_FEE = '0.00010840280031 ETH';
-
-type BuildEthAccountTokensParams = {
-    usdcBalance: string;
-    shareBalance: string;
-};
-
-const buildEthAccountTokens = ({ usdcBalance, shareBalance }: BuildEthAccountTokensParams) => [
-    ...ETH_MOCKED_ACCOUNT.tokens.map(token =>
-        token.symbol === 'USDC' ? { ...token, balance: usdcBalance } : token,
-    ),
-    { ...YIELD_USDC_VAULT_SHARE_TOKEN, balance: shareBalance },
-];
 
 const WITHDRAW_TXID = '0x3333333333333333333333333333333333333333333333333333333333333333';
 
@@ -46,15 +31,7 @@ test.describe('stablecoin yield withdrawal', { tag: ['@webOnly', '@T3W1', '@T3T1
         await onboardingPage.completeOnboarding();
         await blockbookMock.start('eth');
         blockbookMock.setBroadcastTxid(WITHDRAW_TXID);
-        blockbookMock.updateAccountState({
-            txs: 3,
-            nonce: '2',
-            transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
-            tokens: buildEthAccountTokens({
-                usdcBalance: '990000000',
-                shareBalance: YIELD_USDC_VAULT_SHARE_TOKEN.balance,
-            }),
-        });
+        blockbookMock.updateAccountState(usdcPosition);
         await yieldMock.start();
         await settingsPage.changeNetworks({
             enableNetworks: [
@@ -175,23 +152,14 @@ test.describe('stablecoin yield withdrawal', { tag: ['@webOnly', '@T3W1', '@T3T1
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
 
-                blockbookMock.updateAccountState({
-                    txs: 4,
-                    nonce: '3',
-                    tokens: buildEthAccountTokens({
-                        usdcBalance: '995000000',
-                        shareBalance: '4972119227778247201',
-                    }),
-                });
                 await devicePrompt.sendButton.click();
 
                 await expect(yieldFlowSection.withdrawnToast).toBeVisible();
-                blockbookMock.updateAccountState({
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: WITHDRAW_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
+                confirmUsdcExit(blockbookMock, {
+                    txid: WITHDRAW_TXID,
+                    method: 'withdraw',
+                    shares: '4.972119227778247015',
+                    payout: WITHDRAW_AMOUNT,
                 });
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
 

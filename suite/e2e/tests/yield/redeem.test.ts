@@ -1,20 +1,13 @@
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
-import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
 import { toCompactAmount } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
-import {
-    YIELD_NEW_BLOCK,
-    YIELD_USDC_VAULT_SHARE_TOKEN,
-    YIELD_VAULTS,
-} from '../../support/mocks/yieldMock';
+import { YIELD_NEW_BLOCK, YIELD_VAULTS } from '../../support/mocks/yieldMock';
+import { confirmUsdcExit, usdcPosition } from '../../support/mocks/yieldSettlement';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const { usdcPrime } = YIELD_VAULTS;
-const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Vault'];
 const REDEEM_SHARES_AMOUNT = '3';
 // REDEEM_SHARES_AMOUNT × pricePerShare (1.005607422297114)
 const REDEEM_PAYOUT_AMOUNT = '3.016822';
@@ -23,18 +16,6 @@ const REDEEM_MAX_SHARES_AMOUNT = '9.944238455556494216';
 const REDEEM_MAX_FEE = '0.00010840280031 ETH';
 // USDC in ETH_MOCKED_ACCOUNT.tokens; six decimals make the dashboard render it money-like.
 const USDC_DECIMALS = 6;
-
-type BuildEthAccountTokensParams = {
-    usdcBalance: string;
-    shareBalance: string;
-};
-
-const buildEthAccountTokens = ({ usdcBalance, shareBalance }: BuildEthAccountTokensParams) => [
-    ...ETH_MOCKED_ACCOUNT.tokens.map(token =>
-        token.symbol === 'USDC' ? { ...token, balance: usdcBalance } : token,
-    ),
-    { ...YIELD_USDC_VAULT_SHARE_TOKEN, balance: shareBalance },
-];
 
 const REDEEM_TXID = '0x4444444444444444444444444444444444444444444444444444444444444444';
 
@@ -49,15 +30,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
         await onboardingPage.completeOnboarding();
         await blockbookMock.start('eth');
         blockbookMock.setBroadcastTxid(REDEEM_TXID);
-        blockbookMock.updateAccountState({
-            txs: 3,
-            nonce: '2',
-            transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
-            tokens: buildEthAccountTokens({
-                usdcBalance: '990000000',
-                shareBalance: YIELD_USDC_VAULT_SHARE_TOKEN.balance,
-            }),
-        });
+        blockbookMock.updateAccountState(usdcPosition);
         await yieldMock.start();
         await settingsPage.changeNetworks({
             enableNetworks: [
@@ -70,14 +43,13 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
     });
 
     test(
-        'User can redeem yield vault shares using the max button',
+        'User can redeem part of the vault position after changing Max',
         { annotation: createTestAnnotation({ stream: TestStream.Earn }) },
         async ({
             yieldSection,
             yieldFlowSection,
             txSimulationModal,
             devicePrompt,
-            device,
             blockbookMock,
             yieldMock,
         }) => {
@@ -100,7 +72,10 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
             });
 
             await test.step(`Redeem ${REDEEM_SHARES_AMOUNT} trSHUSDCp shares`, async () => {
-                await yieldMock.mockUsdcRedeem();
+                await yieldMock.mockUsdcRedeem({
+                    shares: REDEEM_SHARES_AMOUNT,
+                    payout: REDEEM_PAYOUT_AMOUNT,
+                });
                 await yieldFlowSection.amountInput.fill(REDEEM_SHARES_AMOUNT);
                 await yieldFlowSection.withdrawButton.click();
 
@@ -112,68 +87,16 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 );
                 await txSimulationModal.confirmButton.click();
 
-                await devicePrompt.confirmOnDevicePromptIsShown();
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Redeem' },
-                        body: [['Review details to', '\n', 'redeem from vault.']],
-                        actions: { right_button: 'Confirm' },
-                    },
-                });
-                await devicePrompt.waitForPromptAndClick();
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Redeem' },
-                        body: [['Redeem from'], YIELD_USDC_VAULT_DISPLAY_NAME],
-                        actions: { right_button: 'Continue' },
-                    },
-                });
-                await device.pressYes();
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Redeem' },
-                        body: [
-                            ['Redeem amount'],
-                            [`${REDEEM_SHARES_AMOUNT} trSHUSDCp`],
-                            ['Chain'],
-                            ['Ethereum'],
-                        ],
-                        actions: { right_button: 'Continue' },
-                    },
-                });
-                await device.pressYes();
-                await expect(devicePrompt.cryptoAmountWithSymbolOf('fee')).toHaveText(
-                    REDEEM_MAX_FEE,
-                );
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Redeem' },
-                        body: [
-                            ['Maximum fee'],
-                            device.wrapText(REDEEM_MAX_FEE, { isAmount: true }),
-                        ],
-                        actions: { right_button: 'Hold to sign' },
-                    },
-                });
-                await devicePrompt.waitForFinalPromptAndConfirm();
+                await yieldFlowSection.confirmUsdcRedemption(REDEEM_SHARES_AMOUNT, REDEEM_MAX_FEE);
 
-                blockbookMock.updateAccountState({
-                    txs: 4,
-                    nonce: '3',
-                    tokens: buildEthAccountTokens({
-                        usdcBalance: '993016822',
-                        shareBalance: '6944238455556494216',
-                    }),
-                });
                 await devicePrompt.sendButton.click();
 
                 await expect(yieldFlowSection.withdrawnToast).toBeVisible();
-                blockbookMock.updateAccountState({
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: REDEEM_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
+                confirmUsdcExit(blockbookMock, {
+                    txid: REDEEM_TXID,
+                    method: 'redeem',
+                    shares: REDEEM_SHARES_AMOUNT,
+                    payout: REDEEM_PAYOUT_AMOUNT,
                 });
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
 

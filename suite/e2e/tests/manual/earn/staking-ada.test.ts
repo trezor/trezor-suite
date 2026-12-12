@@ -16,7 +16,7 @@ test.describe.skip('ADA staking', { tag: ['@group=manual'] }, () => {
                     'Funded Cardano account, ideally already delegated with pending rewards',
                 ],
                 steps: [
-                    'Navigate to the funded Cardano account and open the "Staking" tab',
+                    'Open Earn and select the staking row for the funded Cardano account',
                     'Click "Stake" / "Delegate" and confirm fees and estimated gains are calculated correctly',
                     'Confirm the delegation on the Trezor device',
                     'Confirm a success notification is rendered and the delegation transaction appears in history',
@@ -45,7 +45,7 @@ test.describe.skip('ADA staking', { tag: ['@group=manual'] }, () => {
                     'Cardano account with an active delegation',
                 ],
                 steps: [
-                    'Navigate to the delegated Cardano account "Staking" tab',
+                    'Open Earn and select the staking row for the delegated Cardano account',
                     'Start the change delegate flow and select a different DRep for voting rights',
                     'Confirm the change on the Trezor device',
                     'Confirm the delegate change transaction appears in history',
@@ -73,7 +73,7 @@ test.describe.skip('ADA staking', { tag: ['@group=manual'] }, () => {
                     'Cardano account with staking available',
                 ],
                 steps: [
-                    'Navigate to the Cardano account "Staking" tab',
+                    'Open Earn and select the staking row for the Cardano account',
                     'Confirm the FiveBinaries warning/notice is displayed where applicable',
                     'Confirm the warning text is correct and any link opens the right resource',
                 ],

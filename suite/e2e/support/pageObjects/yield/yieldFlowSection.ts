@@ -2,6 +2,13 @@ import { type Locator, type Page } from '@playwright/test';
 
 import { type Rating } from '@suite-common/feedback';
 
+import { step } from '../../common';
+import type { DeviceFixture } from '../../device';
+import { expect } from '../../testExtends/customMatchers';
+import type { DevicePrompt } from '../devicePrompt';
+
+const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Vault'];
+
 export class YieldFlowSection {
     readonly howItWorksButton: Locator;
     // Approve step
@@ -64,7 +71,11 @@ export class YieldFlowSection {
     readonly feedbackRating = (rating: Rating): Locator =>
         this.page.getByTestId(`@feedback/card/rating/${rating}`);
 
-    constructor(private readonly page: Page) {
+    constructor(
+        private readonly page: Page,
+        private readonly device: DeviceFixture,
+        private readonly devicePrompt: DevicePrompt,
+    ) {
         this.howItWorksButton = this.page.getByTestId('@yield/page-header/how-it-works-button');
         this.approvedAmount = this.page.getByTestId('@yield/approve/approved-amount-with-symbol');
         this.amountLabel = this.page.getByTestId('@yield/form/amount-label');
@@ -126,6 +137,56 @@ export class YieldFlowSection {
         this.feedbackFormTextarea = this.page.getByTestId('@feedback/form-modal/textarea');
         this.feedbackFormSubmitButton = this.page.getByTestId('@feedback/form-modal/submit-button');
         this.feedbackSuccessHeading = this.page.getByTestId('@feedback/card/success-heading');
+    }
+
+    @step()
+    async confirmUsdcRedemption(shares: string, expectedFee?: string) {
+        await this.devicePrompt.confirmOnDevicePromptIsShown();
+        await expect(this.device).toShowOnDisplay({
+            T3W1: {
+                header: { title: 'Redeem' },
+                body: [['Review details to', '\n', 'redeem from vault.']],
+                actions: { right_button: 'Confirm' },
+            },
+        });
+        await this.devicePrompt.waitForPromptAndClick();
+        await expect(this.device).toShowOnDisplay({
+            T3W1: {
+                header: { title: 'Redeem' },
+                body: [['Redeem from'], YIELD_USDC_VAULT_DISPLAY_NAME],
+                actions: { right_button: 'Continue' },
+            },
+        });
+        await this.device.pressYes();
+        await expect(this.device).toShowOnDisplay({
+            T3W1: {
+                header: { title: 'Redeem' },
+                body: [
+                    ['Redeem amount'],
+                    this.device.wrapText(`${shares} trSHUSDCp`, {
+                        isAmount: true,
+                        wrapByWords: true,
+                    }),
+                    ['Chain'],
+                    ['Ethereum'],
+                ],
+                actions: { right_button: 'Continue' },
+            },
+        });
+        await this.device.pressYes();
+        const fee = this.devicePrompt.cryptoAmountWithSymbolOf('fee');
+        if (expectedFee) {
+            await expect(fee).toHaveText(expectedFee);
+        }
+        const maxFee = await fee.innerText();
+        await expect(this.device).toShowOnDisplay({
+            T3W1: {
+                header: { title: 'Redeem' },
+                body: [['Maximum fee'], this.device.wrapText(maxFee, { isAmount: true })],
+                actions: { right_button: 'Hold to sign' },
+            },
+        });
+        await this.devicePrompt.waitForFinalPromptAndConfirm();
     }
 
     // Token symbol shown in the claim review modal's "Reward tokens" step.
