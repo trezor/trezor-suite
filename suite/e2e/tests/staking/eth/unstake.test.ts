@@ -1,10 +1,12 @@
+import { parseEther, toHex } from 'viem';
+
+import { messages } from '@suite/intl';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import ETH_BASE_TX from '../../../fixtures/staking/eth-base-tx.json';
 import ETH_UNSTAKE_CONFIRMED_TX from '../../../fixtures/staking/eth-unstake-confirmed-tx.json';
 import ETH_UNSTAKE_PENDING_TX from '../../../fixtures/staking/eth-unstake-pending-tx.json';
-import { skipFixture } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
 import { createTestAnnotation } from '../../../support/reporters/annotations';
 
@@ -17,8 +19,6 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
         deviceSetup: {
             mnemonic: 'access juice claim special truth ugly swarm rabbit hair man error bar',
         },
-        //TODO: Mock is not handling request for instant unstake information. Fix me
-        jsExceptionWatcher: skipFixture,
     });
 
     test.beforeEach(
@@ -68,9 +68,29 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Open unstaking form', async () => {
+                blockbookMock.setRpcCallResponse(toHex(parseEther('0.5'), { size: 32 }));
                 await stakingSection.unstakeButton.click();
                 await expect(stakingSection.availableBalanceWithSymbol).toHaveText('3,234 ETH');
                 await expect(stakingSection.cryptoInput).toHaveValue('3,234');
+                await expect(page.modal).toContainTranslation('TR_STAKE_UNSTAKING_APPROXIMATE');
+                await expect(page.modal).toContainText('≈ 0.5 ETH');
+            });
+
+            await test.step('Clear the estimate for an empty amount and refresh it for the new amount', async () => {
+                await stakingSection.cryptoInput.clear();
+                await expect(stakingSection.modalUnstakeButton).toBeDisabled();
+                await expect(page.modal).not.toContainText(
+                    messages.TR_STAKE_UNSTAKING_APPROXIMATE.defaultMessage,
+                );
+
+                blockbookMock.setRpcCallResponse(toHex(parseEther('0.25'), { size: 32 }));
+                await stakingSection.cryptoInput.fill('1');
+                await expect(page.modal).toContainText('≈ 0.25 ETH');
+
+                blockbookMock.setRpcCallResponse(toHex(parseEther('0.125'), { size: 32 }));
+                await stakingSection.cryptoInput.fill('3234');
+                await expect(stakingSection.cryptoInput).toHaveValue('3,234');
+                await expect(page.modal).toContainText('≈ 0.12 ETH');
             });
 
             await test.step('Initiate unstaking and confirm on device', async () => {
