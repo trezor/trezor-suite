@@ -93,6 +93,8 @@ export class StakingSection {
     readonly cryptoInput: Locator;
     readonly cryptoInputFractionButtons: Locator;
     readonly fiatInput: Locator;
+    readonly instantEthEstimate: Locator;
+    readonly instantEthAmount: Locator;
     readonly modalUnstakeButton: Locator;
     readonly speedUpButton: Locator;
     readonly pendingTransactionText: Locator;
@@ -198,6 +200,8 @@ export class StakingSection {
         this.cryptoInput = this.page.getByTestId('@staking/form/crypto-input');
         this.cryptoInputFractionButtons = this.page.getByTestId('@staking/form/fraction-buttons');
         this.fiatInput = this.page.getByTestId('@staking/form/fiat-input');
+        this.instantEthEstimate = this.page.getByTestId('@modal/staking/instant-eth-estimate');
+        this.instantEthAmount = this.page.getByTestId('@modal/staking/instant-eth-amount');
         this.modalUnstakeButton = this.page.getByTestId('@modal/staking/unstake-button');
         this.speedUpButton = this.page.getByTestId('@transaction-item/bump-fee-button');
         this.pendingTransactionText = this.page.getByTestId('@transaction-group/pending/count');

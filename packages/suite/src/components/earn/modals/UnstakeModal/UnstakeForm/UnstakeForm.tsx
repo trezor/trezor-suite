@@ -195,6 +195,7 @@ export const UnstakeForm = () => {
 
                 {shouldShowInstantWithdrawalEthAmount && (
                     <InfoItem
+                        data-testid="@modal/staking/instant-eth-estimate"
                         label={
                             <Tooltip
                                 maxWidth={328}

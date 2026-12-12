@@ -15,23 +15,21 @@ export const ApproximateInstantEthAmount = ({
 }: ApproximateInstantEthAmountProps) => {
     const hasDecimals = value.toString().includes('.');
 
-    if (!hasDecimals) {
-        return (
-            <Row>
-                ≈&nbsp;
-                <FormattedCryptoAmount value={value} networkSymbol={symbol} />
-            </Row>
-        );
-    }
+    const displayValue = hasDecimals
+        ? new BigNumber(value).toFixed(DEFAULT_MAX_DECIMAL_PLACES, BigNumber.ROUND_DOWN)
+        : value;
+    const amount = (
+        <Row data-testid="@modal/staking/instant-eth-amount">
+            ≈&nbsp;
+            <FormattedCryptoAmount value={displayValue} networkSymbol={symbol} />
+        </Row>
+    );
 
-    const trimmedAmount = new BigNumber(value).toFixed(DEFAULT_MAX_DECIMAL_PLACES, 1);
+    if (!hasDecimals) return amount;
 
     return (
         <Tooltip content={<FormattedCryptoAmount value={value} networkSymbol={symbol} />}>
-            <Row>
-                ≈&nbsp;
-                <FormattedCryptoAmount value={trimmedAmount} networkSymbol={symbol} />
-            </Row>
+            {amount}
         </Tooltip>
     );
 };
