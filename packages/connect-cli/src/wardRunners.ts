@@ -64,7 +64,7 @@ export const warddOptions = () => {
 export const quotaManagerUrl = (): string | undefined => {
     const suiteSync = args['suite-sync'];
     if (typeof suiteSync === 'string') {
-        if (!(suiteSync in SUITE_SYNC_ENDPOINTS)) {
+        if (!Object.hasOwn(SUITE_SYNC_ENDPOINTS, suiteSync)) {
             throw new Error(`--suite-sync takes ${Object.keys(SUITE_SYNC_ENDPOINTS).join(', ')}`);
         }
 
@@ -93,6 +93,10 @@ const delegatedIdentity = async (device: Device) => {
  * Give the WARD owner the storage wardd says it needs, from the device's Suite Sync quota, and
  * report what wardd says afterwards. wardd sees the larger limit and resynchronizes by itself, so
  * the records that waited go out.
+ *
+ * ONLY THE OWNER CONNECT DERIVED: Connect handed wardd this wallet's WARD owner secret and reports
+ * the owner id it derives from it (`wardOwnerId`). A wardd naming another owner -- not the wardd
+ * this was meant for, or a bug -- is not funded. `ensureOwnerStorage` also caps each call.
  */
 const fundWardOwner = async (
     status: () => Promise<Record<string, any>>,
@@ -107,8 +111,10 @@ const fundWardOwner = async (
         const funded = await ensureOwnerStorage({
             quotaManagerUrl: quotaManager,
             delegatedKey,
-            ownerId: before.ownerId,
+            ownerId: String(first.wardOwnerId),
+            reportedOwnerId: before.ownerId,
             needBytes: before.needBytes,
+            ownerLimitSeen: typeof before.limitBytes === 'number' ? before.limitBytes : undefined,
         });
 
         return { funded, replication: (await status()).replication };
