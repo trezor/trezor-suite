@@ -64,7 +64,6 @@ export const ProviderSelect = ({
                             {options.map(option => (
                                 <CardList.Item
                                     key={option.value}
-                                    as="button"
                                     onClick={() => handleSelect(option.value)}
                                     data-testid="@trading/offers/quote"
                                     isDisabled={isLoading}
