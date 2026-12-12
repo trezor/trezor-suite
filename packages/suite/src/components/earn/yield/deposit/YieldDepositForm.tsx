@@ -299,7 +299,7 @@ export const YieldDepositForm = () => {
             type: events.yieldDepositEvent.name,
             payload: {
                 type: 'wrap',
-                action: 'cancel',
+                action: 'skip',
                 networkSymbol: token.networkSymbol,
                 vaultId: vault.id,
             },

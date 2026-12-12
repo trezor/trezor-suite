@@ -490,7 +490,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await withdrawEvents.expectNext({
                     ...WITHDRAW_CONTEXT,
                     type: 'unwrap',
-                    action: 'cancel',
+                    action: 'skip',
                 });
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
