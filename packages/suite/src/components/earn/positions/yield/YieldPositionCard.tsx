@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux';
 
 import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
 import { useFormatters } from '@suite-common/formatters';
 import { toTokenSymbol } from '@suite-common/tokens';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
@@ -13,13 +12,10 @@ import {
     selectAccountByKey,
     selectYieldListItemFiatAmount,
 } from '@suite-common/wallet-core';
-import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { TokenIcon } from '@trezor/product-components';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { getEarnRouteParams } from '#src/components/earn/utils/getEarnRouteParams';
-
+import { useOpenYieldVault } from '../../yield/hooks/useOpenYieldVault';
 import { EarnPositionCard } from '../EarnPositionCard';
 import { EarnRateBadge } from '../EarnRateBadge';
 
@@ -28,7 +24,6 @@ type YieldPositionCardProps = {
 };
 
 export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
-    const { dispatch } = useServices(injectDispatch);
     const { CryptoAmountFormatter } = useFormatters();
 
     const {
@@ -51,21 +46,14 @@ export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
         selectYieldListItemFiatAmount(state, position),
     );
 
+    const onPositionCardClick = useOpenYieldVault({
+        from: 'earn-positions',
+        account,
+        vaultId: position.yieldId,
+        vaultAddress: receiptTokenContract,
+    });
+
     if (!account) return null;
-
-    const onPositionCardClick = () => {
-        if (!receiptTokenContract) return;
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-vault',
-                params: getEarnRouteParams({
-                    account,
-                    vaultAddress: receiptTokenContract,
-                }),
-            }),
-        );
-    };
 
     const displaySymbol = isWrappedNativeToken(networkSymbol, tokenContractAddress)
         ? toTokenSymbol(getNetworkDisplaySymbol(networkSymbol))
