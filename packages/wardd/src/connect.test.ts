@@ -15,6 +15,7 @@ import {
     relayRefusal,
 } from '@trezor/connect-core/src/device/DeviceCurrentSession';
 import { createWarddProvider } from '@trezor/connect-core/src/ward/createWarddProvider';
+import { deriveWardOwnerId } from '@trezor/connect-core/src/ward/deriveWardOwnerSecret';
 import { WarddClient, stripAbsent } from '@trezor/connect-core/src/ward/warddClient';
 import { MessagesSchema, protobufManager } from '@trezor/protobuf';
 import commonProto from '@trezor/protobuf/src/definitions/messages-common_dict';
@@ -275,6 +276,18 @@ describe('createWarddProvider against wardd', () => {
             // a failed assertion must not leave the socket open, or the run never exits
             await provider.dispose?.();
             await server.close();
+        }
+    });
+});
+
+describe('the WARD owner Connect derives', () => {
+    it("is the owner wardd's Evolu stores the wallet under", async () => {
+        const { randomBytes } = await import('crypto');
+        const { wardOwner } = await import('./evoluBackend');
+        for (let i = 0; i < 8; i++) {
+            const secret = new Uint8Array(randomBytes(32));
+
+            expect(deriveWardOwnerId(toHex(secret))).toBe(wardOwner(secret).id);
         }
     });
 });
