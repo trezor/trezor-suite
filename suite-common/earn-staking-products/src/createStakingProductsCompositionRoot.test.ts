@@ -3,7 +3,11 @@ import {
     defaultEarnStakingWorkerBaseUrl,
     earnStakingWorkerBaseUrl,
 } from '@suite-common/earn-staking-api';
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import {
+    STAKING_OPERATION_ERROR_CODES,
+    StakingAdapterError,
+    stakingProductDescriptorSchema,
+} from '@suite-common/earn-staking-common';
 import { createQueryClient } from '@suite-common/react-query';
 import {
     type CardanoStakingScenario,
@@ -205,6 +209,41 @@ describe('Cardano products', () => {
             },
         ]);
     });
+
+    it.each([
+        {
+            scenario: 'everstake',
+            provider: 'everstake',
+            bounds: { min: '1005250000', max: '1005250000' },
+        },
+        {
+            scenario: 'fiveBinaries',
+            provider: 'fivebinaries',
+            bounds: { min: '1001000000', max: '1001000000' },
+        },
+        // This account must vote for a DRep before it can unstake.
+        { scenario: 'externalPool', provider: 'external', bounds: { min: '1', max: '0' } },
+    ] as const)(
+        'respects unstake eligibility on the $provider product',
+        ({ scenario, provider, bounds }) => {
+            const product = cardanoProducts.find(
+                ({ descriptor }) => descriptor.providerId === provider,
+            );
+            if (!product) throw new Error(`Missing Cardano product for ${provider}`);
+
+            const account = mockCardanoStakingAccount(scenario);
+            const position = product.getPosition({ account, productInfo: null, transactions: [] });
+            const params = { account, position, options: {} };
+
+            expect(position?.productId).toBe(product.descriptor.id);
+            expect(product.getAmountBounds({ ...params, operation: 'unstake' })).toEqual(bounds);
+            for (const operation of ['withdraw', 'redelegate'] as const) {
+                expect(() => product.getAmountBounds({ ...params, operation })).toThrow(
+                    new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported),
+                );
+            }
+        },
+    );
 
     it.each<{ scenario: CardanoStakingScenario; owner: string | null }>([
         { scenario: 'notDelegated', owner: null },

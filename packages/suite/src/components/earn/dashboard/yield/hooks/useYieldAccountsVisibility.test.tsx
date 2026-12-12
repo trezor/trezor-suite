@@ -1,3 +1,5 @@
+import { act } from '@testing-library/react';
+
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
@@ -33,22 +35,28 @@ const createMockAccount = (overrides: Partial<Account>): Account =>
 const createMockOpportunity = (
     account: Account,
     vaultId: string,
-    hasRewardsData = false,
-): YieldAccountOpportunity =>
-    ({
-        key: `${vaultId}:${account.key}`,
-        account,
-        networkSymbol: account.symbol,
-        vault: { id: vaultId } as YieldAccountOpportunity['vault'],
-        matchedInputToken: undefined,
-        hasVaultPosition: false,
-        hasRewardsData,
-        depositedAmount: '0',
-        additionalDepositAmount: '0',
-        depositedSymbol: 'usdc' as YieldAccountOpportunity['depositedSymbol'],
-        depositedContractAddress: null,
-        apyPercentage: 5,
-    }) as YieldAccountOpportunity;
+    balances: Partial<
+        Pick<
+            YieldAccountOpportunity,
+            'hasVaultPosition' | 'hasRewardsData' | 'depositedAmount' | 'additionalDepositAmount'
+        >
+    > = {},
+): YieldAccountOpportunity => ({
+    key: `${vaultId}:${account.key}`,
+    account,
+    networkSymbol: account.symbol,
+    vault: { id: vaultId } as YieldAccountOpportunity['vault'],
+    matchedInputToken: undefined,
+    hasVaultPosition: false,
+    hasRewardsData: false,
+    depositedAmount: '0',
+    additionalDepositAmount: '0',
+    depositedSymbol: 'usdc' as YieldAccountOpportunity['depositedSymbol'],
+    depositedContractAddress: null,
+    depositedDecimals: 6,
+    apyPercentage: 5,
+    ...balances,
+});
 
 describe('useYieldAccountsVisibility', () => {
     describe('vault fallback selection', () => {
@@ -225,30 +233,40 @@ describe('useYieldAccountsVisibility', () => {
             );
         });
 
-        it('should keep the opportunity with rewards data and not add a fallback for that vault', () => {
-            const eth2 = createMockAccount({
-                key: 'eth-2' as Account['key'],
-                index: 2,
+        it('keeps the expanded account list through a price refresh and hides only the empty account on collapse', () => {
+            const holder = createMockAccount({ key: 'eth-2' as Account['key'], index: 2 });
+            const funded = createMockAccount({ key: 'eth-1' as Account['key'], index: 1 });
+            const empty = createMockAccount({ key: 'eth-0' as Account['key'], index: 0 });
+            const spendable = createMockOpportunity(funded, 'vault-a', {
+                hasRewardsData: true,
+                additionalDepositAmount: '3',
             });
-            const eth0 = createMockAccount({
-                key: 'eth-0' as Account['key'],
-                index: 0,
+            const unpriced = createMockOpportunity(holder, 'vault-a', { hasVaultPosition: true });
+            const priced = { ...unpriced, hasRewardsData: true, depositedAmount: '2.5' };
+            const fallback = createMockOpportunity(empty, 'vault-a');
+
+            const { result, rerender } = renderHookWithStoreProvider(useYieldAccountsVisibility, {
+                services: createTestServices(),
+                initialProps: { yieldAccountOpportunities: [unpriced, spendable, fallback] },
             });
 
-            const yieldAccountOpportunities = [
-                createMockOpportunity(eth2, 'vault-a', true),
-                createMockOpportunity(eth0, 'vault-a'),
-            ];
+            expect(result.current.displayedYieldAccountOpportunities).not.toContainEqual(fallback);
+            act(() => result.current.toggleIsExpanded());
+            expect(result.current.displayedYieldAccountOpportunities).toEqual([
+                unpriced,
+                spendable,
+                fallback,
+            ]);
 
-            const { result } = renderHookWithStoreProvider(
-                () => useYieldAccountsVisibility({ yieldAccountOpportunities }),
-                { services: createTestServices() },
-            );
+            rerender({ yieldAccountOpportunities: [priced, spendable, fallback] });
+            expect(result.current.displayedYieldAccountOpportunities).toEqual([
+                priced,
+                spendable,
+                fallback,
+            ]);
+            act(() => result.current.toggleIsExpanded());
 
-            expect(result.current.displayedYieldAccountOpportunities).toHaveLength(1);
-            expect(result.current.displayedYieldAccountOpportunities[0]?.account?.key).toBe(
-                'eth-2',
-            );
+            expect(result.current.displayedYieldAccountOpportunities).toEqual([priced, spendable]);
         });
     });
 });

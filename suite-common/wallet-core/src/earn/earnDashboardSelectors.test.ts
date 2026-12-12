@@ -90,7 +90,14 @@ const createEthAccount = (descriptor: string, receiptTokenBalance?: string) =>
         descriptor: asAccountDescriptor(descriptor),
         deviceState: DEVICE_STATIC_SESSION_ID,
         tokens: receiptTokenBalance
-            ? [mockAccountToken({ contract: RECEIPT_TOKEN_CONTRACT, balance: receiptTokenBalance })]
+            ? [
+                  mockAccountToken({
+                      contract: RECEIPT_TOKEN_CONTRACT,
+                      symbol: 'vUSDC',
+                      decimals: 6,
+                      balance: receiptTokenBalance,
+                  }),
+              ]
             : [],
     });
 
@@ -666,25 +673,16 @@ describe('selectYieldListVaultIcons', () => {
 });
 
 describe('earn fiat selectors', () => {
-    const adaSymbol = asNetworkSymbol('ada');
     const ethSymbol = asNetworkSymbol('eth');
     const usdcContract = toTokenAddress(UNDERLYING_TOKEN_CONTRACT);
-    const adaFiatRateKey = getFiatRateKey(adaSymbol, 'usd');
     const usdcFiatRateKey = getFiatRateKey(ethSymbol, 'usd', usdcContract);
-    const adaRate = (rate: number): RateEntry => ({
-        ticker: { symbol: adaSymbol },
-        fiatRateKey: adaFiatRateKey,
-        rate,
-    });
     const usdcRate = (rate: number): RateEntry => ({
         ticker: { symbol: ethSymbol, tokenAddress: usdcContract },
         fiatRateKey: usdcFiatRateKey,
         rate,
     });
 
-    const stakedAccount = createAdaAccount('adastaked', '5000000');
-    const positionAccount = createEthAccount('ethposition', '1000000');
-    const accounts = [stakedAccount, positionAccount];
+    const accounts = [createEthAccount('ethposition', '2')];
 
     const valuedVault = {
         ...vault,
@@ -692,18 +690,15 @@ describe('earn fiat selectors', () => {
             pricePerShareState: {
                 shareToken: vault.outputToken,
                 quoteToken: vault.token,
-                price: '1',
+                price: '1.25',
             },
         },
     } as YieldDtoV2;
 
-    const getYieldTokenBalance = (state: EarnListRootState) =>
-        selectYieldListItems(state, [valuedVault])[0]?.tokenBalance ?? '0';
-
     it('marks the underlying amount of a priced vault as available', () => {
         const state = createState(accounts);
 
-        expect(getYieldTokenBalance(state)).not.toBe('0');
+        expect(selectYieldListItems(state, [valuedVault])[0]?.tokenBalance).toBe('2.5');
         expect(selectHasUnavailableYieldBalance(state, [valuedVault])).toBe(false);
     });
 
@@ -714,16 +709,18 @@ describe('earn fiat selectors', () => {
             {
                 tickerId: { symbol: ethSymbol, tokenAddress: usdcContract },
                 fiatRateKey: usdcFiatRateKey,
-                balance: getYieldTokenBalance(state),
+                balance: '2.5',
             },
         ]);
     });
 
-    it('sums the yield total from the current rates', () => {
-        const state = createState(accounts, createRates([adaRate(0.5), usdcRate(2)]));
-        const yieldFiatAmount = new BigNumber(getYieldTokenBalance(state)).times(2);
+    it('values both accounts holding shares in the same vault', () => {
+        const state = createState(
+            [...accounts, createEthAccount('ethsecond', '1')],
+            createRates([usdcRate(2)]),
+        );
 
-        expect(selectYieldTotalFiatAmount(state, [valuedVault])).toBe(yieldFiatAmount.toString());
+        expect(selectYieldTotalFiatAmount(state, [valuedVault])).toBe('7.5');
     });
 
     it('values a yield item like the total when the rate key uses another contract casing', () => {
@@ -742,9 +739,7 @@ describe('earn fiat selectors', () => {
         );
         const [item] = selectYieldListItems(state, [valuedVault]);
 
-        expect(item && selectYieldListItemFiatAmount(state, item)?.toString()).toBe(
-            selectYieldTotalFiatAmount(state, [valuedVault]),
-        );
-        expect(selectYieldTotalFiatAmount(state, [valuedVault])).not.toBe('0');
+        expect(item && selectYieldListItemFiatAmount(state, item)?.toString()).toBe('5');
+        expect(selectYieldTotalFiatAmount(state, [valuedVault])).toBe('5');
     });
 });

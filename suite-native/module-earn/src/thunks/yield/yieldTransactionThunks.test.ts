@@ -1,14 +1,14 @@
 import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { deviceInitialState } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
-    type YieldFlowResolvedData,
     type YieldFlowToken,
     type YieldPositionAction,
-    type YieldRootState,
+    buildYieldDepositCalldata,
+    initialWalletSettingsState,
     selectYieldSession,
     selectYieldTxReview,
     synchronizeSentTransactionThunk,
@@ -16,18 +16,23 @@ import {
     yieldActions,
     yieldReducer,
 } from '@suite-common/wallet-core';
+import { mockResolvedYieldFlowData, mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { type Account, type FormState } from '@suite-common/wallet-types';
-import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
-import { type StaticSessionId } from '@trezor/device-utils';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedTransactionFinal,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type PushYieldActionReviewThunkDeps,
+    type SignYieldActionReviewThunkState,
     pushYieldActionReviewThunk,
     signYieldActionReviewThunk,
 } from './yieldTransactionThunks';
@@ -48,12 +53,6 @@ jest.mock('@trezor/blockchain-core', () => ({
     },
 }));
 
-jest.mock('@suite-common/device', () => ({
-    __esModule: true,
-    ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: jest.fn(),
-}));
-
 jest.mock('@suite-common/wallet-core', () => ({
     __esModule: true,
     ...jest.requireActual('@suite-common/wallet-core'),
@@ -64,27 +63,15 @@ jest.mock('@suite-common/wallet-core', () => ({
     selectIsMevProtectionEnabled: () => false,
 }));
 
-const STATIC_SESSION_ID: StaticSessionId = '1stTestnetAddress@device_id:0';
 const FLOW_KEY = 'flow-key';
 const OTHER_FLOW_KEY = 'other-flow-key';
 
-const buildAccount = (descriptor: string) => {
-    const accountKey = mockAccountKey({
+const buildAccount = (descriptor: string) =>
+    mockWalletAccount({
         symbol: asNetworkSymbol('eth'),
-        descriptor,
-        deviceStaticSessionId: STATIC_SESSION_ID,
-    });
-
-    return {
-        symbol: 'eth',
-        networkType: 'ethereum',
-        key: accountKey,
-        deviceState: STATIC_SESSION_ID,
-        descriptor,
+        descriptor: asAccountDescriptor(descriptor),
         path: "m/44'/60'/0'/0/0",
-        visible: true,
-    } as unknown as Account;
-};
+    });
 
 const account = buildAccount('0xfffffffffffffffffffffffffffffffffffffffe');
 const otherAccount = buildAccount('0xfffffffffffffffffffffffffffffffffffffffd');
@@ -97,8 +84,29 @@ const wethVaultToken = {
     balance: '1',
 } satisfies YieldFlowToken;
 
-const buildFlowData = (flowAccount: Account, token?: YieldFlowToken) =>
-    ({ account: flowAccount, token }) as unknown as YieldFlowResolvedData;
+const vault = mockYieldVault();
+const { flowData } = mockResolvedYieldFlowData({
+    account,
+    token: wethVaultToken,
+    vault: { ...vault, token: { ...vault.token, address: wethVaultToken.contractAddress } },
+});
+const ownerAddress = asEvmAddress(account.descriptor);
+const depositData = buildYieldDepositCalldata({
+    amount: '1',
+    flowData,
+    ownerAddress,
+    receiverAddress: ownerAddress,
+});
+const depositTransaction = {
+    from: account.descriptor,
+    to: flowData.receiptToken.contractAddress,
+    data: depositData,
+    value: '0x0',
+    nonce: 12,
+    chainId: 1,
+    gasLimit: '0x186a0',
+    gasPrice: '0x2540be400',
+};
 
 const precomposedForm = {
     outputs: [],
@@ -136,21 +144,33 @@ const services = (): PushYieldActionReviewThunkDeps['services'] => ({
 const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const ethereumSignTransactionMock = TrezorConnect.ethereumSignTransaction as jest.Mock;
 const synchronizeSentTransactionThunkMock = synchronizeSentTransactionThunk as unknown as jest.Mock;
-const selectSelectedDeviceMock = selectSelectedDevice as jest.Mock;
 
-// Other thunk dependencies are mocked; only the yield reducer is needed for review-state assertions.
-const buildStore = () =>
-    createTestCompositionRoot<PushYieldActionReviewThunkDeps, YieldRootState>({
+const buildStore = (firmwarePatch = 4) => {
+    const device: typeof deviceInitialState = {
+        ...deviceInitialState,
+        selectedDevice: mockSuiteDevice(
+            {},
+            { major_version: 2, minor_version: 12, patch_version: firmwarePatch },
+        ),
+    };
+
+    return createTestCompositionRoot<
+        PushYieldActionReviewThunkDeps,
+        SignYieldActionReviewThunkState
+    >({
         services,
         reducer: combineReducers({
+            device: () => device,
             wallet: combineReducers({
+                settings: () => initialWalletSettingsState,
                 stablecoinYield: yieldReducer,
             }),
         }),
     }).services.store;
+};
 
 type PrepareParams = {
-    store: TestCompositionStore<YieldRootState, PushYieldActionReviewThunkDeps>;
+    store: ReturnType<typeof buildStore>;
     flowKey: string;
 } & YieldPositionAction;
 
@@ -159,9 +179,10 @@ const prepareActionReview = ({ store, ...params }: PrepareParams) => {
     store.dispatch(
         yieldActions.storeActionReviewData({
             ...params,
-            amount: '100',
-            receiptAmount: '99',
-            unsignedTransaction: '0xunsignedtx',
+            amount: '1',
+            receiptAmount: '0.99',
+            unsignedTransaction:
+                params.flowType === 'deposit' ? JSON.stringify(depositTransaction) : '0xunsignedtx',
         }),
     );
 };
@@ -187,16 +208,12 @@ const storeSignedTransaction = ({ store, ...params }: PrepareParams) => {
     );
 };
 
-type DispatchPushParams = {
-    store: TestCompositionStore<YieldRootState, PushYieldActionReviewThunkDeps>;
-    flowKey: string;
-    flowAccount?: Account;
-} & YieldPositionAction;
+type DispatchPushParams = PrepareParams & { flowAccount?: Account };
 
 const dispatchPush = async ({ store, flowAccount = account, ...params }: DispatchPushParams) => {
     const action = await store.dispatch(
         pushYieldActionReviewThunk({
-            flowData: buildFlowData(flowAccount),
+            flowData: { ...flowData, account: flowAccount },
             ...params,
         }) as any,
     );
@@ -206,6 +223,15 @@ const dispatchPush = async ({ store, flowAccount = account, ...params }: Dispatc
 
     throw new Error('Unexpected dispatch outcome.');
 };
+
+const signDeposit = (store: ReturnType<typeof buildStore>) =>
+    store.dispatch(
+        signYieldActionReviewThunk({ flowData, flowKey: FLOW_KEY, flowType: 'deposit' }),
+    );
+
+beforeEach(() => {
+    ethereumSignTransactionMock.mockReset();
+});
 
 describe('pushYieldActionReviewThunk', () => {
     beforeEach(() => {
@@ -255,35 +281,59 @@ describe('pushYieldActionReviewThunk', () => {
         },
     );
 
-    it('pushes the signed deposit tx and stores pending deposit metadata', async () => {
+    it('signs the reviewed deposit and broadcasts the signed bytes only on confirmation', async () => {
         const store = buildStore();
         prepareActionReview({ store, flowType: 'deposit', flowKey: FLOW_KEY });
-        storeSignedTransaction({ store, flowType: 'deposit', flowKey: FLOW_KEY });
+        ethereumSignTransactionMock.mockResolvedValueOnce({
+            success: true,
+            payload: { serializedTx: '0xdeadbeef' },
+        });
+
+        await signDeposit(store).unwrap();
+
+        expect(ethereumSignTransactionMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                path: account.path,
+                transaction: expect.objectContaining({
+                    to: depositTransaction.to,
+                    data: depositData,
+                    chainId: 1,
+                    gasLimit: depositTransaction.gasLimit,
+                    gasPrice: depositTransaction.gasPrice,
+                    nonce: '0xc',
+                    value: '0x0',
+                }),
+            }),
+        );
+        expect(pushTransactionMock).not.toHaveBeenCalled();
 
         const result = await dispatchPush({ store, flowType: 'deposit', flowKey: FLOW_KEY });
 
         expect(result).toEqual({ ok: true, txid: '0xpushedtxid' });
+        expect(pushTransactionMock).toHaveBeenCalledTimes(1);
         expect(pushTransactionMock).toHaveBeenCalledWith({
-            tx: '0xsignedtx',
+            tx: '0xdeadbeef',
             coin: account.symbol,
             identity: account.deviceState,
             disableAlternativeRPC: true,
         });
         expect(synchronizeSentTransactionThunkMock).toHaveBeenCalledWith({
             selectedAccount: account,
-            precomposedTransaction,
-            precomposedForm,
+            precomposedTransaction: expect.objectContaining({
+                outputs: [{ address: depositTransaction.to, amount: '1000000000000000000' }],
+            }),
+            precomposedForm: expect.objectContaining({ transactionData: depositData }),
             txid: '0xpushedtxid',
         });
 
-        const state = store.getState() as YieldRootState;
+        const state = store.getState();
         const session = selectYieldSession(state, 'deposit', FLOW_KEY);
 
-        expect(session.action.pendingTransaction).toEqual({
+        expect(session.action.pendingTransaction).toMatchObject({
             type: 'deposit',
             txid: '0xpushedtxid',
-            amount: '100',
-            fee: precomposedTransaction.fee,
+            amount: '1',
+            fee: '1000000000000000',
             submittedAt: 1234567890,
         });
         expect(selectYieldTxReview(state).serializedTx).toBeUndefined();
@@ -365,28 +415,28 @@ describe('pushYieldActionReviewThunk', () => {
 });
 
 describe('signYieldActionReviewThunk', () => {
-    beforeEach(() => {
-        ethereumSignTransactionMock.mockClear();
-        selectSelectedDeviceMock.mockReset();
+    it('discards a late signature if the same flow already has a newer signed review', async () => {
+        const store = buildStore();
+        const review = { store, flowType: 'deposit', flowKey: FLOW_KEY } as const;
+        prepareActionReview(review);
+        ethereumSignTransactionMock.mockImplementationOnce(() => {
+            storeSignedTransaction(review);
+
+            return Promise.resolve({ success: true, payload: { serializedTx: '0xstale' } });
+        });
+
+        await expect(signDeposit(store).unwrap()).rejects.toEqual({
+            error: 'sign-transaction-failed',
+            message: 'tx-cancelled',
+        });
+        expect(selectYieldTxReview(store.getState()).serializedTx?.tx).toBe('0xsignedtx');
     });
 
     it('rejects a wrapped-native vault deposit on firmware below 2.12.4 without signing on the device', async () => {
-        const store = buildStore();
+        const store = buildStore(3);
         prepareActionReview({ store, flowType: 'deposit', flowKey: FLOW_KEY });
-        selectSelectedDeviceMock.mockReturnValue(
-            mockSuiteDevice({}, { major_version: 2, minor_version: 12, patch_version: 3 }),
-        );
 
-        const action = await store.dispatch(
-            signYieldActionReviewThunk({
-                flowData: buildFlowData(account, wethVaultToken),
-                flowKey: FLOW_KEY,
-                flowType: 'deposit',
-            }) as any,
-        );
-
-        expect(isRejected(action)).toBe(true);
-        expect(action.payload).toMatchObject({
+        await expect(signDeposit(store).unwrap()).rejects.toMatchObject({
             error: 'sign-transaction-failed',
             message: 'Firmware does not support this yield action.',
         });

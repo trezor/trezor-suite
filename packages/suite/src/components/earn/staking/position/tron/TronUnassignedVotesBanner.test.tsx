@@ -32,7 +32,8 @@ import {
 } from '../../../dashboard/staking/earnStakingTableTestState';
 import { StakingPositionDetailProvider } from '../useStakingPositionDetail';
 
-const VOTE_BUTTON = '@earn/staking-position/tron-unassigned-votes-banner/vote-button';
+const BANNER = '@earn/staking-position/tron-unassigned-votes-banner';
+const VOTE_BUTTON = `${BANNER}/vote-button`;
 
 const HUNDRED_TRX = '100000000';
 
@@ -85,7 +86,7 @@ const renderBanner = ({ position, messageSystem, isDiscreetMode = false }: Rende
     });
     const { actions, dispatch } = createMockDispatch({ getState: services.store.getState, extra });
 
-    const { container } = renderWithProviders(
+    const { unmount } = renderWithProviders(
         {
             ...services,
             store: { ...services.store, dispatch },
@@ -97,18 +98,18 @@ const renderBanner = ({ position, messageSystem, isDiscreetMode = false }: Rende
         </StakingPositionDetailProvider>,
     );
 
-    return { actions, container };
+    return { actions, unmount };
 };
 
 describe('TronUnassignedVotesBanner', () => {
     it('masks the unused votes in discreet mode, as they tell the voting power', () => {
-        const { container } = renderBanner({
-            position: positionWithUnassignedVotes(HUNDRED_TRX),
-            isDiscreetMode: true,
-        });
+        const position = positionWithUnassignedVotes(HUNDRED_TRX);
+        const { unmount } = renderBanner({ position });
+        expect(screen.getByTestId(BANNER)).toHaveTextContent('100');
+        unmount();
 
-        expect(container).toHaveTextContent('unused votes');
-        expect(container).not.toHaveTextContent('100');
+        renderBanner({ position, isDiscreetMode: true });
+        expect(screen.getByTestId(BANNER)).not.toHaveTextContent('100');
     });
 
     it('holds the vote back while a vote is pending, so it is not sent twice', async () => {

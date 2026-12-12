@@ -8,11 +8,7 @@ import {
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
-import {
-    fiatRatesInitialState,
-    initialWalletSettingsState,
-    selectYieldListItems,
-} from '@suite-common/wallet-core';
+import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
 import {
     type Account,
     type CryptoBaseCurrencyPair,
@@ -25,7 +21,6 @@ import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
 
 import {
     type EarnRootState,
@@ -62,7 +57,7 @@ const adaDescriptor = mockStakingProductDescriptor({
     networkSymbol: ada,
     type: 'native',
     operations: ['stake', 'unstake', 'claim', 'vote'],
-    rewardsKind: 'claimable',
+    rewardsKind: 'compounded',
 });
 
 const adaAccount = mockWalletAccount({
@@ -75,10 +70,17 @@ const ethAccount = mockWalletAccount({
     symbol: eth,
     descriptor: asAccountDescriptor('eth1'),
     deviceState: DEVICE_STATIC_SESSION_ID,
-    tokens: [mockAccountToken({ contract: RECEIPT_TOKEN_CONTRACT, balance: '1000000' })],
+    tokens: [
+        mockAccountToken({
+            contract: RECEIPT_TOKEN_CONTRACT,
+            symbol: 'vUSDC',
+            decimals: 6,
+            balance: '2',
+        }),
+    ],
 });
 
-// 5 ADA in the stake key.
+// The five ADA already include half an ADA in rewards.
 const adaPosition = mockStakingPosition({
     productId: adaDescriptor.id,
     lockup: 'liquid',
@@ -87,7 +89,7 @@ const adaPosition = mockStakingPosition({
         pending: amount('0'),
         unstaking: amount('0'),
         withdrawable: amount('0'),
-        rewards: amount('0'),
+        rewards: amount('500000'),
     },
     unlocks: [],
     operations: ['unstake', 'claim', 'vote'],
@@ -119,7 +121,7 @@ const valuedVault = {
         pricePerShareState: {
             shareToken: vault.outputToken,
             quoteToken: vault.token,
-            price: '1',
+            price: '1.25',
         },
     },
 } as YieldDtoV2;
@@ -186,9 +188,6 @@ const createState = ({
     networks: mockNetworksState(asNetworkSymbols(['eth', 'ada'])),
 });
 
-const getYieldFiatAmount = (state: EarnRootState, rate: number) =>
-    new BigNumber(selectYieldListItems(state, vaults)[0]?.tokenBalance ?? '0').times(rate);
-
 describe('selectEarnFiatValuations', () => {
     it('lists the staking valuations before the yield valuations', () => {
         const state = createState({ rates: completeRates });
@@ -202,7 +201,7 @@ describe('selectEarnFiatValuations', () => {
             { tickerId: { symbol: ada }, fiatAmount: '2.5' },
             {
                 tickerId: { symbol: eth, tokenAddress: usdcContract },
-                fiatAmount: getYieldFiatAmount(state, 2).toFixed(),
+                fiatAmount: '5',
             },
         ]);
     });
@@ -237,9 +236,7 @@ describe('selectEarnTotalFiatAmount', () => {
     it('sums the staking and yield valuations', () => {
         const state = createState({ rates: completeRates });
 
-        expect(selectEarnTotalFiatAmount(state, vaults)).toBe(
-            getYieldFiatAmount(state, 2).plus('2.5').toString(),
-        );
+        expect(selectEarnTotalFiatAmount(state, vaults)).toBe('7.5');
     });
 
     it('leaves out a position without a rate', () => {

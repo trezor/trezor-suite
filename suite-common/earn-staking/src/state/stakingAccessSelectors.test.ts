@@ -752,21 +752,20 @@ describe('selectStakingAccountShownProductDescriptor for a requested product', (
         );
     });
 
-    // Navigation asks for no product and the page for the one navigation picked, so the page stays.
-    it('resolves the product it shows without a request to itself', () => {
-        const states = [createResolverState(), createAccountState()];
+    it.each([
+        { account: everstakeAccount, expected: exclusiveEverstake },
+        { account: fivebinariesAccount, expected: exclusiveFivebinaries },
+        { account: unstakedAdaAccount, expected: exclusiveEverstake },
+        { account: ethAccount, expected: manage },
+        { account: solAccount, expected: subset },
+    ])('keeps $expected.id selected on arrival from $account.key', ({ account, expected }) => {
+        const state = createResolverState();
+        const shown = selectStakingAccountShownProductDescriptor(state, account.key);
 
-        states.forEach(state => {
-            state.wallet.accounts.forEach(account => {
-                const shown = selectStakingAccountShownProductDescriptor(state, account.key);
-
-                if (shown === null) return;
-
-                expect(
-                    selectStakingAccountShownProductDescriptor(state, account.key, shown.id),
-                ).toEqual(shown);
-            });
-        });
+        expect(shown).toEqual(expected);
+        expect(selectStakingAccountShownProductDescriptor(state, account.key, expected.id)).toEqual(
+            expected,
+        );
     });
 
     it('is null for a product that is not registered', () => {

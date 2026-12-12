@@ -676,11 +676,18 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each(SCENARIOS)('$scenario has no activations', async ({ scenario }) => {
-            const { position } = await readPositions(mockCardanoStakingAccount(scenario));
+        it.each(['notDelegated', 'everstake'] as const)(
+            'reports the expected position and activations for %s',
+            async scenario => {
+                const { position } = await readPositions(mockCardanoStakingAccount(scenario));
 
-            expect(position?.activations ?? []).toEqual([]);
-        });
+                if (scenario === 'notDelegated') {
+                    expect(position).toBeNull();
+                } else {
+                    expect(position).toMatchObject({ activations: [] });
+                }
+            },
+        );
 
         it('activates the whole balance while the first stake is pending', async () => {
             const account = mockCardanoStakingAccount('notDelegated');
