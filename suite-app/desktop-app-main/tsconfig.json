@@ -78,6 +78,8 @@
         },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
+        { "path": "../../packages/ward-core" },
+        { "path": "../../packages/wardd" },
         {
             "path": "../../packages/dependency-injection"
         },

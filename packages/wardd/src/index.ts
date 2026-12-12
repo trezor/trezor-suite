@@ -5,3 +5,4 @@ export * from './service';
 export * from './server';
 export * from './rowBackend';
 export { lockDataDir, prepareDataDir } from './dataDir';
+export { httpFetch } from './http';
