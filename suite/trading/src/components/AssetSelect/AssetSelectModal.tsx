@@ -1,100 +1,112 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useThrottle } from 'react-use';
 
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
-import { type TradingAssetOption } from '@suite-common/trading';
-import { CardList, Column, Icon, Input, Modal, Paragraph, Row, Text } from '@trezor/components';
-import { MagnifyingGlassIcon } from '@trezor/icons';
+import { ASSET_ITEM_HEIGHT, AssetItem, AssetsList, useListScrollReset } from '@suite/assets';
+import { Translation, type TranslationKey } from '@suite/intl';
+import {
+    type TradeableAssetBalances,
+    type TradeableAssetSearchIndex,
+    filterTradeableAssetsBySearch,
+} from '@suite-common/trading';
+import { Column, Modal, Paragraph } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { AssetLabel } from './AssetLabel';
+import { AssetSearchHeader } from './AssetSearchHeader';
+import { type AssetSelectOption } from './assetSelectTypes';
 
-const isAssetMatchingSearch = (asset: TradingAssetOption, search: string) =>
-    [asset.name, asset.displaySymbol, asset.networkName].some(text =>
-        text.toLowerCase().includes(search),
-    );
+const LIST_HEIGHT = 530;
+const SEARCH_THROTTLE_MS = 250;
+
+const getItemHeight = () => ASSET_ITEM_HEIGHT;
 
 type AssetSelectModalProps = {
-    options: TradingAssetOption[];
+    options: AssetSelectOption[];
+    networks: NetworkSymbol[];
+    searchIndex: TradeableAssetSearchIndex<AssetSelectOption>;
+    balances: TradeableAssetBalances;
     heading: TranslationKey;
-    onSelect: (asset: TradingAssetOption) => void;
+    onSelect: (option: AssetSelectOption) => void;
     onClose: () => void;
 };
 
-// TEMPORARY(POC): plain list with a simple search. The real asset picker (virtualized list, network
-// filter, balances, ownership ordering) lives in packages/suite/src/components/suite/asset-picker and
-// cannot be imported into @suite/trading until it moves to a shared package.
 export const AssetSelectModal = ({
     options,
+    networks,
+    searchIndex,
+    balances,
     heading,
     onSelect,
     onClose,
 }: AssetSelectModalProps) => {
-    const { translationString } = useTranslation();
     const [search, setSearch] = useState('');
+    const throttledSearch = useThrottle(search, SEARCH_THROTTLE_MS);
+    const [networkFilter, setNetworkFilter] = useState<NetworkSymbol | undefined>(undefined);
+    const listRef = useRef<HTMLDivElement>(null);
 
-    const normalizedSearch = search.trim().toLowerCase();
-    const filteredOptions = normalizedSearch
-        ? options.filter(asset => isAssetMatchingSearch(asset, normalizedSearch))
-        : options;
+    const listItems = filterTradeableAssetsBySearch({
+        assets: networkFilter
+            ? options.filter(option => option.networkSymbol === networkFilter)
+            : options,
+        searchIndex,
+        search: throttledSearch,
+    });
 
-    const handleSelect = (asset: TradingAssetOption) => {
-        onSelect(asset);
+    useListScrollReset(listRef, `${networkFilter}${throttledSearch}${listItems.length}`);
+
+    const handleSelect = (option: AssetSelectOption) => {
+        onSelect(option);
         onClose();
     };
 
     return (
         <Modal
-            width={480}
-            maxHeight={680}
-            onCancel={onClose}
             heading={<Translation id={heading} />}
+            onCancel={onClose}
+            width={480}
+            padding={{ horizontal: 0, top: 16 }}
         >
-            <Column gap={12} height="100%">
-                <Input
-                    value={search}
-                    onChange={event => setSearch(event.target.value)}
-                    onClear={() => setSearch('')}
-                    showClearButton
-                    placeholder={translationString('TR_ASSET_PICKER_SEARCH_PLACEHOLDER')}
-                    leftContent={
-                        <Icon
-                            as={MagnifyingGlassIcon}
-                            intent="neutral"
-                            priority="secondary"
-                            size={16}
-                        />
-                    }
-                    data-testid="@asset-picker/search/input"
+            <Column gap={8}>
+                <AssetSearchHeader
+                    search={search}
+                    onSearchChange={setSearch}
+                    networkFilter={networkFilter}
+                    onNetworkFilterChange={setNetworkFilter}
+                    networks={networks}
                 />
-                {filteredOptions.length > 0 ? (
-                    <CardList>
-                        {filteredOptions.map(asset => (
-                            <CardList.Item
-                                key={asset.id}
-                                onClick={() => handleSelect(asset)}
-                                data-testid={`@asset-picker/buy/option/asset/${asset.id}`}
-                            >
-                                <Row gap={16} justifyContent="space-between" alignItems="center">
-                                    <AssetLabel asset={asset} />
-                                    <Text
-                                        typographyStyle="body-sm"
-                                        intent="neutral"
-                                        priority="secondary"
-                                    >
-                                        {asset.networkName}
-                                    </Text>
-                                </Row>
-                            </CardList.Item>
-                        ))}
-                    </CardList>
+                {listItems.length > 0 ? (
+                    <AssetsList
+                        items={listItems}
+                        renderItem={option => (
+                            <AssetItem
+                                networkSymbol={option.networkSymbol}
+                                contractAddress={option.contractAddress}
+                                balance={balances.get(option.id)}
+                                onClick={() => handleSelect(option)}
+                                data-testid={`@asset-picker/buy/option/asset/${option.id}`}
+                            />
+                        )}
+                        getItemHeight={getItemHeight}
+                        height={LIST_HEIGHT}
+                        ref={listRef}
+                    />
                 ) : (
-                    <Column justifyContent="center" flex="0.75">
-                        <Paragraph align="center">
+                    <Column
+                        alignItems="center"
+                        justifyContent="center"
+                        gap={4}
+                        margin={{ vertical: 32 }}
+                        height={LIST_HEIGHT}
+                    >
+                        <Paragraph typographyStyle="body-md">
                             <Translation id="TR_ASSET_PICKER_SEARCH_NO_RESULTS" />
                         </Paragraph>
                         <Paragraph
+                            textWrap="balance"
                             align="center"
+                            maxWidth={320}
+                            intent="neutral"
+                            priority="secondary"
                             typographyStyle="body-sm"
-                            color="contentSecondary"
                         >
                             <Translation id="TR_ASSET_PICKER_SEARCH_NO_RESULTS_DESCRIPTION" />
                         </Paragraph>
