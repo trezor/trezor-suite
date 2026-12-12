@@ -1,35 +1,48 @@
 import { useCallback } from 'react';
 import { AppState } from 'react-native';
-import { useSelector } from 'react-redux';
+import { useStore } from 'react-redux';
 
-import { type BleError, BleErrorCode, bluetoothManager } from '@trezor/transport-native-bluetooth';
+import {
+    type BleError,
+    BleErrorCode,
+    type DeviceId,
+    bluetoothManager,
+} from '@trezor/transport-native-bluetooth';
 
-import { selectKnownBluetoothDeviceIds } from '../selectors';
+import { type NativeBluetoothRootState } from '../bluetoothSlice';
+import { selectIsBluetoothManagerActive, selectIsKnownBluetoothDeviceById } from '../selectors';
 import { useBluetoothAlerts } from './useBluetoothAlerts';
 
 export const useBluetoothScanner = () => {
     const { showLocationServicesDisabledAlert } = useBluetoothAlerts();
 
-    const knownDeviceIds = useSelector(selectKnownBluetoothDeviceIds);
+    // Using store ensures that scanning is not restarted when the state changes.
+    const store = useStore<NativeBluetoothRootState>();
+
+    const isKnownDevice = useCallback(
+        (id: DeviceId) => selectIsKnownBluetoothDeviceById(store.getState(), id),
+        [store],
+    );
 
     const errorHandler = useCallback(
         (error: BleError) => {
-            if (error.errorCode === BleErrorCode.LocationServicesDisabled) {
+            const isManagerActive = selectIsBluetoothManagerActive(store.getState());
+            if (isManagerActive && error.errorCode === BleErrorCode.LocationServicesDisabled) {
                 showLocationServicesDisabledAlert();
             }
         },
-        [showLocationServicesDisabledAlert],
+        [store, showLocationServicesDisabledAlert],
     );
 
     const startDeviceScan = useCallback(() => {
-        const deviceScanParams = { knownDeviceIds, errorHandler };
+        const deviceScanParams = { isKnownDevice, errorHandler };
         bluetoothManager.startDeviceScan(deviceScanParams);
 
         const subscription = AppState.addEventListener('change', nextAppState => {
+            // Ensure the previous scan listener is removed in case we need to restart scanning.
+            bluetoothManager.stopDeviceScan();
             if (nextAppState === 'active') {
                 bluetoothManager.startDeviceScan(deviceScanParams);
-            } else {
-                bluetoothManager.stopDeviceScan();
             }
         });
 
@@ -37,7 +50,7 @@ export const useBluetoothScanner = () => {
             subscription.remove();
             bluetoothManager.stopDeviceScan();
         };
-    }, [knownDeviceIds, errorHandler]);
+    }, [isKnownDevice, errorHandler]);
 
     return { startDeviceScan };
 };

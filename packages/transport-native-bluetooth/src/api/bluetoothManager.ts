@@ -5,6 +5,7 @@ import {
     type Characteristic,
     type ConnectionOptions,
     type Device,
+    type DeviceId,
     LogLevel,
     type State,
     type Subscription,
@@ -20,8 +21,8 @@ import {
     type BluetoothDevice,
     type DeviceBatteryLevelChangeEvent,
     type DeviceConnectionStatusChangeEvent,
-    type DeviceId,
     type DevicePushNotificationEvent,
+    type IsKnownDevice,
 } from './types';
 import { base64ToByteArray, isRelevantScannedDevice, toBluetoothDevice } from './utils';
 
@@ -31,7 +32,7 @@ type BleDeviceWithMetadata = {
 };
 
 type StartDeviceScanParams = {
-    knownDeviceIds: DeviceId[];
+    isKnownDevice: IsKnownDevice;
     errorHandler: (error: BleError) => void;
 };
 
@@ -131,14 +132,14 @@ class BluetoothManager {
         this.eventEmitter.emit(eventNames.deviceBatteryLevelChange, event);
     };
 
-    public startDeviceScan = ({ knownDeviceIds, errorHandler }: StartDeviceScanParams) => {
+    public startDeviceScan = ({ isKnownDevice, errorHandler }: StartDeviceScanParams) => {
         const scanListener = (error: BleError | null, scannedDevice: Device | null) => {
             if (error) {
                 errorLog('Scan error', error);
                 this.stopStaleNearbyDevicesRemoval();
                 errorHandler(error);
             }
-            if (scannedDevice && isRelevantScannedDevice(scannedDevice, knownDeviceIds)) {
+            if (scannedDevice && isRelevantScannedDevice(scannedDevice, isKnownDevice)) {
                 debugLog(`Scanned device ${scannedDevice}`);
                 const nearbyDevice = toBluetoothDevice(scannedDevice);
                 const nearbyDeviceIndex = this.nearbyDevices.findIndex(

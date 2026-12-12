@@ -1,5 +1,3 @@
-import { shallowEqual } from 'react-redux';
-
 import {
     selectAdapterStatus,
     selectAutoConnectPolicy,
@@ -9,6 +7,7 @@ import {
 } from '@suite-common/bluetooth';
 import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
+import { type DeviceId } from '@trezor/transport-native-bluetooth';
 
 import { type NativeBluetoothRootState } from './bluetoothSlice';
 import { type BluetoothDevice } from './types';
@@ -17,7 +16,7 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
     NativeBluetoothRootState & DeviceRootState
 >();
 
-const selectIsBluetoothManagerActive = (state: NativeBluetoothRootState) =>
+export const selectIsBluetoothManagerActive = (state: NativeBluetoothRootState) =>
     state.bluetooth.isManagerActive;
 
 export const selectBluetoothPermissionStatus = (state: NativeBluetoothRootState) =>
@@ -29,15 +28,14 @@ export const selectBluetoothAdapterStatus = (state: NativeBluetoothRootState) =>
 export const selectKnownBluetoothDevices = (state: NativeBluetoothRootState) =>
     selectKnownDevices(state);
 
-export const selectKnownBluetoothDeviceIds = createMemoizedSelector(
-    [selectKnownBluetoothDevices],
-    knownBluetoothDevices => knownBluetoothDevices.map(device => device.id),
-    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
-);
-
 export const selectHasKnownBluetoothDevices = createMemoizedSelector(
     [selectKnownBluetoothDevices],
     knownBluetoothDevices => knownBluetoothDevices.length > 0,
+);
+
+export const selectIsKnownBluetoothDeviceById = createMemoizedSelector(
+    [selectKnownBluetoothDevices, (_: NativeBluetoothRootState, id: DeviceId) => id],
+    (knownBluetoothDevices, id) => knownBluetoothDevices.some(device => device.id === id),
 );
 
 export const selectIsBluetoothScanningRequired = createMemoizedSelector(
