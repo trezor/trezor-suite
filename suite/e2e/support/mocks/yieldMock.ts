@@ -38,7 +38,6 @@ export const YIELD_VAULTS = {
 
 const YIELD_API_PATTERN = /\/yieldxyz\/v2\/yields/;
 const YIELD_DETAIL_API_PATTERN = /\/yieldxyz\/v2\/yields\/(?<vaultId>[^/?]+)/;
-const VAULT_ADDRESS_API_PATTERN = /\/vaults\/v1\//;
 const MERKL_API_PATTERN = /\/merkl\/v1\/users\/rewards/;
 const BLOCKAID_API_PATTERN = /\/evm\/json-rpc\/scan/;
 
@@ -678,17 +677,6 @@ export class YieldMock {
             return vault ? route.fulfill({ json: vault }) : route.continue();
         });
         await this.page.route(MERKL_API_PATTERN, route => route.fulfill({ json: [] }));
-        // Vault address lookup (getYieldVault, `/vaults/v1/:networkSymbol/:vaultId`) used when
-        // composing transactions targeting the vault contract.
-        await this.page.route(VAULT_ADDRESS_API_PATTERN, route => {
-            const isWethVault = route.request().url().includes(YIELD_VAULTS.wethPrime.id);
-
-            return route.fulfill({
-                json: {
-                    address: isWethVault ? YIELD_WETH_VAULT_ADDRESS : YIELD_USDC_VAULT_ADDRESS,
-                },
-            });
-        });
     }
 
     @step()
