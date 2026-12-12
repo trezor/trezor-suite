@@ -197,6 +197,7 @@ export { DeviceAuthenticity as DebugDeviceAuthenticity } from './src/views/setti
 export { Devkit as DebugDevkit } from './src/views/settings/SettingsDebug/Devkit';
 export { EarnStakingApi as DebugEarnStakingApi } from './src/views/settings/SettingsDebug/EarnStakingApi';
 export { EarnYieldApi as DebugEarnYieldApi } from './src/views/settings/SettingsDebug/EarnYieldApi';
+export { FirmwareExperimentalFeatures as DebugFirmwareExperimentalFeatures } from './src/views/settings/SettingsDebug/FirmwareExperimentalFeatures';
 export { FirmwareUpdateEnvironmentSelect as DebugFirmwareUpdateEnvironmentSelect } from './src/views/settings/SettingsDebug/FirmwareUpdateEnvironmentSelect';
 export { Flags as DebugFlags } from './src/views/settings/SettingsDebug/Flags';
 export { ForgetAllDevicesButton as DebugForgetAllDevicesButton } from './src/views/settings/SettingsDebug/ForgetBluetoothDevices';
