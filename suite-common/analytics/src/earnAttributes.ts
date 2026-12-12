@@ -4,6 +4,16 @@ import { type AttributeDef } from './eventDefinition';
 
 export type EarnDeviceStatus = 'connected' | 'disconnected' | 'pin' | 'passphrase' | 'unavailable';
 
+export type EarnParentFlow = 'stake' | 'vote';
+
+export const earnParentFlowAttribute = {
+    description:
+        'Tron only. A freeze and its follow-up vote belong to stake. A standalone vote belongs to vote.',
+    changelog: [
+        { version: '27.1.0', notes: 'Added the originating flow for Tron freezes and votes' },
+    ],
+} satisfies AttributeDef<EarnParentFlow>;
+
 type AuthorizationRequests = {
     isPinRequested?: boolean;
     isPassphraseRequested?: boolean;

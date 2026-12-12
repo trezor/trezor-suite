@@ -3,6 +3,7 @@ import { captureException, withScope } from '@sentry/core';
 import { type AnalyticsDep, type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
@@ -110,6 +111,7 @@ const ALLOCATIONS = [{ address: REPRESENTATIVE_ADDRESS, count: 10 }];
 
 const submitVote = (
     store: TestCompositionStore<SubmitTronTestState, WithServices<AnalyticsDep>>,
+    flow: 'stake' | 'vote' = FLOW,
     account = buildAccount(),
     requestPushApproval = () => Promise.resolve(true),
 ) =>
@@ -117,7 +119,7 @@ const submitVote = (
         submitTronVoteThunk({
             account,
             device,
-            flow: FLOW,
+            flow,
             allocations: ALLOCATIONS,
             requestPushApproval,
         }),
@@ -170,12 +172,44 @@ describe('submitTronVoteThunk', () => {
         expect(captureExceptionMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        { flow: 'freeze', parentFlow: 'stake', toast: 'tx-staked' },
+        { flow: 'vote', parentFlow: 'stake', toast: 'tx-voted' },
+        { flow: 'vote', parentFlow: 'vote', toast: 'tx-voted' },
+    ] as const)('reports $flow in the $parentFlow session', async ({ flow, parentFlow, toast }) => {
+        const store = initStore();
+
+        if (flow === 'freeze') {
+            await store.dispatch(
+                submitTronFreezeThunk({
+                    account: buildAccount(),
+                    device,
+                    amount: '1',
+                    resourceType: 'energy',
+                    requestPushApproval: () => Promise.resolve(true),
+                }),
+            );
+        } else {
+            await submitVote(store, parentFlow);
+        }
+
+        expect(
+            store.getActions().find(transactionsActions.transactionBroadcastStatus.match)?.payload,
+        ).toMatchObject({ flow, parentFlow, status: 'success', txid: SIGNED_TXID });
+        expect(store.getActions().find(notificationsActions.addToast.match)?.payload).toMatchObject(
+            { type: toast, stage: 'pending' },
+        );
+        expect(getSubmitFinishedActions(store)).toMatchObject([
+            { payload: { accountKey: ACCOUNT_KEY, flow: parentFlow, txid: SIGNED_TXID } },
+        ]);
+    });
+
     it('does not report until the push is approved and skips both when declined', async () => {
         const approvalRequested = createDeferred();
         const approvalResult = createDeferred<boolean>();
         const store = initStore();
 
-        const submission = submitVote(store, buildAccount(), () => {
+        const submission = submitVote(store, FLOW, buildAccount(), () => {
             approvalRequested.resolve();
 
             return approvalResult.promise;
@@ -192,7 +226,13 @@ describe('submitTronVoteThunk', () => {
         expect(pushTransactionMock).not.toHaveBeenCalled();
         expect(analytics.report).toHaveBeenCalledWith({
             type: 'transaction/cancel',
-            payload: { txType: 'stake', networkSymbol: 'trx', stage: 'review' },
+            payload: {
+                txType: 'stake',
+                networkSymbol: 'trx',
+                stage: 'review',
+                flow: 'vote',
+                parentFlow: 'vote',
+            },
         });
         expect(getSubmitFinishedActions(store)).toEqual([
             tronStakeActions.submitFinished({
@@ -227,14 +267,16 @@ describe('submitTronVoteThunk', () => {
         });
         const store = initStore();
 
-        await submitVote(store);
+        await submitVote(store, 'stake');
 
         expect(
             store
                 .getActions()
                 .filter(transactionsActions.transactionBroadcastStatus.match)
                 .map(action => action.payload),
-        ).toEqual([{ account: buildAccount(), flow: FLOW, status: 'error' }]);
+        ).toEqual([
+            { account: buildAccount(), flow: 'vote', parentFlow: 'stake', status: 'error' },
+        ]);
         expect(captureExceptionMock).toHaveBeenCalledTimes(1);
         expect(scope.setTag).toHaveBeenCalledWith(
             'error.code',
@@ -248,7 +290,7 @@ describe('submitTronVoteThunk', () => {
         expect(getSubmitFinishedActions(store)).toEqual([
             tronStakeActions.submitFinished({
                 accountKey: ACCOUNT_KEY,
-                flow: FLOW,
+                flow: 'stake',
                 error: { kind: 'broadcast-failed', message: 'Node rejected the transaction' },
             }),
         ]);
@@ -257,7 +299,7 @@ describe('submitTronVoteThunk', () => {
     it('refuses to sign, report or broadcast for a Nile account', async () => {
         const store = initStore();
 
-        await submitVote(store, buildAccount({ symbol: ttrxSymbol }));
+        await submitVote(store, FLOW, buildAccount({ symbol: ttrxSymbol }));
 
         expect(signTronContractMock).not.toHaveBeenCalled();
         expect(reportTronVoteTxIdMock).not.toHaveBeenCalled();
@@ -509,7 +551,7 @@ describe('Tron signing cancellation analytics', () => {
         },
     );
 
-    it.each(submissions)('reports a signing cancellation once for %s', async (_, submit) => {
+    it.each(submissions)('reports a signing cancellation once for %s', async (flow, submit) => {
         signTronContractMock.mockResolvedValue({ error: { kind: 'cancelled' } });
         const store = initStore();
 
@@ -519,7 +561,13 @@ describe('Tron signing cancellation analytics', () => {
         expect(analytics.report).toHaveBeenCalledTimes(1);
         expect(analytics.report).toHaveBeenCalledWith({
             type: 'transaction/cancel',
-            payload: { txType: 'stake', networkSymbol: 'trx', stage: 'signing' },
+            payload: {
+                txType: 'stake',
+                networkSymbol: 'trx',
+                stage: 'signing',
+                ...(flow === 'stake' && { flow: 'freeze', parentFlow: 'stake' }),
+                ...(flow === 'vote' && { flow: 'vote', parentFlow: 'vote' }),
+            },
         });
         expect(pushTransactionMock).not.toHaveBeenCalled();
     });

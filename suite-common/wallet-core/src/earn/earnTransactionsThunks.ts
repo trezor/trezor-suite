@@ -1,3 +1,4 @@
+import { type EarnParentFlow } from '@suite-common/analytics';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type NotificationsRootState,
@@ -30,6 +31,7 @@ type NotifyEarnTransactionBroadcastThunkParams = {
     account: Account;
     txid: string;
     flow: EarnTransactionFlow;
+    parentFlow?: EarnParentFlow;
     isCancellation?: boolean;
     device?: TrezorDevice;
     stage?: 'pending' | 'sped-up';
@@ -43,7 +45,16 @@ export const notifyEarnTransactionBroadcastThunk = createThunk<
 >(
     `${EARN_TRANSACTIONS_MODULE_PREFIX}/notifyEarnTransactionBroadcastThunk`,
     (
-        { account, txid, flow, isCancellation = false, device, stage = 'pending', prevTxid },
+        {
+            account,
+            txid,
+            flow,
+            parentFlow,
+            isCancellation = false,
+            device,
+            stage = 'pending',
+            prevTxid,
+        },
         { dispatch, getState },
     ) => {
         if (prevTxid) {
@@ -69,6 +80,7 @@ export const notifyEarnTransactionBroadcastThunk = createThunk<
                 account,
                 txid,
                 flow,
+                parentFlow,
                 status: 'success',
                 isCancellation,
                 isRbf: !!prevTxid,
@@ -128,7 +140,12 @@ export const handleEarnTransactionReplacementThunk = createThunk<
 
         const isCancellation =
             previous.isCancellation || isRbfCancelTransaction(precomposedTransaction);
-        const transaction = { account, flow: previous.flow, isCancellation };
+        const transaction = {
+            account,
+            flow: previous.flow,
+            parentFlow: previous.parentFlow,
+            isCancellation,
+        };
         if (txid === null) {
             dispatch(
                 transactionsActions.transactionBroadcastStatus({

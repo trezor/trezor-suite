@@ -310,6 +310,39 @@ describe('prepareEarnTransactionsMiddleware', () => {
 });
 
 describe('Earn transaction status', () => {
+    it('keeps Tron votes tied to their own flow when they confirm out of order', () => {
+        const store = initStore();
+        const tronAccount = mockWalletAccount({ symbol: asNetworkSymbol('trx') });
+        const vote = { account: tronAccount, flow: 'vote' } as const;
+
+        store.dispatch(
+            notifyEarnTransactionBroadcastThunk({ ...vote, parentFlow: 'stake', txid: 'first' }),
+        );
+        store.dispatch(
+            notifyEarnTransactionBroadcastThunk({ ...vote, parentFlow: 'vote', txid: 'second' }),
+        );
+        store.dispatch(
+            transactionsActions.addTransaction({
+                account: tronAccount,
+                transactions: [
+                    createTransaction('second'),
+                    createTransaction('first', { type: 'failed' }),
+                ],
+            }),
+        );
+
+        const payload = { networkSymbol: 'trx', flow: 'vote', isRbf: false, isCancellation: false };
+        const reports = analytics.report.mock.calls.map(([event]) => event);
+        expect(reports).toEqual(
+            [
+                { ...payload, stage: 'broadcast', parentFlow: 'stake', status: 'success' },
+                { ...payload, stage: 'broadcast', parentFlow: 'vote', status: 'success' },
+                { ...payload, stage: 'confirmation', parentFlow: 'vote', status: 'success' },
+                { ...payload, stage: 'confirmation', parentFlow: 'stake', status: 'error' },
+            ].map(expected => ({ type: 'transaction/broadcast-status', payload: expected })),
+        );
+    });
+
     it('reports broadcast acceptance immediately, with only coarse attributes', () => {
         const store = initStore();
         store.dispatch(broadcast());
@@ -331,6 +364,7 @@ describe('Earn transaction status', () => {
 
     it.each<events.TransactionBroadcastStatusFlow>([
         'stake',
+        'freeze',
         'unstake',
         'claim',
         'withdraw',
@@ -356,7 +390,7 @@ describe('Earn transaction status', () => {
         store.dispatch(
             transactionsActions.addTransaction({ account, transactions: [transaction()] }),
         );
-        expect(analytics.report.mock.calls).toEqual([
+        expect(analytics.report.mock.calls).toStrictEqual([
             [
                 {
                     type: 'transaction/broadcast-status',

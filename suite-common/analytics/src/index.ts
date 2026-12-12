@@ -6,6 +6,7 @@ export { type AnalyticsSharedEvents } from './analyticsEvents';
 export { type AssetTableFrom } from './assetTableAttributes';
 export {
     type EarnDeviceStatus,
+    type EarnParentFlow,
     deviceStatusAttribute,
     getEarnDeviceStatus,
 } from './earnAttributes';

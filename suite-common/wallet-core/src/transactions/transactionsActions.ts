@@ -1,6 +1,6 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type events } from '@suite-common/analytics';
+import { type EarnParentFlow, type events } from '@suite-common/analytics';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { enhanceTransaction } from '@suite-common/wallet-utils';
 import { type AccountTransaction } from '@trezor/connect';
@@ -11,6 +11,7 @@ export const TRANSACTIONS_MODULE_PREFIX = '@common/wallet-core/transactions';
 type TransactionBroadcastStatusPayload = {
     account: Account;
     flow: events.TransactionBroadcastStatusFlow;
+    parentFlow?: EarnParentFlow;
     isCancellation?: boolean;
     isRbf?: boolean;
 } & ({ status: 'success'; txid: string } | { status: 'error' });
