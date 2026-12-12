@@ -22,6 +22,7 @@ export type BuyFormState = {
     country: TradingCountryCode | undefined;
     countrySubdivision: string | undefined;
     paymentMethod: TradingPaymentMethodProps;
+    provider: string | undefined;
     isOpen: boolean;
     isFetchingQuotes: boolean;
 };
@@ -58,6 +59,10 @@ export type BuyFormPaymentMethodChange = {
     paymentMethod: TradingPaymentMethodProps;
 };
 
+export type BuyFormProviderChange = {
+    provider: string;
+};
+
 export type BuyFormCountrySubdivisionChange = {
     country: TradingCountryCode;
     countrySubdivision: string;
@@ -72,6 +77,7 @@ const buyFormInitialState: BuyFormState = {
     country: undefined,
     countrySubdivision: undefined,
     paymentMethod: TRADING_DEFAULT_PAYMENT_METHOD,
+    provider: undefined,
     isOpen: false,
     isFetchingQuotes: false,
 };
@@ -144,6 +150,10 @@ const buyFormSlice = createSlice({
             { payload }: PayloadAction<BuyFormPaymentMethodChange>,
         ) {
             state.paymentMethod = payload.paymentMethod;
+            state.provider = undefined;
+        },
+        providerChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormProviderChange>) {
+            state.provider = payload.provider;
         },
         quotesFetchStarted(state: BuyFormState) {
             state.isFetchingQuotes = true;
