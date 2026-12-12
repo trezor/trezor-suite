@@ -352,6 +352,27 @@ describe('solana delegation products parity with the P0.1 snapshots', () => {
 
         expect(toLegacyReading({ account, positions, productInfo })).toEqual(expected);
         expect(toLegacyDetailsReading(positions)).toEqual(expectedDetails);
+
+        if (expected.hasStaking) {
+            expect(
+                positions.everstake?.activations.map(({ amount, availableAt }) => ({
+                    amount: fromLamports(amount),
+                    availableAt,
+                })),
+            ).toEqual(
+                expected.isStakePending
+                    ? [{ amount: expected.totalStakePending, availableAt: null }]
+                    : [],
+            );
+        } else {
+            expect(positions.everstake).toBeNull();
+        }
+
+        if (expectedDetails.hasExternalStakingAccounts) {
+            expect(positions.external).toMatchObject({ activations: [] });
+        } else {
+            expect(positions.external).toBeNull();
+        }
     });
 
     it.each(SCENARIOS)(
@@ -483,28 +504,6 @@ describe('solana delegation products parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each<{ scenario: SolanaStakingScenario; activations: { amount: string }[] }>([
-            { scenario: 'none', activations: [] },
-            { scenario: 'activating', activations: [{ amount: '2' }] },
-            { scenario: 'active', activations: [] },
-            { scenario: 'deactivating', activations: [] },
-            { scenario: 'deactivated', activations: [] },
-            { scenario: 'mixed', activations: [{ amount: '1' }] },
-            { scenario: 'externalOnly', activations: [] },
-            { scenario: 'everstakeAndExternal', activations: [] },
-        ])('$scenario activations, without a known time', async ({ scenario, activations }) => {
-            const account = mockSolanaStakingAccount(scenario);
-            const { positions } = await readPositions({ products: sol, account });
-
-            expect(
-                (positions.everstake?.activations ?? []).map(({ amount, availableAt }) => ({
-                    amount: fromLamports(amount),
-                    availableAt,
-                })),
-            ).toEqual(activations.map(({ amount }) => ({ amount, availableAt: null })));
-            expect(positions.external?.activations ?? []).toEqual([]);
-        });
-
         it.each(['sol', 'dsol'])('%s rewards are an estimate of the next epoch', symbol => {
             const { everstake, external } = createProducts(symbol);
 

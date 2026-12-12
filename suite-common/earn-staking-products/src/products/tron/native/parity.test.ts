@@ -431,6 +431,12 @@ describe('tron curated product parity with the P0.1 snapshots', () => {
             expect(toLegacyReading({ account, reading })).toEqual(expected);
             expect(toLegacyDetailsReading(reading)).toEqual(expectedDetails);
             expect(toLegacyUtilsReading(reading)).toEqual(expectedUtils);
+
+            if (expected.hasStaking) {
+                expect(reading.position).toMatchObject({ activations: [] });
+            } else {
+                expect(reading.position).toBeNull();
+            }
         },
     );
 
@@ -513,12 +519,6 @@ describe('tron curated product parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each(SCENARIOS)('$scenario has no activations', async ({ scenario }) => {
-            const { position } = await readPosition(mockTronStakingAccount(scenario));
-
-            expect(position?.activations ?? []).toEqual([]);
-        });
-
         // isTronClaimSupported: WithdrawBalanceContract needs firmware 2.12.2.
         it('pays claimable rewards and gates the claim on firmware', () => {
             expect({
