@@ -92,7 +92,7 @@ const toCurrentRates = (
     return { rate, usdRate, lastTickerTimestamp: lastTickerTimestamp as Timestamp };
 };
 
-export const fetchCurrentFiatRates = ({
+const fetchProviderCurrentFiatRates = ({
     ticker,
     localCurrency,
     backendType,
@@ -153,7 +153,7 @@ export const fetchCurrentFiatRates = ({
         },
     );
 
-export const fetchLastWeekFiatRates = ({
+const fetchProviderLastWeekFiatRates = ({
     ticker,
     localCurrency,
     backendType,
@@ -213,7 +213,7 @@ export const fetchLastWeekFiatRates = ({
         },
     );
 
-export const getFiatRatesForTimestamps = (
+const getProviderFiatRatesForTimestamps = (
     ticker: TickerId,
     timestamps: number[],
     baseCurrencyCode: BaseCurrencyCode,
@@ -277,4 +277,89 @@ export const getFiatRatesForTimestamps = (
 
             return coingeckoResponse;
         },
+    );
+
+const NATIVE_COIN_RATE_IN_ITS_OWN_UNIT = 1;
+
+// A network's own coin priced in its own unit, such as bitcoin in bitcoin, is worth exactly one.
+// Providers answer with a market quote a little off one (CoinGecko gave 0.99981), and the send
+// form converts the typed amount through it, so 100,000 sat typed in bitcoin became 100,019 sat.
+const isNativeCoinInItsOwnUnit = (ticker: TickerId, baseCurrencyCode: BaseCurrencyCode) =>
+    ticker.tokenAddress === undefined && ticker.symbol === baseCurrencyCode;
+
+// Only a rate the provider answered with is corrected, so a missing rate stays missing.
+const withNativeCoinRateOfOne = <T extends { rate?: number }>(
+    result: T | null,
+    ticker: TickerId,
+    baseCurrencyCode: BaseCurrencyCode,
+): T | null =>
+    result?.rate !== undefined && isNativeCoinInItsOwnUnit(ticker, baseCurrencyCode)
+        ? { ...result, rate: NATIVE_COIN_RATE_IN_ITS_OWN_UNIT }
+        : result;
+
+// Blockbook's -1 for a timestamp it has no rate for stays, as it marks a gap, not a rate.
+const withNativeCoinHistoricRatesOfOne = (
+    result: HistoricRates | null,
+    ticker: TickerId,
+    baseCurrencyCode: BaseCurrencyCode,
+): HistoricRates | null => {
+    if (!result || !isNativeCoinInItsOwnUnit(ticker, baseCurrencyCode)) {
+        return result;
+    }
+
+    return {
+        ...result,
+        tickers: result.tickers.map(historicTicker => {
+            const rate = historicTicker.rates[baseCurrencyCode];
+
+            if (rate === undefined || rate < 0) {
+                return historicTicker;
+            }
+
+            return {
+                ...historicTicker,
+                rates: {
+                    ...historicTicker.rates,
+                    [baseCurrencyCode]: NATIVE_COIN_RATE_IN_ITS_OWN_UNIT,
+                },
+            };
+        }),
+    };
+};
+
+export const fetchCurrentFiatRates = async (
+    params: FiatRatesParams,
+): Promise<CurrentFiatRatesResult | null> =>
+    withNativeCoinRateOfOne(
+        await fetchProviderCurrentFiatRates(params),
+        params.ticker,
+        params.localCurrency,
+    );
+
+export const fetchLastWeekFiatRates = async (
+    params: FiatRatesParams,
+): Promise<FiatRatesResult | null> =>
+    withNativeCoinRateOfOne(
+        await fetchProviderLastWeekFiatRates(params),
+        params.ticker,
+        params.localCurrency,
+    );
+
+export const getFiatRatesForTimestamps = async (
+    ticker: TickerId,
+    timestamps: number[],
+    baseCurrencyCode: BaseCurrencyCode,
+    isElectrumBackend: boolean,
+    isCoingeckoForced: boolean = false,
+): Promise<HistoricRates | null> =>
+    withNativeCoinHistoricRatesOfOne(
+        await getProviderFiatRatesForTimestamps(
+            ticker,
+            timestamps,
+            baseCurrencyCode,
+            isElectrumBackend,
+            isCoingeckoForced,
+        ),
+        ticker,
+        baseCurrencyCode,
     );
