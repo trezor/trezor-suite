@@ -9,6 +9,7 @@ import { ERRORS, initLog } from '@trezor/connect-common';
 import { type IpcProxyHandlerOptions, createIpcProxyHandler } from '@trezor/ipc-proxy';
 import { NodeUsbTransport, UdpTransport } from '@trezor/transport';
 import { BridgeTransport } from '@trezor/transport-common';
+import { err } from '@trezor/type-utils';
 
 import { bluetoothModuleState } from './bluetooth';
 import { getStoredFirmwares } from './firmware';
@@ -16,6 +17,11 @@ import type { ModuleInit, ModuleInitBackground } from './module';
 import { looselyTypedIpcMain } from '../ipcMain';
 import { APP_NAME } from '../libs/constants';
 import { getComputerName } from '../libs/info';
+import {
+    createLocalWardd,
+    fillLocalWarddConnection,
+    getProcessLocalWarddParams,
+} from '../libs/local-wardd';
 import { getSwitchValue } from '../libs/process-switches';
 
 export const SERVICE_NAME = '@trezor/connect';
@@ -100,6 +106,12 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
 
     logger.info(SERVICE_NAME, `Starting service`);
 
+    const localWardd = createLocalWardd({
+        ...getProcessLocalWarddParams(),
+        // Until Suite runs its own wardd, its calls carry a token no wardd knows and fail open.
+        ensureHostedWardd: () => Promise.resolve(err('Suite does not run its own wardd yet')),
+    });
+
     const ipcProxyOptions: IpcProxyHandlerOptions<typeof TrezorConnect> = {
         onCreateInstance: () => ({
             onRequest: async (...proxyArgs) => {
@@ -164,6 +176,18 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
                         createLogger,
                         getUsbImplementation(),
                     );
+                }
+
+                // The renderer sends Suite's own calls and the popup flow's host-app calls alike as
+                // 'call'. The popup flow drops `wardd` from host apps' signing calls and refuses the
+                // other WARD methods after their info, so only Suite's own calls get the token.
+                const filled = await fillLocalWarddConnection({
+                    localWardd,
+                    method,
+                    param: params[0],
+                });
+                if (!filled.success) {
+                    logger.warn(SERVICE_NAME, `${method}: ${filled.error}`);
                 }
 
                 return (TrezorConnect[method] as any)(...params);
