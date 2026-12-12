@@ -1,5 +1,5 @@
 import {
-    type BleError,
+    BleError,
     BleErrorCode,
     BleManager,
     type Characteristic,
@@ -7,7 +7,6 @@ import {
     type Device,
     type DeviceId,
     LogLevel,
-    type State,
     type Subscription,
 } from 'react-native-ble-plx';
 
@@ -31,9 +30,14 @@ type BleDeviceWithMetadata = {
     writeCharacteristic: Characteristic;
 };
 
+type ConnectDeviceParams = {
+    deviceId: DeviceId;
+    timeoutMs?: number;
+};
+
 type StartDeviceScanParams = {
     isKnownDevice: IsKnownDevice;
-    errorHandler: (error: BleError) => void;
+    onError: (reason: 'location-disabled' | 'scan-failed') => void;
 };
 
 const eventNames = {
@@ -42,6 +46,9 @@ const eventNames = {
     devicePushNotification: 'devicePushNotification',
     deviceBatteryLevelChange: 'deviceBatteryLevelChange',
 } as const;
+
+// CBError.Code.peerRemovedPairingInformation is missing from ble-plx's iOS enum.
+const PEER_REMOVED_PAIRING_INFORMATION: number = 14;
 
 const DEBUG_LOGS = false;
 
@@ -56,9 +63,10 @@ const errorLog = (...args: any[]) => {
     console.error('BluetoothManager', ...args);
 };
 
-class BluetoothManager {
+export class BluetoothManager {
     private bleManager: BleManager | null = null;
     private eventEmitter: EventEmitter = new EventEmitter();
+    private scanQueue: Promise<void> = Promise.resolve();
     private nearbyDevices: BluetoothDevice[] = [];
     private nearbyDevicesRemovalId: TimerId | null = null;
     private connectedDevices: Record<DeviceId, BleDeviceWithMetadata> = {};
@@ -74,8 +82,8 @@ class BluetoothManager {
         return this.bleManager;
     }
 
-    public onAdapterStatusChange = (listener: (state: State) => void): Subscription =>
-        this.getBleManager().onStateChange(listener, true);
+    public onAdapterStatusChange = (listener: (enabled: boolean) => void): Subscription =>
+        this.getBleManager().onStateChange(state => listener(state === 'PoweredOn'), true);
 
     public onNearbyDevicesChange = (
         listener: (nearbyDevices: BluetoothDevice[]) => void,
@@ -132,12 +140,16 @@ class BluetoothManager {
         this.eventEmitter.emit(eventNames.deviceBatteryLevelChange, event);
     };
 
-    public startDeviceScan = ({ isKnownDevice, errorHandler }: StartDeviceScanParams) => {
+    public startDeviceScan = ({ isKnownDevice, onError }: StartDeviceScanParams) => {
         const scanListener = (error: BleError | null, scannedDevice: Device | null) => {
             if (error) {
-                errorLog('Scan error', error);
-                this.stopStaleNearbyDevicesRemoval();
-                errorHandler(error);
+                onError(
+                    error.errorCode === BleErrorCode.LocationServicesDisabled
+                        ? 'location-disabled'
+                        : 'scan-failed',
+                );
+
+                return;
             }
             if (scannedDevice && isRelevantScannedDevice(scannedDevice, isKnownDevice)) {
                 debugLog(`Scanned device ${scannedDevice}`);
@@ -159,17 +171,32 @@ class BluetoothManager {
                 }
             }
         };
-        this.getBleManager().startDeviceScan(
-            null, // new firmware versions don't advertise service UUIDs unless in pairing mode
-            { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
-            scanListener,
-        );
-        this.startStaleNearbyDevicesRemoval();
+
+        return this.enqueueScanOperation(async () => {
+            // Stopping potentially ongoing scan ensures previous event listener is properly removed.
+            await this.getBleManager().stopDeviceScan();
+            await this.getBleManager().startDeviceScan(
+                null, // new firmware versions don't advertise service UUIDs unless in pairing mode
+                { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
+                scanListener,
+            );
+            this.startStaleNearbyDevicesRemoval();
+        }).catch(() => onError('scan-failed'));
     };
 
-    public stopDeviceScan = () => {
-        this.stopStaleNearbyDevicesRemoval();
-        this.getBleManager().stopDeviceScan();
+    public stopDeviceScan = () =>
+        this.enqueueScanOperation(async () => {
+            this.stopStaleNearbyDevicesRemoval();
+            await this.getBleManager().stopDeviceScan();
+        }).catch(() => errorLog('Failed to stop scan'));
+
+    // Callers stop and restart the scan without awaiting (e.g. on app state changes), but the
+    // Android scanner rejects a new scan while the previous one is still stopping. Serializing
+    // the operations here keeps a quick stop+start from failing the restart.
+    private enqueueScanOperation = (operation: () => Promise<void>): Promise<void> => {
+        this.scanQueue = this.scanQueue.then(operation, operation);
+
+        return this.scanQueue;
     };
 
     private startStaleNearbyDevicesRemoval = () => {
@@ -197,7 +224,8 @@ class BluetoothManager {
         const disconnectedCutoffTimestamp = Date.now() - 3_000;
         const filteredNearbyDevices = this.nearbyDevices.filter(
             ({ lastUpdatedTimestamp, connectionStatus: { type: status } }) =>
-                status !== 'disconnected' || lastUpdatedTimestamp > disconnectedCutoffTimestamp,
+                (status !== 'disconnected' && status !== 'connection-error') ||
+                lastUpdatedTimestamp > disconnectedCutoffTimestamp,
         );
         if (filteredNearbyDevices.length !== this.nearbyDevices.length) {
             this.nearbyDevices = filteredNearbyDevices;
@@ -213,107 +241,65 @@ class BluetoothManager {
     public connectDevice = async ({
         deviceId,
         timeoutMs = 5_000,
-    }: {
-        deviceId: DeviceId;
-        timeoutMs?: number;
-    }): Promise<Device> => {
-        debugLog(`Connecting device ${deviceId}`);
+    }: ConnectDeviceParams): Promise<void> => {
         this.updateDeviceConnectionStatusChange({
             deviceId,
             connectionStatus: { type: 'connecting' },
         });
 
-        let device: Device;
+        try {
+            const device = await this.findAndConnectDevice(deviceId, timeoutMs);
+            const isPaired = await this.discoverAndTestCharacteristics(device);
+            if (!isPaired) return;
 
-        // Get a list of known devices by their identifiers.
-        const devices = await this.getBleManager().devices([deviceId]);
-        debugLog(`Found ${devices.length} already known device(s)`);
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        [device] = devices;
-
-        if (!device) {
-            // Get a list of the peripherals currently connected to the system which have discovered
-            // services. Connected to system doesn't mean connected to our app, we check that below.
-            const connectedDevices = await this.getBleManager().connectedDevices([
-                TrezorService.uuid,
-            ]);
-            const matchingConnectedDevices = connectedDevices.filter(d => d.id === deviceId);
-            debugLog(`Found ${matchingConnectedDevices.length} already connected device(s)`);
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            [device] = matchingConnectedDevices;
+            this.getBleManager().onDeviceDisconnected(device.id, this.handleDeviceDisconnected);
+            this.updateDeviceConnectionStatusChange({
+                deviceId,
+                connectionStatus: { type: 'connected' },
+            });
+        } catch (error) {
+            const wasPairingRemoved =
+                error instanceof BleError &&
+                (error.iosErrorCode === PEER_REMOVED_PAIRING_INFORMATION ||
+                    error.reason === 'Peer removed pairing information');
+            this.updateDeviceConnectionStatusChange({
+                deviceId,
+                connectionStatus: wasPairingRemoved
+                    ? { type: 'pairing-error', error: 'Peer removed pairing information' }
+                    : { type: 'connection-error', error: 'Connection failed' },
+            });
         }
-
-        const connectionOptions: ConnectionOptions = {
-            requestMTU: 247,
-            timeout: timeoutMs,
-        };
-
-        if (!device) {
-            // We still don't have a device, so we attempt to connect to it.
-            debugLog(`Trying to connect to device ${deviceId}`, connectionOptions);
-
-            try {
-                device = await this.getBleManager().connectToDevice(deviceId, connectionOptions);
-            } catch (error: any) {
-                debugLog(`Connect error`, { error });
-                if (error.errorCode === BleErrorCode.DeviceMTUChangeFailed) {
-                    // If the MTU change did not work, try connecting without requesting it.
-                    device = await this.getBleManager().connectToDevice(deviceId);
-                } else {
-                    this.handleConnectionError(deviceId, error);
-                    throw error;
-                }
-            }
-        }
-
-        if (!device) {
-            throw new Error(`Cannot find device ${deviceId}`);
-        }
-
-        if (!(await device.isConnected())) {
-            debugLog('Device found but not connected. Connecting...', connectionOptions);
-            try {
-                await device.connect(connectionOptions);
-            } catch (error: any) {
-                debugLog(`Connect error`, { error });
-                if (error.errorCode === BleErrorCode.DeviceMTUChangeFailed) {
-                    debugLog(`Device mtu=${device.mtu}, reconnecting`);
-                    await device.connect();
-                } else {
-                    this.handleConnectionError(deviceId, error);
-                    throw error;
-                }
-            }
-        }
-
-        await this.discoverAndTestCharacteristics(device);
-
-        this.getBleManager().onDeviceDisconnected(device.id, this.handleDeviceDisconnected);
-
-        debugLog(`Device ${device.id} connected`);
-        this.updateDeviceConnectionStatusChange({
-            deviceId: device.id,
-            connectionStatus: { type: 'connected' },
-        });
-
-        return device;
     };
 
-    private handleConnectionError = (deviceId: DeviceId, error: any) => {
-        errorLog('Error connecting to device', error);
-        if (
-            error.iosErrorCode === 14 /* CBError.Code.peerRemovedPairingInformation */ ||
-            error.reason === 'Peer removed pairing information'
-        ) {
-            this.updateDeviceConnectionStatusChange({
-                deviceId,
-                connectionStatus: { type: 'pairing-error', error: error.message },
-            });
-        } else {
-            this.updateDeviceConnectionStatusChange({
-                deviceId,
-                connectionStatus: { type: 'connection-error', error: error.message },
-            });
+    private findAndConnectDevice = async (
+        deviceId: DeviceId,
+        timeoutMs: number,
+    ): Promise<Device> => {
+        const manager = this.getBleManager();
+        const [knownDevice] = await manager.devices([deviceId]);
+        // A system connection may belong to another app.
+        const device =
+            knownDevice ??
+            (await manager.connectedDevices([TrezorService.uuid])).find(
+                connected => connected.id === deviceId,
+            );
+
+        if (device && (await device.isConnected())) return device;
+
+        const connect = (options?: ConnectionOptions) =>
+            device ? device.connect(options) : manager.connectToDevice(deviceId, options);
+
+        try {
+            return await connect({ requestMTU: 247, timeout: timeoutMs });
+        } catch (error) {
+            if (
+                error instanceof BleError &&
+                error.errorCode === BleErrorCode.DeviceMTUChangeFailed
+            ) {
+                return connect();
+            }
+
+            throw error;
         }
     };
 
@@ -362,7 +348,7 @@ class BluetoothManager {
 
         try {
             await this.attemptToWriteAfterConnect(device, writeCharacteristic);
-        } catch (error: any) {
+        } catch {
             debugLog(`Device ${device.id} pairing canceled`);
             this.updateDeviceConnectionStatusChange({
                 deviceId: device.id,
@@ -370,8 +356,9 @@ class BluetoothManager {
             });
             // If a pairing request is first accepted on the device but later rejected on the host,
             // the bluetooth connection might stay open, and thus we have to cancel it explicitly.
-            await device.cancelConnection();
-            throw error;
+            await device.cancelConnection().catch(() => errorLog('Failed to cancel connection'));
+
+            return false;
         }
 
         this.monitorCharacteristic(notifyCharacteristic, 'notify', (value: string) => {
@@ -395,6 +382,8 @@ class BluetoothManager {
             bleDevice: device,
             writeCharacteristic,
         };
+
+        return true;
     };
 
     private attemptToWriteAfterConnect = async (
@@ -493,5 +482,3 @@ class BluetoothManager {
         }
     };
 }
-
-export const bluetoothManager = new BluetoothManager();

@@ -11,7 +11,6 @@ import { createSliceWithExtraDeps } from '@trezor/redux-utils';
 import { type BluetoothDevice, type BluetoothPermissionStatus } from './types';
 
 export type NativeBluetoothState = BluetoothState<BluetoothDevice> & {
-    isManagerActive: boolean;
     permissionStatus: BluetoothPermissionStatus;
 };
 
@@ -21,7 +20,6 @@ export type NativeBluetoothRootState = {
 
 export const bluetoothInitialState: NativeBluetoothState = {
     ...prepareInitialState<BluetoothDevice>(),
-    isManagerActive: false,
     permissionStatus: 'unavailable',
 };
 
@@ -29,9 +27,6 @@ const bluetoothSlice = createSliceWithExtraDeps({
     name: 'bluetooth',
     initialState: bluetoothInitialState,
     reducers: {
-        setIsManagerActive: (state, { payload }: PayloadAction<boolean>) => {
-            state.isManagerActive = payload;
-        },
         updatePermissionStatus: (state, { payload }: PayloadAction<BluetoothPermissionStatus>) => {
             // do not allow already stored 'blocked' to be overwritten with 'denied' on Android
             // https://github.com/zoontek/react-native-permissions/blob/3.6.0/README.md#android-flow
@@ -48,5 +43,5 @@ const bluetoothSlice = createSliceWithExtraDeps({
     },
 });
 
-export const { setIsManagerActive, updatePermissionStatus } = bluetoothSlice.actions;
+export const { updatePermissionStatus } = bluetoothSlice.actions;
 export const prepareBluetoothReducer = bluetoothSlice.prepareReducer;

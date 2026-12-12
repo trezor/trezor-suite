@@ -46,7 +46,10 @@ export const BluetoothDeviceCard = ({
     const { deviceModel, deviceColor } = device.manufacturerData;
     const modelConfig = models[deviceModel];
 
-    const isConnecting = variant === 'connect' && device.connectionStatus.type !== 'disconnected';
+    const isConnecting =
+        variant === 'connect' &&
+        device.connectionStatus.type !== 'disconnected' &&
+        device.connectionStatus.type !== 'connection-error';
     const isPairingInProgress = variant === 'connect' && device.connectionStatus.type === 'pairing';
     const pairingHintInlineAlert: BannerInlineProps = {
         title: <Translation id="bluetooth.deviceCard.connect.pairingHint" />,

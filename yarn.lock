@@ -15691,6 +15691,7 @@ __metadata:
     "@suite-native/atoms": "workspace:*"
     "@suite-native/device-mutex": "workspace:*"
     "@suite-native/intl": "workspace:*"
+    "@suite-native/test-utils-store": "workspace:*"
     "@suite-native/toasts": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"

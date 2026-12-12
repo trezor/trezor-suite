@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
@@ -11,7 +11,7 @@ import {
     type NativeBluetoothRootState,
     selectKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothDevice,
+    useBluetoothPairing,
 } from '@suite-native/bluetooth';
 import {
     type AuthorizeDeviceStackParamList,
@@ -29,7 +29,7 @@ type NavigationProps = StackNavigationProps<
 >;
 
 export const ConnectBluetoothDeviceScreen = () => {
-    const { connectBluetoothDevice } = useBluetoothDevice();
+    const connect = useBluetoothPairing();
     const navigation = useNavigation<NavigationProps>();
     const { analytics } = useServices(injectNativeAnalytics);
 
@@ -40,18 +40,15 @@ export const ConnectBluetoothDeviceScreen = () => {
         selectNearbyPairableBluetoothDevices(state, knownBluetoothDevices),
     );
 
-    const handleDeviceButtonPress = useCallback(
-        (device: BluetoothDevice) => {
-            analytics.report({
-                type: events.deviceConnectionDeviceFoundEvent.name,
-                payload: {
-                    option: 'connect',
-                },
-            });
-            connectBluetoothDevice(device);
-        },
-        [analytics, connectBluetoothDevice],
-    );
+    const handleDeviceButtonPress = (device: BluetoothDevice) => {
+        analytics.report({
+            type: events.deviceConnectionDeviceFoundEvent.name,
+            payload: {
+                option: 'connect',
+            },
+        });
+        void connect(device.id);
+    };
 
     useEffect(() => {
         if (nearbyPairableBluetoothDevices.length === 0) {

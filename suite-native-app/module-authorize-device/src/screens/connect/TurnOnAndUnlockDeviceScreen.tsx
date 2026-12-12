@@ -9,7 +9,7 @@ import {
     selectBluetoothAdapterStatus,
     selectHasKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothManager,
+    useBluetoothPairing,
 } from '@suite-native/bluetooth';
 import { TurnOnAndUnlockDeviceScreenContent } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -120,7 +120,7 @@ export const TurnOnAndUnlockDeviceScreen = () => {
         }
     }, [nearbyPairableBluetoothDevices, hideAlert, navigation]);
 
-    useBluetoothManager();
+    useBluetoothPairing();
 
     return (
         <ConnectDeviceScreen closeActionType={Platform.select({ android: 'back' })}>

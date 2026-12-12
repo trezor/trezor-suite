@@ -4,19 +4,27 @@ import {
 } from '@trezor/transport-common';
 
 import { BluetoothApi } from './api/BluetoothApi';
+import { type BluetoothManager } from './api/bluetoothManager';
+
+type NativeBluetoothTransportParams = ConstructorParameters<typeof AbstractTransport>[0] & {
+    bluetoothManager: BluetoothManager;
+};
 
 export class NativeBluetoothTransport extends AbstractApiTransport {
     public name = 'NativeBluetoothTransport' as const;
 
-    constructor(params: ConstructorParameters<typeof AbstractTransport>[0]) {
-        const { logger, ...rest } = params;
+    constructor(params: NativeBluetoothTransportParams) {
+        const { logger, bluetoothManager, ...rest } = params;
 
-        const api = new BluetoothApi({
-            logger:
-                process.env.EXPO_PUBLIC_IS_NATIVE_BLUETOOTH_LOGGER_ENABLED === 'true'
-                    ? console
-                    : logger,
-        });
+        const api = new BluetoothApi(
+            {
+                logger:
+                    process.env.EXPO_PUBLIC_IS_NATIVE_BLUETOOTH_LOGGER_ENABLED === 'true'
+                        ? console
+                        : logger,
+            },
+            bluetoothManager,
+        );
         api.on('trezor-push-notification', event => {
             this.emit('trezor-push-notification', event);
         });

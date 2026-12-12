@@ -24,6 +24,7 @@ import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@s
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
 import { analytics } from '@suite-native/analytics';
+import { createBluetoothCompositionRoot } from '@suite-native/bluetooth';
 import {
     rerunFwAuthenticityChecksThunk,
     selectShouldRetryFirmwareRevisionCheckError,
@@ -51,7 +52,7 @@ import { createSolanaSuiteNativeNetworkModule } from '@trezor/network-solana-sui
 import { createStellarSuiteNativeNetworkModule } from '@trezor/network-stellar-suite-native';
 import { createTronSuiteNativeNetworkModule } from '@trezor/network-tron-suite-native';
 import { BridgeTransport } from '@trezor/transport-common';
-import { NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
+import { BluetoothManager, NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
 import { NativeUsbTransport } from '@trezor/transport-native-usb';
 
 import { type NativeServices } from './NativeServices';
@@ -73,7 +74,7 @@ const transportsPerDeviceType = {
 
 const transports = transportsPerDeviceType[deviceType];
 
-type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch'> &
+type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch' | 'subscribe'> &
     EnsureEncryptionKeyDep &
     MMKVStorageDep &
     GetTrezorConnectPrivilegedDep;
@@ -158,8 +159,18 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         initLog(prefix, false);
 
     const logger = createLogger('native-transport');
+    const bluetoothManager = new BluetoothManager();
+    const bluetooth = createBluetoothCompositionRoot({
+        bluetoothManager,
+        analytics,
+        dispatch: deps.dispatch,
+        getState: deps.getState,
+        subscribe: deps.subscribe,
+        getTrezorConnect: deps.getTrezorConnect,
+    });
 
     return {
+        ...bluetooth,
         networks,
         getSignVerify: createGetSignVerify({ suiteNativeNetworkModuleRepository }),
         staking,
@@ -198,7 +209,11 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
                     case 'NativeUsbTransport':
                         return new NativeUsbTransport({ id: 'native-usb', logger });
                     case 'NativeBluetoothTransport':
-                        return new NativeBluetoothTransport({ id: 'native-bluetooth', logger });
+                        return new NativeBluetoothTransport({
+                            id: 'native-bluetooth',
+                            logger,
+                            bluetoothManager,
+                        });
                 }
             }),
         getLanguage: toGetter(deps.getState, selectSupportedLanguageLocale),

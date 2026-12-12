@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectIsDeviceConnected, selectIsDeviceConnectedViaBluetooth } from '@suite-common/device';
 import { forgetDeviceThunk } from '@suite-common/wallet-core';
-import { selectIsKnownBluetoothDevice, useBluetoothDevice } from '@suite-native/bluetooth';
+import { injectUnpairBluetoothDevice, selectIsKnownBluetoothDevice } from '@suite-native/bluetooth';
 import { useTranslate } from '@suite-native/intl';
 import {
     AppTabsRoutes,
@@ -28,12 +28,13 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 export const useForgetDevice = () => {
     const navigation = useNavigation<NavigationProps>();
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, unpairBluetoothDevice } = useServices(
+        injectDispatch,
+        injectUnpairBluetoothDevice,
+    );
 
     const { showToast } = useToast();
     const { translate } = useTranslate();
-
-    const { unpairBluetoothDevice } = useBluetoothDevice();
 
     const isDeviceConnectedViaBluetooth = useSelector(selectIsDeviceConnectedViaBluetooth);
     const isKnownBluetoothDevice = useSelector(selectIsKnownBluetoothDevice);
@@ -62,15 +63,17 @@ export const useForgetDevice = () => {
         }
     };
 
-    const forgetDevice = () => {
+    const forgetDevice = async () => {
         if (isDeviceConnectedViaBluetooth) {
             navigation.navigate(DeviceSettingsStackRoutes.ForgetDeviceStack, {
                 screen: ForgetDeviceStackRoutes.ForgetDeviceConfirmation,
             });
-            unpairBluetoothDevice({
-                onSuccess: () => dispatch(forgetDeviceThunk()),
-                onCancel: navigation.goBack,
-            });
+            const result = await unpairBluetoothDevice();
+            if (result === 'unpaired') {
+                dispatch(forgetDeviceThunk());
+            } else if (result === 'cancelled') {
+                navigation.goBack();
+            }
         } else if (isKnownBluetoothDevice) {
             navigation.navigate(DeviceSettingsStackRoutes.ForgetDeviceStack, {
                 screen: ForgetDeviceStackRoutes.ForgetDeviceGuide,

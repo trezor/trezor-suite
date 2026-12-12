@@ -1,123 +1,28 @@
-import { useEffect } from 'react';
-import { AppState } from 'react-native';
-import { useSelector } from 'react-redux';
+import { useEffect, useEffectEvent } from 'react';
 
-import { events } from '@suite-common/analytics';
-import { bluetoothActions, parseManufacturerData } from '@suite-common/bluetooth';
-import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useTranslate } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
-import { asBluetoothDeviceId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
-import {
-    type BluetoothDevice as TransportBluetoothDevice,
-    bluetoothManager,
-} from '@trezor/transport-native-bluetooth';
 
-import {
-    selectBluetoothPermissionStatus,
-    selectIsBluetoothScanningRequired,
-    selectKnownConnectableBluetoothDevices,
-} from '../selectors';
+import { injectBluetoothService } from '../createBluetoothService';
 import { useBluetoothAlerts } from './useBluetoothAlerts';
-import { useBluetoothDevice } from './useBluetoothDevice';
-import { useBluetoothPermissions } from './useBluetoothPermissions';
-import { useBluetoothScanner } from './useBluetoothScanner';
-
-const toBluetoothDevice = (device: TransportBluetoothDevice) => ({
-    ...device,
-    id: asBluetoothDeviceId(device.id),
-    manufacturerData: parseManufacturerData(device.manufacturerData),
-});
 
 export const useBluetoothAdapter = () => {
-    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
+    const { bluetoothService } = useServices(injectBluetoothService);
+    const { showPairingFailedAlert } = useBluetoothAlerts();
     const { showToast } = useToast();
     const { translate } = useTranslate();
 
-    const { checkBluetoothPermission } = useBluetoothPermissions();
-    const { showPairingFailedAlert } = useBluetoothAlerts();
-    const { startDeviceScan } = useBluetoothScanner();
-    const { connectBluetoothDevice } = useBluetoothDevice();
-
-    const bluetoothPermissionStatus = useSelector(selectBluetoothPermissionStatus);
-    const isBluetoothScanningRequired = useSelector(selectIsBluetoothScanningRequired);
-    const knownConnectableBluetoothDevices = useSelector(selectKnownConnectableBluetoothDevices);
-
-    useEffect(() => {
-        checkBluetoothPermission();
-
-        // check the required permissions every time the app becomes active
-        const subscription = AppState.addEventListener('change', nextAppState => {
-            if (nextAppState === 'active') {
-                checkBluetoothPermission();
-            }
-        });
-
-        return () => {
-            subscription.remove();
-        };
-    }, [checkBluetoothPermission]);
-
-    useEffect(() => {
-        if (bluetoothPermissionStatus !== 'granted') {
-            dispatch(bluetoothActions.adapterEventAction({ status: 'unknown' }));
+    const onConnection = useEffectEvent((status: 'pairing-canceled' | 'pairing-error') => {
+        if (status === 'pairing-canceled') {
+            showToast({
+                message: translate('bluetooth.toasts.pairingCanceled'),
+                intent: 'neutral',
+            });
         } else {
-            const subscriptions = [
-                bluetoothManager.onAdapterStatusChange(state => {
-                    const status = state === 'PoweredOn' ? 'enabled' : 'disabled';
-                    dispatch(bluetoothActions.adapterEventAction({ status }));
-                }),
-                bluetoothManager.onNearbyDevicesChange(nearbyDevices => {
-                    dispatch(
-                        bluetoothActions.nearbyDevicesUpdateAction({
-                            nearbyDevices: nearbyDevices.map(toBluetoothDevice),
-                        }),
-                    );
-                }),
-                bluetoothManager.onDeviceConnectionStatusChange(event => {
-                    dispatch(
-                        bluetoothActions.updateDeviceConnectionStatus({
-                            ...event,
-                            deviceId: asBluetoothDeviceId(event.deviceId),
-                        }),
-                    );
-                    if (['paired', 'connected'].includes(event.connectionStatus.type)) {
-                        analytics.report({
-                            type: events.deviceConnectionDevicePairedEvent.name,
-                        });
-                    } else if (event.connectionStatus.type === 'pairing-canceled') {
-                        showToast({
-                            message: translate('bluetooth.toasts.pairingCanceled'),
-                            intent: 'neutral',
-                        });
-                    } else if (event.connectionStatus.type === 'pairing-error') {
-                        showPairingFailedAlert();
-                    }
-                }),
-            ];
-
-            return () => {
-                subscriptions.forEach(subscription => subscription.remove());
-            };
+            showPairingFailedAlert();
         }
-    }, [
-        bluetoothPermissionStatus,
-        dispatch,
-        analytics,
-        showPairingFailedAlert,
-        showToast,
-        translate,
-    ]);
+    });
 
-    useEffect(() => {
-        if (isBluetoothScanningRequired) {
-            return startDeviceScan();
-        }
-    }, [isBluetoothScanningRequired, startDeviceScan]);
-
-    useEffect(() => {
-        knownConnectableBluetoothDevices.forEach(connectBluetoothDevice);
-    }, [knownConnectableBluetoothDevices, connectBluetoothDevice]);
+    useEffect(() => bluetoothService.start(status => onConnection(status)), [bluetoothService]);
 };

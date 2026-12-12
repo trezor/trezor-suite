@@ -26,6 +26,7 @@
         },
         {
             "path": "../../packages/transport-native-bluetooth"
-        }
+        },
+        { "path": "../test-utils-store" }
     ]
 }

@@ -16,9 +16,6 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
     NativeBluetoothRootState & DeviceRootState
 >();
 
-export const selectIsBluetoothManagerActive = (state: NativeBluetoothRootState) =>
-    state.bluetooth.isManagerActive;
-
 export const selectBluetoothPermissionStatus = (state: NativeBluetoothRootState) =>
     state.bluetooth.permissionStatus;
 
@@ -36,12 +33,6 @@ export const selectHasKnownBluetoothDevices = createMemoizedSelector(
 export const selectIsKnownBluetoothDeviceById = createMemoizedSelector(
     [selectKnownBluetoothDevices, (_: NativeBluetoothRootState, id: DeviceId) => id],
     (knownBluetoothDevices, id) => knownBluetoothDevices.some(device => device.id === id),
-);
-
-export const selectIsBluetoothScanningRequired = createMemoizedSelector(
-    [selectBluetoothAdapterStatus, selectIsBluetoothManagerActive, selectHasKnownBluetoothDevices],
-    (adapterStatus, isManagerActive, hasKnownBluetoothDevices) =>
-        adapterStatus === 'enabled' && (isManagerActive || hasKnownBluetoothDevices),
 );
 
 export const selectNearbyBluetoothDevices = (state: NativeBluetoothRootState) =>
@@ -75,6 +66,21 @@ export const selectKnownConnectableBluetoothDevices = createMemoizedSelector(
                     connectionStatus.type === 'disconnected',
             ),
         ),
+);
+
+export const selectBluetoothDiscovery = createMemoizedSelector(
+    [
+        selectBluetoothPermissionStatus,
+        selectBluetoothAdapterStatus,
+        selectHasKnownBluetoothDevices,
+        selectKnownConnectableBluetoothDevices,
+    ],
+    (permission, adapter, hasKnownDevices, connectableDevices) => ({
+        permission,
+        adapter,
+        hasKnownDevices,
+        connectableDevices,
+    }),
 );
 
 export const selectIsBluetoothDeviceOsUnpairingRequired = (state: NativeBluetoothRootState) =>

@@ -38,6 +38,7 @@ export const createSuiteNativeCompositionRoot = (
     const nativeServices = createNativeServicesCompositionRoot({
         dispatch: store.dispatch,
         getState: store.getState,
+        subscribe: store.subscribe,
         ensureEncryptionKey,
         mmkvStorage,
         getTrezorConnect: () => TrezorConnect,

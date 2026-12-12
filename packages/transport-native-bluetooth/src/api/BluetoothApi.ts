@@ -12,7 +12,7 @@ import {
     success,
 } from '@trezor/transport-common';
 
-import { bluetoothManager } from './bluetoothManager';
+import { type BluetoothManager } from './bluetoothManager';
 
 /* eslint-disable require-await */
 export class BluetoothApi extends AbstractApi {
@@ -22,20 +22,23 @@ export class BluetoothApi extends AbstractApi {
     private pushNotificationSubscribedDevices = new Set<string>();
     private batteryLevelChangeSubscribedDevices = new Set<string>();
 
-    constructor(params: Omit<AbstractApiConstructorParams, 'type'>) {
+    constructor(
+        params: Omit<AbstractApiConstructorParams, 'type'>,
+        private readonly bluetoothManager: BluetoothManager,
+    ) {
         super({ ...params, type: 'bluetooth' });
         this.subscriptions = [
-            bluetoothManager.onDeviceConnectionStatusChange(event => {
+            this.bluetoothManager.onDeviceConnectionStatusChange(event => {
                 this.logger?.debug('onDeviceConnectionStatusChange', event);
                 this.emit('transport-interface-change', this.getDescriptors());
             }),
-            bluetoothManager.onDevicePushNotification(({ deviceId, data }) => {
+            this.bluetoothManager.onDevicePushNotification(({ deviceId, data }) => {
                 this.logger?.debug('onDevicePushNotificationEvent', { deviceId, data });
                 if (this.pushNotificationSubscribedDevices.has(deviceId)) {
                     this.emit('trezor-push-notification', { id: deviceId, data });
                 }
             }),
-            bluetoothManager.onDeviceBatteryLevelChange(({ deviceId, data }) => {
+            this.bluetoothManager.onDeviceBatteryLevelChange(({ deviceId, data }) => {
                 this.logger?.debug('onDeviceBatteryLevelChange', { deviceId, data });
                 if (this.batteryLevelChangeSubscribedDevices.has(deviceId)) {
                     this.emit('battery-level', { id: deviceId, data });
@@ -56,7 +59,7 @@ export class BluetoothApi extends AbstractApi {
     }
 
     private getDescriptors() {
-        const connectedDeviceIds = bluetoothManager.getConnectedDeviceIds();
+        const connectedDeviceIds = this.bluetoothManager.getConnectedDeviceIds();
         const descriptors: DescriptorApiLevel[] = connectedDeviceIds.map(deviceId => ({
             path: deviceId as PathInternal,
             type: DEVICE_TYPE.TypeBluetooth,
@@ -74,12 +77,12 @@ export class BluetoothApi extends AbstractApi {
     public async read(...[path, options]: AbstractApiArgs<'read'>) {
         this.logger?.debug('read');
 
-        if (!bluetoothManager.isDeviceConnected(path)) {
+        if (!this.bluetoothManager.isDeviceConnected(path)) {
             return error({ code: ERRORS.DEVICE_NOT_FOUND });
         }
 
         try {
-            const result = await bluetoothManager.read(path, options?.signal);
+            const result = await this.bluetoothManager.read(path, options?.signal);
             if (!result.success) {
                 return error({ code: ERRORS.INTERFACE_DATA_TRANSFER });
             }
@@ -95,7 +98,7 @@ export class BluetoothApi extends AbstractApi {
     public async write(...[path, buffer]: AbstractApiArgs<'write'>) {
         this.logger?.debug('write', buffer);
 
-        if (!bluetoothManager.isDeviceConnected(path)) {
+        if (!this.bluetoothManager.isDeviceConnected(path)) {
             return error({ code: ERRORS.DEVICE_NOT_FOUND });
         }
 
@@ -103,7 +106,7 @@ export class BluetoothApi extends AbstractApi {
             const chunk = Buffer.alloc(this.chunkSize);
             buffer.copy(chunk);
 
-            await bluetoothManager.write(path, chunk);
+            await this.bluetoothManager.write(path, chunk);
 
             return success(undefined);
         } catch (err) {
@@ -130,7 +133,7 @@ export class BluetoothApi extends AbstractApi {
         this.logger?.debug('closeDevice', path, options);
 
         if (options?.channel === 'read') {
-            bluetoothManager.cancelRead(path);
+            this.bluetoothManager.cancelRead(path);
         } else if (options?.channel === 'trezor-push-notification') {
             this.pushNotificationSubscribedDevices.delete(path);
         } else if (options?.channel === 'battery-level') {

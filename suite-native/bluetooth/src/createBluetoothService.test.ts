@@ -1,0 +1,249 @@
+import { bluetoothActions, parseManufacturerData } from '@suite-common/bluetooth';
+import { createLightStore, waitFor } from '@suite-native/test-utils-store';
+import { asBluetoothDeviceId } from '@trezor/connect';
+import { createMockDeps, mock } from '@trezor/dependency-injection';
+import { mockActionType } from '@trezor/redux-utils/mocks';
+import { type BluetoothDevice as TransportBluetoothDevice } from '@trezor/transport-native-bluetooth';
+
+import { prepareBluetoothReducer } from './bluetoothSlice';
+import { type BluetoothServiceDeps, createBluetoothService } from './createBluetoothService';
+import { selectBluetoothDiscovery, selectIsKnownBluetoothDeviceById } from './selectors';
+import { type BluetoothDevice, type BluetoothPermissionStatus } from './types';
+
+const nearby: TransportBluetoothDevice = {
+    id: 'nearby',
+    name: 'Trezor',
+    connectionStatus: { type: 'disconnected' },
+    manufacturerData: [0, 0, 6],
+    lastUpdatedTimestamp: 1,
+};
+const known: BluetoothDevice = {
+    ...nearby,
+    id: asBluetoothDeviceId(nearby.id),
+    manufacturerData: parseManufacturerData(nearby.manufacturerData),
+};
+
+const setup = (permission: BluetoothPermissionStatus = 'granted') => {
+    const store = createLightStore({
+        reducer: {
+            bluetooth: prepareBluetoothReducer({
+                actionTypes: { storageLoad: mockActionType('storageLoad') },
+            }),
+        },
+    });
+    const remove = mock<() => void>();
+    const subscribe = () => ({ remove });
+    const deps = createMockDeps<BluetoothServiceDeps>({
+        dispatch: store.dispatch,
+        getDiscovery: () => selectBluetoothDiscovery(store.getState()),
+        isKnownDevice: id => selectIsKnownBluetoothDeviceById(store.getState(), id),
+        subscribe: store.subscribe,
+        observeAppActivity: () => remove,
+        queryPermission: () => Promise.resolve(permission),
+        reportDevicePaired: () => undefined,
+        bluetoothManager: {
+            onAdapterStatusChange: subscribe,
+            onNearbyDevicesChange: subscribe,
+            onDeviceConnectionStatusChange: subscribe,
+            startDeviceScan: () => Promise.resolve(),
+            stopDeviceScan: () => Promise.resolve(),
+            connectDevice: () => Promise.resolve(),
+        },
+    });
+    const service = createBluetoothService(deps);
+    const onConnection = mock<() => void>();
+    const dispose = service.start(onConnection);
+    const activity = deps.observeAppActivity.mock.calls[0]![0];
+    const manager = deps.bluetoothManager;
+    const setKnownDevices = (knownDevices: BluetoothDevice[]) =>
+        store.dispatch(bluetoothActions.knownDevicesUpdateAction({ knownDevices }));
+    const powerOn = async () => {
+        await activity(true);
+        manager.onAdapterStatusChange.mock.calls[0]![0](true);
+    };
+
+    return {
+        service,
+        store,
+        manager,
+        deps,
+        activity,
+        powerOn,
+        setKnownDevices,
+        onConnection,
+        dispose,
+        remove,
+    };
+};
+
+describe(createBluetoothService.name, () => {
+    it('shares one scan across pairing screens and uses the latest known devices without restarting', async () => {
+        const { service, manager, powerOn, setKnownDevices, dispose } = setup();
+        await powerOn();
+        expect(manager.startDeviceScan).not.toHaveBeenCalled();
+
+        const leaveSearch = service.startPairing(mock());
+        const leaveList = service.startPairing(mock());
+        const scan = manager.startDeviceScan.mock.calls[0]![0];
+        expect(scan.isKnownDevice(known.id)).toBe(false);
+        leaveSearch();
+        expect(manager.stopDeviceScan).not.toHaveBeenCalled();
+
+        setKnownDevices([known]);
+        leaveList();
+        expect(scan.isKnownDevice(known.id)).toBe(true);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
+        expect(manager.stopDeviceScan).not.toHaveBeenCalled();
+
+        service.remove(known.id);
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
+        dispose();
+    });
+
+    it('resumes once after a power cycle while inactive, only after rechecking permission', async () => {
+        const { manager, activity, powerOn, setKnownDevices, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        const power = manager.onAdapterStatusChange.mock.calls[0]![0];
+        await activity(false);
+        power(false);
+        power(true);
+        const resumed = activity(true);
+        void activity(true);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
+        await resumed;
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(2);
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
+
+        dispose();
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(2);
+    });
+
+    it('detaches the adapter when permission is revoked and ignores late permission results after disposal', async () => {
+        const { manager, deps, activity, powerOn, setKnownDevices, store, remove, dispose } =
+            setup();
+        setKnownDevices([known]);
+        await powerOn();
+        await activity(false);
+        deps.queryPermission.mockResolvedValueOnce('blocked');
+        await activity(true);
+        expect(store.getState().bluetooth.permissionStatus).toBe('blocked');
+        expect(remove).toHaveBeenCalledTimes(3);
+        expect(store.getState().bluetooth.adapterStatus).toBe('unknown');
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
+
+        await activity(false);
+        const resumed = activity(true);
+        dispose();
+        await resumed;
+        expect(manager.onAdapterStatusChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('requests permission only for pairing, once per visit, including when the dialog resumes the app', async () => {
+        const { service, activity, manager, deps, store, dispose } = setup('denied');
+        await activity(true);
+        expect(store.getState().bluetooth.permissionStatus).toBe('denied');
+        expect(manager.onAdapterStatusChange).not.toHaveBeenCalled();
+        const status = mock<() => void>();
+        const leave = service.startPairing(status);
+        void activity(false);
+        await activity(true);
+        await waitFor(() => expect(status).toHaveBeenCalledWith('denied'));
+        expect(deps.queryPermission.mock.calls).toEqual([['check'], ['request']]);
+
+        deps.queryPermission.mockResolvedValueOnce('granted');
+        await service.requestPermission();
+        expect(manager.onAdapterStatusChange).toHaveBeenCalledTimes(1);
+        leave();
+        dispose();
+    });
+
+    it('ignores a stale permission check that resolves after a grant', async () => {
+        const { manager, service, activity, deps, store, dispose } = setup();
+        let deny: () => void = () => {};
+        deps.queryPermission.mockReturnValueOnce(
+            new Promise(resolve => {
+                deny = () => resolve('denied');
+            }),
+        );
+        const check = activity(true);
+        await service.requestPermission();
+        expect(manager.onAdapterStatusChange).toHaveBeenCalledTimes(1);
+        deny();
+        await check;
+        expect(store.getState().bluetooth.permissionStatus).toBe('granted');
+        dispose();
+    });
+
+    it('routes scan errors to the current screen and ignores errors from a previous scan', async () => {
+        const { service, manager, powerOn, activity, dispose } = setup();
+        await powerOn();
+        const search = mock<() => void>();
+        const leaveSearch = service.startPairing(search);
+        const leaveList = service.startPairing(mock());
+        leaveList();
+        const scan = manager.startDeviceScan.mock.calls[0]![0];
+        scan.onError('location-disabled');
+        expect(search).toHaveBeenLastCalledWith('location-disabled');
+        await activity(false);
+        await activity(true);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(2);
+        scan.onError('location-disabled');
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
+        leaveSearch();
+        dispose();
+    });
+
+    it('reconsiders nearby devices once permission has been checked on resume', async () => {
+        const { manager, activity, powerOn, setKnownDevices, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        await activity(false);
+        manager.onNearbyDevicesChange.mock.calls[0]![0]([nearby]);
+        expect(manager.connectDevice).not.toHaveBeenCalled();
+
+        await activity(true);
+        expect(manager.connectDevice).toHaveBeenCalledTimes(1);
+        expect(manager.connectDevice).toHaveBeenCalledWith({ deviceId: known.id });
+        dispose();
+    });
+
+    it('deduplicates automatic and manual connections and releases the device after failure', async () => {
+        const { manager, service, powerOn, setKnownDevices, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        const advertise = manager.onNearbyDevicesChange.mock.calls[0]![0];
+        manager.connectDevice.mockRejectedValueOnce(new Error('Connection failed'));
+        advertise([nearby]);
+        advertise([nearby]);
+        await service.connect(known.id);
+        expect(manager.connectDevice).toHaveBeenCalledTimes(1);
+        await service.connect(known.id);
+        expect(manager.connectDevice).toHaveBeenCalledTimes(2);
+        dispose();
+    });
+
+    it('leaves devices in pairing mode for manual connection and forwards pairing feedback', async () => {
+        const { manager, service, deps, powerOn, onConnection, dispose } = setup();
+        await powerOn();
+        const leave = service.startPairing(mock());
+        manager.onNearbyDevicesChange.mock.calls[0]![0]([
+            { ...nearby, manufacturerData: [1, 0, 6] },
+        ]);
+        expect(manager.connectDevice).not.toHaveBeenCalled();
+        await service.connect(known.id);
+        expect(manager.connectDevice).toHaveBeenCalledWith({ deviceId: known.id });
+
+        const change = manager.onDeviceConnectionStatusChange.mock.calls[0]![0];
+        change({ deviceId: known.id, connectionStatus: { type: 'pairing-canceled' } });
+        change({
+            deviceId: known.id,
+            connectionStatus: { type: 'pairing-error', error: 'failed' },
+        });
+        change({ deviceId: known.id, connectionStatus: { type: 'connected' } });
+        expect(onConnection.mock.calls).toEqual([['pairing-canceled'], ['pairing-error']]);
+        expect(deps.reportDevicePaired).toHaveBeenCalledTimes(1);
+        leave();
+        dispose();
+    });
+});

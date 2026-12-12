@@ -5,8 +5,8 @@ import { useNavigation } from '@react-navigation/native';
 import {
     type BluetoothDevice,
     BluetoothDeviceList,
+    injectBluetoothService,
     selectKnownBluetoothDevices,
-    useBluetoothDevice,
 } from '@suite-native/bluetooth';
 import {
     type AuthorizeDeviceStackParamList,
@@ -14,6 +14,7 @@ import {
     Screen,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { useServices } from '@trezor/dependency-injection';
 
 import { BluetoothDeviceScreenHeader } from '../../components/connect/BluetoothDeviceScreenHeader';
 
@@ -23,13 +24,13 @@ type NavigationProps = StackNavigationProps<
 >;
 
 export const RemoveBluetoothDeviceScreen = () => {
-    const { removeBluetoothDevice } = useBluetoothDevice();
+    const { bluetoothService } = useServices(injectBluetoothService);
     const navigation = useNavigation<NavigationProps>();
 
     const knownBluetoothDevices = useSelector(selectKnownBluetoothDevices);
 
     const onDeviceButtonPress = (device: BluetoothDevice) => {
-        removeBluetoothDevice(device);
+        bluetoothService.remove(device.id);
         navigation.replace(AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice);
     };
 
