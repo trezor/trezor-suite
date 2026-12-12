@@ -78,7 +78,7 @@ export const useYieldDepositWrapController = () => {
         }) === 'insufficient';
 
     const handleSkipAnalytics = useCallback(
-        () => reportDeposit({ action: 'cancel', type: 'wrap' }),
+        () => reportDeposit({ action: 'skip', type: 'wrap' }),
         [reportDeposit],
     );
 
