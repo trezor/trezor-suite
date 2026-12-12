@@ -10,6 +10,7 @@ export type StakingStakeStep = Extract<
     | 'staking-position'
     | 'stake-in-a-nutshell-modal'
     | 'funds-maintained-modal'
+    | 'insufficient-balance-screen'
     | 'stake-form-modal'
     | 'entry-period-stake-modal'
 >;
@@ -30,6 +31,10 @@ export const stakingStakeEvent: EventDef<Attributes, EventType.StakingStake> = {
     changelog: [
         { version: '25.4.0', notes: 'added' },
         { version: '26.11.0', notes: 'Shared event definition for mobile and desktop.' },
+        {
+            version: '27.1.0',
+            notes: 'Mobile distinguishes leaving the insufficient balance screen from cancelling a stake form.',
+        },
     ],
 
     attributes: {
@@ -49,9 +54,10 @@ export const stakingStakeEvent: EventDef<Attributes, EventType.StakingStake> = {
             changelog: [
                 { version: '25.4.0', notes: 'added' },
                 { version: '27.1.0', notes: 'added `staking-position` value (desktop)' },
+                { version: '27.1.0', notes: 'added `insufficient-balance-screen` value (mobile)' },
             ],
             description:
-                'Current step in the staking flow: `staking-dashboard` (the Earn dashboard), `staking-position` (the staking position page), `stake-in-a-nutshell-modal`, `funds-maintained-modal`, `stake-form-modal`, or `entry-period-stake-modal`',
+                'Current step in the staking flow: `staking-dashboard` (the Earn dashboard), `staking-position` (the staking position page), `stake-in-a-nutshell-modal`, `funds-maintained-modal`, `insufficient-balance-screen` (mobile, the form is unavailable), `stake-form-modal`, or `entry-period-stake-modal`',
         },
         networkSymbol: {
             changelog: [{ version: '25.4.0', notes: 'added' }],
