@@ -22,6 +22,7 @@ export class BlockbookMock {
     private mockType: SupportedSymbols | null = null;
     private readonly newBlockSubscriptionIds = new Set<string>();
     private _lastBroadcastTxid: string | undefined;
+    lastBroadcastHex?: string;
 
     get mockServer() {
         if (!this._mockServer) {
@@ -78,6 +79,7 @@ export class BlockbookMock {
         // The trx fixtures answer a broadcast with the txid of the broadcast transaction, as a real
         // backend does; remember it for post-send assertions.
         this.mockServer.on('blockbook_sendTransaction', (request: { params: { hex: string } }) => {
+            this.lastBroadcastHex = request.params.hex;
             if (mockType === 'trx') {
                 this._lastBroadcastTxid = deriveTrxTxid(request.params.hex);
             }

@@ -8,6 +8,7 @@ import { expect, test } from '../../support/fixtures';
 import {
     USDC_CONTRACT,
     YIELD_USDC_VAULT_ADDRESS,
+    YIELD_USDC_VAULT_DISPLAY_NAME,
     YIELD_VAULTS,
 } from '../../support/mocks/yieldMock';
 import { createTestAnnotation } from '../../support/reporters/annotations';
@@ -24,7 +25,6 @@ const fundedUsdc = parseUnits('1000', usdcDecimals);
 const depositAmount = '10';
 const depositSubunits = parseUnits(depositAmount, usdcDecimals);
 const { usdcPrime } = YIELD_VAULTS;
-const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Vault'];
 // Suite learns about confirmations by polling, so the clock is moved on until it sees one.
 const CONFIRMATION_FAST_FORWARD = '00:30';
 const CONFIRMATION_TIMEOUT = 60_000;
