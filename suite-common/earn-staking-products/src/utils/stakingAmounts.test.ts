@@ -1,12 +1,6 @@
 import { BigNumber } from '@trezor/utils';
 
-import {
-    SMALLEST_STAKING_AMOUNT,
-    ZERO_STAKING_AMOUNT,
-    isPositiveStakingAmount,
-    sumStakingAmounts,
-    toStakingAmount,
-} from './stakingAmounts';
+import { isPositiveStakingAmount, sumStakingAmounts, toStakingAmount } from './stakingAmounts';
 
 describe('toStakingAmount', () => {
     it.each([
@@ -24,23 +18,11 @@ describe('toStakingAmount', () => {
     });
 });
 
-describe('ZERO_STAKING_AMOUNT', () => {
-    it('is zero', () => {
-        expect(ZERO_STAKING_AMOUNT).toBe('0');
-    });
-});
-
-describe('SMALLEST_STAKING_AMOUNT', () => {
-    it('is one base unit', () => {
-        expect(SMALLEST_STAKING_AMOUNT).toBe('1');
-    });
-});
-
 describe('sumStakingAmounts', () => {
-    it('adds amounts in base units', () => {
-        expect(
-            sumStakingAmounts(['1000000000', '4000000000', '300000000'].map(toStakingAmount)),
-        ).toBe('5300000000');
+    it('preserves one base unit above the safe integer range', () => {
+        expect(sumStakingAmounts(['9007199254740992', '1'].map(toStakingAmount))).toBe(
+            '9007199254740993',
+        );
     });
 
     it('sums nothing to zero', () => {

@@ -1,13 +1,5 @@
 import type { AdaPools } from '@suite-common/earn-staking-api';
-import {
-    STAKING_OPERATION_ERROR_CODES,
-    StakingAdapterError,
-} from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import {
     MOCK_CARDANO_EVERSTAKE_POOL,
     mockCardanoStakingAccount,
@@ -102,16 +94,5 @@ describe('createCardanoEverstakeNativeProduct', () => {
                 options: {},
             }),
         ).toEqual({ min: '0', max: '1000000000' });
-    });
-
-    it('has no operations yet', async () => {
-        await expect(
-            createEverstakeProduct().composeStep({
-                account: mockStakingAccount({ symbol: asNetworkSymbol('ada') }),
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });

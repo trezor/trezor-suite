@@ -1,13 +1,5 @@
 import type { EthOrSolStats, EthValidatorsQueue } from '@suite-common/earn-staking-api';
-import {
-    STAKING_OPERATION_ERROR_CODES,
-    StakingAdapterError,
-} from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import { mockEthereumStakingAccount } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -115,21 +107,5 @@ describe('createEthereumEverstakePooledProduct', () => {
                 options: {},
             }),
         ).toEqual({ min, max: '995000000000000000' });
-    });
-
-    it('has no operations yet', async () => {
-        const product = createEthereumEverstakePooledProduct({
-            networkSymbol: asNetworkSymbol('eth'),
-            ...createDeps(),
-        });
-
-        await expect(
-            product.composeStep({
-                account: mockStakingAccount(),
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });

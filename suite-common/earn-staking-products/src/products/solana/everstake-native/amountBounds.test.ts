@@ -48,7 +48,7 @@ describe('getSolanaEverstakeNativeProductAmountBounds', () => {
         ).toEqual({ min: `1${SOL}`, max });
     });
 
-    it('lets an unstake take anything from one lamport up to the staked balance', () => {
+    it('sets the outer unstake bounds before validating individual stake account splits', () => {
         expect(
             getSolanaEverstakeNativeProductAmountBounds({
                 account,

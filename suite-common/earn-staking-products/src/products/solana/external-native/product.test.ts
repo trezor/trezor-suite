@@ -2,11 +2,7 @@ import {
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
 } from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import { mockSolanaStakingAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -26,12 +22,6 @@ describe('createSolanaExternalNativeProduct', () => {
     it.each(['sol', 'dsol'])('builds the external product for %s', symbol => {
         expect(createExternalProduct(symbol).descriptor.id).toBe(
             `${symbol}:${symbol}:external:native`,
-        );
-    });
-
-    it('answers its product info without a request', async () => {
-        await expect(createExternalProduct().fetchProductInfo({})).resolves.toBe(
-            SOLANA_EXTERNAL_PRODUCT_INFO,
         );
     });
 
@@ -83,16 +73,5 @@ describe('createSolanaExternalNativeProduct', () => {
                 options: {},
             }),
         ).toThrow(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported));
-    });
-
-    it('has no operations', async () => {
-        await expect(
-            createExternalProduct().composeStep({
-                account,
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });

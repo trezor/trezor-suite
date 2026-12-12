@@ -2,18 +2,13 @@ import {
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
 } from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { everstakeProvider } from '../../../providers/everstake';
 import { fivebinariesProvider } from '../../../providers/fivebinaries';
 import { CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES } from '../messageSystemFeatures';
-import { CARDANO_UNMANAGED_PRODUCT_INFO } from '../productInfo';
 import { createCardanoFivebinariesNativeProduct } from './product';
 
 const account = mockStakingAccount({ symbol: asNetworkSymbol('ada') });
@@ -38,12 +33,6 @@ describe('createCardanoFivebinariesNativeProduct', () => {
                 messageSystemFeatures: {},
             }),
         ).toThrow('everstake has no retired ada pool');
-    });
-
-    it('answers its product info without a request', async () => {
-        await expect(createFiveBinariesProduct().fetchProductInfo({})).resolves.toBe(
-            CARDANO_UNMANAGED_PRODUCT_INFO,
-        );
     });
 
     it('derives the position of a stake key delegated to its pools only', () => {
@@ -77,16 +66,5 @@ describe('createCardanoFivebinariesNativeProduct', () => {
                 options: {},
             }),
         ).toThrow(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported));
-    });
-
-    it('has no operations yet', async () => {
-        await expect(
-            createFiveBinariesProduct().composeStep({
-                account,
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });

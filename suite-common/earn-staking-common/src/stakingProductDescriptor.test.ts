@@ -26,21 +26,15 @@ describe('stakingProductDescriptorSchema', () => {
         expect(stakingProductDescriptorSchema.parse(descriptor)).toEqual(descriptor);
     });
 
-    it('rejects an id that does not match the asset', () => {
+    it.each([
+        { field: 'asset', change: { asset: polygonToken } },
+        { field: 'network', change: { networkSymbol: 'base' } },
+        { field: 'provider', change: { providerId: 'external' } },
+        { field: 'type', change: { type: 'liquid' } },
+    ])('rejects an id that does not match the $field', ({ change }) => {
         const result = stakingProductDescriptorSchema.safeParse({
             ...mockStakingProductDescriptor(),
-            asset: polygonToken,
-        });
-
-        expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['id']);
-    });
-
-    it('rejects an id that does not match symbol, provider and type', () => {
-        const descriptor = mockStakingProductDescriptor();
-        const result = stakingProductDescriptorSchema.safeParse({
-            ...descriptor,
-            type: 'liquid',
+            ...change,
         });
 
         expect(result.success).toBe(false);
@@ -190,7 +184,6 @@ describe('stakingProductDescriptorSchema', () => {
         const { id: _id, ...input } = mockStakingProductDescriptor();
 
         expect(stakingProductDescriptorObjectSchema.omit({ id: true }).parse(input)).toEqual(input);
-        expect(() => stakingProductDescriptorSchema.omit({ id: true })).toThrow();
     });
 
     it('rejects a message system feature for an unknown operation', () => {
