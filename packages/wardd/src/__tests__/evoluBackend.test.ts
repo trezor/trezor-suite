@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import os from 'os';
 import path from 'path';
 
-import { toHex } from '@trezor/ward-core';
+import { toHex, wardOwnerId } from '@trezor/ward-core';
 
 import { type StoredAttestation, type StoredLink, linkId } from '../backend';
 import {
@@ -122,6 +122,14 @@ describe('EvoluWardBackend', () => {
             expect(await backend.load()).toHaveLength(1);
         } finally {
             await backend.close();
+        }
+    });
+
+    it("derives the owner id the key holder computes, Evolu's own", () => {
+        for (let i = 0; i < 8; i++) {
+            const secret = randomBytes(32);
+
+            expect(wardOwnerId(toHex(secret))).toBe(wardOwner(secret).id);
         }
     });
 

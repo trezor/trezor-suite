@@ -35,12 +35,27 @@ const p256Key = (publicKey: string) =>
         type: 'spki',
     });
 
-interface Limits {
+/** How limits are kept on disk. */
+interface StoredLimits {
     /** publicKey -> { total, unspent } */
     devices: Record<string, { totalSpace: number; unspentSpace: number }>;
     /** ownerId -> storage limit */
     owners: Record<string, number>;
 }
+
+const isByteCount = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+/** An uncompressed P-256 public key, hex, as a device's delegated key is named. */
+const isPublicKey = (value: unknown): value is string =>
+    typeof value === 'string' && /^04[0-9a-f]{128}$/i.test(value);
+
+/** An owner id as the signed message carries it: one length byte, so at most 255 bytes. */
+const isOwnerId = (value: unknown): value is string =>
+    typeof value === 'string' && value.length > 0 && new TextEncoder().encode(value).length <= 255;
+
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_CHALLENGES = 10_000;
 
 export interface DevQuotaManagerOptions {
     /** grant this much to every device that asks for itself and is unknown; 0 grants nothing */
@@ -53,8 +68,12 @@ export interface DevQuotaManagerOptions {
 const CHALLENGE_TTL_MS = 5 * 60_000;
 
 export class DevQuotaManager {
-    private limits: Limits = { devices: {}, owners: {} };
+    private readonly devices = new Map<string, { totalSpace: number; unspentSpace: number }>();
+    private readonly owners = new Map<string, number>();
     private readonly challenges = new Map<string, { challenge: string; at: number }>();
+    // One save at a time, each through a file of its own: two at once would race on one file.
+    private saving: Promise<void> = Promise.resolve();
+    private saves = 0;
 
     private constructor(private readonly opts: DevQuotaManagerOptions) {}
 
@@ -62,7 +81,15 @@ export class DevQuotaManager {
         const qm = new DevQuotaManager(opts);
         if (opts.stateFile) {
             try {
-                qm.limits = JSON.parse(await fs.readFile(opts.stateFile, 'utf8')) as Limits;
+                const stored = JSON.parse(
+                    await fs.readFile(opts.stateFile, 'utf8'),
+                ) as StoredLimits;
+                for (const [key, device] of Object.entries(stored.devices ?? {})) {
+                    qm.devices.set(key, device);
+                }
+                for (const [owner, limit] of Object.entries(stored.owners ?? {})) {
+                    qm.owners.set(owner, limit);
+                }
             } catch (e) {
                 if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
             }
@@ -71,31 +98,42 @@ export class DevQuotaManager {
         return qm;
     }
 
-    private async save() {
-        if (!this.opts.stateFile) return;
-        await fs.writeFile(`${this.opts.stateFile}.tmp`, JSON.stringify(this.limits));
-        await fs.rename(`${this.opts.stateFile}.tmp`, this.opts.stateFile);
+    private save(): Promise<void> {
+        const { stateFile } = this.opts;
+        if (!stateFile) return Promise.resolve();
+        const write = async () => {
+            const stored: StoredLimits = {
+                devices: Object.fromEntries(this.devices),
+                owners: Object.fromEntries(this.owners),
+            };
+            const fresh = `${stateFile}.${process.pid}.${++this.saves}.tmp`;
+            await fs.writeFile(fresh, JSON.stringify(stored));
+            await fs.rename(fresh, stateFile);
+        };
+        this.saving = this.saving.then(write, write);
+
+        return this.saving;
     }
 
     /** Give a device quota, as a successful registration would. */
     async grant(publicKey: string, size: number): Promise<void> {
-        const device = this.limits.devices[publicKey] ?? { totalSpace: 0, unspentSpace: 0 };
-        this.limits.devices[publicKey] = {
+        const device = this.devices.get(publicKey) ?? { totalSpace: 0, unspentSpace: 0 };
+        this.devices.set(publicKey, {
             totalSpace: device.totalSpace + size,
             unspentSpace: device.unspentSpace + size,
-        };
+        });
         await this.save();
     }
 
     /** Set an owner's limit directly (tests). */
     async setOwnerLimit(ownerId: string, limit: number | null): Promise<void> {
-        if (limit === null) delete this.limits.owners[ownerId];
-        else this.limits.owners[ownerId] = limit;
+        if (limit === null) this.owners.delete(ownerId);
+        else this.owners.set(ownerId, limit);
         await this.save();
     }
 
     ownerLimit(ownerId: string): number | null {
-        return this.limits.owners[ownerId] ?? null;
+        return this.owners.get(ownerId) ?? null;
     }
 
     /** The relay's `isOwnerAllowed`: any registered storage limit. */
@@ -118,7 +156,7 @@ export class DevQuotaManager {
                 return { status: 400, body: { error: 'sessionId' } };
             }
             const challenge = randomBytes(32).toString('hex');
-            this.challenges.set(body.sessionId, { challenge, at: Date.now() });
+            this.issue(body.sessionId, challenge);
 
             return { status: 200, body: { challenge } };
         }
@@ -131,11 +169,15 @@ export class DevQuotaManager {
                     : { status: 200, body: { status: 'Allocated', totalSpace: limit } };
             }
             if (typeof body.publicKey === 'string') {
-                if (!this.limits.devices[body.publicKey] && this.opts.deviceAllowance) {
+                if (
+                    isPublicKey(body.publicKey) &&
+                    !this.devices.has(body.publicKey) &&
+                    this.opts.deviceAllowance
+                ) {
                     await this.grant(body.publicKey, this.opts.deviceAllowance);
                     this.opts.log?.(`[qm] granted ${this.opts.deviceAllowance} B to a device`);
                 }
-                const device = this.limits.devices[body.publicKey];
+                const device = this.devices.get(body.publicKey);
 
                 return device
                     ? { status: 200, body: { status: 'Allocated', ...device } }
@@ -147,7 +189,7 @@ export class DevQuotaManager {
         if (route === '/storage/add') return this.add(body);
         if (route === '/dev/owner-limit') {
             const { ownerId, limit } = body;
-            if (typeof ownerId !== 'string' || (limit !== null && typeof limit !== 'number')) {
+            if (!isOwnerId(ownerId) || (limit !== null && !isByteCount(limit))) {
                 return { status: 400, body: { error: 'ownerId and limit (bytes, or null)' } };
             }
             await this.setOwnerLimit(ownerId, limit);
@@ -161,15 +203,19 @@ export class DevQuotaManager {
 
     private async add(body: Record<string, unknown>) {
         const { publicKey, ownerId, size, challenge, sessionId, proof } = body;
+        // The signed message holds the size in 32 bits: a larger one would be checked against a
+        // signature over a different amount.
         if (
-            typeof publicKey !== 'string' ||
-            typeof ownerId !== 'string' ||
-            typeof size !== 'number' ||
-            !Number.isInteger(size) ||
-            size < 0 ||
+            !isPublicKey(publicKey) ||
+            !isOwnerId(ownerId) ||
+            !isByteCount(size) ||
+            size === 0 ||
+            size > 0xffffffff ||
             typeof challenge !== 'string' ||
+            !/^[0-9a-f]{64}$/i.test(challenge) ||
             typeof sessionId !== 'string' ||
-            typeof proof !== 'string'
+            typeof proof !== 'string' ||
+            !/^[0-9a-f]{128}$/i.test(proof)
         ) {
             return { status: 400, body: { error: 'invalid request' } };
         }
@@ -191,52 +237,95 @@ export class DevQuotaManager {
             valid = false;
         }
         if (!valid) return { status: 400, body: { error: 'ProofValidationFailed' } };
-        const device = this.limits.devices[publicKey];
-        if (!device || device.unspentSpace < size || size <= 0) {
+        const device = this.devices.get(publicKey);
+        if (!device || device.unspentSpace < size) {
             return { status: 400, body: { error: 'NoStorageAllowance' } };
         }
         device.unspentSpace -= size;
-        this.limits.owners[ownerId] = (this.limits.owners[ownerId] ?? 0) + size;
+        const ownerTotalSpace = (this.owners.get(ownerId) ?? 0) + size;
+        this.owners.set(ownerId, ownerTotalSpace);
         await this.save();
-        this.opts.log?.(
-            `[qm] ${size} B to owner ${ownerId} (now ${this.limits.owners[ownerId]} B)`,
-        );
+        this.opts.log?.(`[qm] ${size} B to owner ${ownerId} (now ${ownerTotalSpace} B)`);
 
         return {
             status: 200,
-            body: {
-                publicKeyUnspentSpace: device.unspentSpace,
-                ownerTotalSpace: this.limits.owners[ownerId],
-            },
+            body: { publicKeyUnspentSpace: device.unspentSpace, ownerTotalSpace },
         };
     }
 
-    /** Serve the HTTP API on `port` (0: any); resolves with the bound port and a stop. */
+    /** A challenge for a session; expired ones are dropped, and at most `MAX_CHALLENGES` kept. */
+    private issue(sessionId: string, challenge: string) {
+        const now = Date.now();
+        for (const [session, issued] of this.challenges) {
+            if (now - issued.at > CHALLENGE_TTL_MS) this.challenges.delete(session);
+        }
+        if (this.challenges.size >= MAX_CHALLENGES) {
+            const [oldest] = this.challenges.keys();
+            if (oldest !== undefined) this.challenges.delete(oldest);
+        }
+        this.challenges.set(sessionId, { challenge, at: now });
+    }
+
+    /**
+     * Serve the HTTP API on `port` (0: any) of 127.0.0.1; resolves with the bound port and a stop.
+     *
+     * LOCAL PROCESSES ONLY, not web pages: no CORS header, a JSON content type required -- which
+     * a page cannot send another origin without a preflight that fails -- and a Host of
+     * 127.0.0.1 or localhost, so a page cannot reach it through DNS rebinding either.
+     */
     listen(port: number): Promise<{ port: number; close: () => Promise<void> }> {
+        const reply = (res: http.ServerResponse, status: number, body: Record<string, unknown>) => {
+            res.writeHead(status, { 'content-type': 'application/json' });
+            res.end(JSON.stringify(body));
+        };
         const server = http.createServer((req, res) => {
+            const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+            if (host !== '127.0.0.1' && host !== 'localhost') {
+                req.resume();
+
+                return reply(res, 403, { error: 'local requests only' });
+            }
+            if (
+                req.method !== 'POST' ||
+                !req.headers['content-type']?.startsWith('application/json')
+            ) {
+                req.resume();
+
+                return reply(res, 415, { error: 'POST a JSON object' });
+            }
             const chunks: Buffer[] = [];
-            req.on('data', c => chunks.push(c as Buffer));
+            let size = 0;
+            req.on('data', (chunk: Buffer) => {
+                size += chunk.length;
+                if (size > MAX_BODY_BYTES) {
+                    reply(res, 413, { error: 'request too large' });
+                    req.destroy();
+                } else {
+                    chunks.push(chunk);
+                }
+            });
             req.on('end', async () => {
-                let reply: { status: number; body: Record<string, unknown> };
+                let parsed: unknown;
                 try {
-                    const parsed: unknown = chunks.length
+                    parsed = chunks.length
                         ? JSON.parse(Buffer.concat(chunks).toString('utf8'))
                         : {};
-                    reply =
-                        req.method === 'POST' && typeof parsed === 'object' && parsed !== null
-                            ? await this.handle(
-                                  new URL(req.url ?? '/', 'http://x').pathname.replace(/\/$/, ''),
-                                  parsed as Record<string, unknown>,
-                              )
-                            : { status: 400, body: { error: 'POST a JSON object' } };
                 } catch {
-                    reply = { status: 400, body: { error: 'invalid JSON' } };
+                    return reply(res, 400, { error: 'invalid JSON' });
                 }
-                res.writeHead(reply.status, {
-                    'content-type': 'application/json',
-                    'access-control-allow-origin': '*',
-                });
-                res.end(JSON.stringify(reply.body));
+                if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+                    return reply(res, 400, { error: 'POST a JSON object' });
+                }
+                try {
+                    const route = new URL(req.url ?? '/', 'http://x').pathname.replace(/\/$/, '');
+                    const { status, body } = await this.handle(
+                        route,
+                        parsed as Record<string, unknown>,
+                    );
+                    reply(res, status, body);
+                } catch (e) {
+                    reply(res, 500, { error: e instanceof Error ? e.message : 'internal error' });
+                }
             });
         });
 

@@ -31,9 +31,30 @@ import { type OwnerIdBytes, ownerIdBytesToOwnerId } from '@evolu/common/local-fi
 import { installPolyfills } from '@evolu/common/polyfills';
 import { createRelay, createRelayDeps } from '@evolu/nodejs';
 import { promises as fs } from 'fs';
+import http from 'http';
 import path from 'path';
 
 import { DevQuotaManager } from './suiteSyncDev';
+
+/**
+ * Runs `start` with every HTTP server it opens on a port alone bound to 127.0.0.1. Evolu's relay
+ * listens on the port it is given with no host, so on every interface, and has no option for one;
+ * this development relay must not take owners or serve records to the rest of the network.
+ */
+const onLoopback = async <T>(start: () => Promise<T>): Promise<T> => {
+    const { listen } = http.Server.prototype;
+    const listenAny = listen as (this: http.Server, ...args: unknown[]) => http.Server;
+    http.Server.prototype.listen = function (this: http.Server, ...args: unknown[]) {
+        return args.length === 1 && typeof args[0] === 'number'
+            ? listenAny.call(this, args[0], '127.0.0.1')
+            : listenAny.apply(this, args);
+    } as typeof listen;
+    try {
+        return await start();
+    } finally {
+        http.Server.prototype.listen = listen;
+    }
+};
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -118,13 +139,15 @@ const main = async () => {
     const qmPort = value('quota-manager-port');
     if (qmPort === undefined) {
         disposer.use(
-            await run.ok(
-                createRelay({
-                    port: Port.orThrow(port),
-                    // a development relay: 16 MiB per owner is far above any WARD replica
-                    isOwnerWithinQuota: (_ownerId, requiredBytes) =>
-                        requiredBytes <= 16 * 1024 * 1024,
-                }),
+            await onLoopback(() =>
+                run.ok(
+                    createRelay({
+                        port: Port.orThrow(port),
+                        // a development relay: 16 MiB per owner is far above any WARD replica
+                        isOwnerWithinQuota: (_ownerId, requiredBytes) =>
+                            requiredBytes <= 16 * 1024 * 1024,
+                    }),
+                ),
             ),
         );
         globalThis.console.log(
@@ -138,27 +161,29 @@ const main = async () => {
             log,
         });
         disposer.use(
-            await run.ok(
-                createRelay({
-                    port: Port.orThrow(port),
-                    isOwnerAllowed: ownerId => {
-                        const allowed = qm.isOwnerAllowed(ownerId);
-                        if (!allowed) log(`[relay] refused owner ${ownerId}: no storage`);
+            await onLoopback(() =>
+                run.ok(
+                    createRelay({
+                        port: Port.orThrow(port),
+                        isOwnerAllowed: ownerId => {
+                            const allowed = qm.isOwnerAllowed(ownerId);
+                            if (!allowed) log(`[relay] refused owner ${ownerId}: no storage`);
 
-                        return allowed;
-                    },
-                    isOwnerWithinQuota: (ownerId, requiredBytes) => {
-                        const within = qm.isOwnerWithinQuota(ownerId, requiredBytes);
-                        if (!within) {
-                            log(
-                                `[relay] refused a write for owner ${ownerId}: needs` +
-                                    ` ${requiredBytes} B, limit ${qm.ownerLimit(ownerId)} B`,
-                            );
-                        }
+                            return allowed;
+                        },
+                        isOwnerWithinQuota: (ownerId, requiredBytes) => {
+                            const within = qm.isOwnerWithinQuota(ownerId, requiredBytes);
+                            if (!within) {
+                                log(
+                                    `[relay] refused a write for owner ${ownerId}: needs` +
+                                        ` ${requiredBytes} B, limit ${qm.ownerLimit(ownerId)} B`,
+                                );
+                            }
 
-                        return within;
-                    },
-                }),
+                            return within;
+                        },
+                    }),
+                ),
             ),
         );
         const served = await qm.listen(Number(qmPort));

@@ -7,6 +7,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { createPublicKey, verify } from 'crypto';
 
 import {
+    MAX_ALLOCATION_PER_CALL,
     type QuotaFetch,
     QuotaManagerError,
     SUITE_SYNC_RESERVE,
@@ -215,6 +216,7 @@ describe('ensureOwnerStorage', () => {
             fetch,
             delegatedKey,
             ownerId,
+            reportedOwnerId: ownerId,
             needBytes: WARD_STORAGE_INCREMENT,
         });
         expect(result).toMatchObject({ kind: 'allocated', allocated: WARD_STORAGE_INCREMENT });
@@ -227,6 +229,7 @@ describe('ensureOwnerStorage', () => {
             fetch,
             delegatedKey,
             ownerId,
+            reportedOwnerId: ownerId,
             needBytes: WARD_STORAGE_INCREMENT,
         });
         expect(result).toMatchObject({ kind: 'allocated', allocated: 1000 });
@@ -236,6 +239,7 @@ describe('ensureOwnerStorage', () => {
                 fetch: device(SUITE_SYNC_RESERVE),
                 delegatedKey,
                 ownerId,
+                reportedOwnerId: ownerId,
                 needBytes: WARD_STORAGE_INCREMENT,
             }),
         ).rejects.toBeInstanceOf(QuotaManagerError);
@@ -251,6 +255,7 @@ describe('ensureOwnerStorage', () => {
                 fetch,
                 delegatedKey,
                 ownerId,
+                reportedOwnerId: ownerId,
                 needBytes: 1,
             }),
         ).rejects.toMatchObject({ kind: 'no_device_quota' });
@@ -263,9 +268,131 @@ describe('ensureOwnerStorage', () => {
             fetch,
             delegatedKey,
             ownerId,
+            reportedOwnerId: ownerId,
             needBytes: 0,
         });
         expect(result.kind).toBe('enough');
         expect(fetch.sent.map(s => s.route)).toEqual(['/storage/ask']);
     });
+});
+
+describe('ensureOwnerStorage against a Quota Manager that keeps state', () => {
+    /** The device's unspent quota and the owner's limit change as allocations land. */
+    const statefulQuotaManager = (state: { unspent: number; owner: number | null }) =>
+        quotaManager({
+            '/storage/ask': body => {
+                if (body.publicKey === publicKey) {
+                    return {
+                        status: 200,
+                        body: {
+                            status: 'Allocated',
+                            totalSpace: 1 << 30,
+                            unspentSpace: state.unspent,
+                        },
+                    };
+                }
+
+                return state.owner === null
+                    ? { status: 200, body: { status: 'NoQuota' } }
+                    : { status: 200, body: { status: 'Allocated', totalSpace: state.owner } };
+            },
+            '/challenge': () => ({ status: 200, body: { challenge } }),
+            '/storage/add': body => {
+                state.unspent -= body.size;
+                state.owner = (state.owner ?? 0) + body.size;
+
+                return {
+                    status: 200,
+                    body: { ownerTotalSpace: state.owner, publicKeyUnspentSpace: state.unspent },
+                };
+            },
+        });
+
+    it('moves at most a few increments in one call, whatever is reported needed', async () => {
+        const state = { unspent: 1 << 30, owner: null };
+
+        const result = await ensureOwnerStorage({
+            quotaManagerUrl: QM_URL,
+            fetch: statefulQuotaManager(state),
+            delegatedKey,
+            ownerId,
+            reportedOwnerId: ownerId,
+            needBytes: 1e9,
+        });
+
+        expect(result).toMatchObject({ kind: 'allocated', allocated: MAX_ALLOCATION_PER_CALL });
+    });
+
+    it('funds one device one allocation at a time, so Suite keeps its reserve', async () => {
+        const state = { unspent: SUITE_SYNC_RESERVE + WARD_STORAGE_INCREMENT, owner: null };
+        const fetch = statefulQuotaManager(state);
+        const fund = () =>
+            ensureOwnerStorage({
+                quotaManagerUrl: QM_URL,
+                fetch,
+                delegatedKey,
+                ownerId,
+                reportedOwnerId: ownerId,
+                needBytes: WARD_STORAGE_INCREMENT,
+            });
+
+        const outcomes = await Promise.allSettled([fund(), fund()]);
+
+        expect(outcomes.map(o => o.status)).toEqual(['fulfilled', 'rejected']);
+        expect(state.unspent).toBe(SUITE_SYNC_RESERVE);
+    });
+
+    it('moves nothing when the owner gained storage since wardd looked', async () => {
+        const state = { unspent: 1 << 30, owner: 2 * WARD_STORAGE_INCREMENT };
+        const fetch = statefulQuotaManager(state);
+
+        const result = await ensureOwnerStorage({
+            quotaManagerUrl: QM_URL,
+            fetch,
+            delegatedKey,
+            ownerId,
+            reportedOwnerId: ownerId,
+            needBytes: WARD_STORAGE_INCREMENT,
+            ownerLimitSeen: WARD_STORAGE_INCREMENT,
+        });
+
+        expect(result).toEqual({ kind: 'enough', ownerTotalSpace: 2 * WARD_STORAGE_INCREMENT });
+        expect(fetch.sent.map(s => s.route)).not.toContain('/storage/add');
+    });
+
+    it('allocates nothing for an owner other than the caller derived', async () => {
+        const state = { unspent: 1 << 30, owner: null };
+        const fetch = statefulQuotaManager(state);
+
+        await expect(
+            ensureOwnerStorage({
+                quotaManagerUrl: QM_URL,
+                fetch,
+                delegatedKey,
+                ownerId,
+                reportedOwnerId: 'someoneElsesOwnerId00',
+                needBytes: WARD_STORAGE_INCREMENT,
+            }),
+        ).rejects.toMatchObject({ kind: 'wrong_owner' });
+        expect(fetch.sent).toEqual([]);
+    });
+
+    it.each([['zz'], ['ab'.repeat(300)], ['']])(
+        'treats a challenge that is not 32 bytes of hex (%s) as no answer',
+        async bad => {
+            const fetch = quotaManager({
+                '/challenge': () => ({ status: 200, body: { challenge: bad } }),
+            });
+
+            await expect(
+                allocateOwnerStorage({
+                    quotaManagerUrl: QM_URL,
+                    fetch,
+                    delegatedKey,
+                    ownerId,
+                    size: 1,
+                }),
+            ).rejects.toMatchObject({ kind: 'unreachable' });
+        },
+    );
 });

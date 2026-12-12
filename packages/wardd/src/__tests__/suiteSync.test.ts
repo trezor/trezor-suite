@@ -7,11 +7,13 @@
 import { type CreateSqliteDriver, Port, createConsole, createRun } from '@evolu/common';
 import { createBetterSqliteDriver, createRelay, createRelayDeps } from '@evolu/nodejs';
 import { p256 } from '@noble/curves/nist.js';
-import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
+import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js';
+import { request } from 'http';
 import { createServer } from 'net';
 
 import {
     QuotaManagerError,
+    addSpaceToOwnerMessage,
     allocateOwnerStorage,
     delegatedPublicKey,
     ensureOwnerStorage,
@@ -154,6 +156,7 @@ describe('WARD storage on Suite Sync', () => {
             quotaManagerUrl,
             delegatedKey,
             ownerId: unregistered.ownerId,
+            reportedOwnerId: unregistered.ownerId,
             needBytes: unregistered.needBytes,
         });
         expect(first.kind).toBe('allocated');
@@ -182,6 +185,7 @@ describe('WARD storage on Suite Sync', () => {
             quotaManagerUrl,
             delegatedKey,
             ownerId: full.ownerId,
+            reportedOwnerId: full.ownerId,
             needBytes: full.needBytes,
         });
         await until(() => a.replication(), replicated);
@@ -197,7 +201,13 @@ describe('WARD storage on Suite Sync', () => {
             allocateOwnerStorage({ quotaManagerUrl, delegatedKey: poor, ownerId: 'x', size: 1 }),
         ).rejects.toMatchObject({ kind: 'no_device_quota' });
         await expect(
-            ensureOwnerStorage({ quotaManagerUrl, delegatedKey: poor, ownerId: 'x', needBytes: 1 }),
+            ensureOwnerStorage({
+                quotaManagerUrl,
+                delegatedKey: poor,
+                ownerId: 'x',
+                reportedOwnerId: 'x',
+                needBytes: 1,
+            }),
         ).rejects.toBeInstanceOf(QuotaManagerError);
     });
 });
@@ -235,20 +245,86 @@ describe('DevQuotaManager', () => {
         }
     });
 
-    it('takes a challenge once', async () => {
-        const { qm, server } = await served();
-        try {
-            await qm.handle('/challenge', { sessionId: 's' });
-            const reused = await qm.handle('/storage/add', {
-                publicKey: delegatedPublicKey(delegatedKey),
-                ownerId: 'o',
-                size: 1,
-                challenge: 'wrong',
-                sessionId: 's',
-                proof: '00',
+    /** A valid `/storage/add` body for `size` bytes to `ownerId`, under a fresh challenge. */
+    const signedAdd = async (qm: DevQuotaManager, ownerId: string, size: number) => {
+        const sessionId = bytesToHex(randomBytes(16));
+        const { challenge } = (await qm.handle('/challenge', { sessionId })).body as {
+            challenge: string;
+        };
+        const publicKey = delegatedPublicKey(delegatedKey);
+        const message = addSpaceToOwnerMessage({ publicKey, ownerId, challenge, size });
+
+        return {
+            publicKey,
+            ownerId,
+            size,
+            challenge,
+            sessionId,
+            proof: bytesToHex(p256.sign(message, hexToBytes(delegatedKey))),
+        };
+    };
+
+    it('takes a challenge once: the same signed allocation sent again is refused', async () => {
+        const qm = await DevQuotaManager.create();
+        await qm.grant(delegatedPublicKey(delegatedKey), 10_000);
+        const add = await signedAdd(qm, 'o', 100);
+
+        expect((await qm.handle('/storage/add', add)).status).toBe(200);
+        expect((await qm.handle('/storage/add', add)).body).toEqual({
+            error: 'ChallengeValidationFailed',
+        });
+        expect(qm.ownerLimit('o')).toBe(100);
+    });
+
+    it('refuses a size the signed 32 bits cannot hold, and limits that are no byte count', async () => {
+        const qm = await DevQuotaManager.create();
+        await qm.grant(delegatedPublicKey(delegatedKey), 10_000);
+        const add = await signedAdd(qm, 'o', 100);
+
+        expect((await qm.handle('/storage/add', { ...add, size: 2 ** 32 + 100 })).status).toBe(400);
+        for (const limit of [-5, 1.5, 1e308, '100']) {
+            expect((await qm.handle('/dev/owner-limit', { ownerId: 'o', limit })).status).toBe(400);
+        }
+    });
+
+    it('answers no prototype key as an owner', async () => {
+        const qm = await DevQuotaManager.create();
+
+        for (const ownerId of ['__proto__', 'constructor', 'toString']) {
+            expect(qm.isOwnerAllowed(ownerId)).toBe(false);
+            expect((await qm.handle('/storage/ask', { ownerId })).body).toEqual({
+                status: 'NoQuota',
             });
-            expect(reused.body).toEqual({ error: 'ChallengeValidationFailed' });
-            expect(qm.isOwnerAllowed('o')).toBe(false);
+        }
+    });
+
+    it('serves local processes only, not web pages', async () => {
+        const { server } = await served();
+        const url = `http://127.0.0.1:${server.port}/storage/ask`;
+        const ask = (headers: Record<string, string>, body = '{"ownerId":"o"}') =>
+            new Promise<{ status: number; cors?: string }>((resolve, reject) => {
+                const req = request(url, { method: 'POST', headers }, res => {
+                    res.resume();
+                    resolve({
+                        status: res.statusCode ?? 0,
+                        cors: res.headers['access-control-allow-origin'] as string | undefined,
+                    });
+                });
+                req.on('error', reject);
+                req.end(body);
+            });
+        try {
+            expect(await ask({ 'content-type': 'application/json' })).toEqual({ status: 200 });
+            // A page's "simple" request: no JSON content type.
+            expect((await ask({ 'content-type': 'text/plain' })).status).toBe(415);
+            // DNS rebinding: the page's own host name.
+            expect(
+                (await ask({ 'content-type': 'application/json', host: 'attacker.example' }))
+                    .status,
+            ).toBe(403);
+            expect(
+                (await ask({ 'content-type': 'application/json' }, 'x'.repeat(20_000))).status,
+            ).toBe(413);
         } finally {
             await server.close();
         }

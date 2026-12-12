@@ -178,6 +178,56 @@ describe('RelayLink', () => {
         expect(await link.status()).toMatchObject({ state: 'replicating', waiting: 0 });
     });
 
+    it('resynchronizes once storage grows when the limit refused under was never known', async () => {
+        // The Quota Manager could not be asked when the relay refused, nor by the refusal itself.
+        let isDown = true;
+        const { link, state } = relayLink({
+            askLimit: () =>
+                isDown ? Promise.reject(new Error('down')) : Promise.resolve(state.limit),
+        });
+        await synchronized(link);
+        link.stored('refused');
+        link.refusedForQuota();
+        await wait(1);
+        expect(await link.status()).toMatchObject({ reason: 'quota_full' });
+
+        isDown = false;
+        state.limit = 70_000;
+
+        expect(await link.status()).toMatchObject({ state: 'replicating', needBytes: 0 });
+        expect(state.resyncs).toBe(1);
+    });
+
+    it('resynchronizes when the refusal looked at the limit only after storage was given', async () => {
+        // Nothing cached: the refusal's own look answers after an allocation, so it cannot stand
+        // for the limit the relay refused under.
+        let mode: 'down' | 'held' | 'up' = 'down';
+        let answer: ((limit: number | null) => void) | undefined;
+        const { link, state } = relayLink({
+            askLimit: () => {
+                if (mode === 'down') return Promise.reject(new Error('down'));
+                if (mode === 'held') {
+                    return new Promise<number | null>(resolve => {
+                        answer = resolve;
+                    });
+                }
+
+                return Promise.resolve(state.limit);
+            },
+        });
+        await synchronized(link);
+        link.stored('refused');
+        mode = 'held';
+        link.refusedForQuota();
+        state.limit = 70_000;
+        answer!(state.limit);
+        await wait(1);
+        mode = 'up';
+
+        expect(await link.status()).toMatchObject({ state: 'replicating' });
+        expect(state.resyncs).toBe(1);
+    });
+
     it('keeps records waiting when the resync is refused again', async () => {
         const { link, state } = relayLink();
         await synchronized(link);

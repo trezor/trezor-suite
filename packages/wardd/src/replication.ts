@@ -157,12 +157,16 @@ export class RelayLink {
         this.refused = true;
         this.confirming = false;
         clearTimeout(this.confirmTimer);
-        // the limit the relay refused under; a larger one later is worth a resync. The fresh look
+        // The limit the relay refused under; a larger one later is worth a resync. The fresh look
         // may answer only after storage was given: it can lower what the cache said, never raise
-        // it -- limits only grow, so the lowest one seen since the refusal is the one refused under
+        // it -- limits only grow, so the lowest one seen since the refusal is the one refused
+        // under. With nothing cached the limit stays unknown, and the first one seen after the
+        // refusal is worth one resync: the fresh look alone may already include an allocation.
         this.limitAtRefusal = this.quota?.limit;
         void this.limit(true).then(limit => {
-            if (this.refused) this.noteLimitSinceRefusal(limit);
+            if (this.refused && this.limitAtRefusal !== undefined) {
+                this.noteLimitSinceRefusal(limit);
+            }
         });
         const now = this.now();
         for (const r of this.recent) if (now - r.at <= this.grace) this.waitingKeys.add(r.key);
@@ -261,8 +265,7 @@ export class RelayLink {
         } else if (
             this.refused &&
             typeof limit === 'number' &&
-            this.limitAtRefusal !== undefined &&
-            limit > (this.limitAtRefusal ?? 0)
+            (this.limitAtRefusal === undefined || limit > (this.limitAtRefusal ?? 0))
         ) {
             this.resync();
             await this.settle();
