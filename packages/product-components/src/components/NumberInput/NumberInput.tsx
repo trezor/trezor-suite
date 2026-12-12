@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
     type FieldValues,
     type PathValue,
@@ -38,8 +38,14 @@ export const NumberInput = <
         defaultValue,
     });
 
+    const pendingChange = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+    useEffect(() => () => clearTimeout(pendingChange.current), []);
+
     const handleChange = useCallback(
         (cleanInput: PathValue<TFieldValues, TName> & string) => {
+            // A deferred callback from a previous edit could overwrite the new form value.
+            clearTimeout(pendingChange.current);
             onChange(cleanInput);
 
             // The input cannot read the values of the form, so the rules are run without them
@@ -59,7 +65,8 @@ export const NumberInput = <
             if (hasErrorStateChanged) {
                 // delaying it because the form needs some time to update the error state
                 // TODO: get rid of `onChangeCallback()` entirely and use the `watch` method from react-hook form
-                setTimeout(() => {
+                pendingChange.current = setTimeout(() => {
+                    pendingChange.current = undefined;
                     onChangeCallback?.(cleanInput);
                 }, 0);
             } else {
