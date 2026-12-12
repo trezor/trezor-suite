@@ -16,6 +16,8 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
 import { createWarddProvider } from '@trezor/connect-core/src/ward/createWarddProvider';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
+import { deriveWardOwnerId } from '@trezor/connect-core/src/ward/deriveWardOwnerSecret';
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the wardd binding is not public API yet: the barrel takes no code exports (#27376)
 import { WarddClient, stripAbsent } from '@trezor/connect-core/src/ward/warddClient';
 import { MessagesSchema, protobufManager } from '@trezor/protobuf';
 import * as commonProto from '@trezor/protobuf/src/definitions/messages-common_pb';
@@ -24,7 +26,7 @@ import * as wardProto from '@trezor/protobuf/src/definitions/messages-ward_pb';
 import * as messagesProto from '@trezor/protobuf/src/definitions/messages_pb';
 import * as optionsProto from '@trezor/protobuf/src/definitions/options_pb';
 import { Assert } from '@trezor/schema-utils';
-import { toHex } from '@trezor/ward-core';
+import { toHex, wardOwnerId } from '@trezor/ward-core';
 
 import { startServer } from '../server';
 import { Wardd } from '../service';
@@ -271,6 +273,19 @@ describe('createWarddProvider against wardd', () => {
             // a failed assertion must not leave the socket open, or the run never exits
             await provider.dispose?.();
             await server.close();
+        }
+    });
+});
+
+describe('the WARD owner Connect derives', () => {
+    it("is the owner wardd's Evolu stores the wallet under", async () => {
+        const { randomBytes } = await import('crypto');
+        const { wardOwner } = await import('../evoluBackend');
+        for (let i = 0; i < 8; i++) {
+            const secret = new Uint8Array(randomBytes(32));
+
+            expect(deriveWardOwnerId(toHex(secret))).toBe(wardOwner(secret).id);
+            expect(deriveWardOwnerId(toHex(secret))).toBe(wardOwnerId(toHex(secret)));
         }
     });
 });
