@@ -45,7 +45,7 @@ export const UnstakeFlowScreen = () => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.UnstakeFlow>>();
 
-    const unstakeForm = useUnstakeForm(accountKey);
+    const unstakeForm = useUnstakeForm(accountKey, !!pendingTransaction);
 
     const { isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,

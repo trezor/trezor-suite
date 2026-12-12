@@ -47,7 +47,7 @@ export const StakingFormScreen = () => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.StakingForm>>();
 
-    const stakingForm = useStakingForm(accountKey);
+    const stakingForm = useStakingForm(accountKey, !!pendingTransaction);
 
     const { isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,
