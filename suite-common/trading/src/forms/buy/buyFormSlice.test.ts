@@ -72,3 +72,11 @@ it('clears the subdivision when the country changes', () => {
         countrySubdivision: undefined,
     });
 });
+
+it('clears the selected provider when the payment method changes', () => {
+    const selected = reduce(undefined, actions.providerChanged({ provider: 'banxa' }));
+    expect(selected.provider).toBe('banxa');
+    expect(
+        reduce(selected, actions.paymentMethodChanged({ paymentMethod: 'applePay' })),
+    ).toMatchObject({ paymentMethod: 'applePay', provider: undefined });
+});

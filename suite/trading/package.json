@@ -42,6 +42,7 @@
         "@suite/modal": "workspace:*",
         "@suite/router": "workspace:*",
         "@suite/settings": "workspace:*",
+        "@suite/tor": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",

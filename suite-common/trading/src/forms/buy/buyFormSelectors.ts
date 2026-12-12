@@ -22,6 +22,7 @@ import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingBuyAmountLimits,
     selectTradingBuyInfo,
+    selectTradingBuyOfferQuotes,
     selectTradingCoins,
     selectTradingInfo,
     selectTradingSelectedPaymentMethodByType,
@@ -47,6 +48,7 @@ import {
     getSupportedFiatCurrencyWithFallback,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
+import { getOfferedProvider } from '../../utils/offerProviderUtils';
 import { getReceiveExtraField } from '../../utils/receiveSelectionUtils';
 import { type TradingAmountError } from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
@@ -101,8 +103,15 @@ export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) =>
     selectTradingSelectedPaymentMethodByType(state, 'buy', selectBuyForm(state).paymentMethod)
         ?.value;
 
+export const selectBuyFormOfferQuotes = (state: BuyFormSelectorState) =>
+    selectTradingBuyOfferQuotes(state, selectBuyFormPaymentMethod(state));
+
+const selectBuyFormProvider = (state: BuyFormSelectorState) =>
+    getOfferedProvider(selectBuyFormOfferQuotes(state), selectBuyForm(state).provider);
+
 export const selectBuyFormQuote = (state: BuyFormSelectorState) =>
     selectTradingSelectedQuoteByFormValues(state, 'buy', {
+        provider: selectBuyFormProvider(state),
         paymentMethod: selectBuyFormPaymentMethod(state),
     });
 
@@ -280,12 +289,15 @@ export const selectBuyFormAmountError = (
     state: BuyFormSelectorState,
 ): TradingAmountError | undefined => selectBuyFormValidation(state).errors.amount;
 
+export const selectBuyFormIsSubdivisionMissing = (state: BuyFormSelectorState) =>
+    isCountrySubdivisionEmpty(selectBuyFormCountry(state), selectBuyFormCountrySubdivision(state));
+
 const selectBuyFormIsQuotesRequestAllowed = (state: BuyFormSelectorState) =>
     selectBuyFormIsOpen(state) &&
     parseFloat(selectBuyFormAmount(state)) > 0 &&
     !selectBuyFormAmountError(state) &&
     !!selectBuyFormAsset(state) &&
-    !isCountrySubdivisionEmpty(selectBuyFormCountry(state), selectBuyFormCountrySubdivision(state));
+    !selectBuyFormIsSubdivisionMissing(state);
 
 export const selectBuyFormQuotesRequestKey = (state: BuyFormSelectorState) => {
     if (!selectBuyFormIsQuotesRequestAllowed(state)) {
@@ -333,3 +345,8 @@ export const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState) =>
     selectBuyFormIsQuotesRequestAllowed(state) &&
     !selectBuyFormIsFetchingQuotes(state) &&
     selectBuyFormHasQuote(state);
+
+export const selectBuyFormHasNoOffer = (state: BuyFormSelectorState) =>
+    selectBuyFormIsQuotesRequestAllowed(state) &&
+    !selectBuyFormIsFetchingQuotes(state) &&
+    !selectBuyFormHasQuote(state);
