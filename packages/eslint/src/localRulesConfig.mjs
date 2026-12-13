@@ -59,6 +59,10 @@ export const localRulesConfig = [
                 'error',
                 { packageNames: ['@trezor/components', '@trezor/product-components'] },
             ],
+            'local-rules/no-restricted-disable': [
+                'error',
+                { rules: ['react-hooks/exhaustive-deps'] },
+            ],
             'local-rules/no-unlimited-disable': 'error',
         },
     },
