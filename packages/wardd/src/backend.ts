@@ -5,15 +5,9 @@
 // row per transition also stores a batch whole, as `WardFlushQueue.max_batch` requires.
 import { sha256 } from '@noble/hashes/sha2.js';
 
-import { type BytesLike, toBytes, toHex } from '@trezor/ward-core';
+import { type WardLeaf, toBytes, toHex } from '@trezor/ward-core';
 
 import { type ReplicationStatus } from './replication';
-
-/** A leaf as the device built it: the sealed identity and content, in hex. Empty content deletes. */
-export interface WardLeaf {
-    identity?: BytesLike | null;
-    content?: BytesLike | null;
-}
 
 export interface StoredChange {
     entryKey: string;
