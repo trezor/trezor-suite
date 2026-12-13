@@ -23,7 +23,7 @@ export const TitleHeader = ({
     subtitleVariant = 'body-md',
     ...textProps
 }: TitleHeaderProps) => (
-    <VStack spacing={titleSpacing} alignItems={textAlign === 'center' ? 'center' : 'flex-start'}>
+    <VStack spacing={titleSpacing} alignItems={textAlign === 'center' ? 'stretch' : 'flex-start'}>
         {title && (
             <Text {...textProps} variant={titleVariant} textAlign={textAlign}>
                 {title}
