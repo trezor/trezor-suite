@@ -1,31 +1,22 @@
-import { type ComponentType, Suspense, lazy, useState } from 'react';
 import type { Options } from 'react-markdown';
 
 import styled from 'styled-components';
 
+import { RetryableLazy, createRetryableLazy } from '@trezor/lazy-loading';
 import { typography } from '@trezor/theme';
 
-import { PlainTextMarkdown, type PlainTextMarkdownProps } from './PlainTextMarkdown';
+const PlainText = styled.p`
+    white-space: pre-wrap;
+`;
 
 /**
  * Lazy load because `react-markdown` pulls in the whole unified/remark/micromark parser,
  * which only articles, release notes and changelogs need.
  * A failed chunk load shows the source as plain text instead of crashing the app.
- * Each Markdown keeps the component it mounted with, so its re-renders never download again,
- * and the plain text re-arms the loader once it has committed, so the next mount tries once more.
  */
-const loadReactMarkdown = (): Promise<{ default: ComponentType<PlainTextMarkdownProps> }> =>
-    import(/* webpackExports: ['default'] */ 'react-markdown').catch(() => ({
-        default: PlainTextMarkdown,
-    }));
-
-let ReactMarkdown = lazy(loadReactMarkdown);
-
-const rearmReactMarkdown = (failed: typeof ReactMarkdown) => {
-    if (ReactMarkdown === failed) {
-        ReactMarkdown = lazy(loadReactMarkdown);
-    }
-};
+const reactMarkdownLoader = createRetryableLazy(
+    () => import(/* webpackExports: ['default'] */ 'react-markdown'),
+);
 
 const StyledMarkdown = styled.div`
     ${typography['body-sm']}
@@ -101,18 +92,12 @@ const StyledMarkdown = styled.div`
     }
 `;
 
-export const Markdown = (options: Readonly<Options>) => {
-    const [MountedReactMarkdown] = useState(() => ReactMarkdown);
-
-    const handleLoadFailure = () => {
-        rearmReactMarkdown(MountedReactMarkdown);
-    };
-
-    return (
-        <StyledMarkdown data-component="Markdown">
-            <Suspense fallback={null}>
-                <MountedReactMarkdown {...options} onLoadFailure={handleLoadFailure} />
-            </Suspense>
-        </StyledMarkdown>
-    );
-};
+export const Markdown = (options: Readonly<Options>) => (
+    <StyledMarkdown data-component="Markdown">
+        <RetryableLazy
+            loader={reactMarkdownLoader}
+            componentProps={options}
+            errorFallback={<PlainText>{options.children}</PlainText>}
+        />
+    </StyledMarkdown>
+);
