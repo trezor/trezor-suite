@@ -993,6 +993,7 @@ describe('scanDirectories', () => {
             editedInPlaceReads: [],
             impureCaches: [],
             frozenCaptures: [],
+            outlinedCaptureErrors: [],
             suppressedFiles: [],
             optOuts: [],
             unknownGuardShapes: [],
@@ -1021,6 +1022,62 @@ describe('scanDirectories', () => {
     });
 });
 
+describe('analyseCompiledModule — outlined closure captures', () => {
+    it('reports a callback outlined to module scope that drops a closure variable', () => {
+        const { outlinedCaptureErrors } = analyse(`import { useEffect } from 'react';
+
+let currentLoader: unknown;
+
+export const createFallback = () => {
+    const failedLoader = currentLoader;
+
+    const Fallback = () => {
+        useEffect(() => {
+            if (currentLoader === failedLoader) {
+                currentLoader = null;
+            }
+        }, []);
+
+        return null;
+    };
+
+    return Fallback;
+};
+`);
+
+        expect(outlinedCaptureErrors).toEqual([
+            {
+                file: 'fixture.tsx',
+                line: 10,
+                column: 34,
+                identifier: 'failedLoader',
+                outlinedFunction: '_temp',
+            },
+        ]);
+    });
+
+    it('passes when the fallback component and reload state live at module scope', () => {
+        const { outlinedCaptureErrors } = analyse(`import { useEffect } from 'react';
+
+let currentLoader: unknown;
+let pendingReload: unknown = null;
+
+export const Fallback = () => {
+    useEffect(() => {
+        if (pendingReload !== null && currentLoader === pendingReload) {
+            pendingReload = null;
+            currentLoader = null;
+        }
+    }, []);
+
+    return null;
+};
+`);
+
+        expect(outlinedCaptureErrors).toEqual([]);
+    });
+});
+
 describe('evaluateFrozenReadReport', () => {
     const cleanReport: FrozenReadReport = {
         files: 10,
@@ -1031,6 +1088,7 @@ describe('evaluateFrozenReadReport', () => {
         editedInPlaceReads: [],
         impureCaches: [],
         frozenCaptures: [],
+        outlinedCaptureErrors: [],
         suppressedFiles: [],
         optOuts: [],
         unknownGuardShapes: [],

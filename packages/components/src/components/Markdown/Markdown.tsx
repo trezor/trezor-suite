@@ -24,29 +24,35 @@ const PlainText = styled.p`
  * and the plain text re-arms the loader once it has committed, so the next mount tries once more.
  */
 let ReactMarkdown: LazyExoticComponent<ComponentType<Readonly<Options>>>;
+let pendingReload: LazyExoticComponent<ComponentType<Readonly<Options>>> | null = null;
+let rearmReactMarkdown = () => {};
+
+const PlainTextMarkdown = ({ children }: Readonly<Options>) => {
+    /**
+     * Re-armed after the commit, not in the loader: React renders a tree that has not
+     * committed yet again once the load settles, and a fresh lazy there downloads again.
+     */
+    useEffect(() => {
+        if (pendingReload !== null && ReactMarkdown === pendingReload) {
+            pendingReload = null;
+            rearmReactMarkdown();
+        }
+    }, []);
+
+    return <PlainText>{children}</PlainText>;
+};
 
 const loadReactMarkdown = (): Promise<{ default: ComponentType<Readonly<Options>> }> =>
     import(/* webpackExports: ['default'] */ 'react-markdown').catch(() => {
-        const failedReactMarkdown = ReactMarkdown;
-
-        const PlainTextMarkdown = ({ children }: Readonly<Options>) => {
-            /**
-             * Re-armed after the commit, not in the loader: React renders a tree that has not
-             * committed yet again once the load settles, and a fresh lazy there downloads again.
-             */
-            useEffect(() => {
-                if (ReactMarkdown === failedReactMarkdown) {
-                    ReactMarkdown = lazy(loadReactMarkdown);
-                }
-            }, []);
-
-            return <PlainText>{children}</PlainText>;
-        };
+        pendingReload = ReactMarkdown;
 
         return { default: PlainTextMarkdown };
     });
 
-ReactMarkdown = lazy(loadReactMarkdown);
+rearmReactMarkdown = () => {
+    ReactMarkdown = lazy(loadReactMarkdown);
+};
+rearmReactMarkdown();
 
 const StyledMarkdown = styled.div`
     ${typography['body-sm']}
