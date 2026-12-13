@@ -340,32 +340,30 @@ const resolveWorkerUrlsPlugin = (): Plugin => ({
     name: 'resolve-worker-urls',
     enforce: 'pre',
     apply: 'serve',
-    transform(code) {
+    async transform(code, id) {
         if (!code.includes('new Worker') || !code.includes('import.meta.url')) return null;
 
+        const pattern =
+            /new URL\(\s*(?:\/\*[\s\S]*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/gm;
+        const matches = [...code.matchAll(pattern)];
+        if (matches.length === 0) return null;
+
+        let transformed = code;
         let changed = false;
-        const transformed = code.replace(
-            /new URL\(\s*(?:\/\*.*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/gm,
-            (match, _quote, specifier) => {
-                for (const a of alias) {
-                    if (
-                        typeof a.find === 'string' &&
-                        typeof a.replacement === 'string' &&
-                        specifier.startsWith(a.find)
-                    ) {
-                        const rest = specifier.slice(a.find.length);
-                        const abs = a.replacement + rest;
-                        // Append index.ts if no file extension present
-                        const withExt = /\.[cm]?[jt]sx?$/.test(abs) ? abs : `${abs}/index.ts`;
-                        changed = true;
 
-                        return `new URL('/@fs${withExt}', import.meta.url)`;
-                    }
-                }
-
-                return match;
-            },
-        );
+        for (const match of matches) {
+            const [fullMatch, , specifier] = match;
+            if (!specifier) continue;
+            const resolved = await this.resolve(specifier, id);
+            if (resolved?.id && !resolved.external) {
+                const cleanId = resolved.id.split('?')[0] ?? resolved.id;
+                transformed = transformed.replace(
+                    fullMatch,
+                    () => `new URL('/@fs${cleanId}', import.meta.url)`,
+                );
+                changed = true;
+            }
+        }
 
         return changed ? { code: transformed, map: null } : null;
     },
@@ -477,7 +475,6 @@ export default defineConfig({
         // Same ordering as the webpack config: prefer the ESM 'module' entry over 'browser',
         // which in several packages points at a UMD or pre-bundled file that cannot be tree-shaken.
         mainFields: ['module', 'browser', 'jsnext:main', 'jsnext'],
-        preserveSymlinks: true,
     },
     define: {
         'process.browser': true,
