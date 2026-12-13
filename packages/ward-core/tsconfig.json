@@ -4,6 +4,6 @@
         "skipLibCheck": false,
         "outDir": "libDev"
     },
-    "include": ["."],
+    "include": [".", "src/ward-prover.json"],
     "references": []
 }
