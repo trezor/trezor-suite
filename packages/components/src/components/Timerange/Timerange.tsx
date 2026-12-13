@@ -3,7 +3,9 @@ import {
     type LazyExoticComponent,
     type ReactNode,
     Suspense,
+    createContext,
     lazy,
+    useContext,
     useEffect,
     useState,
 } from 'react';
@@ -621,20 +623,23 @@ const CalendarPlaceholder = styled.div<{ $height: number }>`
  * loader once it has committed, so the next Timerange tries once more.
  */
 let TimerangeCalendar: LazyExoticComponent<ComponentType<TimerangeCalendarProps>>;
-let pendingReload: LazyExoticComponent<ComponentType<TimerangeCalendarProps>> | null = null;
 let rearmTimerangeCalendar = () => {};
+const MountedTimerangeCalendarContext = createContext<LazyExoticComponent<
+    ComponentType<TimerangeCalendarProps>
+> | null>(null);
 
 const TimerangeCalendarLoadFailed = ({ range, locale }: TimerangeCalendarProps) => {
+    const failedTimerangeCalendar = useContext(MountedTimerangeCalendarContext);
+
     /**
      * Re-armed after the commit, not in the loader: React renders a tree that has not
      * committed yet again once the load settles, and a fresh lazy there downloads again.
      */
     useEffect(() => {
-        if (pendingReload !== null && TimerangeCalendar === pendingReload) {
-            pendingReload = null;
+        if (failedTimerangeCalendar !== null && TimerangeCalendar === failedTimerangeCalendar) {
             rearmTimerangeCalendar();
         }
-    }, []);
+    }, [failedTimerangeCalendar]);
 
     return <CalendarPlaceholder $height={getCalendarHeight(range.startDate, locale)} />;
 };
@@ -642,11 +647,7 @@ const TimerangeCalendarLoadFailed = ({ range, locale }: TimerangeCalendarProps) 
 const loadTimerangeCalendar = (): Promise<{ default: ComponentType<TimerangeCalendarProps> }> =>
     import('./TimerangeCalendar').then(
         module => ({ default: module.TimerangeCalendar }),
-        () => {
-            pendingReload = TimerangeCalendar;
-
-            return { default: TimerangeCalendarLoadFailed };
-        },
+        () => ({ default: TimerangeCalendarLoadFailed }),
     );
 
 rearmTimerangeCalendar = () => {
@@ -687,22 +688,24 @@ const Timerange = (props: TimerangeProps) => {
     return (
         <StyledTimerange data-component="Timerange">
             <Calendar>
-                <Suspense
-                    fallback={
-                        <CalendarPlaceholder
-                            $height={getCalendarHeight(state.startDate, props.locale)}
-                        >
-                            <Spinner size={32} />
-                        </CalendarPlaceholder>
-                    }
-                >
-                    <MountedTimerangeCalendar
-                        range={state}
-                        maxDate={today}
-                        locale={props.locale}
-                        onChange={setState}
-                    />
-                </Suspense>
+                <MountedTimerangeCalendarContext.Provider value={MountedTimerangeCalendar}>
+                    <Suspense
+                        fallback={
+                            <CalendarPlaceholder
+                                $height={getCalendarHeight(state.startDate, props.locale)}
+                            >
+                                <Spinner size={32} />
+                            </CalendarPlaceholder>
+                        }
+                    >
+                        <MountedTimerangeCalendar
+                            range={state}
+                            maxDate={today}
+                            locale={props.locale}
+                            onChange={setState}
+                        />
+                    </Suspense>
+                </MountedTimerangeCalendarContext.Provider>
             </Calendar>
             <Row gap={12} padding={12}>
                 <Button flex="1" intent="neutral" priority="secondary" onClick={onCancel}>

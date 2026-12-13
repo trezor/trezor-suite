@@ -573,6 +573,19 @@ export const SubmitButton = () => {
         expect(editedInPlaceReads.map(describeRead)).toEqual(['errors render-read 6']);
     });
 
+    it('reports errors accessed on a renamed useFormState() binding', () => {
+        const { editedInPlaceReads } = analyse(`import { useFormState } from 'react-hook-form';
+
+export const SubmitButton = () => {
+    const state = useFormState();
+
+    return <span>{Object.keys(state.errors).length}</span>;
+};
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['state.errors render-read 6']);
+    });
+
     it('ignores an unrelated errors prop that does not come from react-hook-form', () => {
         // e.g. `MessageSystemJsonEditor` takes a plain `errors: ValidateError[]` prop.
         const { editedInPlaceReads, guards } =
