@@ -57,20 +57,26 @@ const fail = (msg: string) =>
 
 export type { TypedCallProvider } from '../types/typed-call-provider';
 
-// TODO(ward-protobuf): the WARD conversation's pulls (WardEntryRequest, WardChainRequest), once
-// the WARD messages are in @trezor/protobuf.
 // The pulls are wardd's conversation, so `relayCall` returns them instead of answering.
-const RELAY_PASS_THROUGH: readonly string[] = [];
+const RELAY_PASS_THROUGH = ['WardEntryRequest', 'WardChainRequest'];
 
 /**
  * The only messages a relay may send to the device, so that whatever answers on wardd's socket
  * cannot drive the wallet (GetPublicKey, a silent GetAddress, SignTx). Keep in step with the
  * Python and Rust relay bindings.
  */
-// TODO(ward-protobuf): wardd's sync, catch-up and flush conversation (WardSync, WardVerifyChain,
-// WardCatchUp, WardFlushQueue, WardEntryAck, WardChainLinkAck, ...), once the WARD messages are in
-// @trezor/protobuf. Until then a relay can send nothing.
-export const RELAY_DEVICE_CALLS: readonly string[] = [];
+export const RELAY_DEVICE_CALLS: readonly string[] = [
+    'WardSync',
+    'WardIngestAttestation',
+    'WardReconcile',
+    'WardVerifyChain',
+    'WardCatchUp',
+    'WardRejoin',
+    'WardRollForward',
+    'WardFlushQueue',
+    'WardEntryAck',
+    'WardChainLinkAck',
+];
 
 export class DeviceCurrentSession implements TypedCallProvider {
     private readonly device: IDevice;
