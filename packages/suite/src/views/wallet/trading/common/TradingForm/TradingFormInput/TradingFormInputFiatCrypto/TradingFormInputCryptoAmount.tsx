@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type FieldErrors, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useTheme } from 'styled-components';
@@ -27,7 +27,6 @@ import { type Account } from '@suite-common/wallet-types';
 import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Skeleton } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
-import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -230,13 +229,26 @@ const TradingFormInputCryptoAmountContent = ({
         setShowReserveBanner?.(isNetworkReserveError);
     }, [isNetworkReserveError, setShowReserveBanner]);
 
-    useDidUpdate(() => {
+    const isAmountLimitsMountedRef = useRef(false);
+    useEffect(() => {
+        if (!isAmountLimitsMountedRef.current) {
+            isAmountLimitsMountedRef.current = true;
+
+            return;
+        }
+
         if (amountLimits || isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)) {
             trigger([cryptoInputName]);
         }
     }, [amountLimits, cryptoInputName, getFieldState, trigger]);
 
-    useDidUpdate(() => {
+    const previousValidationAccountKeyRef = useRef(validationAccount.key);
+    useEffect(() => {
+        if (validationAccount.key === previousValidationAccountKeyRef.current) {
+            return;
+        }
+        previousValidationAccountKeyRef.current = validationAccount.key;
+
         if (!getValues(TRADING_FORM_AMOUNT_IN_CRYPTO)) {
             return;
         }
