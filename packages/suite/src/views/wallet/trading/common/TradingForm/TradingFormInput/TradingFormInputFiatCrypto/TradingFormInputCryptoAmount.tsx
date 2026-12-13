@@ -229,13 +229,12 @@ const TradingFormInputCryptoAmountContent = ({
         setShowReserveBanner?.(isNetworkReserveError);
     }, [isNetworkReserveError, setShowReserveBanner]);
 
-    const isAmountLimitsMountedRef = useRef(false);
+    const previousAmountLimitsRef = useRef(amountLimits);
     useEffect(() => {
-        if (!isAmountLimitsMountedRef.current) {
-            isAmountLimitsMountedRef.current = true;
-
+        if (amountLimits === previousAmountLimitsRef.current) {
             return;
         }
+        previousAmountLimitsRef.current = amountLimits;
 
         if (amountLimits || isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)) {
             trigger([cryptoInputName]);
