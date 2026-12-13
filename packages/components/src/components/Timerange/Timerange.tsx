@@ -660,7 +660,7 @@ export interface TimerangeProps {
 
 const Timerange = (props: TimerangeProps) => {
     const [MountedTimerangeCalendar] = useState(() => TimerangeCalendar);
-    const today = new Date();
+    const [today] = useState(() => new Date());
 
     const [state, setState] = useState({
         startDate: props.startDate || null,

@@ -63,8 +63,7 @@ const readSnapshot = () => {
             `compiled; ${OPT_OUT_SNAPSHOT_FILE} lists them.`,
     );
 
-    // Advisory: caching one of these freezes a value that should differ per render. Nothing in scope
-    // has one today, and wave 3 (`packages/components`) will — `Timerange.tsx` caches a `new Date()`.
+    // Advisory: caching one of these freezes a value that should differ per render.
     report.impureCaches.forEach(({ file, line, column, global: name, owner }) =>
         console.warn(
             `Advisory ${file}:${line}:${column}  ${name} cached for the life of ` +

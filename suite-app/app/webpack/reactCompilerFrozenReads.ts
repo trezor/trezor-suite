@@ -1066,6 +1066,84 @@ type CollectEditedInPlaceReadsParams = {
     editedInPlaceReads: EditedInPlaceReadFinding[];
 };
 
+const isFormStateHookCall = (node: t.Node | null | undefined): boolean =>
+    t.isCallExpression(node) && t.isIdentifier(node.callee, { name: 'useFormState' });
+
+const isPatternInsideFormStateProperty = (pattern: t.Node, bindingName: string): boolean => {
+    if (!t.isObjectPattern(pattern)) {
+        return false;
+    }
+
+    return pattern.properties.some(property => {
+        if (!t.isObjectProperty(property)) {
+            return false;
+        }
+
+        if (t.isIdentifier(property.key, { name: 'formState' })) {
+            return (
+                t.isObjectPattern(property.value) &&
+                property.value.properties.some(
+                    nested =>
+                        t.isObjectProperty(nested) &&
+                        t.isIdentifier(nested.value, { name: bindingName }),
+                )
+            );
+        }
+
+        return isPatternInsideFormStateProperty(property.value, bindingName);
+    });
+};
+
+/**
+ * Whether `dependency` refers to one of the four `formState` objects react-hook-form edits in
+ * place (`errors`, `dirtyFields`, `touchedFields`, `validatingFields`), rather than an unrelated
+ * prop or local variable that happens to share the name (e.g. `errors: ValidateError[]`).
+ */
+const isEditedInPlaceFormStateDependency = (
+    dependency: t.Expression,
+    scopePath: NodePath<Node>,
+): boolean => {
+    const key = getPropertyPath(dependency);
+    if (key === null || !EDITED_IN_PLACE_FORM_STATE.has(getPathTail(key))) {
+        return false;
+    }
+
+    if (t.isMemberExpression(dependency) || t.isOptionalMemberExpression(dependency)) {
+        return (
+            t.isExpression(dependency.object) && isFormStateDependency(dependency.object, scopePath)
+        );
+    }
+
+    if (!t.isIdentifier(dependency)) {
+        return false;
+    }
+
+    const declarator = scopePath.scope.getBinding(dependency.name)?.path.node;
+    if (!t.isVariableDeclarator(declarator) || declarator.init == null) {
+        return false;
+    }
+
+    if (isPatternInsideFormStateProperty(declarator.id, dependency.name)) {
+        return true;
+    }
+
+    const init = t.isLogicalExpression(declarator.init) ? declarator.init.left : declarator.init;
+
+    if (isFormStateHookCall(init) || isFormStateDependency(init, scopePath)) {
+        return true;
+    }
+
+    if (
+        (t.isMemberExpression(init) || t.isOptionalMemberExpression(init)) &&
+        t.isExpression(init.object) &&
+        isFormStateDependency(init.object, scopePath)
+    ) {
+        return true;
+    }
+
+    return false;
+};
+
 /**
  * A guard keyed on form state react-hook-form edits in place, whose consequent looks into that object
  * during render. The key compares equal on every render, so whatever was derived from it —
@@ -1090,7 +1168,11 @@ const collectEditedInPlaceReads = ({
     dependencies.forEach(dependency => {
         const key = getPropertyPath(dependency);
         const root = getRootIdentifier(dependency);
-        if (key === null || root === null || !EDITED_IN_PLACE_FORM_STATE.has(getPathTail(key))) {
+        if (
+            key === null ||
+            root === null ||
+            !isEditedInPlaceFormStateDependency(dependency, guardPath)
+        ) {
             return;
         }
 
@@ -1418,7 +1500,7 @@ const parseOptOutSnapshot = (snapshot: string): Map<string, SnapshotLine> => {
     return rows;
 };
 
-const UPDATE_COMMAND = 'yarn workspace @trezor/suite react-compiler:check --update-snapshot';
+const UPDATE_COMMAND = 'yarn react-compiler:check --update-snapshot';
 
 /**
  * Compares the opt-out inventory against its committed snapshot.
