@@ -30,8 +30,32 @@ const collectPackageAliases = (directory: string): { find: string; replacement: 
         const manifestPath = resolve(entryPath, 'package.json');
 
         if (existsSync(manifestPath)) {
-            const manifest: { name?: string } = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-            if (manifest.name) {
+            const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+            if (
+                typeof manifest === 'object' &&
+                manifest !== null &&
+                'name' in manifest &&
+                typeof manifest.name === 'string'
+            ) {
+                if (
+                    'exports' in manifest &&
+                    typeof manifest.exports === 'object' &&
+                    manifest.exports !== null &&
+                    !Array.isArray(manifest.exports)
+                ) {
+                    for (const [subpath, target] of Object.entries(manifest.exports)) {
+                        if (
+                            subpath.startsWith('./') &&
+                            !subpath.includes('*') &&
+                            typeof target === 'string'
+                        ) {
+                            aliases.push({
+                                find: `${manifest.name}/${subpath.slice(2)}`,
+                                replacement: resolve(entryPath, target),
+                            });
+                        }
+                    }
+                }
                 aliases.push({ find: manifest.name, replacement: entryPath });
             }
         } else {
