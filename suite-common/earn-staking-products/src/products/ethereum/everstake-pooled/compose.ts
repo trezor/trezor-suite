@@ -1,0 +1,97 @@
+import {
+    type ComposeStepParams,
+    type ComposedStakingStep,
+    StakingAdapterError,
+} from '@suite-common/earn-staking-common';
+import { Calldata } from '@trezor/network-ethereum-suite-common';
+import { BigNumber } from '@trezor/utils';
+
+import { STAKE_GAS_LIMIT_RESERVE, UNSTAKE_INTERCHANGES } from './constants';
+import { type EverstakePoolDeployment } from './deployments';
+import {
+    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
+    type EthereumEverstakePooledStepPayload,
+    parseEthereumEverstakePooledStepPayload,
+} from './types';
+import { composeEvmContractCall } from '../../../kits/evm/compose';
+import { type EvmContractCall, type EvmKitBlockchainDep } from '../../../kits/evm/types';
+import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
+
+const encode = (result: { isValid: boolean; data: string | null }): string => {
+    if (!result.isValid || result.data === null) {
+        throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.calldataInvalid);
+    }
+
+    return result.data;
+};
+
+export type BuildEverstakeContractCallParams = {
+    payload: EthereumEverstakePooledStepPayload;
+    deployment: EverstakePoolDeployment;
+    /** The Everstake SDK source the calldata attributes the call to: the app's own. */
+    sdkSource: string;
+};
+
+export const buildEverstakeContractCall = ({
+    payload,
+    deployment,
+    sdkSource,
+}: BuildEverstakeContractCallParams): EvmContractCall => {
+    const source = new BigNumber(sdkSource);
+
+    switch (payload.kind) {
+        case 'stake':
+            return {
+                to: deployment.poolAddress,
+                data: encode(Calldata.evm.everstake.stake.encode({ source })),
+                value: payload.amount,
+            };
+        case 'unstake':
+            return {
+                to: deployment.poolAddress,
+                data: encode(
+                    Calldata.evm.everstake.unstake.encode({
+                        value: new BigNumber(payload.amount),
+                        allowedInterchangeNum: new BigNumber(UNSTAKE_INTERCHANGES),
+                        source,
+                    }),
+                ),
+                value: ZERO_STAKING_AMOUNT,
+            };
+        case 'withdraw':
+            return {
+                to: deployment.accountingAddress,
+                data: encode(Calldata.evm.everstake.claimWithdrawRequest.encode({})),
+                value: ZERO_STAKING_AMOUNT,
+            };
+    }
+};
+
+export type ComposeEthereumEverstakePooledStepParams = ComposeStepParams & {
+    deployment: EverstakePoolDeployment;
+    sdkSource: string;
+};
+
+// The review shows the amount of the operation, which an unstake and a withdrawal carry in the
+// calldata rather than in the value sent.
+export const composeEthereumEverstakePooledStep = async (
+    {
+        account,
+        step,
+        feeInfo,
+        customFee,
+        deployment,
+        sdkSource,
+    }: ComposeEthereumEverstakePooledStepParams,
+    deps: EvmKitBlockchainDep,
+): Promise<ComposedStakingStep> => {
+    const payload = parseEthereumEverstakePooledStepPayload(step);
+    const call = buildEverstakeContractCall({ payload, deployment, sdkSource });
+
+    const composed = await composeEvmContractCall(
+        { account, call, feeInfo, customFee, gasLimitReserve: STAKE_GAS_LIMIT_RESERVE },
+        deps,
+    );
+
+    return { ...composed, outputs: [{ address: call.to, amount: payload.amount }] };
+};

@@ -1,30 +1,42 @@
 import type {
+    BroadcastStepParams,
+    ComposeStepParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    PlanOperationParams,
+    SignStepParams,
     StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { getEthereumEverstakePooledProductAmountBounds } from './amountBounds';
+import { broadcastEthereumEverstakePooledStep } from './broadcast';
+import { composeEthereumEverstakePooledStep } from './compose';
 import { getEverstakePoolDeployment } from './deployments';
 import { createEthereumEverstakePooledProductDescriptor } from './descriptor';
+import { planEthereumEverstakePooledOperation } from './plan';
 import { getEthereumEverstakePooledProductPosition } from './position';
 import {
     type EthereumEverstakePooledProductInfoDeps,
     fetchEthereumEverstakePooledProductInfo,
 } from './productInfo';
+import { signEthereumEverstakePooledStep } from './sign';
 import { getEthereumEverstakePooledProductTransactions } from './utils';
-import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
+import type { EvmKitDeps } from '../../../kits/evm/types';
 
-export type EthereumEverstakePooledProductDeps = EthereumEverstakePooledProductInfoDeps;
+export type EthereumEverstakePooledProductDeps = EthereumEverstakePooledProductInfoDeps &
+    EvmKitDeps;
 
 export type CreateEthereumEverstakePooledProductParams = EthereumEverstakePooledProductDeps & {
     networkSymbol: NetworkSymbol;
+    /** The Everstake SDK source of the app: '1' on desktop, '111' on mobile. */
+    sdkSource: string;
 };
 
 export const createEthereumEverstakePooledProduct = ({
     networkSymbol,
+    sdkSource,
     ...deps
 }: CreateEthereumEverstakePooledProductParams): StakingProductAdapter => {
     const deployment = getEverstakePoolDeployment(networkSymbol);
@@ -50,7 +62,16 @@ export const createEthereumEverstakePooledProduct = ({
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getEthereumEverstakePooledProductAmountBounds({ ...params, limits: descriptor.limits });
 
-    const operations = createUnimplementedStakingOperations();
+    const planOperation = (params: PlanOperationParams) =>
+        planEthereumEverstakePooledOperation({ ...params, productId: descriptor.id, deployment });
+
+    const composeStep = (params: ComposeStepParams) =>
+        composeEthereumEverstakePooledStep({ ...params, deployment, sdkSource }, deps);
+
+    const signStep = (params: SignStepParams) => signEthereumEverstakePooledStep(params, deps);
+
+    const broadcastStep = (params: BroadcastStepParams) =>
+        broadcastEthereumEverstakePooledStep(params, deps);
 
     return {
         descriptor,
@@ -58,6 +79,9 @@ export const createEthereumEverstakePooledProduct = ({
         getPosition,
         getTransactions: getEthereumEverstakePooledProductTransactions,
         getAmountBounds,
-        ...operations,
+        planOperation,
+        composeStep,
+        signStep,
+        broadcastStep,
     };
 };

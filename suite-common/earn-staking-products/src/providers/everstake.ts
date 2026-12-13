@@ -1,9 +1,14 @@
-import { stakingProviderSchema } from '@suite-common/earn-staking-common';
+import { type StakingPlatform, stakingProviderSchema } from '@suite-common/earn-staking-common';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 
 // The DRep Everstake runs on Cardano, by its canonical CIP-129 id: the one the stake and vote flows
 // delegate to, so a vote for it always names Everstake.
 export const EVERSTAKE_CARDANO_DREP_ID = CARDANO_EVERSTAKE_DREP.bech32;
+
+export const EVERSTAKE_SDK_SOURCE_BY_PLATFORM = {
+    desktop: '1',
+    mobile: '111',
+} as const satisfies Record<StakingPlatform, string>;
 
 export const everstakeProvider = stakingProviderSchema.parse({
     id: 'everstake',
