@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
@@ -81,10 +81,13 @@ export const useBackendsForm = (symbol: NetworkSymbol) => {
     const [isValidating, setIsValidating] = useState(false);
     const [validationError, setValidationError] = useState<string | null>(null);
 
-    useEffect(() => {
-        setCurrentValues(getStoredState(symbol, backends.selected, backends.urls));
+    const resetForSymbol = useEffectEvent((nextSymbol: NetworkSymbol) => {
+        setCurrentValues(getStoredState(nextSymbol, backends.selected, backends.urls));
         setValidationError(null);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
+
+    useEffect(() => {
+        resetForSymbol(symbol);
     }, [symbol]);
 
     const changeType = (type: ServerType) => {
