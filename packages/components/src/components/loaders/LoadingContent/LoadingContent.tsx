@@ -73,7 +73,7 @@ export const LoadingContent = ({
         }
     }, [isLoading]);
 
-    const SpinnerContainer = () => (
+    const spinner = (
         <LoaderCell $isLoading={isLoading} $size={size}>
             {isSpinnerVisible ? (
                 <Spinner
@@ -90,7 +90,7 @@ export const LoadingContent = ({
 
     return (
         <LoadingWrapper data-component="LoadingContent">
-            {!isLoadingPositionReversed && <SpinnerContainer />}
+            {!isLoadingPositionReversed && spinner}
             {slideContent ? (
                 <ContentCell $isLoading={isLoading} $size={size}>
                     {children}
@@ -98,7 +98,7 @@ export const LoadingContent = ({
             ) : (
                 children
             )}
-            {isLoadingPositionReversed && <SpinnerContainer />}
+            {isLoadingPositionReversed && spinner}
         </LoadingWrapper>
     );
 };

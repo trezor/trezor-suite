@@ -1,4 +1,4 @@
-import { readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import { createRequire } from 'module';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -13,6 +13,34 @@ import { type Plugin } from 'vite';
  */
 const require = createRequire(import.meta.url);
 const packageDir = fileURLToPath(new URL('.', import.meta.url));
+
+const collectPackageAliases = (directory: string): { find: string; replacement: string }[] => {
+    const aliases: { find: string; replacement: string }[] = [];
+
+    for (const dirent of readdirSync(directory, { withFileTypes: true })) {
+        if (
+            !dirent.isDirectory() ||
+            dirent.name === 'node_modules' ||
+            dirent.name.startsWith('.')
+        ) {
+            continue;
+        }
+
+        const entryPath = resolve(directory, dirent.name);
+        const manifestPath = resolve(entryPath, 'package.json');
+
+        if (existsSync(manifestPath)) {
+            const manifest: { name?: string } = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+            if (manifest.name) {
+                aliases.push({ find: manifest.name, replacement: entryPath });
+            }
+        } else {
+            aliases.push(...collectPackageAliases(entryPath));
+        }
+    }
+
+    return aliases;
+};
 
 // This helper creates aliases for all workspace packages
 const createWorkspaceAliases = () => {
@@ -52,6 +80,10 @@ const createWorkspaceAliases = () => {
             replacement: resolve(packageDir, '..', dirent.name),
         }));
 
+    const networkAliases = collectPackageAliases(resolve(packageDir, '../../networks')).toSorted(
+        (a, b) => b.find.length - a.find.length,
+    );
+
     return [
         // The `./pages/*` export of each @suite-app/module-* package points into `src`, which a
         // plain prefix alias would miss, so it is matched before the package alias.
@@ -63,6 +95,7 @@ const createWorkspaceAliases = () => {
         ...trezorPackagesAliases,
         ...suiteAliases,
         ...suiteAppAliases,
+        ...networkAliases,
     ];
 };
 
