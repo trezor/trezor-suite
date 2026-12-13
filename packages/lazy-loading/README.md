@@ -58,3 +58,32 @@ Unlike `loadModule`, the export is picked here by a runtime key, so the bundler 
 the module's exports are used and keeps them all. That costs nothing for a module that exports one
 component, and a great deal for a barrel — point the import at the module that defines the
 component, not at its package's `index.ts`.
+
+## `createRetryableLazy` and `RetryableLazy`
+
+`React.lazy` caches a failed download for the lifetime of that wrapper. `createRetryableLazy` pairs
+with `<RetryableLazy>` to degrade to `errorFallback` on failure (without crashing the tree), keep a
+failed mount from re-fetching on re-render, and re-arm the loader after commit so the next mount
+retries.
+
+```tsx
+const markdownLoader = createRetryableLazy(
+    () => import(/* webpackExports: ['default'] */ 'react-markdown'),
+);
+
+export const Markdown = (options: Readonly<Options>) => (
+    <RetryableLazy
+        loader={markdownLoader}
+        componentProps={options}
+        errorFallback={<p>{options.children}</p>}
+    />
+);
+```
+
+- Create the loader at module level, as above. `<RetryableLazy>` reads `loader` on its first render
+  only, so a loader created during render, or swapped later, is ignored.
+- Render it only through `<RetryableLazy>`. `getComponent()` and `rearm()` are internal: after a
+  failure, the component they hand out renders the `errorFallback` of the nearest `<RetryableLazy>`,
+  which outside its own boundary belongs to someone else.
+- A rejected `import()` is logged with `console.warn`, as in `loadModule`, whether the download
+  failed or the module threw while it ran.
