@@ -2,7 +2,9 @@ import {
     type ComponentType,
     type LazyExoticComponent,
     Suspense,
+    createContext,
     lazy,
+    useContext,
     useEffect,
     useState,
 } from 'react';
@@ -24,30 +26,31 @@ const PlainText = styled.p`
  * and the plain text re-arms the loader once it has committed, so the next mount tries once more.
  */
 let ReactMarkdown: LazyExoticComponent<ComponentType<Readonly<Options>>>;
-let pendingReload: LazyExoticComponent<ComponentType<Readonly<Options>>> | null = null;
 let rearmReactMarkdown = () => {};
+const MountedReactMarkdownContext = createContext<LazyExoticComponent<
+    ComponentType<Readonly<Options>>
+> | null>(null);
 
 const PlainTextMarkdown = ({ children }: Readonly<Options>) => {
+    const failedReactMarkdown = useContext(MountedReactMarkdownContext);
+
     /**
      * Re-armed after the commit, not in the loader: React renders a tree that has not
      * committed yet again once the load settles, and a fresh lazy there downloads again.
      */
     useEffect(() => {
-        if (pendingReload !== null && ReactMarkdown === pendingReload) {
-            pendingReload = null;
+        if (failedReactMarkdown !== null && ReactMarkdown === failedReactMarkdown) {
             rearmReactMarkdown();
         }
-    }, []);
+    }, [failedReactMarkdown]);
 
     return <PlainText>{children}</PlainText>;
 };
 
 const loadReactMarkdown = (): Promise<{ default: ComponentType<Readonly<Options>> }> =>
-    import(/* webpackExports: ['default'] */ 'react-markdown').catch(() => {
-        pendingReload = ReactMarkdown;
-
-        return { default: PlainTextMarkdown };
-    });
+    import(/* webpackExports: ['default'] */ 'react-markdown').catch(() => ({
+        default: PlainTextMarkdown,
+    }));
 
 rearmReactMarkdown = () => {
     ReactMarkdown = lazy(loadReactMarkdown);
@@ -134,9 +137,11 @@ export const Markdown = (options: Readonly<Options>) => {
 
     return (
         <StyledMarkdown data-component="Markdown">
-            <Suspense fallback={null}>
-                <MountedReactMarkdown {...options} />
-            </Suspense>
+            <MountedReactMarkdownContext.Provider value={MountedReactMarkdown}>
+                <Suspense fallback={null}>
+                    <MountedReactMarkdown {...options} />
+                </Suspense>
+            </MountedReactMarkdownContext.Provider>
         </StyledMarkdown>
     );
 };

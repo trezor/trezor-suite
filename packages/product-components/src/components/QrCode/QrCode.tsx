@@ -3,7 +3,9 @@ import {
     type LazyExoticComponent,
     type ReactNode,
     Suspense,
+    createContext,
     lazy,
+    useContext,
     useEffect,
     useState,
 } from 'react';
@@ -20,20 +22,23 @@ import { type QrCodeInnerProps } from './QrCodeInner';
  * empty box re-arms the loader once it has committed, so the next mounted QR code tries once more.
  */
 let QrCodeInner: LazyExoticComponent<ComponentType<QrCodeInnerProps>>;
-let pendingReload: LazyExoticComponent<ComponentType<QrCodeInnerProps>> | null = null;
 let rearmQrCodeInner = () => {};
+const MountedQrCodeInnerContext = createContext<LazyExoticComponent<
+    ComponentType<QrCodeInnerProps>
+> | null>(null);
 
 const QrCodeLoadFailed = () => {
+    const failedQrCodeInner = useContext(MountedQrCodeInnerContext);
+
     /**
      * Re-armed after the commit, not in the loader: React renders a tree that has not
      * committed yet again once the load settles, and a fresh lazy there downloads again.
      */
     useEffect(() => {
-        if (pendingReload !== null && QrCodeInner === pendingReload) {
-            pendingReload = null;
+        if (failedQrCodeInner !== null && QrCodeInner === failedQrCodeInner) {
             rearmQrCodeInner();
         }
-    }, []);
+    }, [failedQrCodeInner]);
 
     return null;
 };
@@ -41,11 +46,7 @@ const QrCodeLoadFailed = () => {
 const loadQrCodeInner = (): Promise<{ default: ComponentType<QrCodeInnerProps> }> =>
     import('./QrCodeInner').then(
         module => ({ default: module.QrCodeInner }),
-        () => {
-            pendingReload = QrCodeInner;
-
-            return { default: QrCodeLoadFailed };
-        },
+        () => ({ default: QrCodeLoadFailed }),
     );
 
 rearmQrCodeInner = () => {
@@ -70,9 +71,11 @@ export const QrCode = ({
 
     return (
         <Flex position={{ type: 'relative' }} width="100%" height="100%" data-testid={dataTestId}>
-            <Suspense fallback={null}>
-                <MountedQrCodeInner value={value} color={color} centerIcon={centerIcon} />
-            </Suspense>
+            <MountedQrCodeInnerContext.Provider value={MountedQrCodeInner}>
+                <Suspense fallback={null}>
+                    <MountedQrCodeInner value={value} color={color} centerIcon={centerIcon} />
+                </Suspense>
+            </MountedQrCodeInnerContext.Provider>
         </Flex>
     );
 };

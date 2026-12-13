@@ -6,9 +6,9 @@ import path from 'path';
 import { REACT_COMPILER_SCAN_ROOTS, reactCompilerOptions } from './reactCompiler';
 
 /**
- * Finds the four failure modes the React Compiler has actually shipped in this repository. Neither the
- * compiler-backed ESLint rules nor `@swc/jest` (which executes no babel plugin) can see any of them,
- * so this is the only gate that can.
+ * Finds the five failure modes the React Compiler has actually shipped or triggered in this
+ * repository. Neither the compiler-backed ESLint rules nor `@swc/jest` (which executes no babel
+ * plugin) can see any of them, so this is the only gate that can.
  *
  * 1. `findings` — a render-time read of a `react-hook-form` accessor that the compiler caches on a
  *    dependency which never changes identity. `useForm()` returns a `useRef` payload, so `watch`,
@@ -36,9 +36,14 @@ import { REACT_COMPILER_SCAN_ROOTS, reactCompilerOptions } from './reactCompiler
  *    consequent — the impure read sits at render level, between two guards, inside no guard at all.
  *    `ConnectionGlobalModalContext.tsx` shipped one: a Bluetooth liveness cut-off frozen at mount.
  *
+ * 5. `outlinedCaptureErrors` — a callback inside a nested React component that the compiler
+ *    outlines to module scope (`function _temp()`) while still referencing a closure-scoped local
+ *    from an enclosing non-component function, throwing a `ReferenceError` at runtime.
+ *    `Markdown.tsx`, `Timerange.tsx` and `QrCode.tsx` hit this in their lazy-load fallbacks.
+ *
  * ONCE THE READS BELOW SUBSCRIBE THROUGH `useWatch`, THE FIRST CHANNEL AND ITS OPT-OUT DIRECTIVES GO
  * AWAY. The next two last as long as react-hook-form keeps its form objects' identity across updates.
- * The fourth outlives them all — it guards a compiler behaviour, not a library.
+ * The last two outlive them all — they guard compiler behaviours, not a library.
  */
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -907,10 +912,14 @@ const getRootIdentifier = (node: t.Node): t.Identifier | null => {
         : null;
 };
 
+const isFormStateHookCall = (node: t.Node | null | undefined): boolean =>
+    t.isCallExpression(node) && t.isIdentifier(node.callee, { name: 'useFormState' });
+
 /**
- * `formState`, `methods.formState`, or a binding destructured out of one under another name, which
- * the compiler emits itself (`const { formState: t0 } = useForm()`). Each is read afresh on every
- * render, so a cache keyed on it refills with every new `formState` proxy.
+ * `formState`, `methods.formState`, a `useFormState()` return value, or a binding destructured
+ * out of `formState` under another name, which the compiler emits itself
+ * (`const { formState: t0 } = useForm()`). Each is read afresh on every render, so a cache keyed
+ * on it refills with every new `formState` proxy.
  */
 const isFormStateDependency = (dependency: t.Expression, scopePath: NodePath<Node>): boolean => {
     const dependencyPath = getPropertyPath(dependency);
@@ -923,9 +932,15 @@ const isFormStateDependency = (dependency: t.Expression, scopePath: NodePath<Nod
     }
 
     const declarator = scopePath.scope.getBinding(dependency.name)?.path.node;
+    if (!t.isVariableDeclarator(declarator)) {
+        return false;
+    }
+
+    if (t.isIdentifier(declarator.id) && isFormStateHookCall(declarator.init)) {
+        return true;
+    }
 
     return (
-        t.isVariableDeclarator(declarator) &&
         t.isObjectPattern(declarator.id) &&
         declarator.id.properties.some(
             property =>
@@ -1077,9 +1092,6 @@ type CollectEditedInPlaceReadsParams = {
     renderEvaluatedCallbacks: Set<t.Node>;
     editedInPlaceReads: EditedInPlaceReadFinding[];
 };
-
-const isFormStateHookCall = (node: t.Node | null | undefined): boolean =>
-    t.isCallExpression(node) && t.isIdentifier(node.callee, { name: 'useFormState' });
 
 const isPatternInsideFormStateProperty = (pattern: t.Node, bindingName: string): boolean => {
     if (!t.isObjectPattern(pattern)) {
