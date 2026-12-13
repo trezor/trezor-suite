@@ -20,9 +20,3 @@ export type SolanaStepPayload = z.infer<typeof solanaStepPayloadSchema>;
 
 export const parseSolanaStepPayload = (step: StakingStep): SolanaStepPayload =>
     solanaStepPayloadSchema.parse(step.payload);
-
-export const SOLANA_PRODUCT_ERROR_CODES = {
-    amountRequired: 'amount-required',
-    amountBelowMinimum: 'amount-below-minimum',
-    nothingToWithdraw: 'nothing-to-withdraw',
-} as const;
