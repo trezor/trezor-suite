@@ -18,6 +18,8 @@ import stellarProto from '@trezor/protobuf/src/definitions/messages-stellar_dict
 import telemetryProto from '@trezor/protobuf/src/definitions/messages-telemetry_dict';
 import thpProto from '@trezor/protobuf/src/definitions/messages-thp_dict';
 import tronProto from '@trezor/protobuf/src/definitions/messages-tron_dict';
+import wardConnectProto from '@trezor/protobuf/src/definitions/messages-ward-connect_dict';
+import wardProto from '@trezor/protobuf/src/definitions/messages-ward_dict';
 import optionsProto from '@trezor/protobuf/src/definitions/options_dict';
 
 const definitionModules = [
@@ -40,6 +42,10 @@ const definitionModules = [
     telemetryProto,
     thpProto,
     tronProto,
+    // WARD is two files, the shared types and its messages over this connection. A file left out
+    // here still type-checks, but its messages fail to decode at runtime.
+    wardProto,
+    wardConnectProto,
     optionsProto,
 ];
 
