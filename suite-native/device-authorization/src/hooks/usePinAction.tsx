@@ -12,6 +12,7 @@ import { type PinActionType } from '@suite-native/navigation';
 import { useToast } from '@suite-native/toasts';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { useCurrentRef } from '@trezor/react-utils';
 
 import { useDeviceConnectionGuard } from './useDeviceConnectionGuard';
 
@@ -134,12 +135,11 @@ export const usePinAction = ({ type, onSuccess, onError }: PinActionProps) => {
         }
     }, [analytics, type, devicePath, showSuccess, onSuccess, handleError, navigation]);
 
+    const handlePinActionRef = useCurrentRef(handlePinAction);
+
     useFocusEffect(
         useCallback(() => {
-            if (!isDeviceConnectionGuardVisible) handlePinAction();
-
-            // handlePinAction is excluded as it depends on device path that could unintentionally trigger the useEffect
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, [isDeviceConnectionGuardVisible]),
+            if (!isDeviceConnectionGuardVisible) handlePinActionRef.current();
+        }, [isDeviceConnectionGuardVisible, handlePinActionRef]),
     );
 };

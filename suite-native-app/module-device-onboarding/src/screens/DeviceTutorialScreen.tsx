@@ -13,6 +13,7 @@ import {
     useInterceptNativeNavigation,
 } from '@suite-native/navigation';
 import TrezorConnect from '@trezor/connect';
+import { useCurrentRef } from '@trezor/react-utils';
 
 import { DeviceOnboardingScreenWithExitButton } from '../components/DeviceOnboardingScreenWithExitButton';
 
@@ -20,21 +21,19 @@ export const DeviceTutorialScreen = ({
     navigation,
 }: StackProps<DeviceOnboardingStackParamList, DeviceOnboardingStackRoutes.DeviceTutorial>) => {
     const device = useSelector(selectSelectedDevice);
+    const deviceRef = useCurrentRef(device);
     useInterceptNativeNavigation();
 
     useFocusEffect(
         useCallback(() => {
             const showTutorial = async () => {
                 await requestPrioritizedDeviceAccess(() =>
-                    TrezorConnect.showDeviceTutorial({ device }),
+                    TrezorConnect.showDeviceTutorial({ device: deviceRef.current }),
                 );
                 navigation.replace(DeviceOnboardingStackRoutes.CreateOrRecoverCrossroads);
             };
             showTutorial();
-
-            // This use effect should be triggered only during the first render
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, []),
+        }, [navigation, deviceRef]),
     );
 
     const handleSkipTutorial = () => {

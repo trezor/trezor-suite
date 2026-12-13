@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useMemo } from 'react';
 import { FadeInDown, FadeOutDown, LinearTransition } from 'react-native-reanimated';
 
 import { useNavigation } from '@react-navigation/native';
@@ -204,16 +204,18 @@ export const FirmwareInstallationScreenContent = ({
         openLink(SUITE_MOBILE_SUPPORT_URL);
     }, [openLink]);
 
+    const startInitialFirmwareUpdate = useEffectEvent(() => {
+        handleAnalyticsReportStarted({ startType: 'normal' });
+        startFirmwareUpdate();
+    });
+
     useEffect(() => {
         // Small delay to let initial screen animation finish
         const timeout = setTimeout(() => {
-            handleAnalyticsReportStarted({ startType: 'normal' });
-
-            startFirmwareUpdate();
+            startInitialFirmwareUpdate();
         }, 2000);
 
         return () => clearTimeout(timeout);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const isError = status === 'error';
