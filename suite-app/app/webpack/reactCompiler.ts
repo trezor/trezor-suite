@@ -38,39 +38,12 @@ export const REACT_COMPILER_PATHS: readonly string[] = [
     // Wave 1a. Already compiled in production on mobile, where `experiments.reactCompiler` covers
     // every `suite-common/*` source the Expo bundle pulls in.
     'suite-common',
-    // Wave 1b, one revertible entry per sub-wave, lowest bailout rate first.
-    'packages/suite/src/views',
-    // App frame code that moved out of `packages/suite/src/components` and `views`, where it was
-    // compiled. The other files in `suite-app/app/src` were never compiled.
-    'suite-app/app-modal',
-    'suite-app/app/src/AppRouter',
-    'suite-app/app/src/ModalSwitcher',
-    'suite-app/app/src/Preloader',
-    'suite-app/app/src/layouts',
-    'suite-app/module-account-detail',
-    'suite-app/module-activity-center',
-    'suite-app/module-apps-embedding',
-    'suite-app/module-assets',
-    'suite-app/module-coinjoin',
-    'suite-app/module-connect-popup',
-    'suite-app/module-earn',
-    'suite-app/module-home',
-    'suite-app/module-onboarding',
-    'suite-app/module-password-manager',
-    'suite-app/module-receive',
-    'suite-app/module-refer-a-friend',
-    'suite-app/module-send',
-    'suite-app/module-settings',
-    'suite-app/module-sign-verify',
-    'suite-app/module-trading',
-    'suite-app/module-transactions',
-    'packages/suite/src/components',
-    'packages/suite/src/hooks',
-    // Lego that moved out of `packages/suite/src/components` and `views`, where it was compiled.
-    'suite/amount',
-    'suite/fees',
-    'suite/send',
-    'suite/trading',
+    // Wave 1b + Wave 2: all application code, remaining `packages/suite` (`support`, `utils`),
+    // all `@suite/*` lego packages, and web/desktop network UI modules.
+    'packages/suite',
+    'suite-app',
+    'suite',
+    'networks',
 ];
 
 /**
