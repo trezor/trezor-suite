@@ -20,6 +20,7 @@ export {
     type ToEvmSignTransactionParams,
     toEvmSignTransaction,
 } from './evmSignTransaction';
+export { getEvmTransactionHash } from './evmTransactionHash';
 
 export { Calldata } from './calldata/calldata';
 export { Verifier } from './calldata/verifier';
