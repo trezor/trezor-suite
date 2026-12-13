@@ -18,6 +18,8 @@ import * as stellarProto from '@trezor/protobuf/src/definitions/messages-stellar
 import * as telemetryProto from '@trezor/protobuf/src/definitions/messages-telemetry_pb';
 import * as thpProto from '@trezor/protobuf/src/definitions/messages-thp_pb';
 import * as tronProto from '@trezor/protobuf/src/definitions/messages-tron_pb';
+import * as wardConnectProto from '@trezor/protobuf/src/definitions/messages-ward-connect_pb';
+import * as wardProto from '@trezor/protobuf/src/definitions/messages-ward_pb';
 import * as messagesProto from '@trezor/protobuf/src/definitions/messages_pb';
 import * as optionsProto from '@trezor/protobuf/src/definitions/options_pb';
 
@@ -42,6 +44,13 @@ export const loadProtobufModules = () => {
         telemetryProto,
         thpProto,
         tronProto,
+        wardProto,
+        // WARD IS TWO FILES, and both are needed: the shared types are in `messages-ward`, the
+        // messages of WARD over this connection (`WardLeafAck`, `WardEntryRequest`) in
+        // `messages-ward-connect`. A file left out here type-checks perfectly and then fails to
+        // decode at runtime, because the types come from the definitions and the DESCRIPTORS come
+        // from this list.
+        wardConnectProto,
         messagesProto,
         optionsProto,
     ];
