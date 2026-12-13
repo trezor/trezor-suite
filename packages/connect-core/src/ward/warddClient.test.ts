@@ -11,6 +11,7 @@ import {
     relayProof,
 } from '@trezor/ward-core';
 
+import { createWarddProvider } from './createWarddProvider';
 import { WarddClient, WarddError, stripAbsent } from './warddClient';
 
 // A scripted wardd holding the token 'good'; `impostor` answers hello without knowing it.
@@ -178,6 +179,57 @@ describe('WarddClient', () => {
         expect(error).toBeInstanceOf(WarddError);
         expect(error.code).toBe('wm_conflict');
         client.close();
+    });
+});
+
+describe('createWarddProvider', () => {
+    let wardd: Awaited<ReturnType<typeof startWardd>>;
+    beforeEach(async () => {
+        wardd = await startWardd();
+    });
+    afterEach(() => wardd.close());
+
+    it('sends only the WARD child when opening an Evolu replica', async () => {
+        const provider = createWarddProvider({ socket: wardd.socket, token: 'good' });
+        const evoluNode = Buffer.from(Array.from({ length: 64 }, (_, i) => i)).toString('hex');
+        try {
+            await provider.openStore({ wardId: 'ab'.repeat(32), evoluNode });
+            expect(wardd.received.find(frame => frame.method === 'openStore').params).toEqual({
+                wardId: 'ab'.repeat(32),
+                wardOwnerSecret: 'fa46e3e20d89f32d8e70c6864f06407a79d036a7cf851d2fcfbb5228ffce42d3',
+            });
+        } finally {
+            await provider.dispose?.();
+        }
+    });
+
+    it('rebuilds the cumulative staged set a batched flush needs from one pull at a time', async () => {
+        const provider = createWarddProvider({ socket: wardd.socket, token: 'good' });
+        await provider.serveEntry({ entry_key: 'a1' });
+        await provider.serveEntry({ entry_key: 'b2', staged: { entry_key: 'a1', commit: 'c1' } });
+        await provider.serveEntry({ entry_key: 'c3', staged: { entry_key: 'b2', commit: 'c2' } });
+        // a pull without `staged` is the start of the next conversation
+        await provider.serveEntry({ entry_key: 'd4' });
+        const staged = wardd.received
+            .filter(f => f.method === 'serveEntry')
+            .map(f => f.params.staged);
+        expect(staged).toEqual([
+            [],
+            [['a1', 'c1']],
+            [
+                ['a1', 'c1'],
+                ['b2', 'c2'],
+            ],
+            [],
+        ]);
+        await provider.dispose?.();
+    });
+
+    it('applies a result through wardd, nulls stripped', async () => {
+        const provider = createWarddProvider({ socket: wardd.socket, token: 'good' });
+        const out = await provider.applyResult({ counter: 1, content: null, auth_commit: 'aa' });
+        expect(out).toEqual({ method: 'applyResult', params: { counter: 1, auth_commit: 'aa' } });
+        await provider.dispose?.();
     });
 });
 
