@@ -176,7 +176,8 @@ export class DeviceCurrentSession implements TypedCallProvider {
 
     /**
      * Like `typedCall`, for `wardRelay`, but returns any response type, since only wardd knows what
-     * it expected, and returns WARD pulls instead of answering them.
+     * it expected, and returns WARD pulls instead of answering them from the `wardProvider`: a
+     * provider backed by wardd would wait on the conversation it is inside of.
      */
     relayCall(type: string, msg: Record<string, unknown> = {}) {
         if (!RELAY_DEVICE_CALLS.includes(type)) {
@@ -307,6 +308,24 @@ export class DeviceCurrentSession implements TypedCallProvider {
                         : { passphrase: promptRes.payload.value.normalize('NFKD') };
 
                     [name, data] = ['PassphraseAck', payload];
+                    break;
+                }
+                case 'WardEntryRequest': {
+                    // WARD's PULL model: the device interrupts the call to ask the host for the
+                    // leaf at a keyed path, and resumes once it has the ack. Answered by the
+                    // `wardProvider` Core registered at init -- no UI, unlike its neighbours here.
+                    const promptRes = await Promise.race([
+                        this.device.prompt(DEVICE.WARD_ENTRY, { request: res.message }),
+                        abortPromise.then(nestedError),
+                    ]);
+
+                    if (!promptRes.success) {
+                        const cancelRes = await this.call('Cancel', {});
+
+                        return cancelRes.success ? promptRes : cancelRes;
+                    }
+
+                    [name, data] = ['WardEntryAck', promptRes.payload];
                     break;
                 }
                 case 'WordRequest': {

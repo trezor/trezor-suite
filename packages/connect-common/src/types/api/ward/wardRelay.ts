@@ -3,8 +3,9 @@ import { type Static, Type } from '@trezor/schema-utils';
 import type { Params, Response } from '../../params';
 
 /**
- * Lends the device to `wardd`, the local WARD service, for one conversation. Button requests, PIN
- * and passphrase are handled as for any other call.
+ * Lends the device to `wardd`, the local WARD service, for one conversation. Pulls go to wardd, not
+ * to the registered `wardProvider`; button requests, PIN and passphrase are handled as for any
+ * other call.
  *
  * - `sync`: bring the device to the WM's head. A device off the WM's history needs `rejoin: true`,
  *   confirmed on the device, which discards its changes above the fork.
