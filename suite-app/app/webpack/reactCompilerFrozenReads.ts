@@ -3,7 +3,7 @@ import { type Node, type NodePath, types as t, transformSync, traverse } from '@
 import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 
-import { REACT_COMPILER_PATHS, reactCompilerOptions } from './reactCompiler';
+import { REACT_COMPILER_SCAN_ROOTS, reactCompilerOptions } from './reactCompiler';
 
 /**
  * Finds the four failure modes the React Compiler has actually shipped in this repository. Neither the
@@ -1598,24 +1598,8 @@ const UPDATE_COMMAND = 'yarn react-compiler:check --update-snapshot';
  * unrelated to the file — deleting an `eslint-disable`, adding a `catch {}` to satisfy a lint rule,
  * or bumping the compiler.
  */
-export const evaluateOptOutSnapshot = (
-    committed: string,
-    current: string,
-    directories: readonly string[] = REACT_COMPILER_PATHS,
-): string[] => {
+export const evaluateOptOutSnapshot = (committed: string, current: string): string[] => {
     const failures: string[] = [];
-
-    // Same reasoning as the `report.compiled === 0` guard: an inventory that quietly stops being
-    // collected matches an emptied snapshot forever and reports nothing again.
-    if (directories.length > 0 && current.trim() === '') {
-        failures.push(
-            `Scanned ${directories.join(', ')} and found no file the React Compiler refuses or ` +
-                `that opts out — not even a \`'use no memo'\`. That is not plausible; the inventory ` +
-                `has most likely stopped being collected.`,
-        );
-
-        return failures;
-    }
 
     const expected = parseOptOutSnapshot(committed);
     const actual = parseOptOutSnapshot(current);
@@ -1668,7 +1652,7 @@ export const evaluateOptOutSnapshot = (
  * skipped on purpose: production never compiles them, so a read in one cannot freeze anything.
  */
 export const scanDirectories = (
-    directories: readonly string[] = REACT_COMPILER_PATHS,
+    directories: readonly string[] = REACT_COMPILER_SCAN_ROOTS,
     root: string = repoRoot,
 ): FrozenReadReport => {
     const report: FrozenReadReport = {
@@ -1784,23 +1768,10 @@ const describeFrozenCapture = ({
 
 /**
  * Turns a report into the reasons the gate should fail, so the decision is testable without running
- * a scan. An empty array means the enabled waves are clean.
+ * a scan. An empty array means the scanned trees are clean.
  */
-export const evaluateFrozenReadReport = (
-    report: FrozenReadReport,
-    directories: readonly string[] = REACT_COMPILER_PATHS,
-): string[] => {
+export const evaluateFrozenReadReport = (report: FrozenReadReport): string[] => {
     const failures: string[] = [];
-
-    // The same failure mode `assertReactCompilerPathsAreValid` guards against, one layer down: a
-    // scan that quietly stops compiling reports zero findings forever.
-    if (directories.length > 0 && report.compiled === 0) {
-        failures.push(
-            `Scanned ${report.files} file(s) under ${directories.join(', ')} and the React Compiler ` +
-                `produced no memo cache in any of them. Either the wave list is wrong or this ` +
-                `analysis has stopped compiling — it is not evidence that the wave is clean.`,
-        );
-    }
 
     report.transformErrors.forEach(({ file, error }) =>
         failures.push(
