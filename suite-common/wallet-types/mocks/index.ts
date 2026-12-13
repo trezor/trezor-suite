@@ -16,6 +16,33 @@ export {
 } from './mockEthereumStakingGoldenPayloads';
 export { mockGetTradedAccountKeys } from './mockGetTradedAccountKeys';
 export {
+    MOCK_SOLANA_STAKING_GOLDEN_AMOUNTS,
+    MOCK_SOLANA_STAKING_GOLDEN_BACKEND,
+    MOCK_SOLANA_STAKING_GOLDEN_DESCRIPTOR,
+    MOCK_SOLANA_STAKING_GOLDEN_DEVICE,
+    MOCK_SOLANA_STAKING_GOLDEN_FEE_INFO,
+    MOCK_SOLANA_STAKING_GOLDEN_NEXT_BLOCKHASH,
+    MOCK_SOLANA_STAKING_GOLDEN_NOW,
+    MOCK_SOLANA_STAKING_GOLDEN_PATH,
+    MOCK_SOLANA_STAKING_GOLDEN_RESPONSES,
+    MOCK_SOLANA_STAKING_GOLDEN_RPC,
+    MOCK_SOLANA_STAKING_GOLDEN_SCENARIOS,
+    MOCK_SOLANA_STAKING_GOLDEN_SETTINGS,
+    MOCK_SOLANA_STAKING_GOLDEN_STAKE_ACCOUNTS,
+    createSolanaStakingGoldenRecorder,
+    mockSolanaStakingGoldenAccount,
+    mockSolanaStakingGoldenConnection,
+    mockSolanaStakingGoldenPayloads,
+    toSolanaStakingGoldenPendingTransaction,
+    type SolanaStakingGoldenBlockhash,
+    type SolanaStakingGoldenCall,
+    type SolanaStakingGoldenConnection,
+    type SolanaStakingGoldenOperation,
+    type SolanaStakingGoldenPlatform,
+    type SolanaStakingGoldenProgramAccount,
+    type SolanaStakingGoldenRecording,
+} from './mockSolanaStakingGoldenPayloads';
+export {
     MOCK_CARDANO_EVERSTAKE_DREP_ID,
     MOCK_CARDANO_EVERSTAKE_OTHER_POOL,
     MOCK_CARDANO_EVERSTAKE_POOL,
