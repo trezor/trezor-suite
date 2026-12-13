@@ -105,6 +105,25 @@ describe('planEthereumEverstakePooledOperation', () => {
         ).rejects.toEqual(amountRequired);
     });
 
+    it('refuses an unstake above the stake of the position, as the form would', async () => {
+        const unstakeAboveStaked = new StakingAdapterError(
+            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.unstakeAboveStaked,
+        );
+
+        await expect(
+            plan({ operation: 'unstake', amount: position.balances.staked }),
+        ).resolves.toMatchObject({ amount: position.balances.staked });
+        await expect(
+            plan({
+                operation: 'unstake',
+                amount: stakingAmountSchema.parse('2000000000000000001'),
+            }),
+        ).rejects.toEqual(unstakeAboveStaked);
+        await expect(plan({ operation: 'unstake', position: null })).rejects.toEqual(
+            unstakeAboveStaked,
+        );
+    });
+
     it("refuses a stake below the deployment's minimum", async () => {
         await expect(
             plan({ operation: 'stake', amount: stakingAmountSchema.parse('9999999999999999') }),

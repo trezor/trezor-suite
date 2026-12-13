@@ -1,4 +1,4 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { StakingAdapterError, stakingAmountSchema } from '@suite-common/earn-staking-common';
 import {
     mockStakingAccount,
     mockStakingFeeInfo,
@@ -14,7 +14,10 @@ import { BigNumber } from '@trezor/utils';
 
 import { buildEverstakeContractCall, composeEthereumEverstakePooledStep } from './compose';
 import { getEverstakePoolDeployment } from './deployments';
-import { type EthereumEverstakePooledStepPayload } from './types';
+import {
+    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
+    type EthereumEverstakePooledStepPayload,
+} from './types';
 import { type EvmKitBlockchainDep } from '../../../kits/evm/types';
 
 const deployment = getEverstakePoolDeployment(asNetworkSymbol('eth'));
@@ -109,6 +112,10 @@ describe('buildEverstakeContractCall', () => {
 });
 
 describe('composeEthereumEverstakePooledStep', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     it('composes the call through the EVM kit with the staking gas reserve', async () => {
         const deps = createDeps();
 
@@ -141,6 +148,19 @@ describe('composeEthereumEverstakePooledStep', () => {
         expect(unstake.outputs).toEqual([{ address: deployment.poolAddress, amount }]);
         expect(withdraw.unsignedTx).toMatchObject({ value: '0' });
         expect(withdraw.outputs).toEqual([{ address: deployment.accountingAddress, amount }]);
+    });
+
+    it('refuses calldata that does not verify as the plan, before estimating its gas', async () => {
+        const deps = createDeps();
+        // An encoder that attributes the stake to another source.
+        jest.spyOn(Calldata.evm.everstake.stake, 'encode').mockReturnValue(
+            Calldata.evm.everstake.stake.encode({ source: new BigNumber('1') }),
+        );
+
+        await expect(compose({ kind: 'stake', amount }, deps)).rejects.toEqual(
+            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.calldataMismatch),
+        );
+        expect(deps.blockchain.estimateFee).not.toHaveBeenCalled();
     });
 
     it('refuses a step that is not its own', async () => {

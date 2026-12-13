@@ -68,7 +68,8 @@ export const createEthereumEverstakePooledProduct = ({
     const composeStep = (params: ComposeStepParams) =>
         composeEthereumEverstakePooledStep({ ...params, deployment, sdkSource }, deps);
 
-    const signStep = (params: SignStepParams) => signEthereumEverstakePooledStep(params, deps);
+    const signStep = (params: SignStepParams) =>
+        signEthereumEverstakePooledStep({ ...params, deployment, sdkSource }, deps);
 
     const broadcastStep = (params: BroadcastStepParams) =>
         broadcastEthereumEverstakePooledStep(params, deps);

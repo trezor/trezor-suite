@@ -2,7 +2,6 @@ import {
     type PlanOperationParams,
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
-    type StakingAmount,
     type StakingPlan,
     type StakingPlanTarget,
     type StakingProductId,
@@ -26,9 +25,6 @@ const toStep = (payload: EthereumEverstakePooledStepPayload): StakingStep => ({
     review: 'app-and-device',
     payload,
 });
-
-const hasPositiveAmount = (amount: StakingAmount | null): amount is StakingAmount =>
-    amount !== null && isPositiveStakingAmount(amount);
 
 export type PlanEthereumEverstakePooledOperationParams = PlanOperationParams & {
     productId: StakingProductId;
@@ -55,7 +51,7 @@ export const planEthereumEverstakePooledOperation = ({
 
     switch (operation) {
         case 'stake': {
-            if (!hasPositiveAmount(amount)) {
+            if (amount === null || !isPositiveStakingAmount(amount)) {
                 return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountRequired);
             }
 
@@ -66,8 +62,13 @@ export const planEthereumEverstakePooledOperation = ({
             return plan([toStep({ kind: 'stake', amount })], [poolTarget]);
         }
         case 'unstake': {
-            if (!hasPositiveAmount(amount)) {
+            if (amount === null || !isPositiveStakingAmount(amount)) {
                 return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountRequired);
+            }
+
+            // The sign-time pool check refuses this too, but only after the user confirmed.
+            if (new BigNumber(amount).gt(position?.balances.staked ?? 0)) {
+                return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.unstakeAboveStaked);
             }
 
             return plan([toStep({ kind: 'unstake', amount })], [poolTarget]);
@@ -75,7 +76,7 @@ export const planEthereumEverstakePooledOperation = ({
         case 'withdraw': {
             const withdrawable = position?.balances.withdrawable ?? null;
 
-            if (!hasPositiveAmount(withdrawable)) {
+            if (withdrawable === null || !isPositiveStakingAmount(withdrawable)) {
                 return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.nothingToWithdraw);
             }
 

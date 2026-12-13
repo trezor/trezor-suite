@@ -6,6 +6,7 @@ import {
 import { Calldata } from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
+import { verifyEverstakeCalldata } from './calldata';
 import { STAKE_GAS_LIMIT_RESERVE, UNSTAKE_INTERCHANGES } from './constants';
 import { type EverstakePoolDeployment } from './deployments';
 import {
@@ -72,8 +73,8 @@ export type ComposeEthereumEverstakePooledStepParams = ComposeStepParams & {
     sdkSource: string;
 };
 
-// The review shows the amount of the operation, which an unstake and a withdrawal carry in the
-// calldata rather than in the value sent.
+// The review shows the amount of the operation, which an unstake carries in its calldata and a
+// withdrawal takes from the position at plan time, rather than in the value sent.
 export const composeEthereumEverstakePooledStep = async (
     {
         account,
@@ -87,6 +88,8 @@ export const composeEthereumEverstakePooledStep = async (
 ): Promise<ComposedStakingStep> => {
     const payload = parseEthereumEverstakePooledStepPayload(step);
     const call = buildEverstakeContractCall({ payload, deployment, sdkSource });
+
+    verifyEverstakeCalldata({ payload, call, deployment, sdkSource });
 
     const composed = await composeEvmContractCall(
         { account, call, feeInfo, customFee, gasLimitReserve: STAKE_GAS_LIMIT_RESERVE },
