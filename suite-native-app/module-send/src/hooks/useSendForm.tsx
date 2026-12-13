@@ -610,6 +610,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
 
     if (!account || !networkFeeInfo) return null;
 
+    const watchedAmount = watchedFormValues.outputs?.[0]?.amount ?? '';
     const feeStatusParams = {
         symbol: account.symbol,
         availableBalance: account.availableBalance,
@@ -619,7 +620,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const { isFeeReady, maxAmountForReserve } = getSendFeeStatus({
         ...feeStatusParams,
         feeLevel: feeLevels[sendFormDraft?.selectedFee ?? 'normal'],
-        amount: watchedFormValues.outputs?.[0]?.amount ?? '',
+        amount: watchedAmount,
     });
 
     const handleSubmitSendForm = handleSubmit(async formValues => {
@@ -680,16 +681,18 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     });
 
     const amount = isAmountInSats
-        ? getValues('outputs.0.amount')
-        : convertAmountUnitsToSubunits(getValues('outputs.0.amount'), network?.decimals ?? 0);
+        ? watchedAmount
+        : convertAmountUnitsToSubunits(watchedAmount, network?.decimals ?? 0);
     const maxSpendableAmount = getSendMaxAmount({
         isTokenFlow: !!tokenContract,
         tokenBalance: tokenInfo?.balance,
         normalFeeLevelMaxAmount: maxSendAmountByFeeLevel?.normal,
     });
 
+    const { formState } = form;
     const sendForm: UseFormReturn<SendOutputsFormValues> & typeof amountConversion = {
         ...form,
+        formState,
         ...amountConversion,
     };
 

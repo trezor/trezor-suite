@@ -272,15 +272,23 @@ const renderSendForm = ({ feeLevels = {}, onStoreFeeLevels }: RenderSendFormPara
         return dispatch(action);
     }) as typeof store.dispatch;
 
-    return renderHookWithStoreProvider(() => useSendForm(xrpAccount.key), {
-        services: {
-            store,
-            networks: {
-                addressValidator: mockAddressValidator({ isAddressValid: () => true }),
-                getNamedAddressSupport: () => ({ isNameLike: () => false }),
+    return renderHookWithStoreProvider(
+        () => {
+            const sendForm = useSendForm(xrpAccount.key);
+            void sendForm?.form.formState.isValid;
+
+            return sendForm;
+        },
+        {
+            services: {
+                store,
+                networks: {
+                    addressValidator: mockAddressValidator({ isAddressValid: () => true }),
+                    getNamedAddressSupport: () => ({ isNameLike: () => false }),
+                },
             },
         },
-    });
+    );
 };
 
 type SendForm = NonNullable<ReturnType<typeof useSendForm>>['form'];
@@ -378,5 +386,22 @@ describe('useSendForm compose results', () => {
             networkSymbol: xrpSymbol,
             isDisabled: true,
         });
+    });
+
+    it('updates subunit amount and formState validity when outputs change', async () => {
+        const { result } = await renderSendForm({ feeLevels: composedLevels });
+
+        expect(result.current!.amount).toBe('-1');
+        expect(result.current!.form.formState.isValid).toBe(false);
+
+        await act(() => {
+            result.current!.form.setValue('isDestinationTagEnabled', false);
+        });
+        await enterOutput(result.current!.form, recipientA, '0.5');
+        await waitFor(() => expect(pendingComposes).toHaveLength(1));
+        await resolveCompose(0, composedLevels);
+
+        await waitFor(() => expect(result.current!.form.formState.isValid).toBe(true));
+        expect(result.current!.amount).toBe('500000');
     });
 });
