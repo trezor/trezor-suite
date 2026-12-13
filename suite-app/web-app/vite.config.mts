@@ -331,11 +331,15 @@ const faviconPlugin = (): Plugin => {
     };
 };
 
-// Plugin to resolve bare module specifiers (e.g. @trezor/blockchain-link/src/workers/blockbook)
-// inside new Worker(new URL(..., import.meta.url)) calls.
-// In dev mode, Vite doesn't bundle — the browser constructs the URL at runtime and has no way to
-// resolve bare package specifiers, so we must expand them to /@fs/ paths that the dev server
-// can serve directly. In production, rolldown resolves them through the alias config at build time.
+// Matches `new URL(/* optional webpack comment */ '@scope/pkg/...', import.meta.url)` inside
+// worker constructors (e.g. `packages/blockchain-core/src/workers/workers.browser.ts`).
+const BARE_PACKAGE_WORKER_URL_PATTERN =
+    /new URL\(\s*(?:\/\*[\s\S]*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/g;
+
+// Resolves bare package specifiers inside `new Worker(new URL(..., import.meta.url))` calls.
+// Vite's built-in worker URL transform treats `new URL()` arguments as relative paths (producing
+// `<importer-dir>/@trezor/...`), so in dev we resolve bare `@...` specifiers through Vite's own
+// resolver (`this.resolve`) into `/@fs/` paths before the built-in worker plugin runs.
 const resolveWorkerUrlsPlugin = (): Plugin => ({
     name: 'resolve-worker-urls',
     enforce: 'pre',
@@ -343,16 +347,13 @@ const resolveWorkerUrlsPlugin = (): Plugin => ({
     async transform(code, id) {
         if (!code.includes('new Worker') || !code.includes('import.meta.url')) return null;
 
-        const pattern =
-            /new URL\(\s*(?:\/\*[\s\S]*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/gm;
-        const matches = [...code.matchAll(pattern)];
+        const matches = [...code.matchAll(BARE_PACKAGE_WORKER_URL_PATTERN)];
         if (matches.length === 0) return null;
 
         let transformed = code;
         let changed = false;
 
-        for (const match of matches) {
-            const [fullMatch, , specifier] = match;
+        for (const [fullMatch, , specifier] of matches) {
             if (!specifier) continue;
             const resolved = await this.resolve(specifier, id);
             if (resolved?.id && !resolved.external) {
