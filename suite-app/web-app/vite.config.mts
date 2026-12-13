@@ -17,10 +17,7 @@ import {
     reduxLoggerEnabled,
     transportBrowserPing,
 } from '@suite-app/app/webpack/env';
-import {
-    reactCompilerOptions,
-    shouldCompileWithReactCompiler,
-} from '@suite-app/app/webpack/reactCompiler';
+import { reactCompilerOptions } from '@suite-app/app/webpack/reactCompiler';
 
 import { sharedAliases as alias, noopCoreJsPlugin } from './viteShared';
 import { suiteVersion } from '../../packages/suite/package.json';
@@ -463,6 +460,7 @@ export default defineConfig({
         wasm(),
         react(),
         babel({
+            presets: [reactCompilerPreset(reactCompilerOptions)],
             plugins: [
                 [
                     'babel-plugin-styled-components',
@@ -471,12 +469,6 @@ export default defineConfig({
                         fileName: false,
                     },
                 ],
-            ],
-            overrides: [
-                {
-                    include: shouldCompileWithReactCompiler,
-                    presets: [reactCompilerPreset(reactCompilerOptions)],
-                },
             ],
         }),
     ],

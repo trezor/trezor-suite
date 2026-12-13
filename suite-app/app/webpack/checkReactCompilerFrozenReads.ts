@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
-import { REACT_COMPILER_PATHS } from './reactCompiler';
+import { REACT_COMPILER_SCAN_ROOTS } from './reactCompiler';
 import {
     OPT_OUT_SNAPSHOT_FILE,
     evaluateFrozenReadReport,
@@ -21,19 +21,20 @@ const readSnapshot = () => {
 };
 
 /**
- * Fails the build on the four things the React Compiler won't catch, and would result in runtime
+ * Fails the build on the things the React Compiler won't catch, and would result in runtime
  * code bugs:
  * - `react-hook-form` accessor read during render
  * - a cached spread of `useForm()`'s return value with no `formState` in its key
  * - a cached read of form state react-hook-form edits in place
  * - an impure render-scoped value captured by a cached closure
+ * - a compiler-outlined callback that still references a local closure variable
  * Files excluded from compilation are listed in a snapshot; the script fails if there is a drift
  * from the snapshot.
  * Run locally with `--update-snapshot` param to update the snapshot.
  * See `reactCompilerFrozenReads.ts` for why nothing else in the repository can catch any of them.
  *
- * Deliberately not a jest test: Nx would key a cached pass on `@trezor/suite`'s dependency graph,
- * and `REACT_COMPILER_PATHS` (all of `suite-common`) reaches beyond it.
+ * Deliberately not a jest test: Nx would key a cached pass on `@suite-app/app`'s dependency graph,
+ * and `REACT_COMPILER_SCAN_ROOTS` reaches beyond it.
  */
 (() => {
     const logLabel = 'React Compiler frozen form reads checked in';
@@ -58,7 +59,7 @@ const readSnapshot = () => {
     // eslint-disable-next-line no-console -- build tooling reports progress on the console
     console.log(
         `Compiled ${report.compiled} of ${report.files} file(s) under ` +
-            `${REACT_COMPILER_PATHS.join(', ') || '<no wave enabled>'} and examined ` +
+            `${REACT_COMPILER_SCAN_ROOTS.join(', ')} and examined ` +
             `${report.guards} memo-cache guard(s). ${report.optOuts.length} file(s) are not fully ` +
             `compiled; ${OPT_OUT_SNAPSHOT_FILE} lists them.`,
     );

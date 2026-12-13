@@ -12,5 +12,5 @@ export {
     transportBrowserPing,
 } from './env';
 export { NixosInterpreterPlugin } from './nixosInterpreterPlugin';
-export { reactCompilerOptions, shouldCompileWithReactCompiler } from './reactCompiler';
+export { reactCompilerOptions } from './reactCompiler';
 export { ShellSpawnPlugin } from './shellSpawnPlugin';
