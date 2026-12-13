@@ -1,5 +1,6 @@
 import {
     type GetTransactionsParams,
+    type SolanaStakeAccount,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
@@ -13,6 +14,10 @@ import {
     solanaStakeAccountStatusSchema,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
+import {
+    MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
+    MIN_STAKE_DELEGATION,
+} from '@trezor/network-solana/constants';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, getOwnValue } from '@trezor/utils';
 
@@ -269,3 +274,47 @@ export const getSolanaProductTransactions = ({
     transactions,
 }: GetTransactionsParams): StakingProductTransactions =>
     getStakingPositionTransactions({ transactions, getOperation: getSolanaStakingOperation });
+
+export type GetSolanaUnstakeSplitParams = {
+    stakeAccounts: readonly SolanaStakeAccount[];
+    amount: StakingAmount;
+};
+
+export type SolanaUnstakeSplit = 'none' | 'valid' | 'invalid';
+
+export const getSolanaUnstakeSplit = ({
+    stakeAccounts,
+    amount,
+}: GetSolanaUnstakeSplitParams): SolanaUnstakeSplit => {
+    const activeStakes = stakeAccounts
+        .filter(({ status }) => status === 'active')
+        .map(({ stake }) => new BigNumber(stake));
+
+    const sortedStakes = activeStakes.toSorted((a, b) =>
+        activeStakes.length < MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT
+            ? (a.comparedTo(b) ?? 0)
+            : (b.comparedTo(a) ?? 0),
+    );
+
+    const minDelegation = new BigNumber(MIN_STAKE_DELEGATION.toString());
+
+    let remaining = new BigNumber(amount);
+    let deactivatedCount = 0;
+
+    for (const stake of sortedStakes) {
+        if (remaining.lte(0)) return 'none';
+
+        if (stake.gt(remaining)) {
+            return remaining.gte(minDelegation) && stake.minus(remaining).gte(minDelegation)
+                ? 'valid'
+                : 'invalid';
+        }
+
+        remaining = remaining.minus(stake);
+        deactivatedCount += 1;
+
+        if (deactivatedCount === MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT) return 'none';
+    }
+
+    return 'none';
+};

@@ -3,6 +3,7 @@ import type {
     ComposedStakingStep,
     StakingProductLimits,
     StakingStepOutput,
+    StakingStepReview,
 } from '@suite-common/earn-staking-common';
 
 import { type CreateSolanaStepBuildParams, createSolanaStepBuild } from './build';
@@ -74,7 +75,15 @@ export const composeSolanaEverstakeNativeStep = async (
         const { meta } = parseSolanaUnsignedTx(composed.unsignedTx);
         const outputs = [{ address: account.descriptor, amount: meta.deviceAmountLamports }];
 
-        return { ...composed, outputs };
+        if (payload.kind === 'withdraw') {
+            return { ...composed, outputs };
+        }
+
+        const review: StakingStepReview = meta.hasSplitInstruction
+            ? 'device-only'
+            : 'app-and-device';
+
+        return { ...composed, outputs, review };
     }
 
     return composed;
