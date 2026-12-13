@@ -10,28 +10,19 @@ Check a re-render claim before and after: [`DebugView`](../../suite-native/atoms
 the dev-utils rerender-count toggle on mobile, the React DevTools Profiler on web. Jest never runs the
 compiler on either platform — `packages/suite` and `suite-native` both transform with `@swc/jest`, which
 executes no babel plugin and does not enable `jsc.transform.reactCompiler` — so a render-count assertion
-in a unit test says nothing about production anywhere. On web, A/B a profile by emptying
-`REACT_COMPILER_PATHS` ([`reactCompiler.ts`](../../suite-app/app/webpack/reactCompiler.ts)) on the same
-working tree; a branch-vs-`develop` comparison measures every unrelated change too.
+in a unit test says nothing about production anywhere. On web, A/B a profile by temporarily removing
+`babel-plugin-react-compiler` in [`createBaseConfig.ts`](../../suite-app/app/webpack/createBaseConfig.ts)
+on the same working tree; a branch-vs-`develop` comparison measures every unrelated change too.
 
-## Check whether the file you are touching is compiled before adding or removing a memo
+## React Compiler runs whole-app on web, desktop, and mobile
 
-On web and desktop, auto-memoization is enabled directory by directory and the list grows wave by wave.
-[`REACT_COMPILER_PATHS`](../../suite-app/app/webpack/reactCompiler.ts) is the source of truth; read it
-when in doubt and treat the list below as a summary that can lag it by a commit.
-
-- **Mobile (`suite-native`) is compiled whole-app.** `experiments.reactCompiler: true` in
-  [`app.config.ts`](../../suite-native-app/app/app.config.ts) auto-memoizes every component and hook in its
-  bundle, including the `suite-common/*` and `packages/*` sources it pulls in — so those already have to
-  satisfy the compiled rules whichever web wave they are in.
-- **Web and desktop are compiled tree by tree. Compiled today: `suite-common/` and
-  `packages/suite/src/{views,components,hooks}/`**. The rest of
-  `packages/suite/src` — `actions`, `reducers`, `selectors`, `support`, `utils` and the other
-  non-UI directories — plus `suite/*`, `packages/components`, `packages/product-components`,
-  `packages/react-utils`, `packages/icons`, `suite-app/web-app` and `suite-app/desktop-app-renderer`
-  still ship uncompiled, so manual memoization stays its only runtime mechanism there. The
-  compiler's lint rules below apply everywhere regardless.
-- **In a compiled tree, stop adding manual memoization — and don't mass-delete what is already there.**
+- **All three platforms are compiled whole-app.** Mobile (`suite-native`) enables
+  `experiments.reactCompiler: true` in [`app.config.ts`](../../suite-native-app/app/app.config.ts),
+  and web/desktop run `babel-plugin-react-compiler` unconditionally across every workspace source
+  file in [`createBaseConfig.ts`](../../suite-app/app/webpack/createBaseConfig.ts) and
+  [`vite.config.mts`](../../suite-app/web-app/vite.config.mts). The compiler's lint rules apply
+  everywhere regardless.
+- **Stop adding manual memoization — and don't mass-delete what is already there.**
   The compiler prunes the memo blocks it can prove redundant; a sweep of the ~600 existing
   `useMemo`/`useCallback` sites is a large unreviewable diff for a modest win. A hand-written memo whose
   equivalence the compiler cannot prove fails `react-hooks/preserve-manual-memoization`.
@@ -39,10 +30,11 @@ when in doubt and treat the list below as a summary that can lag it by a commit.
   function, callbacks included. The syntax that causes one, and the fix for each, is in the next
   section; `react-hook-form`'s `useForm().watch()` and an `eslint-disable` for `exhaustive-deps`
   are in the one after.
-- **Green lint is not a correctness gate for the compiler rollout.** None of these rules — nor jest —
-  can see the frozen-read failure mode under "Compiled paths" below. `yarn react-compiler:check` is the
-  gate that does:
-  it compiles every enabled tree and fails on a render-time `react-hook-form` read
+- **Green lint is not a correctness gate for compiled code.** None of these rules — nor jest —
+  can see the frozen-read failure modes under "Compiled code: three review rules no linter enforces"
+  below. `yarn react-compiler:check` is the gate that does: it compiles every web/desktop React
+  source tree and fails on render-time `react-hook-form` reads, cached `useForm()` spreads,
+  edited-in-place `formState` reads, frozen impure captures, and outlined closure ReferenceErrors
   ([`reactCompilerFrozenReads.ts`](../../suite-app/app/webpack/reactCompilerFrozenReads.ts), run by
   the `other-checks` CI job). Run it locally before pushing anything that changes any React code.
 
@@ -84,7 +76,7 @@ Ordered by how many files each hit in the 2026-10 snapshot:
 - **A computed key in a destructuring pattern** (`const { [symbol]: _, ...rest } = errors`): build the
   filtered object in a helper.
 
-## Compiled paths: three review rules no linter enforces
+## Compiled code: three review rules no linter enforces
 
 The compiler's proven failure mode in this repo is code it compiles _successfully_, not code it bails
 on. `useForm()` returns a `useRef` payload, so `watch`, `getValues` and anything closing over them keep
@@ -93,19 +85,18 @@ that test is false after the first render, and the value read inside the block f
 Lint cannot see it, `@swc/jest` cannot see it, and the send-form E2E specs fill a field once and never
 assert a second change.
 
-- **A render-body `watch()`, `getValues()`, `getDefaultValue()` or `formState.errors` read in a compiled
-  path is a blocker.** `formState.errors` is mutated in place, so `Object.keys(formState.errors)` is
+- **A render-body `watch()`, `getValues()`, `getDefaultValue()` or `formState.errors` read is a
+  blocker.** `formState.errors` is mutated in place, so `Object.keys(formState.errors)` is
   cached on the first render just the same, and so is any value read through a stable ref — a
   `useFreshRef` chain is what opted `useChangeStringsExtractor` out. Subscribe with `useWatch()` instead
   and keep imperative reads inside event handlers and effects. This overrides the `getValues()`
-  suggestion under "Never add a new `eslint-disable` for `exhaustive-deps`" below whenever the file is
-  compiled.
+  suggestion under "Never add a new `eslint-disable` for `exhaustive-deps`" below.
 - **A new `eslint-disable` for `react-hooks/exhaustive-deps` or `react-hooks/rules-of-hooks` also opts
   code out of compilation.** Those two rule names are `babel-plugin-react-compiler`'s
   `DEFAULT_ESLINT_SUPPRESSIONS`, and the repo passes no `eslintSuppressionRules` override. A
   `// eslint-disable-next-line` inside a component drops that whole component; a file-top `/* eslint-disable */` for either rule drops the whole
   file. Nothing reports it — `panicThreshold` stays at its `'none'` default. Suppressing any other rule name has no effect on compilation.
-- **`'use no memo'` is the escape hatch, not `REACT_COMPILER_PATHS`.** Don't use for new code explicitly allowed by developer. The goal is to eliminate the directive completely: every remaining one is tracked under [#33281](https://github.com/trezor/trezor-suite/issues/33281), and a new one needs a sub-issue there.
+- **`'use no memo'` is the only escape hatch.** Don't use it for new code unless explicitly allowed by a developer. The goal is to eliminate the directive completely: every remaining one is tracked under [#33281](https://github.com/trezor/trezor-suite/issues/33281), and a new one needs a sub-issue there.
 
 ## Relocate render-body work before memoizing it, and memoize only what pays
 
@@ -201,19 +192,18 @@ dependency array on a memo whose callback reads through a ref. It now has a seco
 disable comment silently removes the enclosing function — or, at file scope, the whole file — from
 compilation. Restructure instead: subscribe with `useWatch()`, convert the memo to `useState` +
 `useEffect`, or hold the value in a ref — but check which one. Reading imperatively with `getValues()`
-used to be the first suggestion here; in a compiled path it is the frozen-read bug above, so keep it to
-event handlers and effects. When the value is genuinely read through a stable callback and the linter
-therefore cannot see it, keep the dependency listed and reference it with a `void` statement so the rule
-stays live rather than suppressed.
-[`useFreshRef`](../../packages/react-utils/src/hooks/useFreshRef.ts) assigns during render, so `.current`
-is always the newest value; in an uncompiled tree it is the right choice when the ref is read in render
-or inside a `useMemo`. In a compiled tree it is wrong either way: a `.current` read during render is the
-bail listed above, and a read hidden behind a stable callback compiles and freezes exactly like
-`getValues()` — `useChangeStringsExtractor` carries `'use no memo'` for that chain. There, a value
-needed during render is state or a `useWatch()` subscription.
+used to be the first suggestion here; under the React Compiler it is the frozen-read bug above, so
+keep it to event handlers and effects. When the value is genuinely read through a stable callback
+and the linter therefore cannot see it, keep the dependency listed and reference it with a `void`
+statement so the rule stays live rather than suppressed.
+[`useFreshRef`](../../packages/react-utils/src/hooks/useFreshRef.ts) assigns during render, which is
+wrong under the React Compiler either way: a `.current` read during render is the bail listed above,
+and a read hidden behind a stable callback compiles and freezes exactly like `getValues()` —
+`useChangeStringsExtractor` carries `'use no memo'` for that chain. A value needed during render is
+state or a `useWatch()` subscription.
 [`useCurrentRef`](../../packages/react-utils/src/hooks/useCurrentRef.ts) assigns in an effect, so during
-render `.current` still holds the last committed value; it serves handlers and effects on both kinds of
-tree. Neither tracks the previous value — for
+render `.current` still holds the last committed value; use it for handlers and effects. Neither
+tracks the previous value — for
 that, assign a plain `useRef` at the end of the effect. And confirm the dependency is genuinely unstable
 at its declaration first: a `useCallback(…, [])` handler is already stable and belongs in the array
 ([#26319](https://github.com/trezor/trezor-suite/pull/26319#discussion_r3137461927),
