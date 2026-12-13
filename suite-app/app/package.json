@@ -126,6 +126,7 @@
         "@testing-library/react": "^16.3.3",
         "@trezor/bundler-security": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-solana": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@types/file-saver": "^2.0.6",
         "@types/react": "19.3.0",
