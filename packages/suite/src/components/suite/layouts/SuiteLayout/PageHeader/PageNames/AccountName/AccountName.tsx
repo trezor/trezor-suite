@@ -18,7 +18,7 @@ export const AccountName = ({ selectedAccount, isAddressShown }: AccountNameProp
     const [isScrolled, setIsScrolled] = useState(false);
     const routeName = useSelector(selectRouteName);
     const accountHeaderContext = useOptionalAccountHeaderContext();
-    const balanceSectionRef = accountHeaderContext?.balanceSectionRef;
+    const balanceSectionElement = accountHeaderContext?.balanceSectionElement ?? null;
     const isOverviewRoute = routeName === 'wallet-index';
 
     useEffect(() => {
@@ -28,8 +28,7 @@ export const AccountName = ({ selectedAccount, isAddressShown }: AccountNameProp
             return;
         }
 
-        const target = balanceSectionRef?.current;
-        if (!target) {
+        if (!balanceSectionElement) {
             setIsScrolled(false);
 
             return;
@@ -48,11 +47,10 @@ export const AccountName = ({ selectedAccount, isAddressShown }: AccountNameProp
             },
         );
 
-        observer.observe(target);
+        observer.observe(balanceSectionElement);
 
         return () => observer.disconnect();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [balanceSectionRef?.current, isOverviewRoute]);
+    }, [balanceSectionElement, isOverviewRoute]);
 
     return (
         <AccountDetails

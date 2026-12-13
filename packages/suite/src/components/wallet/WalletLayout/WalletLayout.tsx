@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { type SelectedAccountState } from '@suite/account';
 import { type TranslationKey, useTranslation } from '@suite/intl';
@@ -16,13 +16,22 @@ import { AccountNavigation } from './AccountNavigation';
 import { CoinjoinAccountDiscovery } from './CoinjoinAccountDiscovery/CoinjoinAccountDiscovery';
 
 type WalletPageHeaderProps = {
-    balanceSectionRef: React.RefObject<HTMLDivElement | null>;
+    balanceSectionElement: HTMLElement | null;
+    setBalanceSectionElement: (element: HTMLElement | null) => void;
     account?: Account;
     isSubpage?: boolean;
 };
 
-const WalletPageHeader = ({ balanceSectionRef, account, isSubpage }: WalletPageHeaderProps) => (
-    <AccountHeaderProvider balanceSectionRef={balanceSectionRef}>
+const WalletPageHeader = ({
+    balanceSectionElement,
+    setBalanceSectionElement,
+    account,
+    isSubpage,
+}: WalletPageHeaderProps) => (
+    <AccountHeaderProvider
+        balanceSectionElement={balanceSectionElement}
+        setBalanceSectionElement={setBalanceSectionElement}
+    >
         <PageHeader />
         {!isSubpage && <AccountNavigation account={account} />}
     </AccountHeaderProvider>
@@ -81,19 +90,23 @@ export const WalletLayout = ({
 }: WalletLayoutProps) => {
     const { translationString } = useTranslation();
     const l10nTitle = translationString(title, titleValues);
-    const balanceSectionRef = useRef<HTMLDivElement>(null);
+    const [balanceSectionElement, setBalanceSectionElement] = useState<HTMLElement | null>(null);
 
     useLayout(
         l10nTitle,
         <WalletPageHeader
-            balanceSectionRef={balanceSectionRef}
+            balanceSectionElement={balanceSectionElement}
+            setBalanceSectionElement={setBalanceSectionElement}
             account={account.account}
             isSubpage={isSubpage}
         />,
     );
 
     return (
-        <AccountHeaderProvider balanceSectionRef={balanceSectionRef}>
+        <AccountHeaderProvider
+            balanceSectionElement={balanceSectionElement}
+            setBalanceSectionElement={setBalanceSectionElement}
+        >
             <Column gap={40}>
                 <AccountBanners account={account.account} />
                 <WalletBody account={account}>{children}</WalletBody>

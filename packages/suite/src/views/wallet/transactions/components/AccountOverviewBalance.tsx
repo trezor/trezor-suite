@@ -65,7 +65,7 @@ export const AccountOverviewBalance = ({ selectedAccount }: AccountOverviewBalan
         );
     });
 
-    const { balanceSectionRef } = useAccountHeaderContext();
+    const { setBalanceSectionElement } = useAccountHeaderContext();
 
     const { account, loader, status } = selectedAccount;
 
@@ -92,7 +92,7 @@ export const AccountOverviewBalance = ({ selectedAccount }: AccountOverviewBalan
 
     return (
         <Row gap={16} justifyContent="space-between" alignItems="flex-end" flexWrap="wrap">
-            <Column ref={balanceSectionRef}>
+            <Column ref={setBalanceSectionElement}>
                 {isMainnet && (
                     <FiatHeader
                         symbol={account.symbol}

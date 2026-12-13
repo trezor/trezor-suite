@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useFormContext, useFormState } from 'react-hook-form';
+import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { InputError } from '@suite/form';
@@ -20,15 +20,15 @@ export const CustomFeeTron = () => {
     const { control, getValues, setValue } = useFormContext<FormState>();
     const { errors } = useFormState<FormState>();
 
-    const estimatedFeeLimit = getValues('estimatedFeeLimit');
+    const estimatedFeeLimit = useWatch({ control, name: 'estimatedFeeLimit' });
     const { maxFee, minFee } = feeInfo;
 
+    // Compose writes the estimate after this field mounts, so fill it in once it arrives.
     useEffect(() => {
         if (getValues(FEE_LIMIT) === '' && estimatedFeeLimit) {
             setValue(FEE_LIMIT, estimatedFeeLimit);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [estimatedFeeLimit, getValues, setValue]);
 
     const feeLimitRules = getTronFeeLimitRules({
         translationString,

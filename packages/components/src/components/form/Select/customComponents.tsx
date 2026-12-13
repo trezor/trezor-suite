@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react';
 import {
     type ControlProps,
     type DropdownIndicatorProps,
@@ -190,11 +190,14 @@ export const Option = ({
 }: OptionComponentProps) => {
     const ref = useRef<HTMLDivElement>(undefined);
 
-    useEffect(() => {
+    const scrollSelectedIntoView = useEffectEvent(() => {
         if (props.isSelected) {
             ref.current?.scrollIntoView({ block: 'nearest' });
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
+
+    useEffect(() => {
+        scrollSelectedIntoView();
     }, []);
 
     return (
