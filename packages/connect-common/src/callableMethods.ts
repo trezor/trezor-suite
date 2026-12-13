@@ -92,6 +92,7 @@ const connectCallableMethodGroups = {
     stellar: ['stellarGetAddress', 'stellarSignTransaction'],
     tron: ['tronGetAddress', 'tronSignTransaction', 'tronComposeTransaction'],
     nostr: ['nostrGetPublicKey', 'nostrSignEvent'],
+    ward: ['wardRelay'],
 } as const;
 
 // Implemented by Connect core for every API, see TrezorConnectCallable.
