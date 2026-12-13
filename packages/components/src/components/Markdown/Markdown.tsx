@@ -1,22 +1,11 @@
-import {
-    type ComponentType,
-    type LazyExoticComponent,
-    Suspense,
-    createContext,
-    lazy,
-    useContext,
-    useEffect,
-    useState,
-} from 'react';
+import { type ComponentType, Suspense, lazy, useState } from 'react';
 import type { Options } from 'react-markdown';
 
 import styled from 'styled-components';
 
 import { typography } from '@trezor/theme';
 
-const PlainText = styled.p`
-    white-space: pre-wrap;
-`;
+import { PlainTextMarkdown, type PlainTextMarkdownProps } from './PlainTextMarkdown';
 
 /**
  * Lazy load because `react-markdown` pulls in the whole unified/remark/micromark parser,
@@ -25,37 +14,18 @@ const PlainText = styled.p`
  * Each Markdown keeps the component it mounted with, so its re-renders never download again,
  * and the plain text re-arms the loader once it has committed, so the next mount tries once more.
  */
-let ReactMarkdown: LazyExoticComponent<ComponentType<Readonly<Options>>>;
-let rearmReactMarkdown = () => {};
-const MountedReactMarkdownContext = createContext<LazyExoticComponent<
-    ComponentType<Readonly<Options>>
-> | null>(null);
-
-const PlainTextMarkdown = ({ children }: Readonly<Options>) => {
-    const failedReactMarkdown = useContext(MountedReactMarkdownContext);
-
-    /**
-     * Re-armed after the commit, not in the loader: React renders a tree that has not
-     * committed yet again once the load settles, and a fresh lazy there downloads again.
-     */
-    useEffect(() => {
-        if (failedReactMarkdown !== null && ReactMarkdown === failedReactMarkdown) {
-            rearmReactMarkdown();
-        }
-    }, [failedReactMarkdown]);
-
-    return <PlainText>{children}</PlainText>;
-};
-
-const loadReactMarkdown = (): Promise<{ default: ComponentType<Readonly<Options>> }> =>
+const loadReactMarkdown = (): Promise<{ default: ComponentType<PlainTextMarkdownProps> }> =>
     import(/* webpackExports: ['default'] */ 'react-markdown').catch(() => ({
         default: PlainTextMarkdown,
     }));
 
-rearmReactMarkdown = () => {
-    ReactMarkdown = lazy(loadReactMarkdown);
+let ReactMarkdown = lazy(loadReactMarkdown);
+
+const rearmReactMarkdown = (failed: typeof ReactMarkdown) => {
+    if (ReactMarkdown === failed) {
+        ReactMarkdown = lazy(loadReactMarkdown);
+    }
 };
-rearmReactMarkdown();
 
 const StyledMarkdown = styled.div`
     ${typography['body-sm']}
@@ -135,13 +105,15 @@ const StyledMarkdown = styled.div`
 export const Markdown = (options: Readonly<Options>) => {
     const [MountedReactMarkdown] = useState(() => ReactMarkdown);
 
+    const handleLoadFailure = () => {
+        rearmReactMarkdown(MountedReactMarkdown);
+    };
+
     return (
         <StyledMarkdown data-component="Markdown">
-            <MountedReactMarkdownContext.Provider value={MountedReactMarkdown}>
-                <Suspense fallback={null}>
-                    <MountedReactMarkdown {...options} />
-                </Suspense>
-            </MountedReactMarkdownContext.Provider>
+            <Suspense fallback={null}>
+                <MountedReactMarkdown {...options} onLoadFailure={handleLoadFailure} />
+            </Suspense>
         </StyledMarkdown>
     );
 };
