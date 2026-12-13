@@ -90,5 +90,27 @@ ruleTester.run('no-restricted-disable', noRestrictedDisableRule, {
                 },
             ],
         },
+        {
+            code: '// eslint-disable-next-line react-hooks/exhaustive-deps -- reason, with comma\nconsole.log(1);',
+            options,
+            errors: [
+                {
+                    messageId: 'restrictedDisable',
+                    data: { rule: 'react-hooks/exhaustive-deps' },
+                    line: 1,
+                },
+            ],
+        },
+        {
+            code: '/* eslint-disable\n  react-hooks/exhaustive-deps\n*/\nconsole.log(1);',
+            options,
+            errors: [
+                {
+                    messageId: 'restrictedDisable',
+                    data: { rule: 'react-hooks/exhaustive-deps' },
+                    line: 1,
+                },
+            ],
+        },
     ],
 });
