@@ -4,6 +4,10 @@
         "skipLibCheck": false,
         "outDir": "libDev"
     },
-    "include": [".", "src/ward-prover.json"],
+    "include": [
+        ".",
+        "src/ward-prover.json",
+        "mocks/*.json"
+    ],
     "references": []
 }
