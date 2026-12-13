@@ -20,32 +20,38 @@ import { type QrCodeInnerProps } from './QrCodeInner';
  * empty box re-arms the loader once it has committed, so the next mounted QR code tries once more.
  */
 let QrCodeInner: LazyExoticComponent<ComponentType<QrCodeInnerProps>>;
+let pendingReload: LazyExoticComponent<ComponentType<QrCodeInnerProps>> | null = null;
+let rearmQrCodeInner = () => {};
+
+const QrCodeLoadFailed = () => {
+    /**
+     * Re-armed after the commit, not in the loader: React renders a tree that has not
+     * committed yet again once the load settles, and a fresh lazy there downloads again.
+     */
+    useEffect(() => {
+        if (pendingReload !== null && QrCodeInner === pendingReload) {
+            pendingReload = null;
+            rearmQrCodeInner();
+        }
+    }, []);
+
+    return null;
+};
 
 const loadQrCodeInner = (): Promise<{ default: ComponentType<QrCodeInnerProps> }> =>
     import('./QrCodeInner').then(
         module => ({ default: module.QrCodeInner }),
         () => {
-            const failedQrCodeInner = QrCodeInner;
-
-            const QrCodeLoadFailed = () => {
-                /**
-                 * Re-armed after the commit, not in the loader: React renders a tree that has not
-                 * committed yet again once the load settles, and a fresh lazy there downloads again.
-                 */
-                useEffect(() => {
-                    if (QrCodeInner === failedQrCodeInner) {
-                        QrCodeInner = lazy(loadQrCodeInner);
-                    }
-                }, []);
-
-                return null;
-            };
+            pendingReload = QrCodeInner;
 
             return { default: QrCodeLoadFailed };
         },
     );
 
-QrCodeInner = lazy(loadQrCodeInner);
+rearmQrCodeInner = () => {
+    QrCodeInner = lazy(loadQrCodeInner);
+};
+rearmQrCodeInner();
 
 export type QrCodeProps = {
     value: string;

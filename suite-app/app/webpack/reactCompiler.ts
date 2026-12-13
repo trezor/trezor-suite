@@ -44,6 +44,12 @@ export const REACT_COMPILER_PATHS: readonly string[] = [
     'suite-app',
     'suite',
     'networks',
+    // Wave 3: shared UI primitives and React utility libraries.
+    'packages/components',
+    'packages/product-components',
+    'packages/react-utils',
+    'packages/dependency-injection',
+    'packages/lazy-loading',
 ];
 
 /**

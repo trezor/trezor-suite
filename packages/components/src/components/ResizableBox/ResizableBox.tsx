@@ -3,7 +3,6 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import styled, { css } from 'styled-components';
 
 import { type ZIndexValues, zIndices } from '@trezor/theme';
-import { createCooldown } from '@trezor/utils';
 
 import {
     type FrameProps,
@@ -306,8 +305,6 @@ export const ResizableBox = ({
 
     const effectiveWidth = typeof forcedWidth === 'number' ? forcedWidth : widthState;
 
-    const resizeCooldown = createCooldown(150);
-
     useEffect(() => {
         if (resizableBoxRef.current) {
             const rect = resizableBoxRef.current.getBoundingClientRect();
@@ -325,7 +322,7 @@ export const ResizableBox = ({
     const handleResize = useCallback(
         (e: ResizePointerEvent) => {
             const anchor = anchorRef.current;
-            if (!direction || !anchor || !resizeCooldown()) return;
+            if (!direction || !anchor) return;
 
             const coords = getPageCoords(e);
             if (!coords) return;
@@ -395,7 +392,6 @@ export const ResizableBox = ({
             disabledHeightInterval,
             onWidthResizeMove,
             onHeightResizeMove,
-            resizeCooldown,
         ],
     );
 

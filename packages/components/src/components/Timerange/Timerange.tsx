@@ -621,32 +621,38 @@ const CalendarPlaceholder = styled.div<{ $height: number }>`
  * loader once it has committed, so the next Timerange tries once more.
  */
 let TimerangeCalendar: LazyExoticComponent<ComponentType<TimerangeCalendarProps>>;
+let pendingReload: LazyExoticComponent<ComponentType<TimerangeCalendarProps>> | null = null;
+let rearmTimerangeCalendar = () => {};
+
+const TimerangeCalendarLoadFailed = ({ range, locale }: TimerangeCalendarProps) => {
+    /**
+     * Re-armed after the commit, not in the loader: React renders a tree that has not
+     * committed yet again once the load settles, and a fresh lazy there downloads again.
+     */
+    useEffect(() => {
+        if (pendingReload !== null && TimerangeCalendar === pendingReload) {
+            pendingReload = null;
+            rearmTimerangeCalendar();
+        }
+    }, []);
+
+    return <CalendarPlaceholder $height={getCalendarHeight(range.startDate, locale)} />;
+};
 
 const loadTimerangeCalendar = (): Promise<{ default: ComponentType<TimerangeCalendarProps> }> =>
     import('./TimerangeCalendar').then(
         module => ({ default: module.TimerangeCalendar }),
         () => {
-            const failedTimerangeCalendar = TimerangeCalendar;
-
-            const TimerangeCalendarLoadFailed = ({ range, locale }: TimerangeCalendarProps) => {
-                /**
-                 * Re-armed after the commit, not in the loader: React renders a tree that has not
-                 * committed yet again once the load settles, and a fresh lazy there downloads again.
-                 */
-                useEffect(() => {
-                    if (TimerangeCalendar === failedTimerangeCalendar) {
-                        TimerangeCalendar = lazy(loadTimerangeCalendar);
-                    }
-                }, []);
-
-                return <CalendarPlaceholder $height={getCalendarHeight(range.startDate, locale)} />;
-            };
+            pendingReload = TimerangeCalendar;
 
             return { default: TimerangeCalendarLoadFailed };
         },
     );
 
-TimerangeCalendar = lazy(loadTimerangeCalendar);
+rearmTimerangeCalendar = () => {
+    TimerangeCalendar = lazy(loadTimerangeCalendar);
+};
+rearmTimerangeCalendar();
 
 export interface TimerangeProps {
     onSubmit: (startDate: Date, endDate: Date) => any;

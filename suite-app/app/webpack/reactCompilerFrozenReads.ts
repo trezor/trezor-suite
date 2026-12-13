@@ -161,6 +161,15 @@ export type EditedInPlaceReadFinding = {
     depCount: number;
 };
 
+export type OutlinedCaptureError = {
+    file: string;
+    line: number;
+    column: number;
+    /** The closure variable that became unbound after the compiler outlined its callback to module scope. */
+    identifier: string;
+    outlinedFunction: string;
+};
+
 export type SourceLocation = {
     file: string;
     line: number;
@@ -187,6 +196,8 @@ export type FrozenReadReport = {
     impureCaches: ImpureCacheFinding[];
     /** Impure render-scoped values captured by a cached closure, so the closure serves a stale one. */
     frozenCaptures: FrozenCaptureFinding[];
+    /** Callbacks outlined to module scope that still reference a local closure variable (runtime ReferenceError). */
+    outlinedCaptureErrors: OutlinedCaptureError[];
     /** Advisory only: files the compiler skips only because of an ESLint suppression. */
     suppressedFiles: SuppressedFile[];
     /** Every file in a compiled tree that is not fully compiled, deliberately or not. */
@@ -510,6 +521,7 @@ type AnalyseCompiledModuleResult = {
     editedInPlaceReads: EditedInPlaceReadFinding[];
     impureCaches: ImpureCacheFinding[];
     frozenCaptures: FrozenCaptureFinding[];
+    outlinedCaptureErrors: OutlinedCaptureError[];
     unknownGuardShapes: SourceLocation[];
 };
 
@@ -1228,11 +1240,74 @@ const collectEditedInPlaceReads = ({
 };
 
 /**
+ * `babel-plugin-react-compiler@1.0.0` can outline a callback inside a nested React component
+ * (for example a lazy-load fallback component declared inside `.catch()`) to a top-level
+ * `function _temp()` even when that callback references a closure variable from the outer
+ * non-component function. The resulting module-level function throws a `ReferenceError` at
+ * runtime. Detect it by checking every top-level `_temp*` function for identifiers unbound at
+ * module scope that ARE bound at the reference site where `_temp*` is used.
+ */
+const collectOutlinedCaptureErrors = (ast: t.File, file: string): OutlinedCaptureError[] => {
+    const errors: OutlinedCaptureError[] = [];
+    const seen = new Set<string>();
+
+    traverse(ast, {
+        FunctionDeclaration(fnPath) {
+            if (!fnPath.parentPath.isProgram()) {
+                return;
+            }
+
+            const outlinedFunction = fnPath.node.id?.name;
+            if (outlinedFunction === undefined || !/^_temp\d*$/.test(outlinedFunction)) {
+                return;
+            }
+
+            const binding = fnPath.parentPath.scope.getBinding(outlinedFunction);
+            if (binding === undefined || binding.referencePaths.length === 0) {
+                return;
+            }
+
+            fnPath.traverse({
+                Identifier(idPath) {
+                    if (!idPath.isReferencedIdentifier()) {
+                        return;
+                    }
+
+                    const identifier = idPath.node.name;
+                    if (idPath.scope.hasBinding(identifier)) {
+                        return;
+                    }
+
+                    const isCapturedAtUseSite = binding.referencePaths.some(refPath =>
+                        refPath.scope.hasBinding(identifier),
+                    );
+                    if (!isCapturedAtUseSite) {
+                        return;
+                    }
+
+                    const { line = 0, column = 0 } = idPath.node.loc?.start ?? {};
+                    const key = `${outlinedFunction}:${identifier}:${line}:${column}`;
+                    if (seen.has(key)) {
+                        return;
+                    }
+                    seen.add(key);
+
+                    errors.push({ file, line, column, identifier, outlinedFunction });
+                },
+            });
+        },
+    });
+
+    return errors;
+};
+
+/**
  * Walks one already-compiled module. Takes the AST rather than source so a hand-written guard shape
  * can be fed straight in, which is the only way to test the compiler-upgrade tripwire.
  */
 export const analyseCompiledModule = (ast: t.File, file: string): AnalyseCompiledModuleResult => {
     const renderEvaluatedCallbacks = collectRenderEvaluatedCallbacks(ast);
+    const outlinedCaptureErrors = collectOutlinedCaptureErrors(ast, file);
     const findings: FrozenReadFinding[] = [];
     const formSpreads: FormSpreadFinding[] = [];
     const editedInPlaceReads: EditedInPlaceReadFinding[] = [];
@@ -1344,6 +1419,7 @@ export const analyseCompiledModule = (ast: t.File, file: string): AnalyseCompile
         editedInPlaceReads,
         impureCaches,
         frozenCaptures,
+        outlinedCaptureErrors,
         unknownGuardShapes,
     };
 };
@@ -1604,6 +1680,7 @@ export const scanDirectories = (
         editedInPlaceReads: [],
         impureCaches: [],
         frozenCaptures: [],
+        outlinedCaptureErrors: [],
         suppressedFiles: [],
         optOuts: [],
         unknownGuardShapes: [],
@@ -1645,6 +1722,7 @@ export const scanDirectories = (
             report.editedInPlaceReads.push(...analysis.editedInPlaceReads);
             report.impureCaches.push(...analysis.impureCaches);
             report.frozenCaptures.push(...analysis.frozenCaptures);
+            report.outlinedCaptureErrors.push(...analysis.outlinedCaptureErrors);
             report.unknownGuardShapes.push(...analysis.unknownGuardShapes);
         });
     });
@@ -1774,6 +1852,15 @@ export const evaluateFrozenReadReport = (
                 `that filled the cache. Read the impure value inside the closure instead, where it ` +
                 `is evaluated every time the closure runs, or derive it from state the compiler can ` +
                 `track. \`react-hooks/purity\` reports the read, never the freeze.`,
+        ),
+    );
+
+    report.outlinedCaptureErrors.forEach(({ file, line, column, identifier, outlinedFunction }) =>
+        failures.push(
+            `${file}:${line}:${column}  the React Compiler outlined \`${outlinedFunction}\` to ` +
+                `module scope while it still references closure-scoped \`${identifier}\`, which ` +
+                `throws a ReferenceError at runtime. Hoist the component to module scope instead ` +
+                `of defining it inside a closure.`,
         ),
     );
 
