@@ -6,7 +6,7 @@ import type { PluginOptions } from 'babel-plugin-react-compiler';
  * frozen-reads gate (`reactCompilerFrozenReads.ts`), so CI checks the exact compilation options
  * that production builds ship.
  */
-export const reactCompilerOptions: PluginOptions = {};
+export const reactCompilerOptions = {} satisfies PluginOptions;
 
 /**
  * Top-level monorepo roots scanned by `yarn react-compiler:check` for web and desktop.

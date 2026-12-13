@@ -1,7 +1,7 @@
 /* eslint-disable import/no-extraneous-dependencies -- build-time tooling belongs in devDependencies */
 import { viteCommonjs } from '@originjs/vite-plugin-commonjs';
 import babel from '@rolldown/plugin-babel';
-import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react';
 import { execSync } from 'child_process';
 import fs from 'fs';
 import { createRequire } from 'module';
@@ -458,9 +458,10 @@ export default defineConfig({
         viteCommonjs(),
         resolveWorkerUrlsPlugin(),
         wasm(),
-        react(),
+        react({
+            compiler: reactCompilerOptions,
+        }),
         babel({
-            presets: [reactCompilerPreset(reactCompilerOptions)],
             plugins: [
                 [
                     'babel-plugin-styled-components',

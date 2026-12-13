@@ -5,6 +5,8 @@
         "rimraf",
         "stylelint-config-standard",
         "postcss-styled-syntax",
+        "// Loaded dynamically by @vitejs/plugin-react when compiler is enabled",
+        "oxc-transform-react",
         "// Due to custom linking of packages with @trezor/suite, this needs to be in dependencies",
         "src",
         "@trezor/suite",
