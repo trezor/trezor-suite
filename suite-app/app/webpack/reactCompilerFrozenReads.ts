@@ -1440,7 +1440,20 @@ const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([
     'test-utils',
 ]);
 
-const listSourceFiles = (directory: string): string[] => {
+/**
+ * Standalone non-Suite web apps and dev UIs under `packages/` that have their own build pipelines
+ * and are not compiled by Suite's webpack/Vite configs.
+ */
+const SKIPPED_PATHS: ReadonlySet<string> = new Set([
+    'packages/analytics-docs',
+    'packages/connect-examples',
+    'packages/connect-explorer',
+    'packages/connect-explorer-theme',
+    'packages/transport-bluetooth/src/ui',
+    'packages/transport-bridge/src/ui',
+]);
+
+const listSourceFiles = (directory: string, root: string): string[] => {
     let entries;
     try {
         entries = readdirSync(directory, { withFileTypes: true });
@@ -1452,9 +1465,13 @@ const listSourceFiles = (directory: string): string[] => {
         const entryPath = path.join(directory, entry.name);
 
         if (entry.isDirectory()) {
-            return SKIPPED_DIRECTORIES.has(entry.name) || entry.name.endsWith('-native')
+            const relativePath = path.relative(root, entryPath).split(path.sep).join('/');
+
+            return SKIPPED_DIRECTORIES.has(entry.name) ||
+                entry.name.endsWith('-native') ||
+                SKIPPED_PATHS.has(relativePath)
                 ? []
-                : listSourceFiles(entryPath);
+                : listSourceFiles(entryPath, root);
         }
 
         const isSource = SOURCE_EXTENSIONS.test(entry.name) && !NON_SOURCE_FILE.test(entry.name);
@@ -1672,7 +1689,7 @@ export const scanDirectories = (
     };
 
     directories.forEach(directory => {
-        listSourceFiles(path.join(root, directory)).forEach(filename => {
+        listSourceFiles(path.join(root, directory), root).forEach(filename => {
             const file = path.relative(root, filename).split(path.sep).join('/');
             const source = readFileSync(filename, 'utf-8');
             report.files += 1;
