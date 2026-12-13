@@ -2,31 +2,12 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import styled, { css } from 'styled-components';
 
-import { Spinner } from '../Spinner/Spinner';
+import { LoadingContentSpinner } from './LoadingContentSpinner';
 import type { SpinnerSize } from '../Spinner/Spinner';
 
 const LoadingWrapper = styled.div`
     display: flex;
     align-items: center;
-`;
-
-const LoaderCell = styled.div<{ $size: number; $isLoading: boolean }>`
-    width: ${({ $size }) => 1.5 * $size}px;
-    transition: opacity 0.25s ease-out;
-
-    ${({ $isLoading }) =>
-        $isLoading
-            ? css`
-                  transition-delay: 0s;
-              `
-            : css`
-                  transition-delay: 2.5s;
-                  opacity: 0;
-              `}
-
-    svg {
-        fill: ${({ theme }) => theme.contentBrand};
-    }
 `;
 
 const ContentCell = styled.div<{ $size: number; $isLoading: boolean }>`
@@ -66,31 +47,23 @@ export const LoadingContent = ({
 }: LoadingContentProps) => {
     const [isSpinnerVisible, setIsSpinnerVisible] = useState(false);
 
-    // To make sure the start animaton is visible at the beginning
+    // To make sure the start animation is visible at the beginning
     useEffect(() => {
         if (isLoading) {
             setIsSpinnerVisible(true);
         }
     }, [isLoading]);
 
-    const spinner = (
-        <LoaderCell $isLoading={isLoading} $size={size}>
-            {isSpinnerVisible ? (
-                <Spinner
-                    size={size}
-                    isDisabled={true}
-                    data-testid="@loading-content/loader"
-                    /* eslint-disable-next-line no-nested-ternary */
-                    variant={!isLoading ? (isSuccessful ? 'success' : 'error') : 'loading'}
-                    hasStartAnimation
-                />
-            ) : null}
-        </LoaderCell>
-    );
-
     return (
         <LoadingWrapper data-component="LoadingContent">
-            {!isLoadingPositionReversed && spinner}
+            {!isLoadingPositionReversed && (
+                <LoadingContentSpinner
+                    isLoading={isLoading}
+                    isSuccessful={isSuccessful}
+                    isVisible={isSpinnerVisible}
+                    size={size}
+                />
+            )}
             {slideContent ? (
                 <ContentCell $isLoading={isLoading} $size={size}>
                     {children}
@@ -98,7 +71,14 @@ export const LoadingContent = ({
             ) : (
                 children
             )}
-            {isLoadingPositionReversed && spinner}
+            {isLoadingPositionReversed && (
+                <LoadingContentSpinner
+                    isLoading={isLoading}
+                    isSuccessful={isSuccessful}
+                    isVisible={isSpinnerVisible}
+                    size={size}
+                />
+            )}
         </LoadingWrapper>
     );
 };
