@@ -28,3 +28,17 @@ export const equalBytes = (a: Uint8Array | null, b: Uint8Array | null): boolean 
 
     return a.every((byte, i) => byte === b[i]);
 };
+
+export const u16 = (n: number): Uint8Array => Uint8Array.of((n >> 8) & 0xff, n & 0xff);
+
+/**
+ * `n` as 4 big-endian bytes. Throws outside 0..0xffffffff, as it goes into signed messages and must
+ * never silently sign another number.
+ */
+export const u32 = (n: number): Uint8Array => {
+    if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) {
+        throw new RangeError(`not a 32-bit unsigned integer: ${String(n)}`);
+    }
+
+    return Uint8Array.of((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
+};

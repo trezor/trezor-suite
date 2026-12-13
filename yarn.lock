@@ -21678,7 +21678,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/wardd@workspace:packages/wardd"
   dependencies:
+    "@evolu/common": "npm:8.30.0"
+    "@evolu/nodejs": "npm:4.6.1"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
     "@trezor/ward-core": "workspace:*"
+    "@types/ws": "npm:^8.18.2"
+    ws: "npm:^8.23.0"
   languageName: unknown
   linkType: soft
 
