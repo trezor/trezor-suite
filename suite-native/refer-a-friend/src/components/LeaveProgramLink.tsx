@@ -2,27 +2,26 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectDeviceId } from '@suite-common/device';
-import { leaveReferralProgramThunk } from '@suite-common/refer-a-friend';
+import { injectReferAFriend } from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { Link } from '@suite-native/link';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 type LeaveProgramLinkProps = {
     label: ReactNode;
 };
 
 export const LeaveProgramLink = ({ label }: LeaveProgramLinkProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { referAFriend } = useServices(injectReferAFriend);
     const { showAlert } = useAlert();
 
     const deviceId = useSelector(selectDeviceId);
 
     const leaveProgram = () => {
         if (deviceId) {
-            dispatch(leaveReferralProgramThunk({ deviceId }));
+            referAFriend.leaveReferralProgram({ deviceId });
         }
     };
 

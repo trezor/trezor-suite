@@ -160,6 +160,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
     });
 
     const referAFriend = createReferAFriendCompositionRoot({
+        analytics,
         dispatch: deps.dispatch,
         getState: deps.getState,
         getIsTorEnabled: toGetter(deps.getState, selectIsTorEnabled),
