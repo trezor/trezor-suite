@@ -1,7 +1,31 @@
-// wardd itself: one store per wallet and credential.
+// wardd itself: one store per wallet, kept as the wallet's link log in its own Evolu owner (or in
+// memory, with `--memory`). Until wardd syncs devices (H5) a store serves the replica rebuilt from
+// that log.
 import { createHash } from 'crypto';
 
-import { type RelayErrorCode, type RelayMessage, toBytes, toHex } from '@trezor/ward-core';
+import {
+    type RelayErrorCode,
+    type RelayMessage,
+    type WardEntryRequestJson,
+    type WardResultJson,
+    applyResult as applyToTrie,
+    leafFromWire,
+    leafIsDelete,
+    serveChain,
+    serveEntry,
+    toBytes,
+    toHex,
+} from '@trezor/ward-core';
+
+import {
+    InMemoryWardBackend,
+    type StoredLink,
+    type WardBackend,
+    hexOrNull,
+    loggingBackend,
+} from './backend';
+import { RecoveringWardBackend } from './evoluBackend';
+import { materialize } from './replica';
 
 type Json = Record<string, any>;
 
@@ -32,21 +56,124 @@ export const expectReply = (reply: RelayMessage, ...names: string[]): Json => {
     return reply.message;
 };
 
-/** A wallet's store, as the relay's wallet calls reach it. Calls run one at a time. */
-export interface WardStore {
-    status(): Promise<{ counter: number; root: string | null }>;
-    serveEntry(request: Json, staged?: readonly [string, string][]): Promise<Json>;
-    applyResult(result: Json): Promise<{ counter: number; root: string | null }>;
+const HEX32 = /^[\da-f]{64}$/i;
+
+/**
+ * One wallet's store: the replica rebuilt from its backend on every call, so rows another host
+ * replicates in are simply there. Calls run one at a time, so a write lands on the head it was
+ * read at.
+ */
+export class WardStore {
+    private queue: Promise<unknown> = Promise.resolve();
+
+    constructor(private readonly backend: WardBackend) {}
+
+    private exclusive<T>(fn: () => Promise<T>): Promise<T> {
+        const run = this.queue.then(fn, fn);
+        this.queue = run.catch(() => {});
+
+        return run;
+    }
+
+    private async replica() {
+        return materialize(await this.backend.load());
+    }
+
+    status() {
+        return this.exclusive(async () => {
+            const { head } = await this.replica();
+
+            return { counter: head.counter, root: hexOrNull(head.root) };
+        });
+    }
+
+    serveEntry(request: WardEntryRequestJson, staged: readonly [string, string][] = []) {
+        return this.exclusive(async () => {
+            const { trie } = await this.replica();
+
+            return serveEntry(
+                trie,
+                request,
+                staged.map(([key, commit]) => [toBytes(key), toBytes(commit)] as const),
+            );
+        });
+    }
+
     /** The recorded transitions ending at a state, newest first: a device's WardChainRequest. */
-    serveChain(toCounter: number, toRoot: string | null, limit: number): Promise<Json[]>;
+    serveChain(toCounter: number, toRoot: string | null, limit: number) {
+        return this.exclusive(async () => {
+            const { trie } = await this.replica();
+
+            return serveChain(trie, toCounter, toRoot, limit);
+        });
+    }
+
+    /**
+     * Stores the transition a write made, which the device has already adopted. A write that does
+     * not follow the head, or lacks the `auth_commit` another device needs to follow it, is refused.
+     */
+    applyResult(result: WardResultJson) {
+        return this.exclusive(async () => {
+            const { trie, head } = await this.replica();
+            if (!result.auth_commit || !HEX32.test(result.auth_commit)) {
+                throw new RelayFailure('bad_request', 'a write carries its 32-byte auth_commit');
+            }
+            const batch = !!result.leaves?.length;
+            if (!batch && (!result.entry_key || !HEX32.test(result.entry_key))) {
+                throw new RelayFailure('bad_request', 'a result names its 32-byte entry_key');
+            }
+            const fromCounter = batch ? result.from_counter : (result.counter ?? 0) - 1;
+            if (fromCounter !== head.counter) {
+                throw new RelayFailure(
+                    'bad_request',
+                    `this write moves the wallet to #${result.counter}, but the store is at #${head.counter}`,
+                );
+            }
+            applyToTrie(trie, result);
+            const changes = batch
+                ? result.leaves!.map(leaf => ({
+                      entryKey: leaf.entry_key ?? '',
+                      leaf: leafIsDelete(leafFromWire(leaf)) ? null : leafFromWire(leaf),
+                  }))
+                : [
+                      {
+                          entryKey: result.entry_key ?? '',
+                          leaf: leafIsDelete(leafFromWire(result)) ? null : leafFromWire(result),
+                      },
+                  ];
+            const link: StoredLink = {
+                fromCounter: head.counter,
+                fromRoot: hexOrNull(head.root),
+                toCounter: result.counter!,
+                toRoot: hexOrNull(trie.root()),
+                authCommit: result.auth_commit,
+                operation: 'commit',
+                wmSig: result.wm_sig ?? null,
+                changes,
+            };
+            await this.backend.append(link);
+
+            return { counter: link.toCounter, root: link.toRoot };
+        });
+    }
 }
 
 export interface WarddOptions {
-    openStore(wallet: { wardId: string; wardOwnerSecret?: string }): Promise<WardStore>;
+    /** where SQLite files live; null keeps everything in memory */
+    dataDir: string | null;
+    /** an Evolu relay to replicate through */
+    relayUrl?: string;
+    /** the Quota Manager funding WARD owners on that relay (Suite Sync) */
+    quotaManagerUrl?: string;
+    /** in-memory backends instead of Evolu (tests, and `--memory`) */
+    memory?: boolean;
+    /** say what each replica stores (`--verbose`) */
+    log?: (line: string) => void;
 }
 
 export class Wardd {
     private readonly stores = new Map<string, Promise<WardStore>>();
+    private readonly backends: WardBackend[] = [];
 
     private constructor(private readonly opts: WarddOptions) {}
 
@@ -54,7 +181,8 @@ export class Wardd {
         return Promise.resolve(new Wardd(opts));
     }
 
-    // Keyed by the credential too: knowing the public wardId must not reach another's store.
+    // Keyed by the credential too: otherwise the first opener would decide which Evolu owner later
+    // callers write to, and knowing the public wardId would reach another's store.
     openStore(params: { wardId: string; wardOwnerSecret?: string }): Promise<WardStore> {
         const wardId = toHex(toBytes(params.wardId));
         const credential = params.wardOwnerSecret
@@ -63,7 +191,13 @@ export class Wardd {
         const key = `${wardId}:${credential}`;
         let store = this.stores.get(key);
         if (!store) {
-            store = this.opts.openStore({ wardId, wardOwnerSecret: params.wardOwnerSecret });
+            store = this.openBackend(params).then(opened => {
+                const { log } = this.opts;
+                const backend = log ? loggingBackend(opened, log) : opened;
+                this.backends.push(backend);
+
+                return new WardStore(backend);
+            });
             this.stores.set(key, store);
             store.catch(() => this.stores.delete(key));
         }
@@ -71,9 +205,26 @@ export class Wardd {
         return store;
     }
 
-    close(): Promise<void> {
-        this.stores.clear();
+    private openBackend(params: {
+        wardId: string;
+        wardOwnerSecret?: string;
+    }): Promise<WardBackend> {
+        if (this.opts.memory) return Promise.resolve(new InMemoryWardBackend());
+        if (!params.wardOwnerSecret) {
+            return Promise.reject(new Error('openStore needs the WARD owner secret'));
+        }
 
-        return Promise.resolve();
+        return RecoveringWardBackend.openEvolu({
+            wardId: toBytes(params.wardId),
+            wardOwnerSecret: params.wardOwnerSecret,
+            dataDir: this.opts.dataDir,
+            relayUrl: this.opts.relayUrl,
+            quotaManagerUrl: this.opts.quotaManagerUrl,
+        });
+    }
+
+    async close(): Promise<void> {
+        await Promise.all(this.backends.map(b => b.close()));
+        this.stores.clear();
     }
 }
