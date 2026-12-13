@@ -57,6 +57,21 @@ const fail = (msg: string) =>
 
 export type { TypedCallProvider } from '../types/typed-call-provider';
 
+// TODO(ward-protobuf): the WARD conversation's pulls (WardEntryRequest, WardChainRequest), once
+// the WARD messages are in @trezor/protobuf.
+// The pulls are wardd's conversation, so `relayCall` returns them instead of answering.
+const RELAY_PASS_THROUGH: readonly string[] = [];
+
+/**
+ * The only messages a relay may send to the device, so that whatever answers on wardd's socket
+ * cannot drive the wallet (GetPublicKey, a silent GetAddress, SignTx). Keep in step with the
+ * Python and Rust relay bindings.
+ */
+// TODO(ward-protobuf): wardd's sync, catch-up and flush conversation (WardSync, WardVerifyChain,
+// WardCatchUp, WardFlushQueue, WardEntryAck, WardChainLinkAck, ...), once the WARD messages are in
+// @trezor/protobuf. Until then a relay can send nothing.
+export const RELAY_DEVICE_CALLS: readonly string[] = [];
+
 export class DeviceCurrentSession implements TypedCallProvider {
     private readonly device: IDevice;
     private readonly transport: Transport;
@@ -106,20 +121,7 @@ export class DeviceCurrentSession implements TypedCallProvider {
         // msg is allowed to be undefined for some calls, in that case the schema is an empty object
         Assert(Messages.MessageType.properties[type], msg);
 
-        this.abortController = new AbortController();
-        const { signal } = this.abortController;
-        const abortPromise = new Promise<Error>(resolve =>
-            signal.addEventListener('abort', () => resolve(signal.reason)),
-        );
-        const callPromise = this.callLoop(type, msg, abortPromise);
-        this.callPromise = callPromise;
-        const response = await callPromise;
-        this.callPromise = undefined;
-        this.abortController = undefined;
-
-        if (!response.success) throw response.error;
-
-        const { payload } = response;
+        const payload = await this.runCallLoop(type, msg, []);
         const receivedType = payload.type;
 
         if (isExpectedResponse(payload, expectedType)) {
@@ -145,10 +147,53 @@ export class DeviceCurrentSession implements TypedCallProvider {
         }
     }
 
+    private async runCallLoop(
+        type: Messages.MessageKey,
+        msg: Record<string, unknown>,
+        passThrough: readonly string[],
+    ) {
+        this.abortController = new AbortController();
+        const { signal } = this.abortController;
+        const abortPromise = new Promise<Error>(resolve =>
+            signal.addEventListener('abort', () => resolve(signal.reason)),
+        );
+        const callPromise = this.callLoop(type, msg, abortPromise, passThrough);
+        this.callPromise = callPromise;
+        const response = await callPromise;
+        this.callPromise = undefined;
+        this.abortController = undefined;
+
+        if (!response.success) throw response.error;
+
+        return response.payload;
+    }
+
+    /**
+     * Like `typedCall`, for `wardRelay`, but returns any response type, since only wardd knows what
+     * it expected, and returns WARD pulls instead of answering them.
+     */
+    relayCall(type: string, msg: Record<string, unknown> = {}) {
+        if (!RELAY_DEVICE_CALLS.includes(type)) {
+            return Promise.reject(
+                ERRORS.TypedError('Method_InvalidParameter', `a relay may not send ${type}`),
+            );
+        }
+        const schema = Messages.MessageType.properties[type as Messages.MessageKey];
+        if (!schema) {
+            return Promise.reject(
+                ERRORS.TypedError('Method_InvalidParameter', `unknown message ${type}`),
+            );
+        }
+        Assert(schema, msg);
+
+        return this.runCallLoop(type as Messages.MessageKey, msg, RELAY_PASS_THROUGH);
+    }
+
     private async callLoop<T extends Messages.MessageKey>(
         type: T,
         msg: Messages.MessagePayload<T>,
         abortPromise: Promise<Error>,
+        passThrough: readonly string[] = [],
     ) {
         let [name, data] = [type, msg];
         let pinUnlocked = false;
@@ -183,6 +228,8 @@ export class DeviceCurrentSession implements TypedCallProvider {
             if (!response.success) return response;
 
             const res = response.payload;
+
+            if (passThrough.includes(res.type)) return success(res);
 
             switch (res.type) {
                 case 'Failure': {
