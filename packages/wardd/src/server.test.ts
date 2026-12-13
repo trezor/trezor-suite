@@ -1,6 +1,8 @@
-// The relay over a real socket, driven by a client loop shaped like every binding's.
+// The relay over a real socket, driven by a client loop shaped like every binding's, and the
+// wallet's store behind it.
 import { randomBytes } from 'crypto';
-import { promises as fs } from 'fs';
+import { promises as fs, mkdtempSync, rmSync } from 'fs';
+import os from 'os';
 import path from 'path';
 
 import {
@@ -12,14 +14,22 @@ import {
     relayProof,
     toBytes,
     toHex,
+    valueDigest,
+    verifyMembership,
+    verifyNonmembership,
 } from '@trezor/ward-core';
 
 import { startServer } from './server';
-import { type WardStore, Wardd } from './service';
+import { Wardd } from './service';
 import { LineClient, tmpSocketPath } from '../mocks/mockLineClient';
 
 const TOKEN = 'test-token';
 const WARD_ID = 'ab'.repeat(32);
+// A sealed part as the wire carries it: 0x01 || nonce || tag || ct, in hex.
+const part = (body: string) => `01${'6e'.repeat(12)}${'74'.repeat(16)}${body}`;
+const key = (b: number) => toHex(new Uint8Array(32).fill(b));
+// Stands in for the device's HMAC under K_auth: wardd stores it, only a device can check it.
+const mac = (b: number) => toHex(new Uint8Array(32).fill(0x80 + b));
 
 interface RelayedDevice {
     call(message: RelayMessage): Promise<RelayMessage>;
@@ -78,20 +88,11 @@ const handshake = async (ws: LineClient, token = TOKEN): Promise<WarddFrame> => 
     });
 };
 
-// The routing, not a store, is under test here.
-const emptyStore = (): Promise<WardStore> =>
-    Promise.resolve({
-        status: () => Promise.resolve({ counter: 0, root: null }),
-        serveEntry: () => Promise.resolve({ proof: [] }),
-        applyResult: () => Promise.reject(new Error('this store takes no writes')),
-        serveChain: () => Promise.resolve([]),
-    });
-
 describe('the wardd socket', () => {
     let server: Awaited<ReturnType<typeof startServer>>;
 
     beforeAll(async () => {
-        const wardd = await Wardd.create({ openStore: emptyStore });
+        const wardd = await Wardd.create({ dataDir: null, memory: true });
         server = await startServer({ wardd, token: TOKEN, socketPath: tmpSocketPath() });
     });
     afterAll(() => server.close());
@@ -106,7 +107,7 @@ describe('the wardd socket', () => {
         if (process.platform === 'win32') return;
         const socketPath = tmpSocketPath();
         await fs.chmod(path.dirname(socketPath), 0o755);
-        const wardd = await Wardd.create({ openStore: emptyStore });
+        const wardd = await Wardd.create({ dataDir: null, memory: true });
         await expect(startServer({ wardd, token: TOKEN, socketPath })).rejects.toThrow(
             'open to other users',
         );
@@ -114,7 +115,7 @@ describe('the wardd socket', () => {
 
     it('refuses to take over a live socket, and clears a stale one', async () => {
         if (process.platform === 'win32') return;
-        const wardd = await Wardd.create({ openStore: emptyStore });
+        const wardd = await Wardd.create({ dataDir: null, memory: true });
         await expect(
             startServer({ wardd, token: TOKEN, socketPath: server.socketPath }),
         ).rejects.toThrow('another wardd');
@@ -232,7 +233,7 @@ describe('the wardd socket', () => {
 });
 
 it('ends a conversation at the device reply deadline and lets another client finish', async () => {
-    const wardd = await Wardd.create({ openStore: emptyStore });
+    const wardd = await Wardd.create({ dataDir: null, memory: true });
     const server = await startServer({
         wardd,
         token: TOKEN,
@@ -265,12 +266,186 @@ it('ends a conversation at the device reply deadline and lets another client fin
     }
 });
 
+describe('the wallet store, in Evolu', () => {
+    // the WARD owner secret names the wallet's Evolu owner
+    const owner = { wardId: WARD_ID, wardOwnerSecret: '11'.repeat(32) };
+    let dataDir: string;
+    let wardd: Wardd;
+    let server: Awaited<ReturnType<typeof startServer>>;
+    const start = async () => {
+        wardd = await Wardd.create({ dataDir });
+
+        return startServer({ wardd, token: TOKEN, socketPath: tmpSocketPath() });
+    };
+    const stop = async () => {
+        await server.close();
+        await wardd.close();
+    };
+    const opened = async () => {
+        const ws = await open(server.socketPath);
+        await handshake(ws);
+        await call(ws, 2, 'openStore', owner);
+
+        return ws;
+    };
+    const result = async (frame: Promise<WarddFrame>) => {
+        const f = await frame;
+        if (!('result' in f)) throw new Error(JSON.stringify(f));
+
+        return f.result as Record<string, any>;
+    };
+
+    beforeEach(async () => {
+        dataDir = mkdtempSync(path.join(os.tmpdir(), 'wardd-data-'));
+        server = await start();
+    });
+    afterEach(async () => {
+        await stop();
+        rmSync(dataDir, { recursive: true, force: true });
+    });
+
+    it('serves an empty store, stores a leaf, and proves it against the new root', async () => {
+        const ws = await opened();
+        expect(await result(call(ws, 3, 'serveEntry', { request: { entry_key: key(1) } }))).toEqual(
+            { proof: [] },
+        );
+        const content = part('6c6162656c');
+        const applied = await result(
+            call(ws, 4, 'applyResult', {
+                entry_key: key(1),
+                sealed_identity: part('6964'),
+                sealed_content: content,
+                counter: 1,
+                auth_commit: mac(1),
+            }),
+        );
+        expect(applied.counter).toBe(1);
+
+        const served = await result(call(ws, 5, 'serveEntry', { request: { entry_key: key(1) } }));
+        expect(served.sealed_content).toBe(content);
+        expect(
+            verifyMembership(
+                toBytes(key(1)),
+                valueDigest(content),
+                served.proof.map(toBytes),
+                toBytes(applied.root),
+            ),
+        ).toBe(true);
+
+        const other = await result(call(ws, 6, 'serveEntry', { request: { entry_key: key(2) } }));
+        expect(
+            verifyNonmembership(
+                toBytes(key(2)),
+                toBytes(other.witness_entry_key),
+                toBytes(other.witness_commit),
+                other.proof.map(toBytes),
+                toBytes(applied.root),
+            ),
+        ).toBe(true);
+        ws.close();
+    });
+
+    it('removes a deleted leaf and refuses a write it did not see the base of', async () => {
+        const ws = await opened();
+        const leaf = { sealed_identity: part('6964'), sealed_content: part('01') };
+        await result(
+            call(ws, 3, 'applyResult', {
+                entry_key: key(1),
+                ...leaf,
+                counter: 1,
+                auth_commit: mac(1),
+            }),
+        );
+        expect(
+            await call(ws, 4, 'applyResult', {
+                entry_key: key(2),
+                ...leaf,
+                counter: 3,
+                auth_commit: mac(3),
+            }),
+        ).toMatchObject({ error: { code: 'bad_request' } });
+        // A write that is not an authorised transition is not stored.
+        expect(
+            await call(ws, 5, 'applyResult', { entry_key: key(2), ...leaf, counter: 2 }),
+        ).toMatchObject({ error: { code: 'bad_request' } });
+        const deleted = await result(
+            call(ws, 6, 'applyResult', { entry_key: key(1), counter: 2, auth_commit: mac(2) }),
+        );
+        expect(deleted.counter).toBe(2);
+        expect(await result(call(ws, 7, 'serveEntry', { request: { entry_key: key(1) } }))).toEqual(
+            { proof: [] },
+        );
+        ws.close();
+    });
+
+    it('serves the same tree and chain after a restart, from its data directory', async () => {
+        const ws = await opened();
+        const written = await result(
+            call(ws, 3, 'applyResult', {
+                entry_key: key(7),
+                sealed_identity: part('6964'),
+                sealed_content: part('07'),
+                counter: 1,
+                auth_commit: mac(1),
+            }),
+        );
+        ws.close();
+        await stop();
+
+        server = await start();
+        const again = await open(server.socketPath);
+        await handshake(again);
+        expect(await result(call(again, 2, 'openStore', owner))).toEqual({
+            counter: 1,
+            root: written.root,
+        });
+        const { links } = await result(
+            call(again, 3, 'serveChain', { to_counter: 1, to_root: written.root }),
+        );
+        expect(links).toEqual([
+            { from_counter: 0, to_counter: 1, to_root: written.root, auth_commit: mac(1) },
+        ]);
+        again.close();
+    });
+
+    it('serves the recorded transitions back from a head, newest first', async () => {
+        const ws = await opened();
+        const roots: string[] = [];
+        for (const n of [1, 2, 3]) {
+            const applied = await result(
+                call(ws, 10 + n, 'applyResult', {
+                    entry_key: key(n),
+                    sealed_identity: part('6964'),
+                    sealed_content: part(`0${n}`),
+                    counter: n,
+                    auth_commit: mac(n),
+                }),
+            );
+            roots.push(applied.root);
+        }
+        const { links } = await result(
+            call(ws, 20, 'serveChain', { to_counter: 3, to_root: roots[2] }),
+        );
+        expect(links.map((l: any) => [l.from_counter, l.to_counter, l.auth_commit])).toEqual([
+            [2, 3, mac(3)],
+            [1, 2, mac(2)],
+            [0, 1, mac(1)],
+        ]);
+        expect(links[0].from_root).toBe(roots[1]);
+        // A state the store never reached has no links.
+        expect(
+            await result(call(ws, 21, 'serveChain', { to_counter: 3, to_root: key(9) })),
+        ).toEqual({ links: [] });
+        ws.close();
+    });
+});
+
 describe('the wardd socket under hostile input', () => {
     type Server = Awaited<ReturnType<typeof startServer>>;
 
     const serve = async (opts: { handshakeTimeoutMs?: number; maxConnections?: number } = {}) =>
         startServer({
-            wardd: await Wardd.create({ openStore: emptyStore }),
+            wardd: await Wardd.create({ dataDir: null, memory: true }),
             token: TOKEN,
             socketPath: tmpSocketPath(),
             ...opts,
@@ -432,7 +607,7 @@ describe('the wardd socket under hostile input', () => {
         try {
             await expect(
                 startServer({
-                    wardd: await Wardd.create({ openStore: emptyStore }),
+                    wardd: await Wardd.create({ dataDir: null, memory: true }),
                     token: TOKEN,
                     socketPath: server.socketPath,
                 }),
