@@ -362,8 +362,9 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         );
 
         // save current app version so that after app is relaunched we can show info about transition to the new version
+        // `onLoad` runs again on every renderer reload, so spread the current settings, not the ones from init.
         store.setUpdateSettings({
-            ...updateSettings,
+            ...settings,
             savedCurrentVersion: currentVersion,
         });
 
