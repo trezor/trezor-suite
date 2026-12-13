@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { ExchangeTrade } from 'invity-api';
 
-import { useDidUpdate, usePreviousDefined } from '@trezor/react-utils';
+import { usePreviousDefined } from '@trezor/react-utils';
 
 import { type useExchangeApproval } from '#src/hooks/wallet/trading/form/exchange/useExchangeApproval';
 
@@ -19,8 +19,9 @@ export const useResumedApproval = ({
 }: UseResumedApprovalParams) => {
     const previousTxid = usePreviousDefined(pendingApprovalTxid);
     const [isConfirming, setIsConfirming] = useState(false);
+    const previousPendingApprovalTxidRef = useRef(pendingApprovalTxid);
 
-    useDidUpdate(() => {
+    const confirmResumedApproval = useEffectEvent(() => {
         if (
             pendingApprovalTxid ||
             !previousTxid ||
@@ -34,6 +35,14 @@ export const useResumedApproval = ({
         confirmApproval({ trade: quote, receiveAddress: quote.receiveAddress }).finally(() =>
             setIsConfirming(false),
         );
+    });
+
+    useEffect(() => {
+        if (pendingApprovalTxid === previousPendingApprovalTxidRef.current) {
+            return;
+        }
+        previousPendingApprovalTxidRef.current = pendingApprovalTxid;
+        confirmResumedApproval();
     }, [pendingApprovalTxid]);
 
     return {

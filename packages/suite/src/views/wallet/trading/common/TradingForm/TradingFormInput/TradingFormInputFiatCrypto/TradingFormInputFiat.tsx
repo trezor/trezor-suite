@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type FieldErrors, useFormContext, useWatch } from 'react-hook-form';
 
 import { useTheme } from 'styled-components';
@@ -18,7 +18,6 @@ import { getDecimalsForBaseCurrency } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode, isFiatBaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { Skeleton } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
-import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -143,7 +142,14 @@ const TradingFormInputFiatContent = ({
         setValue,
     ]);
 
-    useDidUpdate(() => {
+    const isAmountLimitsMountedRef = useRef(false);
+    useEffect(() => {
+        if (!isAmountLimitsMountedRef.current) {
+            isAmountLimitsMountedRef.current = true;
+
+            return;
+        }
+
         if (amountLimits || isTradingAmountLimitError(getFieldState(fiatInputName).error?.type)) {
             trigger(fiatInputName);
         }

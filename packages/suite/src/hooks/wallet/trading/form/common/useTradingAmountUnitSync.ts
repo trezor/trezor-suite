@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
@@ -12,7 +13,6 @@ import {
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
-import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type TradingAllFormProps } from '#src/types/trading/tradingForm';
@@ -36,8 +36,9 @@ export const useTradingAmountUnitSync = <T extends TradingAllFormProps>({
     const { setValue, control } = methods as unknown as UseFormReturn<TradingAllFormProps>;
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(networkSymbol);
     const cryptoInputValue = useWatch({ control, name: cryptoInputName });
+    const previousShouldSendInSatsRef = useRef(shouldSendInSats);
 
-    useDidUpdate(() => {
+    const syncAmountUnit = useEffectEvent(() => {
         const amount = new BigNumber(cryptoInputValue ?? '');
 
         if (amount.isNaN()) {
@@ -52,5 +53,13 @@ export const useTradingAmountUnitSync = <T extends TradingAllFormProps>({
             shouldValidate: true,
             shouldDirty: true,
         });
+    });
+
+    useEffect(() => {
+        if (shouldSendInSats === previousShouldSendInSatsRef.current) {
+            return;
+        }
+        previousShouldSendInSatsRef.current = shouldSendInSats;
+        syncAmountUnit();
     }, [shouldSendInSats]);
 };

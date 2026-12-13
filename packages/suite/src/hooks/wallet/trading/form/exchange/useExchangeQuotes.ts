@@ -25,7 +25,6 @@ import { type Network } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { useDidUpdate } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -127,9 +126,15 @@ export const useExchangeQuotes = ({
         isRequestContextAvailable: !!network,
     });
 
-    useDidUpdate(() => {
+    const sendCryptoKey = `${sendCryptoSelect?.accountKey ?? ''}:${sendCryptoSelect?.id ?? ''}`;
+    const previousSendCryptoKeyRef = useRef(sendCryptoKey);
+    useEffect(() => {
+        if (sendCryptoKey === previousSendCryptoKeyRef.current) {
+            return;
+        }
+        previousSendCryptoKeyRef.current = sendCryptoKey;
         refreshQuotes();
-    }, [sendCryptoSelect?.accountKey, sendCryptoSelect?.id, refreshQuotes]);
+    }, [sendCryptoKey, refreshQuotes]);
 
     const previousReceiveIdentityKey = useRef(receiveIdentityKey);
     useEffect(() => {
