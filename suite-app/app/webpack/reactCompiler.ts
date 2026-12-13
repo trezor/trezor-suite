@@ -9,20 +9,15 @@ import type { PluginOptions } from 'babel-plugin-react-compiler';
 export const reactCompilerOptions: PluginOptions = {};
 
 /**
- * Repo-root-relative source trees scanned by `yarn react-compiler:check` for web and desktop.
- * Non-runtime and mobile-only subdirectories (`e2e`, `storybook`, `desktop-app-main`, `generated`,
- * `test-utils`, `*-native`) are skipped inside `reactCompilerFrozenReads.ts`.
+ * Top-level monorepo roots scanned by `yarn react-compiler:check` for web and desktop.
+ * Any new workspace added under these roots is scanned automatically; only non-runtime
+ * subdirectories and standalone non-Suite apps with separate build pipelines are skipped inside
+ * `reactCompilerFrozenReads.ts`.
  */
 export const REACT_COMPILER_SCAN_ROOTS: readonly string[] = [
     'suite-common',
-    'packages/suite',
     'suite-app',
     'suite',
     'networks',
-    'packages/components',
-    'packages/product-components',
-    'packages/react-utils',
-    'packages/dependency-injection',
-    'packages/lazy-loading',
-    'packages/redux-utils',
+    'packages',
 ];
