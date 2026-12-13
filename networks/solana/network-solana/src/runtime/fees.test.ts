@@ -4,7 +4,7 @@ import {
     serializedV1Tx,
     v1WithConfigMessage,
 } from './__fixtures__/signing.fixture';
-import { getFees } from './fees';
+import { getFees, simulateSerializedTransaction } from './fees';
 
 // Every fee helper needs the RPC, so reaching it at all means the transaction was estimated.
 const rpcReached = 'RPC reached';
@@ -40,5 +40,41 @@ describe(getFees.name, () => {
 
     it('estimates the fees of a legacy transaction with the RPC', async () => {
         await expect(getFees(serializedLegacyTx, undefined, api)).rejects.toThrow(rpcReached);
+    });
+});
+
+describe(simulateSerializedTransaction.name, () => {
+    const createRpc = (err: unknown) => {
+        const simulateTransaction = jest.fn(() => ({
+            send: () => Promise.resolve({ context: { slot: 1n }, value: { err } }),
+        }));
+
+        return {
+            rpc: { simulateTransaction } as unknown as Parameters<
+                typeof simulateSerializedTransaction
+            >[0],
+            simulateTransaction,
+        };
+    };
+
+    it('simulates the transaction as it is, on the newest state, without its signatures', async () => {
+        const { rpc, simulateTransaction } = createRpc(null);
+
+        await expect(simulateSerializedTransaction(rpc, 'abcd')).resolves.toBeNull();
+
+        expect(simulateTransaction).toHaveBeenCalledWith('q80=', {
+            commitment: 'processed',
+            encoding: 'base64',
+            sigVerify: false,
+            replaceRecentBlockhash: false,
+        });
+    });
+
+    it('returns the error the chain would refuse the transaction with', async () => {
+        const { rpc } = createRpc('InsufficientFundsForFee');
+
+        await expect(simulateSerializedTransaction(rpc, 'abcd')).resolves.toBe(
+            'InsufficientFundsForFee',
+        );
     });
 });

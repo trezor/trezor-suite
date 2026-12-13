@@ -258,3 +258,28 @@ export const getFees = async (
 
     return { baseFee, priorityFee, accountCreationFee, decompiledTransactionMessage };
 };
+
+// Simulates a serialized transaction, signed or not, on the newest state the
+// backend has, and returns the error the chain would refuse it with, or null.
+export const simulateSerializedTransaction = async (
+    rpc: Rpc<SimulateTransactionApi>,
+    rawTx: string,
+) => {
+    const { value } = await rpc
+        .simulateTransaction(
+            pipe(
+                rawTx,
+                getBase16Encoder().encode,
+                getBase64Decoder().decode,
+            ) as Base64EncodedWireTransaction,
+            {
+                commitment: 'processed',
+                encoding: 'base64',
+                sigVerify: false,
+                replaceRecentBlockhash: false,
+            },
+        )
+        .send();
+
+    return value.err;
+};
