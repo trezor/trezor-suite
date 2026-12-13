@@ -149,8 +149,11 @@ const createProducts = (symbol: string) => [
         provider: everstakeProvider,
         messageSystemFeatures:
             symbol === 'sol' ? SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES : {},
+        sdkSource: '1',
         ...createMockDeps<CreateSolanaProductsDeps>({
             getStakingStats: () => Promise.resolve(stats),
+            getTrezorConnect: mockGetTrezorConnect,
+            getTrezorBlockchain: mockGetTrezorBlockchain,
         }),
     }),
     createSolanaExternalNativeProduct({

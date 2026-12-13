@@ -52,7 +52,12 @@ export interface PrepareStakeSolTxParams {
     source?: string;
 }
 
-export type PrepareClaimSolTxParams = Omit<PrepareStakeSolTxParams, 'amount' | 'validator'>;
+export type PrepareUnstakeSolTxParams = PrepareStakeSolTxParams & {
+    /** The vote accounts whose stake accounts the unstake may deactivate; the Everstake ones by default. */
+    voteAccounts?: readonly string[];
+};
+
+export type PrepareClaimSolTxParams = Omit<PrepareUnstakeSolTxParams, 'amount' | 'validator'>;
 
 export type PrepareStakeSolTxErrorCode =
     'INSUFFICIENT_ACTIVE_STAKE' | 'INVALID_FEE' | 'NO_CLAIMABLE_STAKE' | 'UNKNOWN';
@@ -132,6 +137,8 @@ export interface ClaimParams<T> {
     connection: Connection;
     sender: string;
     params?: T;
+    /** The vote accounts whose stake accounts the transaction may take; the Everstake ones by default. */
+    voteAccounts?: readonly string[];
 }
 
 export interface UnstakeParams<T> extends ClaimParams<T> {
@@ -139,6 +146,6 @@ export interface UnstakeParams<T> extends ClaimParams<T> {
     source: string;
 }
 
-export interface StakeParams<T> extends UnstakeParams<T> {
+export interface StakeParams<T> extends Omit<UnstakeParams<T>, 'voteAccounts'> {
     validator: Address;
 }

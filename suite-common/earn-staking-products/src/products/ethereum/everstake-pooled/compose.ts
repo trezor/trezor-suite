@@ -3,7 +3,6 @@ import {
     type ComposedStakingStep,
     STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
-    type StakingFeeLevels,
     type StakingProductLimits,
 } from '@suite-common/earn-staking-common';
 import {
@@ -11,7 +10,7 @@ import {
     STAKE_GAS_LIMIT_RESERVE,
     UNSTAKE_INTERCHANGES,
 } from '@trezor/network-ethereum-suite-common';
-import { BigNumber, typedObjectTransformValues } from '@trezor/utils';
+import { BigNumber } from '@trezor/utils';
 
 import { verifyEverstakeCalldata } from './calldata';
 import { type EverstakePoolDeployment } from './deployments';
@@ -21,7 +20,7 @@ import {
 } from './types';
 import { composeEvmContractCall } from '../../../kits/evm/compose';
 import { type EvmContractCall, type EvmKitBlockchainDep } from '../../../kits/evm/types';
-import { getMaxStakeAmountAfterFee } from '../../../utils/getMaxStakeAmount';
+import { withMaxStakeAmounts } from '../../../utils/getMaxStakeAmount';
 import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
 
 // The encoder's calldata, or the refusal when it did not accept the arguments.
@@ -75,32 +74,6 @@ export const buildEverstakeContractCall = ({
     }
 };
 
-type WithMaxStakeAmountParams = {
-    feeLevels: StakingFeeLevels;
-    availableBalance: string;
-    limits: StakingProductLimits;
-};
-
-// A level the balance cannot pay keeps its fee, so it gets a max too: the form composes that
-// amount again, as Max from the amount bounds leaves nothing for the fee. A balance that cannot
-// pay the fee and the minimum stake gets no max.
-const withMaxStakeAmount = ({
-    feeLevels,
-    availableBalance,
-    limits,
-}: WithMaxStakeAmountParams): StakingFeeLevels =>
-    typedObjectTransformValues(feeLevels, level => {
-        if (level?.fee === undefined) return level;
-
-        const max = getMaxStakeAmountAfterFee({ availableBalance, fee: level.fee, limits });
-
-        if (max === null) {
-            return level;
-        }
-
-        return { ...level, max };
-    });
-
 export type ComposeEthereumEverstakePooledStepParams = ComposeStepParams & {
     deployment: EverstakePoolDeployment;
     sdkSource: string;
@@ -133,7 +106,7 @@ export const composeEthereumEverstakePooledStep = async (
 
     const feeLevels =
         payload.kind === 'stake'
-            ? withMaxStakeAmount({
+            ? withMaxStakeAmounts({
                   feeLevels: composed.feeLevels,
                   availableBalance: account.availableBalance,
                   limits,

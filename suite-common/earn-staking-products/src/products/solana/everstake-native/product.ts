@@ -1,38 +1,50 @@
 import type {
+    BroadcastStepParams,
+    ComposeStepParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    PlanOperationParams,
+    SignStepParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
+import { getSolanaEverstakeNativeProductAmountBounds } from './amountBounds';
+import { broadcastSolanaEverstakeNativeStep } from './broadcast';
+import { composeSolanaEverstakeNativeStep } from './compose';
+import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
+import { planSolanaEverstakeNativeOperation } from './plan';
+import { signSolanaEverstakeNativeStep } from './sign';
+import type { SolanaKitDeps } from '../../../kits/solana/types';
 import { getSolanaProductPosition } from '../position';
 import { type SolanaProductInfoDeps, fetchSolanaProductInfo } from '../productInfo';
 import { getSolanaProductTransactions } from '../utils';
-import { getSolanaEverstakeNativeProductAmountBounds } from './amountBounds';
-import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
 
-export type SolanaEverstakeNativeProductDeps = SolanaProductInfoDeps;
+export type SolanaEverstakeNativeProductDeps = SolanaProductInfoDeps & SolanaKitDeps;
 
 export type CreateSolanaEverstakeNativeProductParams = SolanaEverstakeNativeProductDeps & {
     networkSymbol: NetworkSymbol;
     provider: StakingProvider;
     messageSystemFeatures: StakingProductDescriptor['messageSystemFeatures'];
+    /** The Everstake SDK source of the app: '1' on desktop, '111' on mobile. */
+    sdkSource: string;
 };
 
 export const createSolanaEverstakeNativeProduct = ({
     networkSymbol,
     provider,
     messageSystemFeatures,
+    sdkSource,
     ...deps
 }: CreateSolanaEverstakeNativeProductParams): StakingProductAdapter => {
     const voteAccounts =
         provider.status === 'active' ? (provider.identities[networkSymbol] ?? []) : [];
+    const [voteAccount] = voteAccounts;
 
-    if (voteAccounts.length === 0) {
+    if (voteAccount === undefined) {
         throw new Error(`${provider.id} has no ${networkSymbol} vote account`);
     }
 
@@ -50,14 +62,26 @@ export const createSolanaEverstakeNativeProduct = ({
             ...params,
             descriptor,
             provider,
-            ownsVoteAccount: voteAccount =>
-                voteAccount !== null && voteAccounts.includes(voteAccount),
+            ownsVoteAccount: address => address !== null && voteAccounts.includes(address),
         });
 
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getSolanaEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
-    const operations = createUnimplementedStakingOperations();
+    const planOperation = (params: PlanOperationParams) =>
+        planSolanaEverstakeNativeOperation({ ...params, descriptor, voteAccount });
+
+    const composeStep = (params: ComposeStepParams) =>
+        composeSolanaEverstakeNativeStep(
+            { ...params, voteAccount, voteAccounts, sdkSource, limits: descriptor.limits },
+            deps,
+        );
+
+    const signStep = (params: SignStepParams) =>
+        signSolanaEverstakeNativeStep({ ...params, voteAccount, voteAccounts, sdkSource }, deps);
+
+    const broadcastStep = (params: BroadcastStepParams) =>
+        broadcastSolanaEverstakeNativeStep(params, deps);
 
     return {
         descriptor,
@@ -65,6 +89,9 @@ export const createSolanaEverstakeNativeProduct = ({
         getPosition,
         getTransactions: getSolanaProductTransactions,
         getAmountBounds,
-        ...operations,
+        planOperation,
+        composeStep,
+        signStep,
+        broadcastStep,
     };
 };

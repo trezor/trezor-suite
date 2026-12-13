@@ -34,6 +34,8 @@ const mockConnection = (rpcResults: Record<string, unknown>) => {
     return createSolanaRpcFromTransport(transport);
 };
 
+const OTHER_VOTE_ACCOUNT = 'Vote111111111111111111111111111111111111111';
+
 const getSerializedMessage = (response: PrepareStakeSolTxResponse) =>
     response.success ? response.txShim.serializeMessage() : response.errorMessage;
 
@@ -132,6 +134,55 @@ describe('stake account layout', () => {
         expect(getSerializedMessage(response)).toBe(stakeTransactionFixtures.unstake.message);
     });
 
+    it('unstakes from the vote accounts it is given instead of the Everstake ones', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const { rpcResults } = stakeTransactionFixtures.unstakeIgnoringOtherValidators;
+        const unstakeFromOtherValidator = (amount: string) =>
+            prepareUnstakeSolTx({
+                from: mockSender,
+                amount,
+                connection: mockConnection(rpcResults),
+                validator,
+                voteAccounts: [OTHER_VOTE_ACCOUNT],
+            });
+
+        await expect(unstakeFromOtherValidator('1')).resolves.toMatchObject({
+            success: true,
+            solanaTxMeta: { deviceAmountLamports: '1000000000' },
+        });
+        await expect(unstakeFromOtherValidator('7')).resolves.toMatchObject({
+            success: false,
+            errorCode: 'INSUFFICIENT_ACTIVE_STAKE',
+        });
+    });
+
+    it('selects the same of two equal stakes whatever order the RPC lists them in', async () => {
+        const mockEqualStakeAccount = (fill: number) =>
+            mockStakeAccount({
+                pubkey: getAddressDecoder().decode(new Uint8Array(32).fill(fill)),
+                stake: 5_000_000_000,
+                deactivationEpoch: 18_446_744_073_709_551_615n,
+            });
+        const first = mockEqualStakeAccount(3);
+        const second = mockEqualStakeAccount(4);
+        const unstakeListed = (getProgramAccounts: ReturnType<typeof mockStakeAccount>[]) =>
+            prepareUnstakeSolTx({
+                from: mockSender,
+                amount: '5',
+                connection: mockConnection({
+                    ...stakeTransactionFixtures.unstake.rpcResults,
+                    getProgramAccounts,
+                }),
+                validator,
+            });
+
+        const listed = await unstakeListed([first, second]);
+        const reversed = await unstakeListed([second, first]);
+
+        expect(listed.success).toBe(true);
+        expect(getSerializedMessage(reversed)).toBe(getSerializedMessage(listed));
+    });
+
     it('reports an unstake above the active stake as insufficient active stake', async () => {
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -189,7 +240,7 @@ describe('stake account layout', () => {
                 pubkey: getAddressDecoder().decode(new Uint8Array(32).fill(index + 10)),
                 stake: 7_000_000_000,
                 deactivationEpoch: 850,
-                voterPubkey: 'Vote111111111111111111111111111111111111111',
+                voterPubkey: OTHER_VOTE_ACCOUNT,
             }),
         );
 
@@ -205,6 +256,24 @@ describe('stake account layout', () => {
             expect(response).toMatchObject({
                 success: true,
                 solanaTxMeta: { deviceAmountLamports: '3002282880' },
+            });
+        });
+
+        it('claims from the vote accounts it is given instead of the Everstake ones', async () => {
+            const connection = mockConnection({
+                ...rpcResults,
+                getProgramAccounts: [...rpcResults.getProgramAccounts, externalStakeAccounts[0]],
+            });
+
+            const response = await prepareClaimSolTx({
+                from: mockSender,
+                connection,
+                voteAccounts: [OTHER_VOTE_ACCOUNT],
+            });
+
+            expect(response).toMatchObject({
+                success: true,
+                solanaTxMeta: { deviceAmountLamports: '7002282880' },
             });
         });
 
