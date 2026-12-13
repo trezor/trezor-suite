@@ -5,7 +5,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { execSync } from 'child_process';
 import fs from 'fs';
 import { createRequire } from 'module';
-import { resolve } from 'path';
+import { dirname, relative, resolve } from 'path';
 import { Plugin, ViteDevServer, build, defineConfig } from 'vite';
 import wasm from 'vite-plugin-wasm';
 
@@ -337,19 +337,20 @@ const BARE_PACKAGE_WORKER_URL_PATTERN =
     /new URL\(\s*(?:\/\*[\s\S]*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/g;
 
 // Resolves bare package specifiers inside `new Worker(new URL(..., import.meta.url))` calls.
-// Vite's built-in worker URL transform treats `new URL()` arguments as relative paths (producing
-// `<importer-dir>/@trezor/...`), so in dev we resolve bare `@...` specifiers through Vite's own
-// resolver (`this.resolve`) into `/@fs/` paths before the built-in worker plugin runs.
+// Vite's built-in worker URL transform disables extension/index lookup (`extensions: [], tryIndex: false`),
+// so bare directory specifiers like `@trezor/blockchain-link/src/workers/blockbook` fail in both dev
+// and build. Resolve them through Vite's resolver (`this.resolve`) into a relative file path so
+// `vite:worker-import-meta-url` handles both `serve` and `build` natively.
 const resolveWorkerUrlsPlugin = (): Plugin => ({
     name: 'resolve-worker-urls',
     enforce: 'pre',
-    apply: 'serve',
     async transform(code, id) {
         if (!code.includes('new Worker') || !code.includes('import.meta.url')) return null;
 
         const matches = [...code.matchAll(BARE_PACKAGE_WORKER_URL_PATTERN)];
         if (matches.length === 0) return null;
 
+        const importerDir = dirname(id.split('?')[0] ?? id);
         let transformed = code;
         let changed = false;
 
@@ -358,9 +359,11 @@ const resolveWorkerUrlsPlugin = (): Plugin => ({
             const resolved = await this.resolve(specifier, id);
             if (resolved?.id && !resolved.external) {
                 const cleanId = resolved.id.split('?')[0] ?? resolved.id;
+                const relativePath = relative(importerDir, cleanId).replaceAll('\\', '/');
+                const workerUrl = relativePath.startsWith('.') ? relativePath : `./${relativePath}`;
                 transformed = transformed.replace(
                     fullMatch,
-                    () => `new URL('/@fs${cleanId}', import.meta.url)`,
+                    () => `new URL(${JSON.stringify(workerUrl)}, import.meta.url)`,
                 );
                 changed = true;
             }
