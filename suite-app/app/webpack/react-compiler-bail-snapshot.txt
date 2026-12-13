@@ -1,4 +1,18 @@
 networks/stellar/network-stellar-suite/src/assetActivation/StellarManageTokenModal.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+packages/components/src/components/Badge/Badge.tsx	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `ConditionalExpression` cannot be safely reordered
+packages/components/src/components/Tooltip/TooltipFloatingUi.tsx	partial	Cannot access refs during render
+packages/components/src/components/VirtualizedList/VirtualizedList.tsx	bail	Use of incompatible library
+packages/components/src/components/form/Select/customComponents.tsx	partial	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/dependency-injection/src/useServices.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/product-components/src/components/DropZone/DropZone.tsx	partial	Cannot access refs during render
+packages/product-components/src/components/EditableText/EditableText.tsx	bail	Cannot access refs during render
+packages/product-components/src/components/JsonlReader/JsonlReader.tsx	bail	(BuildHIR::lowerExpression) Handle Import expressions
+packages/react-utils/src/hooks/useAsyncClickHandler.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+packages/react-utils/src/hooks/useAsyncMemo.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/react-utils/src/hooks/useFreshRef.ts	bail	Cannot access refs during render
+packages/react-utils/src/hooks/useKeyPress.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/react-utils/src/hooks/useOnce.ts	bail	Cannot access refs during render
+packages/react-utils/src/hooks/usePreviousDefined.ts	bail	Cannot access refs during render
 packages/suite/src/components/earn/modals/EarnClaimModal/EarnClaimModal.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeButton.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeInputs.tsx	opt-out	'use no memo'
