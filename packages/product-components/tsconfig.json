@@ -25,6 +25,7 @@
         { "path": "../env-utils" },
         { "path": "../icons" },
         { "path": "../jsonl" },
+        { "path": "../lazy-loading" },
         {
             "path": "../../networks/network-module/network-assets-types"
         },
