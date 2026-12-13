@@ -5,6 +5,12 @@ it over a local socket to keep a wallet's WARD store: wardd serves the device th
 it asks for and stores what the device writes. The contract it keeps is ward-core's
 [`relay.md`](../ward-core/relay.md).
 
+```sh
+yarn workspace @trezor/wardd start --data-dir ~/.trezor-ward
+```
+
+See `src/cli.ts` for the options.
+
 ## Who can reach it
 
 Two gates keep everyone else out:
@@ -14,6 +20,9 @@ Two gates keep everyone else out:
 - Every client must prove the installation's pairing token (`hello`, then `auth`) before anything
   else, which keeps out the user's own processes that were not paired. wardd proves the token first,
   so a client never reveals anything to an impostor holding the socket while wardd is down.
+
+The data directory holds the token and a lock that keeps a second wardd off it. wardd refuses a data
+directory, token file or socket directory that other users can open.
 
 ## Conversations
 
