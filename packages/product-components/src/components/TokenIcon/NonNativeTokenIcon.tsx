@@ -12,7 +12,7 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import type { NetworkConfigState } from '@trezor/network-module-types';
-import { useAsyncMemo } from '@trezor/react-utils';
+import { useResolvedValue } from '@trezor/react-utils';
 
 import { TokenInitials } from './TokenInitials';
 import { selectCoingeckoIdAndContractAddressIncludesNativeTokens } from './tokenIconSelectors';
@@ -86,10 +86,11 @@ export const NonNativeTokenIcon = ({
     );
     // Resolves synchronously except for the first XLM token after a cold start,
     // so most icons render in the first frame without a placeholder flash.
-    const contractAddressArray = useAsyncMemo(
+    const contractAddressResult = useMemo(
         () => getTokenLogoIdentifiers(networkSymbol, contractAddress),
         [networkSymbol, contractAddress, getTokenLogoIdentifiers],
     );
+    const contractAddressArray = useResolvedValue(contractAddressResult);
 
     const { coingeckoId: coingeckoIdLogo, contractAddresses } = useSelector(
         (state: NetworkConfigState) =>

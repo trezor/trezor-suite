@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
@@ -20,7 +20,6 @@ import {
 } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
-import { useDidUpdate } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import {
@@ -110,9 +109,15 @@ export const useSellQuotes = ({
         isRequestContextAvailable: !!network,
     });
 
-    useDidUpdate(() => {
+    const sendCryptoKey = `${sendCryptoSelect?.accountKey ?? ''}:${sendCryptoSelect?.id ?? ''}`;
+    const previousSendCryptoKeyRef = useRef(sendCryptoKey);
+    useEffect(() => {
+        if (sendCryptoKey === previousSendCryptoKeyRef.current) {
+            return;
+        }
+        previousSendCryptoKeyRef.current = sendCryptoKey;
         refreshQuotes();
-    }, [sendCryptoSelect?.accountKey, sendCryptoSelect?.id, refreshQuotes]);
+    }, [sendCryptoKey, refreshQuotes]);
 
     useEffect(() => {
         if (!network) {

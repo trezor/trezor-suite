@@ -43,6 +43,44 @@ describe(useServices.name, () => {
 
         expect(result.current).toBe(firstSelectedServices);
     });
+
+    it('returns a new selected services object when selectors change', () => {
+        const { result, rerender } = renderHook(
+            ({ includeB }: { includeB: boolean }) =>
+                includeB ? useServices(injectA, injectB) : useServices(injectA),
+            {
+                wrapper,
+                initialProps: { includeB: false },
+            },
+        );
+
+        const firstSelectedServices = result.current;
+
+        rerender({ includeB: true });
+
+        expect(result.current).not.toBe(firstSelectedServices);
+        expect(result.current).toEqual({ a: appServices.a, b: appServices.b });
+    });
+
+    it('returns a new selected services object when the provider services change', () => {
+        let currentServices = appServices;
+        const dynamicWrapper = ({ children }: PropsWithChildren) => (
+            <ServicesProvider services={currentServices}>{children}</ServicesProvider>
+        );
+
+        const { result, rerender } = renderHook(() => useServices(injectA), {
+            wrapper: dynamicWrapper,
+        });
+
+        const firstSelectedServices = result.current;
+        const nextServices = { ...appServices, a: jest.fn() };
+        currentServices = nextServices;
+
+        rerender();
+
+        expect(result.current).not.toBe(firstSelectedServices);
+        expect(result.current.a).toBe(nextServices.a);
+    });
 });
 
 describe(useImperativeServices.name, () => {
