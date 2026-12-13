@@ -84,10 +84,8 @@ export const SliderInput = forwardRef<
     );
 
     useEffect(() => {
-        if (value !== inputValue) {
-            setInputValue(value);
-        }
-    }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+        setInputValue(value);
+    }, [value]);
 
     const handleChange = ({ target }: ChangeEvent<HTMLInputElement>) => {
         if (target.value === '') {

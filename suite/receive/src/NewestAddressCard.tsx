@@ -10,10 +10,9 @@ import {
     selectLabeledUnusedAddresses,
 } from '@suite/address';
 import { Translation } from '@suite/intl';
-import { getReceiveAddressForFlowEntry, getReceiveAddressToAdd } from '@suite-common/address';
+import { getReceiveAddressToAdd } from '@suite-common/address';
 import {
     type ReceiveRootState,
-    receiveActions,
     selectCurrentFreshAddress,
     selectTouchedAddresses,
 } from '@suite-common/receive';
@@ -36,6 +35,7 @@ import {
     type ReceiveAddressItem,
     buildReceiveAddressItems,
 } from './address/buildReceiveAddressItems';
+import { initReceiveFreshAddressThunk } from './address/initReceiveFreshAddressThunk';
 import { revealNextAddressThunk } from './address/revealNextAddressThunk';
 
 type NewestAddressCardRootState = AccountsRootState &
@@ -113,21 +113,7 @@ export const NewestAddressCard = ({
     );
 
     useEffect(() => {
-        if (!account) return;
-
-        dispatch(
-            receiveActions.setCurrentFreshAddress({
-                accountKey,
-                currentFreshAddress: getReceiveAddressForFlowEntry({
-                    account,
-                    touchedAddresses,
-                    labeledUnusedAddresses,
-                    pendingAddresses,
-                    isAccountUtxoBased: isUtxo,
-                }),
-            }),
-        );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        dispatch(initReceiveFreshAddressThunk({ accountKey }));
     }, [accountKey, dispatch]);
 
     const usedItems = useMemo(

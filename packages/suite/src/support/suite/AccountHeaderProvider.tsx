@@ -1,25 +1,32 @@
-import React, { createContext, useContext, useRef } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 
 type AccountHeaderContextValue = {
-    balanceSectionRef: React.RefObject<HTMLDivElement | null>;
+    balanceSectionElement: HTMLElement | null;
+    setBalanceSectionElement: (element: HTMLElement | null) => void;
 };
 
 const AccountHeaderContext = createContext<AccountHeaderContextValue | null>(null);
 
-interface AccountHeaderProviderProps {
-    balanceSectionRef?: React.RefObject<HTMLDivElement | null>;
+type AccountHeaderProviderProps = {
+    balanceSectionElement?: HTMLElement | null;
+    setBalanceSectionElement?: (element: HTMLElement | null) => void;
     children: React.ReactNode;
-}
+};
 
 export const AccountHeaderProvider = ({
-    balanceSectionRef: providedBalanceSectionRef,
+    balanceSectionElement: providedBalanceSectionElement,
+    setBalanceSectionElement: providedSetBalanceSectionElement,
     children,
 }: AccountHeaderProviderProps) => {
-    const internalBalanceSectionRef = useRef<HTMLDivElement>(null);
-    const balanceSectionRef = providedBalanceSectionRef ?? internalBalanceSectionRef;
+    const [internalElement, setInternalElement] = useState<HTMLElement | null>(null);
+    const balanceSectionElement =
+        providedSetBalanceSectionElement !== undefined
+            ? (providedBalanceSectionElement ?? null)
+            : internalElement;
+    const setBalanceSectionElement = providedSetBalanceSectionElement ?? setInternalElement;
 
     return (
-        <AccountHeaderContext.Provider value={{ balanceSectionRef }}>
+        <AccountHeaderContext.Provider value={{ balanceSectionElement, setBalanceSectionElement }}>
             {children}
         </AccountHeaderContext.Provider>
     );
