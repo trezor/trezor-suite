@@ -180,6 +180,33 @@ describe('composeSolanaEverstakeNativeStep', () => {
         expect(composed.outputs).toEqual([{ address: DESCRIPTOR, amount }]);
     });
 
+    it.each([
+        { hasSplitInstruction: true, review: 'device-only' },
+        { hasSplitInstruction: false, review: 'app-and-device' },
+    ] as const)(
+        'reviews an unstake as its transaction splits, $review',
+        async ({ hasSplitInstruction, review }) => {
+            const meta = { ...unstakeMeta, hasSplitInstruction };
+            mockRuntime.prepareUnstakeSolTx
+                .mockImplementationOnce(() => prepared(meta))
+                .mockImplementationOnce(() => prepared(meta));
+
+            const composed = await compose({
+                kind: 'unstake',
+                amount: stakingAmountSchema.parse('5000000000'),
+            });
+
+            expect(composed.review).toBe(review);
+        },
+    );
+
+    it('leaves the review of a stake and a withdrawal to the plan', async () => {
+        const amount = stakingAmountSchema.parse('1000000000');
+
+        expect((await compose({ kind: 'stake', amount })).review).toBeUndefined();
+        expect((await compose({ kind: 'withdraw', amount })).review).toBeUndefined();
+    });
+
     it('shows what an unstake capped at 16 stake accounts deactivates, not what was asked', async () => {
         // 20 accounts of 1 SOL: the runtime deactivates 16 of them for an unstake of 18 SOL.
         const cappedMeta = { ...unstakeMeta, deviceAmountLamports: '16000000000' };
