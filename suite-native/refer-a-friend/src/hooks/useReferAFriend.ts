@@ -7,12 +7,11 @@ import {
     type MessageSystemRootState,
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
-import { fetchReferralAccountThunk, fetchReferralProgramThunk } from '@suite-common/refer-a-friend';
+import { injectReferAFriend } from '@suite-common/refer-a-friend';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 export const useReferAFriend = () => {
-    const { dispatch } = useServices(injectDispatch);
+    const { referAFriend } = useServices(injectReferAFriend);
 
     const isReferAFriendFeatureEnabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureEnabled(state, Feature.referAFriend),
@@ -25,10 +24,10 @@ export const useReferAFriend = () => {
 
     useEffect(() => {
         if (isReferAFriendFeatureAvailable && deviceId) {
-            dispatch(fetchReferralProgramThunk());
-            dispatch(fetchReferralAccountThunk({ deviceId }));
+            referAFriend.fetchReferralProgram();
+            referAFriend.fetchReferralAccount({ deviceId });
         }
-    }, [isReferAFriendFeatureAvailable, deviceId, dispatch]);
+    }, [isReferAFriendFeatureAvailable, deviceId, referAFriend]);
 
     return {
         isReferAFriendFeatureAvailable,

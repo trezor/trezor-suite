@@ -6,6 +6,7 @@ import { PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type ReferAFriendDep } from '@suite-common/refer-a-friend';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type WalletAssetKey,
@@ -26,6 +27,7 @@ import {
     waitFor,
     within,
 } from '@suite-native/test-utils-store';
+import { createMockDeps } from '@trezor/dependency-injection';
 import { FirmwareType, type StaticSessionId } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
@@ -49,20 +51,22 @@ jest.mock('@suite-native/assets', () => ({
     WalletAssetListItem: ({ assetKey }: MockWalletAssetListItemProps) => <Text>{assetKey}</Text>,
 }));
 
-jest.mock('@suite-common/refer-a-friend', () => ({
-    ...jest.requireActual('@suite-common/refer-a-friend'),
-    selectReferralProgramData: () => ({
+jest.mock('@suite-common/refer-a-friend', () => {
+    const programData = {
         rewardAmount: '$10',
         friendDiscountPercentage: 10,
         minimumOrderAmount: '$50',
         periodReferralLimit: 5,
         periodRewardAmountLimit: '$50',
-    }),
-    selectActiveReferralAccount: () => null,
-    selectIsReferralWalletDescriptorAvailable: () => false,
-    fetchReferralProgramThunk: jest.fn(() => () => {}),
-    fetchReferralAccountThunk: jest.fn(() => () => {}),
-}));
+    };
+
+    return {
+        ...jest.requireActual('@suite-common/refer-a-friend'),
+        selectReferralProgramData: () => programData,
+        selectActiveReferralAccount: () => null,
+        selectIsReferralWalletDescriptorAvailable: () => false,
+    };
+});
 
 const DEVICE_STATE = 'aliceWallet@device:0' as StaticSessionId;
 const ETH = asNetworkSymbol('eth');
@@ -200,7 +204,19 @@ const createStore = ({
 
 const renderPortfolioAssetsContent = async (params: CreateStoreParams) =>
     await renderWithStoreProvider(<PortfolioAssetsContent />, {
-        services: { store: createStore(params), analytics: mockNativeAnalytics(jest.fn()) },
+        services: {
+            ...createMockDeps<ReferAFriendDep>({
+                referAFriend: {
+                    fetchReferralProgram: () => Promise.resolve(),
+                    fetchReferralAccount: () => Promise.resolve(),
+                    joinReferralProgram: null,
+                    leaveReferralProgram: null,
+                    deriveReferralKey: null,
+                },
+            }),
+            store: createStore(params),
+            analytics: mockNativeAnalytics(jest.fn()),
+        },
     });
 
 describe('PortfolioAssetsContent', () => {

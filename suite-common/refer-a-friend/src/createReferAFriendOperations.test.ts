@@ -8,7 +8,10 @@ import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type ReferralApiFetchParams } from './api/createReferralApiFetch';
-import { type ReferAFriendDep } from './createReferAFriendCompositionRoot';
+import {
+    type ReferAFriendOperationsDeps,
+    createReferAFriendOperations,
+} from './createReferAFriendOperations';
 import {
     type ReferralAccount,
     type ReferralProgram,
@@ -19,14 +22,6 @@ import {
     referAFriendActions,
     referAFriendInitialState,
 } from './referAFriendSlice';
-import {
-    type FetchReferralAccountThunkState,
-    type JoinReferralProgramThunkDeps,
-    fetchReferralAccountThunk,
-    fetchReferralProgramThunk,
-    joinReferralProgramThunk,
-    leaveReferralProgramThunk,
-} from './referAFriendThunks';
 import { type ReferralError } from './referAFriendTypes';
 import { getReferralKeyFromCipheredValue } from './referralKey';
 
@@ -121,31 +116,35 @@ const setup = ({
     apiResponses = {},
 }: SetupParams = {}) => {
     // The account loading needs the records, the actions only the devices.
-    const state: FetchReferralAccountThunkState = {
+    const state = {
         referAFriend: { ...referAFriendInitialState, wallets: walletRecords },
         device: { ...deviceInitialState, devices },
     };
     const getState = () => state;
-    const { referAFriend } = createMockDeps<Pick<ReferAFriendDep, 'referAFriend'>>({
-        referAFriend: {
-            referralApiFetch: params =>
-                Promise.resolve(
-                    apiResponses[getRequestName(params)] ?? err({ message: 'Unexpected request' }),
-                ),
-            retrieveReferralKeyFromDevice: () => Promise.resolve(ok(referralKey)),
-            loadReferralKey: () => Promise.resolve(storedReferralKey),
-            saveReferralKey: () => Promise.resolve(),
-            removeReferralKeyFromSession: () => {},
-        },
+    const referAFriend = createMockDeps<
+        Omit<ReferAFriendOperationsDeps, 'getState' | 'dispatch' | 'analytics'>
+    >({
+        referralApiFetch: params =>
+            Promise.resolve(
+                apiResponses[getRequestName(params)] ?? err({ message: 'Unexpected request' }),
+            ),
+        retrieveReferralKeyFromDevice: () => Promise.resolve(ok(referralKey)),
+        loadReferralKey: () => Promise.resolve(storedReferralKey),
+        saveReferralKey: () => Promise.resolve(),
+        removeReferralKeyFromSession: () => {},
     });
-    const extra: JoinReferralProgramThunkDeps = {
-        services: { referAFriend, analytics: mockAnalytics<AnalyticsSharedEvents>() },
-    };
-    const { actions, dispatch } = createMockDispatch({ getState, extra });
+    const analytics = mockAnalytics<AnalyticsSharedEvents>();
+    const { actions, dispatch } = createMockDispatch({ getState });
+    const operations = createReferAFriendOperations({
+        ...referAFriend,
+        analytics,
+        dispatch,
+        getState,
+    });
     const getRequests = () =>
         referAFriend.referralApiFetch.mock.calls.map(([params]) => getRequestName(params));
 
-    return { actions, dispatch, getState, extra, referAFriend, getRequests };
+    return { actions, analytics, operations, referAFriend, getRequests };
 };
 
 let consoleErrorSpy: jest.SpyInstance;
@@ -159,24 +158,24 @@ afterEach(() => {
     consoleErrorSpy.mockRestore();
 });
 
-describe('fetchReferralProgramThunk', () => {
+describe('fetchReferralProgram', () => {
     it('stores the loaded program', async () => {
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: { 'GET v1/program': ok(program) },
         });
 
-        await fetchReferralProgramThunk()(dispatch, getState, extra);
+        await operations.fetchReferralProgram();
 
         expect(actions).toContainEqual(referAFriendActions.programLoaded(program));
         expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('fails on an invalid program response', async () => {
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: { 'GET v1/program': ok({ ...program, rewardAmount: '20' }) },
         });
 
-        await fetchReferralProgramThunk()(dispatch, getState, extra);
+        await operations.fetchReferralProgram();
 
         expect(actions).toContainEqual(
             referAFriendActions.programFailed({ message: 'Invalid program response' }),
@@ -186,11 +185,11 @@ describe('fetchReferralProgramThunk', () => {
 
     it('accepts terms on a trezor.io subdomain', async () => {
         const subdomainProgram = { ...program, termsUrl: 'https://shop.trezor.io/terms' };
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: { 'GET v1/program': ok(subdomainProgram) },
         });
 
-        await fetchReferralProgramThunk()(dispatch, getState, extra);
+        await operations.fetchReferralProgram();
 
         expect(actions).toContainEqual(referAFriendActions.programLoaded(subdomainProgram));
         expect(consoleErrorSpy).not.toHaveBeenCalled();
@@ -205,11 +204,11 @@ describe('fetchReferralProgramThunk', () => {
         'http://trezor.io/terms',
         'not a url',
     ])('fails on terms outside https://trezor.io: %s', async termsUrl => {
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: { 'GET v1/program': ok({ ...program, termsUrl }) },
         });
 
-        await fetchReferralProgramThunk()(dispatch, getState, extra);
+        await operations.fetchReferralProgram();
 
         expect(actions).toContainEqual(
             referAFriendActions.programFailed({ message: 'Invalid program response' }),
@@ -218,11 +217,11 @@ describe('fetchReferralProgramThunk', () => {
     });
 });
 
-describe('fetchReferralAccountThunk', () => {
+describe('fetchReferralAccount', () => {
     it('does nothing without a stored link', async () => {
-        const { actions, dispatch, getState, extra, referAFriend } = setup({ walletRecords: {} });
+        const { actions, operations, referAFriend } = setup({ walletRecords: {} });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).not.toContainEqual(
             referAFriendActions.accountRequested({ walletDescriptor: WALLET_DESCRIPTOR }),
@@ -231,19 +230,19 @@ describe('fetchReferralAccountThunk', () => {
     });
 
     it('does nothing without a standard wallet', async () => {
-        const { dispatch, getState, extra, referAFriend } = setup({ devices: [hiddenWallet] });
+        const { operations, referAFriend } = setup({ devices: [hiddenWallet] });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(referAFriend.loadReferralKey).not.toHaveBeenCalled();
     });
 
     it('marks the key as missing without calling the backend or the device', async () => {
-        const { actions, dispatch, getState, extra, referAFriend } = setup({
+        const { actions, operations, referAFriend } = setup({
             storedReferralKey: null,
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).toContainEqual(
             referAFriendActions.accountKeyMissing({ walletDescriptor: WALLET_DESCRIPTOR }),
@@ -253,14 +252,14 @@ describe('fetchReferralAccountThunk', () => {
     });
 
     it('loads an active account with vouchers and stores its link', async () => {
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: {
                 'GET v1/account': ok(activeAccount),
                 'GET v1/vouchers': ok({ vouchers }),
             },
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).toContainEqual(
             referAFriendActions.setReferralLink({
@@ -280,14 +279,14 @@ describe('fetchReferralAccountThunk', () => {
     });
 
     it('parses voucher amounts sent as decimal strings', async () => {
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: {
                 'GET v1/account': ok(activeAccount),
                 'GET v1/vouchers': ok({ vouchers: [{ ...availableVoucher, amount: '20.50' }] }),
             },
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).toContainEqual(
             referAFriendActions.accountLoaded({
@@ -301,14 +300,14 @@ describe('fetchReferralAccountThunk', () => {
 
     it('reports an invalid account response but still loads it', async () => {
         const invalidAccount = { ...activeAccount, redemptionCount: '1' };
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: {
                 'GET v1/account': ok(invalidAccount),
                 'GET v1/vouchers': ok({ vouchers }),
             },
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(consoleErrorSpy).toHaveBeenCalledWith(
             'Referral API: invalid GET v1/account response (redemptionCount: invalid_type)',
@@ -321,11 +320,11 @@ describe('fetchReferralAccountThunk', () => {
     });
 
     it('forgets the link but keeps the key when the backend does not know the account', async () => {
-        const { actions, dispatch, getState, extra, referAFriend } = setup({
+        const { actions, operations, referAFriend } = setup({
             apiResponses: { 'GET v1/account': ok(accountWithoutCode('none')) },
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).toContainEqual(
             referAFriendActions.setReferralLink({
@@ -342,11 +341,11 @@ describe('fetchReferralAccountThunk', () => {
     });
 
     it('forgets the link and the key when the account left on another device', async () => {
-        const { actions, dispatch, getState, extra, referAFriend } = setup({
+        const { actions, operations, referAFriend } = setup({
             apiResponses: { 'GET v1/account': ok(accountWithoutCode('left')) },
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).toContainEqual(
             referAFriendActions.removeReferralWallet({ walletDescriptor: WALLET_DESCRIPTOR }),
@@ -361,11 +360,11 @@ describe('fetchReferralAccountThunk', () => {
             httpStatus: 429,
             code: 'rateLimited',
         };
-        const { actions, dispatch, getState, extra } = setup({
+        const { actions, operations } = setup({
             apiResponses: { 'GET v1/account': err(error) },
         });
 
-        await fetchReferralAccountThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.fetchReferralAccount({ deviceId: DEVICE_ID });
 
         expect(actions).toContainEqual(
             referAFriendActions.accountFailed({ walletDescriptor: WALLET_DESCRIPTOR, error }),
@@ -373,9 +372,43 @@ describe('fetchReferralAccountThunk', () => {
     });
 });
 
-describe('joinReferralProgramThunk', () => {
+describe('joinReferralProgram', () => {
+    it('reports device cancellation and finishes the pending join without calling the API', async () => {
+        const { operations, analytics, actions, referAFriend } = setup({ storedReferralKey: null });
+        const cancelled = err({ message: 'Cancelled', code: 'Failure_ActionCancelled' });
+        referAFriend.retrieveReferralKeyFromDevice.mockResolvedValue(cancelled);
+
+        const result = await operations.joinReferralProgram({ deviceId: DEVICE_ID });
+
+        expect(result).toEqual(cancelled);
+        expect(analytics.report).toHaveBeenCalledWith(
+            expect.objectContaining({ payload: { action: 'cancel-join' } }),
+        );
+        expect(referAFriend.referralApiFetch).not.toHaveBeenCalled();
+        expect(actions).toContainEqual(
+            referAFriendActions.pendingActionFinished({ walletDescriptor: WALLET_DESCRIPTOR }),
+        );
+    });
+
+    it('reports joining once the link is available even if vouchers fail', async () => {
+        const failed = err({ message: 'Unavailable' });
+        const { operations, analytics } = setup({
+            apiResponses: {
+                'GET v1/account': ok(activeAccount),
+                'GET v1/vouchers': failed,
+            },
+        });
+
+        const result = await operations.joinReferralProgram({ deviceId: DEVICE_ID });
+
+        expect(result).toEqual(failed);
+        expect(analytics.report).toHaveBeenCalledWith(
+            expect.objectContaining({ payload: { action: 'join' } }),
+        );
+    });
+
     it('derives the key on the standard wallet and creates the account', async () => {
-        const { dispatch, getState, extra, referAFriend, getRequests } = setup({
+        const { operations, referAFriend, getRequests } = setup({
             storedReferralKey: null,
             apiResponses: {
                 'GET v1/account': ok(accountWithoutCode('none')),
@@ -384,13 +417,9 @@ describe('joinReferralProgramThunk', () => {
             },
         });
 
-        const result = await joinReferralProgramThunk({ deviceId: DEVICE_ID })(
-            dispatch,
-            getState,
-            extra,
-        );
+        const result = await operations.joinReferralProgram({ deviceId: DEVICE_ID });
 
-        expect(result.payload).toEqual(ok(undefined));
+        expect(result).toEqual(ok(undefined));
         expect(referAFriend.retrieveReferralKeyFromDevice).toHaveBeenCalledWith({
             device: standardWallet,
         });
@@ -403,53 +432,63 @@ describe('joinReferralProgramThunk', () => {
     });
 
     it('only loads an account that is already active', async () => {
-        const { dispatch, getState, extra, getRequests } = setup({
+        const { operations, getRequests } = setup({
             apiResponses: {
                 'GET v1/account': ok(activeAccount),
                 'GET v1/vouchers': ok({ vouchers: [] }),
             },
         });
 
-        await joinReferralProgramThunk({ deviceId: DEVICE_ID })(dispatch, getState, extra);
+        await operations.joinReferralProgram({ deviceId: DEVICE_ID });
 
         expect(getRequests()).not.toContain('POST v1/account');
         expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it('fails without a standard wallet and never derives on a hidden wallet', async () => {
-        const { dispatch, getState, extra, referAFriend } = setup({
+        const { operations, referAFriend } = setup({
             storedReferralKey: null,
             devices: [hiddenWallet],
         });
 
-        const result = await joinReferralProgramThunk({ deviceId: DEVICE_ID })(
-            dispatch,
-            getState,
-            extra,
-        );
+        const result = await operations.joinReferralProgram({ deviceId: DEVICE_ID });
 
-        expect(result.payload).toMatchObject({ success: false });
+        expect(result).toMatchObject({ success: false });
         expect(referAFriend.retrieveReferralKeyFromDevice).not.toHaveBeenCalled();
     });
 });
 
-describe('leaveReferralProgramThunk', () => {
+describe('leaveReferralProgram', () => {
     it('leaves the program and forgets the wallet record and the key', async () => {
-        const { actions, dispatch, getState, extra, referAFriend } = setup({
+        const { actions, operations, referAFriend } = setup({
             apiResponses: { 'POST v1/account/leave': ok(accountWithoutCode('left')) },
         });
 
-        const result = await leaveReferralProgramThunk({ deviceId: DEVICE_ID })(
-            dispatch,
-            getState,
-            extra,
-        );
+        const result = await operations.leaveReferralProgram({ deviceId: DEVICE_ID });
 
-        expect(result.payload).toEqual(ok(undefined));
+        expect(result).toEqual(ok(undefined));
         expect(actions).toContainEqual(
             referAFriendActions.removeReferralWallet({ walletDescriptor: WALLET_DESCRIPTOR }),
         );
         expect(referAFriend.removeReferralKeyFromSession).toHaveBeenCalledWith(WALLET_DESCRIPTOR);
         expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+});
+
+describe('deriveReferralKey', () => {
+    it('recovers a missing key and refreshes the account without joining', async () => {
+        const { operations, referAFriend, getRequests } = setup({
+            storedReferralKey: null,
+            apiResponses: { 'GET v1/account': ok(accountWithoutCode('none')) },
+        });
+
+        const result = await operations.deriveReferralKey({ deviceId: DEVICE_ID });
+
+        expect(result).toEqual(ok(undefined));
+        expect(referAFriend.saveReferralKey).toHaveBeenCalledWith({
+            walletDescriptor: WALLET_DESCRIPTOR,
+            referralKey,
+        });
+        expect(getRequests()).toEqual(['GET v1/account']);
     });
 });

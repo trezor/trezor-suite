@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { selectDeviceId } from '@suite-common/device';
-import { joinReferralProgramThunk } from '@suite-common/refer-a-friend';
+import { injectReferAFriend } from '@suite-common/refer-a-friend';
 import { useDeviceReadyEvents } from '@suite-native/device-authorization';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import {
@@ -13,14 +13,13 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
 export const useJoinReferAFriendProgram = () => {
     const navigation = useNavigation<NavigationProps>();
     const { waitForDevice } = useDeviceReadyEvents();
-    const { dispatch } = useServices(injectDispatch);
+    const { referAFriend } = useServices(injectReferAFriend);
 
     const deviceId = useSelector(selectDeviceId);
 
@@ -38,9 +37,7 @@ export const useJoinReferAFriendProgram = () => {
             return false;
         }
 
-        await requestPrioritizedDeviceAccess(() =>
-            dispatch(joinReferralProgramThunk({ deviceId })),
-        );
+        await requestPrioritizedDeviceAccess(() => referAFriend.joinReferralProgram({ deviceId }));
 
         navigation.goBack();
     };
