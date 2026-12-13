@@ -203,6 +203,16 @@ export function AnimatedLineGraph<TEventPayload extends object>({
         }
     }, [commands, drawingWidth, events, horizontalPadding, pathRange.x]);
 
+    const calculateEventsPointsRef = useRef(calculateEventsPoints);
+
+    useEffect(() => {
+        calculateEventsPointsRef.current = calculateEventsPoints;
+    }, [calculateEventsPoints]);
+
+    const runCalculateEventsPoints = useCallback(() => {
+        calculateEventsPointsRef.current();
+    }, []);
+
     useEffect(() => {
         if (height < 1 || width < 1) {
             // view is not yet measured!
@@ -271,7 +281,7 @@ export function AnimatedLineGraph<TEventPayload extends object>({
             });
         }
 
-        setCommandsChanged(commandsChanged + 1);
+        setCommandsChanged(prev => prev + 1);
         setEventsWithCords(null);
 
         interpolateProgress.set(0);
@@ -285,12 +295,12 @@ export function AnimatedLineGraph<TEventPayload extends object>({
                     velocity: 0,
                 },
                 () => {
-                    runOnJS(calculateEventsPoints)();
+                    runOnJS(runCalculateEventsPoints)();
                 },
             ),
         );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
+        commands,
         height,
         horizontalPadding,
         interpolateProgress,
@@ -299,7 +309,7 @@ export function AnimatedLineGraph<TEventPayload extends object>({
         shouldFillGradient,
         gradientPaths,
         pointsInRange,
-        range,
+        runCalculateEventsPoints,
         straightLine,
         verticalPadding,
         width,
@@ -395,9 +405,7 @@ export function AnimatedLineGraph<TEventPayload extends object>({
 
             if (isActive.value) pathEnd.set(fingerX / width);
         },
-        // pathRange.x must be extra included in deps otherwise onPointSelected doesn't work, IDK why
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [circleX, circleY, isActive, pathEnd, pathRange.x, width, commands],
+        [circleX, circleY, isActive, pathEnd, width, commands],
     );
 
     const setIsActive = useCallback(
@@ -449,8 +457,7 @@ export function AnimatedLineGraph<TEventPayload extends object>({
         if (indicatorPulsating) {
             startPulsating();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [indicatorPulsating]);
+    }, [indicatorPulsating, startPulsating]);
 
     const dashedLine = useDerivedValue(() => {
         const y = path.value?.getPoint(0).y ?? height / 2;

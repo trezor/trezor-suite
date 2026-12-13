@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 
@@ -130,7 +130,7 @@ export const DeviceVisualCheckScreen = ({
         });
     };
 
-    useEffect(() => {
+    const handleMount = useEffectEvent(() => {
         // Initialized device only passes the interactive device checks, it isn't being set up.
         if (!isDeviceInitialized) {
             resetOnboardingAnalytics();
@@ -145,9 +145,10 @@ export const DeviceVisualCheckScreen = ({
 
         // After the analytics reset, as the next step may already update the analytics.
         if (isDeviceVisualCheckSkipped) navigateAfterDeviceVisualCheck();
+    });
 
-        // Run only on first render of this screen: report device-setup event, and skip the check if passed.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        handleMount();
     }, []);
 
     if (isDeviceVisualCheckSkipped) return null;

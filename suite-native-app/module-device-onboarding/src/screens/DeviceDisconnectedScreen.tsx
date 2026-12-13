@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import { useAlert } from '@suite-native/alerts';
 import {
@@ -47,7 +47,7 @@ export const DeviceDisconnectedScreen = ({
             },
         });
 
-    useEffect(() => {
+    const showDisconnectedAlert = useEffectEvent(() => {
         dispatch(setWasDeviceOnboardingCancelled(false));
 
         showAlert({
@@ -66,9 +66,10 @@ export const DeviceDisconnectedScreen = ({
                 navigateToHome();
             },
         });
+    });
 
-        // This effect should be called only once during the first render.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        showDisconnectedAlert();
     }, []);
 
     return (
