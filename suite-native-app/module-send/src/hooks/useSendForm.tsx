@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Keyboard } from 'react-native';
 import { useSelector } from 'react-redux';
@@ -365,28 +365,26 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         recipientComposeErrorRef.current = undefined;
     }, [accountKey, dispatch, tokenContract]);
 
+    const prefillValuesFromStoredDraft = useEffectEvent(() => {
+        if (sendFormDraft?.outputs) {
+            form.reset({
+                ...getDefaultValues({
+                    tokenContract,
+                    isDestinationTagEnabled:
+                        network?.networkType === 'ripple' || network?.networkType === 'stellar',
+                }),
+                ...sendFormDraft,
+            });
+
+            // We need to wait for the context to hydrate before validating the form with the draft values.
+            setTimeout(() => {
+                trigger();
+            }, 0);
+        }
+    });
+
     useEffect(() => {
-        const prefillValuesFromStoredDraft = () => {
-            if (sendFormDraft?.outputs) {
-                form.reset({
-                    ...getDefaultValues({
-                        tokenContract,
-                        isDestinationTagEnabled:
-                            network?.networkType === 'ripple' || network?.networkType === 'stellar',
-                    }),
-                    ...sendFormDraft,
-                });
-
-                // We need to wait for the context to hydrate before validating the form with the draft values.
-                setTimeout(() => {
-                    trigger();
-                }, 0);
-            }
-        };
-
         prefillValuesFromStoredDraft();
-        // this effect should be triggered only for the first render to fill the form with the stored draft on entry.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Triggered for every change of watchedFormValues. The id is bumped before debouncing, so a

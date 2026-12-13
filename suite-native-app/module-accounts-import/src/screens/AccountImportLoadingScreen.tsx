@@ -55,32 +55,23 @@ export const AccountImportLoadingScreen = ({
         }
     }, [dispatch, baseCurrencyCode, networkSymbol, xpubAddress]);
 
-    const safelyShowImportError = useCallback(
-        async (onRetry?: () => Promise<void>) => {
-            // Delay displaying the error message to avoid freezing the app on iOS. If an error occurs too quickly during the
-            // transition from ScanQRCodeModalScreen, the error modal won't appear, resulting in a frozen app.
-            await resolveAfter(1000);
-            showImportError(error, () => {
-                if (!onRetry) return;
-                onRetry();
-
-                // This is needed because handleResult calls safelyShowImportError, which calls handleResult,
-                // so one of them is always going to be used before it was defined. However, the functionality is fine here so it's not a problem.
-                // eslint-disable-next-line @typescript-eslint/no-use-before-define, react-hooks/immutability
-                handleResult();
-            });
-        },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [error, showImportError],
-    );
-
     useEffect(() => {
         fetchAccountInfo();
     }, [fetchAccountInfo]);
 
     const handleResult = () => {
         if (error || !accountInfo) {
-            safelyShowImportError(fetchAccountInfo);
+            const safelyShowImportError = async () => {
+                // Delay displaying the error message to avoid freezing the app on iOS. If an error occurs too quickly during the
+                // transition from ScanQRCodeModalScreen, the error modal won't appear, resulting in a frozen app.
+                await resolveAfter(1000);
+                showImportError(error, () => {
+                    fetchAccountInfo();
+                    handleResult();
+                });
+            };
+
+            safelyShowImportError();
         } else {
             navigation.navigate(AccountsImportStackRoutes.AccountImportSummary, {
                 accountInfo,

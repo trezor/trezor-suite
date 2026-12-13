@@ -14,6 +14,7 @@
     "dependencies": {
         "@shopify/react-native-skia": "2.14.0",
         "@suite-native/atoms": "workspace:*",
+        "@trezor/react-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "@types/react": "19.3.0",
         "react": "19.3.0",
