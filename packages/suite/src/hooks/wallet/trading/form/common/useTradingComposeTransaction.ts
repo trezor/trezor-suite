@@ -156,13 +156,12 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     });
 
     useEffect(() => {
-        if (networkType !== 'tron' || !accountDescriptor || !accountSymbol || !network) {
-            setFeeEstimationRecipient(undefined);
-
-            return;
-        }
+        void accountDescriptor;
+        void accountSymbol;
         void accountType;
+        void networkType;
         void deviceState;
+        void network;
 
         const recipientPromise = deriveColdRecipient();
         if (!recipientPromise) {
