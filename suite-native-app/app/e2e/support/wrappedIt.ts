@@ -1,4 +1,4 @@
-import { format } from 'node:util';
+import { expect as jestExpect } from '@jest/globals';
 
 import { TestMetadataInput } from '@trezor/e2e-utils';
 
@@ -6,10 +6,6 @@ import { writeMetadata } from './metadataIO';
 
 type BaseItFn = (name: string, fn: jest.ProvidesCallback, timeout?: number) => void;
 type BaseDescribeFn = (name: string, fn: jest.EmptyFunction) => void;
-
-type EachCallback<T> = T extends readonly unknown[]
-    ? (...args: T) => void | Promise<unknown>
-    : (arg: T) => void | Promise<unknown>;
 
 type WrappedItCallable = {
     (name: string, fn: jest.ProvidesCallback, timeout?: number): void;
@@ -21,24 +17,42 @@ type WrappedItCallable = {
     ): void;
 };
 
-type WrappedEachFn = <T>(cases: readonly T[]) => {
-    (name: string, fn: EachCallback<T>, timeout?: number): void;
+type WrappedEachTestFn<TFn> = {
+    (name: string, fn: TFn, timeout?: number): void;
+    (name: string, metadata: Partial<TestMetadataInput>, fn: TFn, timeout?: number): void;
+};
+
+type WrappedEachFn = {
+    <T extends unknown[] | [unknown]>(
+        cases: readonly T[],
+    ): WrappedEachTestFn<(...args: T) => void | Promise<unknown>>;
+    <T extends readonly unknown[] | readonly [unknown]>(
+        cases: readonly T[],
+    ): WrappedEachTestFn<(...args: T) => void | Promise<unknown>>;
+    <T>(
+        cases: readonly T[],
+    ): WrappedEachTestFn<(arg: T, done: jest.DoneCallback) => void | Promise<unknown>>;
     (
-        name: string,
-        metadata: Partial<TestMetadataInput>,
-        fn: EachCallback<T>,
-        timeout?: number,
-    ): void;
+        strings: TemplateStringsArray,
+        ...placeholders: unknown[]
+    ): WrappedEachTestFn<
+        (arg: Record<string, unknown>, done: jest.DoneCallback) => void | Promise<unknown>
+    >;
 };
 
 type WrappedItVariant = WrappedItCallable & {
     each: WrappedEachFn;
 };
 
+type ItConcurrentWithMetadata = WrappedItVariant & {
+    only: WrappedItVariant;
+    skip: WrappedItVariant;
+};
+
 type ItWithMetadataFn = WrappedItVariant & {
     skip: WrappedItVariant;
     only: WrappedItVariant;
-    concurrent: WrappedItVariant;
+    concurrent: ItConcurrentWithMetadata;
 };
 
 type WrappedDescribeCallable = {
@@ -56,14 +70,82 @@ type DescribeContextEntry = {
     metadata?: Partial<TestMetadataInput>;
 };
 
+type CircusTestEntry = {
+    name: string;
+};
+
+type CircusDescribeBlock = {
+    name: string;
+    parent?: CircusDescribeBlock;
+    tests: CircusTestEntry[];
+};
+
+type CircusState = {
+    currentDescribeBlock?: CircusDescribeBlock;
+};
+
+const ROOT_DESCRIBE_BLOCK_NAME = 'ROOT_DESCRIBE_BLOCK';
 const describeStack: DescribeContextEntry[] = [];
 
-const resolveMetadata = (
-    ownMetadata?: Partial<TestMetadataInput>,
-): TestMetadataInput | undefined => {
-    const hasInherited = describeStack.some(entry => entry.metadata !== undefined);
+// Read jest-circus's active describe block from global state so metadata keys match Jest's
+// fullName even when plain global describe blocks are nested with wrapped ones.
+const getCurrentDescribeBlock = (): CircusDescribeBlock | undefined => {
+    const stateSymbol = Object.getOwnPropertySymbols(globalThis).find(
+        symbol => symbol.description === 'JEST_STATE_SYMBOL',
+    );
 
-    if (!hasInherited && !ownMetadata) {
+    if (!stateSymbol) {
+        return undefined;
+    }
+
+    const state = (globalThis as Record<symbol, unknown>)[stateSymbol] as CircusState | undefined;
+
+    return state?.currentDescribeBlock;
+};
+
+const getAncestorTitles = (): string[] => {
+    const block = getCurrentDescribeBlock();
+
+    if (!block) {
+        return describeStack.map(entry => entry.title);
+    }
+
+    const titles: string[] = [];
+    let current: CircusDescribeBlock | undefined = block;
+
+    while (current && current.name !== ROOT_DESCRIBE_BLOCK_NAME) {
+        titles.push(current.name);
+        current = current.parent;
+    }
+
+    return titles.reverse();
+};
+
+const resolveTestKeyTitle = (testTitle: string): string => {
+    const ancestors = getAncestorTitles();
+
+    return ancestors.length > 0 ? `${ancestors.join(' ')} ${testTitle}` : testTitle;
+};
+
+const getTestFilePath = (testName: string): string => {
+    // Use @jest/globals expect because Detox replaces global expect with its element matcher.
+    const { testPath } = jestExpect.getState();
+
+    if (!testPath) {
+        throw new Error(`Cannot determine test file path for "${testName}".`);
+    }
+
+    return testPath;
+};
+
+const resolveMetadata = (
+    ownMetadata: Partial<TestMetadataInput> | undefined,
+    testName: string,
+): TestMetadataInput | undefined => {
+    const hasMetadata =
+        ownMetadata !== undefined || describeStack.some(entry => entry.metadata !== undefined);
+
+    if (!hasMetadata) {
         return undefined;
     }
 
@@ -74,46 +156,12 @@ const resolveMetadata = (
     );
 
     if (!merged.stream) {
-        return undefined;
+        throw new Error(
+            `Test "${testName}" defines metadata without a required "stream" (set it on the test or an enclosing describe).`,
+        );
     }
 
     return { ...merged, stream: merged.stream };
-};
-
-const resolveTestKeyTitle = (testTitle: string): string =>
-    describeStack.length > 0
-        ? `${describeStack.map(entry => entry.title).join(' ')} ${testTitle}`
-        : testTitle;
-
-const resolvePath = (obj: Record<string, unknown>, keyPath: string): unknown =>
-    keyPath.split('.').reduce<unknown>((acc, key) => {
-        if (acc !== null && typeof acc === 'object' && key in acc) {
-            return (acc as Record<string, unknown>)[key];
-        }
-
-        return undefined;
-    }, obj);
-
-const formatEachTitle = (template: string, row: unknown, index: number): string => {
-    let title = template.replace(/[%$]#/g, String(index));
-
-    if (row !== null && typeof row === 'object' && !Array.isArray(row)) {
-        const record = row as Record<string, unknown>;
-        title = title.replace(/\$(\w+(?:\.\w+)*)/g, (match, keyPath: string) => {
-            const value = resolvePath(record, keyPath);
-
-            return value === undefined ? match : String(value);
-        });
-    }
-
-    const placeholderCount = (title.match(/%(?!%)[sidfjop]/g) ?? []).length;
-
-    if (placeholderCount > 0 || title.includes('%%')) {
-        const args = Array.isArray(row) ? row : [row];
-        title = format(title.replace(/%p/g, '%o'), ...args.slice(0, placeholderCount));
-    }
-
-    return title;
 };
 
 const wrapItCallable =
@@ -125,47 +173,74 @@ const wrapItCallable =
         maybeTimeout?: number,
     ) => {
         const hasOwnMetadata = typeof metaOrFn !== 'function';
-        const fn = (hasOwnMetadata ? fnOrTimeout : metaOrFn) as jest.ProvidesCallback;
+        const fn = hasOwnMetadata ? fnOrTimeout : metaOrFn;
         const timeout = (hasOwnMetadata ? maybeTimeout : fnOrTimeout) as number | undefined;
-        const resolvedMetadata = resolveMetadata(hasOwnMetadata ? metaOrFn : undefined);
 
-        if (resolvedMetadata) {
-            const testFilePath = expect.getState().testPath ?? '';
-            writeMetadata(testFilePath, resolveTestKeyTitle(name), resolvedMetadata);
+        if (typeof fn !== 'function') {
+            throw new Error(`it("${name}") requires a callback function.`);
         }
 
-        return baseIt(name, fn, timeout);
+        const resolvedMetadata = resolveMetadata(hasOwnMetadata ? metaOrFn : undefined, name);
+
+        baseIt(name, fn, timeout);
+
+        if (resolvedMetadata) {
+            writeMetadata(getTestFilePath(name), resolveTestKeyTitle(name), resolvedMetadata);
+        }
     };
 
 const wrapEach =
-    (wrappedItFn: WrappedItCallable): WrappedEachFn =>
-    <T>(cases: readonly T[]) =>
+    (baseEach: jest.Each): WrappedEachFn =>
+    (...tableArgs: unknown[]) =>
     (
         name: string,
-        metaOrFn: Partial<TestMetadataInput> | EachCallback<T>,
-        fnOrTimeout?: EachCallback<T> | number,
+        metaOrFn: Partial<TestMetadataInput> | ((...args: never[]) => void | Promise<unknown>),
+        fnOrTimeout?: ((...args: never[]) => void | Promise<unknown>) | number,
         maybeTimeout?: number,
     ) => {
-        const hasMetadata = typeof metaOrFn !== 'function';
-        const metadata = hasMetadata ? metaOrFn : undefined;
-        const fn = (hasMetadata ? fnOrTimeout : metaOrFn) as (...args: unknown[]) => unknown;
-        const timeout = (hasMetadata ? maybeTimeout : fnOrTimeout) as number | undefined;
+        const hasOwnMetadata = typeof metaOrFn !== 'function';
+        const fn = hasOwnMetadata ? fnOrTimeout : metaOrFn;
+        const timeout = (hasOwnMetadata ? maybeTimeout : fnOrTimeout) as number | undefined;
 
-        cases.forEach((row, index) => {
-            const title = formatEachTitle(name, row, index);
-            const testFn = () => (Array.isArray(row) ? fn(...row) : fn(row));
+        if (typeof fn !== 'function') {
+            throw new Error(`it.each("${name}") requires a callback function.`);
+        }
 
-            if (metadata) {
-                wrappedItFn(title, metadata, testFn, timeout);
-            } else {
-                wrappedItFn(title, testFn, timeout);
+        const resolvedMetadata = resolveMetadata(hasOwnMetadata ? metaOrFn : undefined, name);
+        const currentBlock = getCurrentDescribeBlock();
+        const beforeCount = currentBlock?.tests.length ?? 0;
+
+        const registerEach = (
+            baseEach as (
+                ...args: unknown[]
+            ) => (
+                testName: string,
+                testFn: (...args: unknown[]) => unknown,
+                testTimeout?: number,
+            ) => void
+        )(...tableArgs);
+
+        registerEach(name, fn as (...args: unknown[]) => unknown, timeout);
+
+        if (resolvedMetadata) {
+            if (!currentBlock) {
+                throw new Error(
+                    `Cannot read Jest describe block state to key metadata for it.each("${name}").`,
+                );
             }
-        });
+
+            const addedTests = currentBlock.tests.slice(beforeCount);
+            const testFilePath = getTestFilePath(name);
+
+            for (const testEntry of addedTests) {
+                writeMetadata(testFilePath, resolveTestKeyTitle(testEntry.name), resolvedMetadata);
+            }
+        }
     };
 
-const wrapItVariant = (baseIt: BaseItFn): WrappedItVariant => {
+const wrapItVariant = (baseIt: BaseItFn, baseEach: jest.Each): WrappedItVariant => {
     const wrapped = wrapItCallable(baseIt) as WrappedItVariant;
-    wrapped.each = wrapEach(wrapped);
+    wrapped.each = wrapEach(baseEach);
 
     return wrapped;
 };
@@ -179,7 +254,11 @@ const wrapDescribeCallable =
     ) => {
         const hasMetadata = typeof metaOrFn !== 'function';
         const metadata = hasMetadata ? metaOrFn : undefined;
-        const fn = hasMetadata ? maybeFn! : metaOrFn;
+        const fn = hasMetadata ? maybeFn : metaOrFn;
+
+        if (typeof fn !== 'function') {
+            throw new Error(`describe("${name}") requires a callback function.`);
+        }
 
         return baseDescribe(name, () => {
             describeStack.push({ title: name, metadata });
@@ -191,16 +270,27 @@ const wrapDescribeCallable =
         });
     };
 
-const wrappedIt = wrapItVariant(globalThis.it.bind(globalThis)) as ItWithMetadataFn;
-wrappedIt.skip = wrapItVariant(globalThis.it.skip.bind(globalThis.it));
-wrappedIt.only = wrapItVariant(globalThis.it.only.bind(globalThis.it));
-wrappedIt.concurrent = wrapItVariant(globalThis.it.concurrent.bind(globalThis.it));
+const wrappedIt = wrapItVariant(globalThis.it, globalThis.it.each) as ItWithMetadataFn;
+wrappedIt.skip = wrapItVariant(globalThis.it.skip, globalThis.it.skip.each);
+wrappedIt.only = wrapItVariant(globalThis.it.only, globalThis.it.only.each);
 
-const wrappedDescribe = wrapDescribeCallable(
-    globalThis.describe.bind(globalThis),
-) as DescribeWithMetadataFn;
-wrappedDescribe.skip = wrapDescribeCallable(globalThis.describe.skip.bind(globalThis.describe));
-wrappedDescribe.only = wrapDescribeCallable(globalThis.describe.only.bind(globalThis.describe));
+const wrappedConcurrent = wrapItVariant(
+    globalThis.it.concurrent,
+    globalThis.it.concurrent.each,
+) as ItConcurrentWithMetadata;
+wrappedConcurrent.only = wrapItVariant(
+    globalThis.it.concurrent.only,
+    globalThis.it.concurrent.only.each,
+);
+wrappedConcurrent.skip = wrapItVariant(
+    globalThis.it.concurrent.skip,
+    globalThis.it.concurrent.skip.each,
+);
+wrappedIt.concurrent = wrappedConcurrent;
+
+const wrappedDescribe = wrapDescribeCallable(globalThis.describe) as DescribeWithMetadataFn;
+wrappedDescribe.skip = wrapDescribeCallable(globalThis.describe.skip);
+wrappedDescribe.only = wrapDescribeCallable(globalThis.describe.only);
 
 export const it: ItWithMetadataFn = wrappedIt;
 export const describe: DescribeWithMetadataFn = wrappedDescribe;
