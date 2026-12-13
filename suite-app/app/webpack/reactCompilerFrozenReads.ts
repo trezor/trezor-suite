@@ -1499,7 +1499,7 @@ const listSourceFiles = (directory: string, root: string): string[] => {
  * an unrelated reason an invisible opt-out, and its later removal an invisible opt-in.
  */
 const ESLINT_SUPPRESSION =
-    /eslint-disable(-next-line)?\s[^\n]*react-hooks\/(exhaustive-deps|rules-of-hooks)/;
+    /eslint-disable(-(next-)?line)?\s[^\n]*react-hooks\/(exhaustive-deps|rules-of-hooks)/;
 
 const countMemoCaches = (ast: t.File): number => {
     let caches = 0;
