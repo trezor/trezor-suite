@@ -15,9 +15,11 @@ const toPrecomposedTransaction = (
     outputs: readonly StakingStepOutput[],
 ): PrecomposedTransaction => {
     if (level.type === 'error') {
+        // The fee pickers key on the precomposed error, which was always the message id; a kit's
+        // level may keep its own code under it, as the stale Solana levels keep the runtime's.
         return {
             type: 'error',
-            error: level.error,
+            error: level.errorMessage?.id ?? level.error,
             errorMessage: level.errorMessage ?? undefined,
         } as PrecomposedTransactionError;
     }

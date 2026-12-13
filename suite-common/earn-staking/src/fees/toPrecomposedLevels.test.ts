@@ -99,4 +99,24 @@ describe('toPrecomposedLevels', () => {
         });
         expect(Object.keys(levels)).toEqual(['low', 'normal', 'high']);
     });
+
+    it('shows a level whose code differs from its message under the message id', () => {
+        const levels = toPrecomposedLevels(
+            mockComposedStakingStep({
+                feeLevels: {
+                    normal: mockStakingErrorFeeLevel({
+                        error: 'INSUFFICIENT_ACTIVE_STAKE',
+                        errorMessage: { id: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED' },
+                        isAccountStale: true,
+                    }),
+                },
+            }),
+        );
+
+        expect(levels.normal).toEqual({
+            type: 'error',
+            error: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
+            errorMessage: { id: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED' },
+        });
+    });
 });

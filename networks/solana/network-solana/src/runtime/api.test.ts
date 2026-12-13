@@ -62,6 +62,41 @@ describe('solana rpc commitment', () => {
     });
 });
 
+describe(selectSolanaConnection.name, () => {
+    // A backend that accepts the request and settles it only when it is aborted.
+    const mockSilentBackend = () =>
+        jest.spyOn(globalThis, 'fetch').mockImplementation(
+            (_url, init) =>
+                new Promise((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+                }),
+        );
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('aborts a request the backend never answers', async () => {
+        mockSilentBackend();
+
+        await expect(
+            selectSolanaConnection(URL, 'test', 10).getLatestBlockhash().send(),
+        ).rejects.toThrow();
+    });
+
+    it('still aborts a request when the caller does, before the timeout', async () => {
+        mockSilentBackend();
+        const controller = new AbortController();
+
+        const request = selectSolanaConnection(URL, 'test')
+            .getLatestBlockhash()
+            .send({ abortSignal: controller.signal });
+        controller.abort();
+
+        await expect(request).rejects.toThrow();
+    });
+});
+
 describe('solana rpc commitment on a mock transport', () => {
     it('estimates fees without overriding the finalized server default', async () => {
         const rpcResults: Record<string, unknown> = {
