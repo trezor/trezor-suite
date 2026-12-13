@@ -95,7 +95,8 @@ assert a second change.
   code out of compilation.** Those two rule names are `babel-plugin-react-compiler`'s
   `DEFAULT_ESLINT_SUPPRESSIONS`, and the repo passes no `eslintSuppressionRules` override. A
   `// eslint-disable-next-line` inside a component drops that whole component; a file-top `/* eslint-disable */` for either rule drops the whole
-  file. Nothing reports it — `panicThreshold` stays at its `'none'` default. Suppressing any other rule name has no effect on compilation.
+  file. Disabling `react-hooks/exhaustive-deps` is banned repo-wide by
+  `local-rules/no-restricted-disable`. Suppressing any other rule name has no effect on compilation.
 - **`'use no memo'` is the only escape hatch.** Don't use it for new code unless explicitly allowed by a developer. The goal is to eliminate the directive completely: every remaining one is tracked under [#33281](https://github.com/trezor/trezor-suite/issues/33281), and a new one needs a sub-issue there.
 
 ## Relocate render-body work before memoizing it, and memoize only what pays
@@ -184,31 +185,44 @@ no cycle to have. When an effect really must fetch, depend on the identifier and
 `accountKey`, never `account`. `react-hooks/set-state-in-effect` is **off** here, so nothing warns you
 about the third case, and nothing warns you about the second one at all.
 
-## Never add a new `eslint-disable` for `exhaustive-deps`
+## Never add an `eslint-disable` for `exhaustive-deps`
 
-"Please, let's never use this comment. It leads to bugs and mem leaks." The failure mode is a lying
-dependency array on a memo whose callback reads through a ref. It now has a second cost:
-`react-hooks/exhaustive-deps` is one of the React Compiler's `DEFAULT_ESLINT_SUPPRESSIONS`, so the
-disable comment silently removes the enclosing function — or, at file scope, the whole file — from
-compilation. Restructure instead: subscribe with `useWatch()`, convert the memo to `useState` +
-`useEffect`, or hold the value in a ref — but check which one. Reading imperatively with `getValues()`
-used to be the first suggestion here; under the React Compiler it is the frozen-read bug above, so
-keep it to event handlers and effects. When the value is genuinely read through a stable callback
-and the linter therefore cannot see it, keep the dependency listed and reference it with a `void`
-statement so the rule stays live rather than suppressed — `useTradingBuyFormDefaultValues.ts:45`
-does exactly that with `void coins;`, and carries no `eslint-disable` at all.
-[`useFreshRef`](../../packages/react-utils/src/hooks/useFreshRef.ts) assigns during render, which is
-wrong under the React Compiler either way: a `.current` read during render is the bail listed above,
-and a read hidden behind a stable callback compiles and freezes exactly like `getValues()` —
-`useChangeStringsExtractor` carries `'use no memo'` for that chain. A value needed during render is
-state or a `useWatch()` subscription.
-[`useCurrentRef`](../../packages/react-utils/src/hooks/useCurrentRef.ts) assigns in an effect, so during
-render `.current` still holds the last committed value; use it for handlers and effects. Neither
-tracks the previous value — for
-that, assign a plain `useRef` at the end of the effect. And confirm the dependency is genuinely unstable
-at its declaration first: a `useCallback(…, [])` handler is already stable and belongs in the array
-([#26319](https://github.com/trezor/trezor-suite/pull/26319#discussion_r3137461927),
-[#27384](https://github.com/trezor/trezor-suite/pull/27384#discussion_r3193474335)).
+Disabling `react-hooks/exhaustive-deps` is banned by `local-rules/no-restricted-disable` across the
+repo. Beyond hiding stale-closure bugs and memory leaks, `react-hooks/exhaustive-deps` is one of the
+React Compiler's `DEFAULT_ESLINT_SUPPRESSIONS`, so suppressing it silently drops the enclosing
+function — or, at file scope, the whole file — from compilation.
+
+Restructure instead:
+
+- **Non-reactive reads or callbacks inside `useEffect`:** extract them with React 19's
+  `useEffectEvent`, keeping only the true reactive triggers in the dependency array. When a trigger
+  value is not consumed directly inside the effect body, pass it to the Effect Event or mark it
+  explicitly with `void triggerDep;`.
+- **Hooks that cannot call `useEffectEvent`** (such as React Navigation's
+  `useFocusEffect(useCallback(...))`, or callbacks passed as values to Reanimated's `runOnJS(...)`):
+  sync the latest value into a ref inside `useEffect` (or via
+  [`useCurrentRef`](../../packages/react-utils/src/hooks/useCurrentRef.ts)) and read `.current`
+  inside the callback.
+- **Sync-or-async derived values:** compute the value or promise with standard `useMemo` and unwrap
+  it with [`useResolvedValue`](../../packages/react-utils/src/hooks/useResolvedValue.ts) instead of
+  forwarding a dynamic `deps` array through a custom hook.
+- **Form values and memos:** subscribe with `useWatch()`, convert the memo to `useState` +
+  `useEffect`, or move snapshot reads into a Redux thunk. Reading imperatively with `getValues()`
+  during render is the frozen-read bug above, so keep `getValues()` to event handlers and effects.
+  When a value is genuinely read through a stable callback and the linter cannot see it, keep the
+  dependency listed and reference it with `void` so the rule stays live —
+  `useTradingBuyFormDefaultValues.ts:45` does this with `void coins;`.
+- **Refs:** [`useFreshRef`](../../packages/react-utils/src/hooks/useFreshRef.ts) assigns during
+  render, which bails the React Compiler (and a read hidden behind a stable callback compiles and
+  freezes like `getValues()` — `useChangeStringsExtractor` carries `'use no memo'` for that chain).
+  A value needed during render is state or a `useWatch()` subscription. `useCurrentRef` assigns in
+  an effect, so during render `.current` holds the last committed value; use it for handlers and
+  effects. Neither tracks the previous value — for that, assign a plain `useRef` at the end of the
+  effect.
+- **Verify instability first:** a `useCallback(…, [])` handler, a `useState`/`useReducer` setter,
+  `dispatch`, or a `react-hook-form` `setValue`/`reset` is already stable and belongs in the array
+  ([#26319](https://github.com/trezor/trezor-suite/pull/26319#discussion_r3137461927),
+  [#27384](https://github.com/trezor/trezor-suite/pull/27384#discussion_r3193474335)).
 
 ## Related skills
 
