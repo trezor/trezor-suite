@@ -1,4 +1,3 @@
-import { existsSync, readFileSync, readdirSync } from 'fs';
 import { createRequire } from 'module';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -13,115 +12,6 @@ import { type Plugin } from 'vite';
  */
 const require = createRequire(import.meta.url);
 const packageDir = fileURLToPath(new URL('.', import.meta.url));
-
-const collectPackageAliases = (directory: string): { find: string; replacement: string }[] => {
-    const aliases: { find: string; replacement: string }[] = [];
-
-    for (const dirent of readdirSync(directory, { withFileTypes: true })) {
-        if (
-            !dirent.isDirectory() ||
-            dirent.name === 'node_modules' ||
-            dirent.name.startsWith('.')
-        ) {
-            continue;
-        }
-
-        const entryPath = resolve(directory, dirent.name);
-        const manifestPath = resolve(entryPath, 'package.json');
-
-        if (existsSync(manifestPath)) {
-            const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-            if (
-                typeof manifest === 'object' &&
-                manifest !== null &&
-                'name' in manifest &&
-                typeof manifest.name === 'string'
-            ) {
-                if (
-                    'exports' in manifest &&
-                    typeof manifest.exports === 'object' &&
-                    manifest.exports !== null &&
-                    !Array.isArray(manifest.exports)
-                ) {
-                    for (const [subpath, target] of Object.entries(manifest.exports)) {
-                        if (
-                            subpath.startsWith('./') &&
-                            !subpath.includes('*') &&
-                            typeof target === 'string'
-                        ) {
-                            aliases.push({
-                                find: `${manifest.name}/${subpath.slice(2)}`,
-                                replacement: resolve(entryPath, target),
-                            });
-                        }
-                    }
-                }
-                aliases.push({ find: manifest.name, replacement: entryPath });
-            }
-        } else {
-            aliases.push(...collectPackageAliases(entryPath));
-        }
-    }
-
-    return aliases;
-};
-
-// This helper creates aliases for all workspace packages
-const createWorkspaceAliases = () => {
-    const suiteCommonAliases = readdirSync(resolve(packageDir, '../../suite-common'), {
-        withFileTypes: true,
-    })
-        .filter(dirent => dirent.isDirectory())
-        .map(dirent => ({
-            find: `@suite-common/${dirent.name}`,
-            replacement: resolve(packageDir, '../../suite-common', dirent.name),
-        }));
-
-    const trezorPackagesAliases = readdirSync(resolve(packageDir, '../../packages'), {
-        withFileTypes: true,
-    })
-        .filter(dirent => dirent.isDirectory())
-        .map(dirent => ({
-            find: `@trezor/${dirent.name}`,
-            replacement: resolve(packageDir, '../../packages', dirent.name),
-        }));
-
-    const suiteAliases = readdirSync(resolve(packageDir, '../../suite'), { withFileTypes: true })
-        .filter(dirent => dirent.isDirectory())
-        .map(dirent => ({
-            find: `@suite/${dirent.name}`,
-            replacement: resolve(packageDir, '../../suite', dirent.name),
-        }));
-
-    // Without an alias a workspace package is reached through node_modules, which Vite pre-bundles
-    // as a dependency in a separate pass. That pass gets its own copy of every module it imports, so
-    // a React context created in @trezor/dependency-injection would exist twice and the provider
-    // and its consumers would not see each other.
-    const suiteAppAliases = readdirSync(resolve(packageDir, '..'), { withFileTypes: true })
-        .filter(dirent => dirent.isDirectory())
-        .map(dirent => ({
-            find: `@suite-app/${dirent.name}`,
-            replacement: resolve(packageDir, '..', dirent.name),
-        }));
-
-    const networkAliases = collectPackageAliases(resolve(packageDir, '../../networks')).toSorted(
-        (a, b) => b.find.length - a.find.length,
-    );
-
-    return [
-        // The `./pages/*` export of each @suite-app/module-* package points into `src`, which a
-        // plain prefix alias would miss, so it is matched before the package alias.
-        {
-            find: /^@suite-app\/(module-[\w-]+)\/pages\/(.*)$/,
-            replacement: `${resolve(packageDir, '..')}/$1/src/pages/$2`,
-        },
-        ...suiteCommonAliases,
-        ...trezorPackagesAliases,
-        ...suiteAliases,
-        ...suiteAppAliases,
-        ...networkAliases,
-    ];
-};
 
 export const sharedAliases = [
     {
@@ -162,7 +52,6 @@ export const sharedAliases = [
         find: 'vm',
         replacement: resolve(packageDir, 'viteEmptyModule.ts'),
     },
-    ...createWorkspaceAliases(),
 ];
 
 // Plugin to provide a no-op replacement for core-js/actual as a virtual module
