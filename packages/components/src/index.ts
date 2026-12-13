@@ -169,6 +169,11 @@ export * from './constants/keyboardEvents';
 export * from './utils/useScrollShadow';
 export * from './utils/transientProps';
 export { useMediaQuery } from './utils/useMediaQuery';
+export {
+    type ElementSize,
+    type UseElementSizeObserverParams,
+    useElementSizeObserver,
+} from './hooks/useElementSizeObserver';
 export { useHeightAnimationOnChange } from './hooks/useHeightAnimationOnChange';
 export { commonFocusStyles } from './utils/utils';
 
