@@ -1349,11 +1349,19 @@ export const analyseCompiledModule = (ast: t.File, file: string): AnalyseCompile
 };
 
 const SOURCE_EXTENSIONS = /\.(j|t)sx?$/;
-const NON_SOURCE_FILE = /(\.d\.ts|\.(test|spec)\.(j|t)sx?)$/;
+const NON_SOURCE_FILE = /(\.d\.ts|\.(test|spec|stories|type-test)\.(j|t)sx?)$/;
 const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([
     '__snapshots__',
+    'build',
+    'desktop-app-main',
+    'dist',
+    'e2e',
+    'generated',
+    'lib',
     'libDev',
     'node_modules',
+    'storybook',
+    'test-utils',
 ]);
 
 const listSourceFiles = (directory: string): string[] => {
@@ -1368,7 +1376,9 @@ const listSourceFiles = (directory: string): string[] => {
         const entryPath = path.join(directory, entry.name);
 
         if (entry.isDirectory()) {
-            return SKIPPED_DIRECTORIES.has(entry.name) ? [] : listSourceFiles(entryPath);
+            return SKIPPED_DIRECTORIES.has(entry.name) || entry.name.endsWith('-native')
+                ? []
+                : listSourceFiles(entryPath);
         }
 
         const isSource = SOURCE_EXTENSIONS.test(entry.name) && !NON_SOURCE_FILE.test(entry.name);
