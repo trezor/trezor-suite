@@ -16,6 +16,10 @@ import {
     mockSolanaStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -49,8 +53,11 @@ const createProducts = (symbol: string): SolanaProducts => {
             provider: everstakeProvider,
             messageSystemFeatures:
                 symbol === 'sol' ? SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES : {},
+            sdkSource: '1',
             ...createMockDeps<CreateSolanaProductsDeps>({
                 getStakingStats: () => Promise.resolve(stats),
+                getTrezorConnect: mockGetTrezorConnect,
+                getTrezorBlockchain: mockGetTrezorBlockchain,
             }),
         }),
         createSolanaExternalNativeProduct({

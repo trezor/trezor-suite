@@ -29,6 +29,7 @@ import type {
     PrepareClaimSolTxParams,
     PrepareStakeSolTxParams,
     PrepareStakeSolTxResponse,
+    PrepareUnstakeSolTxParams,
     Rpc,
     RpcMainnet,
     SolanaRpcApiMainnet,
@@ -212,6 +213,7 @@ export const unstake = async ({
     lamports,
     source,
     params,
+    voteAccounts = EVERSTAKE_VOTER_PUBKEYS,
 }: UnstakeParams<Params<Blockhash>>): Promise<UnstakeResponse> => {
     try {
         const stakeAccounts = await getDelegations(connection, sender);
@@ -225,11 +227,11 @@ export const unstake = async ({
                 return false;
             }
 
-            const isEverstake = EVERSTAKE_VOTER_PUBKEYS.includes(
+            const isDelegatedToVoteAccount = voteAccounts.includes(
                 acc.data.state.fields[1].delegation.voterPubkey,
             );
             const isActive =
-                isEverstake &&
+                isDelegatedToVoteAccount &&
                 !(
                     isLockupInForce(acc.data, epoch, BigInt(tm)) ||
                     stakeAccountState(acc.data, epoch) !== StakeState.Active
@@ -249,11 +251,18 @@ export const unstake = async ({
             const stakeA = isStake(a.data.state) ? a.data.state.fields[1].delegation.stake : 0n;
             const stakeB = isStake(b.data.state) ? b.data.state.fields[1].delegation.stake : 0n;
 
-            if (activeStakeAccounts.length < MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT) {
-                return Number(stakeA - stakeB);
-            }
+            const byStake =
+                activeStakeAccounts.length < MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT
+                    ? Number(stakeA - stakeB)
+                    : Number(stakeB - stakeA);
 
-            return Number(stakeB - stakeA);
+            if (byStake !== 0) return byStake;
+
+            // Equal stakes are ordered by address, not as the RPC listed them, so the same chain
+            // state always selects the same accounts: at compose and again at signing.
+            if (a.address === b.address) return 0;
+
+            return a.address < b.address ? -1 : 1;
         });
 
         const accountsToDeactivate: Delegations = [];
@@ -385,15 +394,13 @@ export const claim = async ({
     connection,
     sender,
     params,
+    voteAccounts = EVERSTAKE_VOTER_PUBKEYS,
 }: ClaimParams<Params<Blockhash>>): Promise<ClaimResponse> => {
     try {
         const delegations = (await getDelegations(connection, sender)).filter(({ data }) => {
             const { state } = data;
 
-            return (
-                isStake(state) &&
-                EVERSTAKE_VOTER_PUBKEYS.includes(state.fields[1].delegation.voterPubkey)
-            );
+            return isStake(state) && voteAccounts.includes(state.fields[1].delegation.voterPubkey);
         });
 
         const epoch = params?.epoch || (await connection.getEpochInfo().send()).epoch;
@@ -508,7 +515,8 @@ export const prepareUnstakeSolTx = async ({
     connection,
     estimatedFee,
     source = WALLET_SDK_SOURCE,
-}: PrepareStakeSolTxParams): Promise<PrepareStakeSolTxResponse> => {
+    voteAccounts,
+}: PrepareUnstakeSolTxParams): Promise<PrepareStakeSolTxResponse> => {
     try {
         const lamports = toLamports(amount);
         const params = getStakingParams(estimatedFee);
@@ -520,6 +528,7 @@ export const prepareUnstakeSolTx = async ({
             lamports: BigInt(lamports),
             source,
             params,
+            voteAccounts,
         });
         const txShim = createTransactionShim(tx.unstakeTx);
 
@@ -553,6 +562,7 @@ export const prepareClaimSolTx = async ({
     from,
     connection,
     estimatedFee,
+    voteAccounts,
 }: PrepareClaimSolTxParams): Promise<PrepareStakeSolTxResponse> => {
     try {
         const params = getStakingParams(estimatedFee);
@@ -562,6 +572,7 @@ export const prepareClaimSolTx = async ({
             connection,
             sender: from,
             params,
+            voteAccounts,
         });
         const txShim = createTransactionShim(tx.claimTx);
 
