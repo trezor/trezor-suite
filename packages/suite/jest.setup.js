@@ -7,6 +7,12 @@ if (!globalThis.crypto?.randomUUID) {
     globalThis.crypto.randomUUID = randomUUID;
 }
 
+// jsdom exposes no SubtleCrypto; the Solana runtime hashes stake account seeds with it.
+if (!globalThis.crypto?.subtle) {
+    const { webcrypto } = require('crypto');
+    Object.defineProperty(globalThis.crypto, 'subtle', { value: webcrypto.subtle });
+}
+
 Object.assign(global, { TextDecoder, TextEncoder });
 
 // Fixes issues with Buffer instanceof Uint8Array checks relevant for Solana tests.

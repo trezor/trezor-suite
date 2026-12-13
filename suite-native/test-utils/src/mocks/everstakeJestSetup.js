@@ -18,3 +18,9 @@ if (!globalThis.crypto) {
 } else if (!globalThis.crypto.randomUUID) {
     globalThis.crypto.randomUUID = randomUUID;
 }
+
+// jsdom exposes no SubtleCrypto either; the Solana runtime hashes stake account seeds with it.
+if (!globalThis.crypto.subtle) {
+    const { webcrypto } = require('crypto');
+    Object.defineProperty(globalThis.crypto, 'subtle', { value: webcrypto.subtle });
+}
