@@ -42,9 +42,8 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed, the freeze the exchange and sell forms opt out
-    // of. This hook was skipped only as a side effect of the `react-hooks/exhaustive-deps`
-    // suppression below, so tidying that away would have shipped it. Remove once form validity
-    // derives from a value that changes identity when an error is added or cleared.
+    // of. Remove once form validity derives from a value that changes identity when an error is
+    // added or cleared (tracked under #33281).
     'use no memo';
 
     const type = 'buy';
@@ -130,8 +129,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
 
     useEffect(() => {
         setValue('receiveAddress', receiveAddress);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [receiveAddress]);
+    }, [receiveAddress, setValue]);
 
     useEffect(() => {
         dispatch(tradingThunks.loadInitialDataThunk({ activeSection: type }));

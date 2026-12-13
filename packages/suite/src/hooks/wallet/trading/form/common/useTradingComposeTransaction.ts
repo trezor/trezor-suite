@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
@@ -123,42 +123,56 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
 
     // Tron: derive a cold recipient for the offers fee estimate, passed via compose context.
     // Keyed on device?.state (not the device object) so signing doesn't re-fire the device call.
-    const accountsRef = useRef(accounts);
-    accountsRef.current = accounts;
-    const deviceRef = useRef(device);
-    deviceRef.current = device;
+    const accountDescriptor = account?.descriptor;
+    const accountSymbol = account?.symbol;
+    const accountType = account?.accountType;
+    const accountNetworkType = account?.networkType;
+    const accountAvailableBalance = account?.availableBalance;
+    const deviceState = device?.state;
+    const stateAccountDescriptor = state.account?.descriptor;
+    const stateAccountSymbol = state.account?.symbol;
     const [feeEstimationRecipient, setFeeEstimationRecipient] = useState<string | undefined>(
         undefined,
     );
 
-    useEffect(() => {
+    const deriveColdRecipient = useEffectEvent(() => {
         if (networkType !== 'tron' || !account || !network) {
+            return undefined;
+        }
+
+        return deriveTronColdRecipient({
+            account,
+            network,
+            accounts,
+            device,
+        });
+    });
+
+    useEffect(() => {
+        if (networkType !== 'tron' || !accountDescriptor || !accountSymbol || !network) {
             setFeeEstimationRecipient(undefined);
 
             return;
         }
+        void accountType;
+        void deviceState;
+
+        const recipientPromise = deriveColdRecipient();
+        if (!recipientPromise) {
+            setFeeEstimationRecipient(undefined);
+
+            return;
+        }
+
         let isMounted = true;
-        deriveTronColdRecipient({
-            account,
-            network,
-            accounts: accountsRef.current,
-            device: deviceRef.current,
-        }).then(recipient => {
+        recipientPromise.then(recipient => {
             if (isMounted) setFeeEstimationRecipient(recipient);
         });
 
         return () => {
             isMounted = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        account?.descriptor,
-        account?.symbol,
-        account?.accountType,
-        networkType,
-        device?.state,
-        network,
-    ]);
+    }, [accountDescriptor, accountSymbol, accountType, networkType, deviceState, network]);
 
     const composeContext = useMemo(() => {
         if (!state.account || !state.network) {
@@ -203,9 +217,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
         formState,
     });
 
-    useEffect(() => {
-        let isMounted = true;
-
+    const syncPlaceholderAndComposeState = useEffectEvent(async (isMounted: () => boolean) => {
         if (!account || !network) {
             setState(initState);
             setComposedLevels(undefined);
@@ -213,10 +225,9 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
             return;
         }
 
-        const hasAccountChanged = !(
-            state.account?.descriptor === initState.account?.descriptor &&
-            state.account?.symbol === initState.account?.symbol
-        );
+        const isSameDescriptor = state.account?.descriptor === initState.account?.descriptor;
+        const isSameSymbol = state.account?.symbol === initState.account?.symbol;
+        const hasAccountChanged = !(isSameDescriptor && isSameSymbol);
 
         const accountKey =
             initState.account && `${initState.account.symbol}:${initState.account.descriptor}`;
@@ -227,61 +238,72 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
             };
         }
 
-        const setStateAsync = async () => {
-            const address: string = await getComposeAddressPlaceholder(
-                account,
-                network,
-                device,
-                accounts,
-                chunkify,
-            );
-
-            if (!isMounted) {
-                return;
-            }
-
-            const currentOutput = getValues('outputs')?.[0];
-
-            if (currentOutput && typeof address === 'string') {
-                const isReplaceable =
-                    currentOutput.address !== address &&
-                    (!currentOutput.address ||
-                        currentOutput.address === replaceablePlaceholderRef.current.address);
-                if (isReplaceable) {
-                    setValue(TRADING_FORM_OUTPUT_ADDRESS, address);
-                }
-                setState(initState);
-            }
-        };
-
         // update fee info only if the block height has increased.
         // note: This approach may not be ideal for Bitcoin, as fees can change within the same block
         const hasFeeInfoChanged = feeInfo.blockHeight - state.feeInfo.blockHeight > 0;
 
         if (
-            hasAccountChanged ||
-            (!outputAddress && account.symbol !== 'ada') ||
-            hasFeeInfoChanged
+            !hasAccountChanged &&
+            (outputAddress || account.symbol === 'ada') &&
+            !hasFeeInfoChanged
         ) {
-            setStateAsync();
+            return;
         }
+
+        const address: string = await getComposeAddressPlaceholder(
+            account,
+            network,
+            device,
+            accounts,
+            chunkify,
+        );
+
+        if (!isMounted()) {
+            return;
+        }
+
+        const currentOutput = getValues('outputs')?.[0];
+
+        if (currentOutput && typeof address === 'string') {
+            const isReplaceable =
+                currentOutput.address !== address &&
+                (!currentOutput.address ||
+                    currentOutput.address === replaceablePlaceholderRef.current.address);
+            if (isReplaceable) {
+                setValue(TRADING_FORM_OUTPUT_ADDRESS, address);
+            }
+            setState(initState);
+        }
+    });
+
+    useEffect(() => {
+        let isMounted = true;
+
+        void accountSymbol;
+        void accountDescriptor;
+        void chunkify;
+        void device;
+        void network;
+        void stateAccountDescriptor;
+        void stateAccountSymbol;
+        void feeInfo;
+        void outputAddress;
+        void type;
+
+        syncPlaceholderAndComposeState(() => isMounted);
 
         return () => {
             isMounted = false;
         };
-        // call effect only when listed dependencies will change
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
-        account?.symbol,
-        account?.descriptor,
+        accountSymbol,
+        accountDescriptor,
         chunkify,
         device,
         network,
-        state.account?.descriptor,
-        state.account?.symbol,
-        initState.account?.descriptor,
-        initState.account?.symbol,
-        initState.feeInfo,
+        stateAccountDescriptor,
+        stateAccountSymbol,
+        feeInfo,
         outputAddress,
         type,
     ]);
@@ -319,9 +341,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
             // BTC swap max is derived below once the compose template is loaded, so that extra
             // outputs from trading config are included. Until then, use composed.max.
             const isBtcExchangeSwap =
-                type === 'exchange' &&
-                account?.networkType === 'bitcoin' &&
-                !!btcSwapComposeTemplate;
+                type === 'exchange' && accountNetworkType === 'bitcoin' && !!btcSwapComposeTemplate;
 
             const maxAmount =
                 type === 'exchange'
@@ -355,9 +375,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
 
             setValue('estimatedFeeLimit', composed.estimatedFeeLimit, { shouldDirty: true });
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
-        account?.symbol,
         composedLevels,
         selectedFee,
         clearErrors,
@@ -365,11 +383,12 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
         getValues,
         setError,
         setValue,
+        setShowReserveBanner,
         translationString,
         shouldSuppressComposeErrors,
         isComposeErrorPending,
         type,
-        account?.networkType,
+        accountNetworkType,
         btcSwapComposeTemplate,
     ]);
 
@@ -384,7 +403,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
             : feeInfo.levels.find(l => l.label === currentFeeLevel)?.feePerUnit;
     const prevFromAddressInputs = useRef<string | undefined>(undefined);
 
-    useEffect(() => {
+    const deriveBtcSwapAddresses = useEffectEvent((isCancelled: () => boolean) => {
         if (type !== 'exchange' || !account || !network || account.networkType !== 'bitcoin') {
             return;
         }
@@ -409,8 +428,6 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
         if (prevFromAddressInputs.current === inputKey) return;
         prevFromAddressInputs.current = inputKey;
 
-        let cancelled = false;
-
         setValue(TRADING_EXCHANGE_FROM_ADDRESS, undefined, { shouldDirty: true });
 
         deriveBitcoinSwapFromAddresses({
@@ -423,7 +440,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
             shouldSendInSats,
             btcSwapComposeTemplate,
         }).then(result => {
-            if (cancelled) return;
+            if (isCancelled()) return;
 
             const fromAddress = result?.addresses?.join(';');
             if (fromAddress) {
@@ -434,11 +451,12 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
 
             // For max amount swaps, update the amount to reflect the true maximum
             // after accounting for swap-specific extra outputs.
-            if (typeof setMaxOutputId === 'number' && result?.amount) {
+            const resultAmount = result?.amount;
+            if (typeof setMaxOutputId === 'number' && resultAmount) {
                 const swapAmount = shouldSendInSats
-                    ? result.amount
+                    ? resultAmount
                     : subunitsToUnits({
-                          value: asAmountSubunit(new BigNumber(result.amount)),
+                          value: asAmountSubunit(new BigNumber(resultAmount)),
                           symbol: account.symbol,
                       }).toString();
 
@@ -461,23 +479,38 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
                 clearErrors(TRADING_FORM_OUTPUT_AMOUNT);
             }
         });
+    });
+
+    useEffect(() => {
+        let cancelled = false;
+
+        void type;
+        void accountSymbol;
+        void accountDescriptor;
+        void accountNetworkType;
+        void accountAvailableBalance;
+        void network;
+        void outputAmount;
+        void setMaxOutputId;
+        void shouldSendInSats;
+        void feePerUnit;
+        void btcSwapComposeTemplate;
+
+        deriveBtcSwapAddresses(() => cancelled);
 
         return () => {
             cancelled = true;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
         type,
-        account?.symbol,
-        account?.descriptor,
-        account?.networkType,
-        account?.availableBalance,
+        accountSymbol,
+        accountDescriptor,
+        accountNetworkType,
+        accountAvailableBalance,
         network,
         outputAmount,
         setMaxOutputId,
         shouldSendInSats,
-        setValue,
-        clearErrors,
         feePerUnit,
         btcSwapComposeTemplate,
     ]);
