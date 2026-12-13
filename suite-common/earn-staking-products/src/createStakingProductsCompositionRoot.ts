@@ -20,6 +20,7 @@ import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import type { EvmKitDeps } from './kits/evm/types';
+import type { SolanaKitDeps } from './kits/solana/types';
 import { createCardanoEverstakeNativeProduct } from './products/cardano/everstake-native/product';
 import { createCardanoExternalNativeProduct } from './products/cardano/external-native/product';
 import { createCardanoFivebinariesNativeProduct } from './products/cardano/fivebinaries-native/product';
@@ -53,14 +54,19 @@ const createEthereumStakingProducts = (
     createEthereumEverstakePooledProduct({ networkSymbol: asNetworkSymbol('thod'), ...deps }),
 ];
 
-const createSolanaStakingProducts = (
-    solanaStakingApi: SolanaStakingApi,
-): readonly StakingProductAdapter[] => [
+type SolanaStakingProductsDeps = SolanaStakingApi &
+    SolanaKitDeps & {
+        sdkSource: string;
+    };
+
+type SolanaStakingProducts = readonly StakingProductAdapter[];
+
+const createSolanaStakingProducts = (deps: SolanaStakingProductsDeps): SolanaStakingProducts => [
     createSolanaEverstakeNativeProduct({
         networkSymbol: asNetworkSymbol('sol'),
         provider: everstakeProvider,
         messageSystemFeatures: SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES,
-        ...solanaStakingApi,
+        ...deps,
     }),
     createSolanaExternalNativeProduct({
         networkSymbol: asNetworkSymbol('sol'),
@@ -70,7 +76,7 @@ const createSolanaStakingProducts = (
         networkSymbol: asNetworkSymbol('dsol'),
         provider: everstakeProvider,
         messageSystemFeatures: {},
-        ...solanaStakingApi,
+        ...deps,
     }),
     createSolanaExternalNativeProduct({
         networkSymbol: asNetworkSymbol('dsol'),
@@ -150,7 +156,12 @@ export const createStakingProductsCompositionRoot = (
         getTrezorBlockchain: deps.getTrezorBlockchain,
         sdkSource: EVERSTAKE_SDK_SOURCE[deps.platform],
     }),
-    ...createSolanaStakingProducts(createSolanaStakingApi(deps)),
+    ...createSolanaStakingProducts({
+        ...createSolanaStakingApi(deps),
+        getTrezorConnect: deps.getTrezorConnect,
+        getTrezorBlockchain: deps.getTrezorBlockchain,
+        sdkSource: EVERSTAKE_SDK_SOURCE[deps.platform],
+    }),
     ...createCardanoStakingProducts(createCardanoStakingApi(deps)),
     ...createTronStakingProducts(createTronStakingApi(deps)),
 ];

@@ -1,38 +1,50 @@
 import type {
+    BroadcastStepParams,
+    ComposeStepParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    PlanOperationParams,
+    SignStepParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
+import type { SolanaKitDeps } from '../../../kits/solana/types';
+import { broadcastSolanaStep } from '../broadcast';
+import { composeSolanaStep } from '../compose';
+import { planSolanaOperation } from '../plan';
 import { getSolanaProductPosition } from '../position';
 import { type SolanaProductInfoDeps, fetchSolanaProductInfo } from '../productInfo';
+import { signSolanaStep } from '../sign';
 import { getSolanaProductTransactions } from '../utils';
 import { getSolanaEverstakeNativeProductAmountBounds } from './amountBounds';
 import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
 
-export type SolanaEverstakeNativeProductDeps = SolanaProductInfoDeps;
+export type SolanaEverstakeNativeProductDeps = SolanaProductInfoDeps & SolanaKitDeps;
 
 export type CreateSolanaEverstakeNativeProductParams = SolanaEverstakeNativeProductDeps & {
     networkSymbol: NetworkSymbol;
     provider: StakingProvider;
     messageSystemFeatures: StakingProductDescriptor['messageSystemFeatures'];
+    /** The Everstake SDK source of the app: '1' on desktop, '111' on mobile. */
+    sdkSource: string;
 };
 
 export const createSolanaEverstakeNativeProduct = ({
     networkSymbol,
     provider,
     messageSystemFeatures,
+    sdkSource,
     ...deps
 }: CreateSolanaEverstakeNativeProductParams): StakingProductAdapter => {
     const voteAccounts =
         provider.status === 'active' ? (provider.identities[networkSymbol] ?? []) : [];
+    const [validator] = voteAccounts;
 
-    if (voteAccounts.length === 0) {
+    if (validator === undefined) {
         throw new Error(`${provider.id} has no ${networkSymbol} vote account`);
     }
 
@@ -57,7 +69,19 @@ export const createSolanaEverstakeNativeProduct = ({
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getSolanaEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
-    const operations = createUnimplementedStakingOperations();
+    const planOperation = (params: PlanOperationParams) =>
+        planSolanaOperation({ ...params, descriptor, validator });
+
+    const composeStep = (params: ComposeStepParams) =>
+        composeSolanaStep(
+            { ...params, validator, voteAccounts, sdkSource, limits: descriptor.limits },
+            deps,
+        );
+
+    const signStep = (params: SignStepParams) =>
+        signSolanaStep({ ...params, validator, voteAccounts, sdkSource }, deps);
+
+    const broadcastStep = (params: BroadcastStepParams) => broadcastSolanaStep(params, deps);
 
     return {
         descriptor,
@@ -65,6 +89,9 @@ export const createSolanaEverstakeNativeProduct = ({
         getPosition,
         getTransactions: getSolanaProductTransactions,
         getAmountBounds,
-        ...operations,
+        planOperation,
+        composeStep,
+        signStep,
+        broadcastStep,
     };
 };
