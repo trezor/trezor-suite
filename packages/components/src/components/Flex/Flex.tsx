@@ -142,7 +142,7 @@ export type FlexProps = AllowedFrameProps &
         'data-testid'?: string;
         'data-component'?: string;
         as?: string;
-        ref?: React.RefObject<HTMLElement | null>;
+        ref?: React.Ref<HTMLElement>;
     };
 
 export const Flex = ({

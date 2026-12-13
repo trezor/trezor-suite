@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
 import { useFeesContextValue } from '@suite/fees';
@@ -40,6 +40,7 @@ export const TradingExchangeNetworkFeeModal = ({
     onClose,
 }: TradingExchangeNetworkFeeModalProps) => {
     const form = useForm<FormState>({ mode: 'onChange', defaultValues: composeFormState });
+    const { formState } = form;
 
     const composeContext = useMemo(
         () => ({ account, network: getNetwork(account.symbol), feeInfo, assumeNewAccount }),
@@ -48,12 +49,14 @@ export const TradingExchangeNetworkFeeModal = ({
 
     const { composedLevels, composeRequest, onFeeLevelChange, isLoading } = useCompose({
         ...form,
+        formState,
         state: composeContext,
         defaultField: 'selectedFee',
     });
 
     const { changeFeeLevel } = useFees({
         ...form,
+        formState,
         defaultValue: composeFormState.selectedFee ?? 'normal',
         feeInfo,
         onChange: onFeeLevelChange,
@@ -89,9 +92,13 @@ export const TradingExchangeNetworkFeeModal = ({
                   affordableFeeInfo.levels.some(level => level.label === label),
               );
 
-    useEffect(() => {
+    const recomposeSelectedFee = useEffectEvent(() => {
         composeRequest('selectedFee');
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
+
+    useEffect(() => {
+        void feeInfo;
+        recomposeSelectedFee();
     }, [feeInfo]);
 
     useLayoutEffect(() => {
@@ -117,7 +124,7 @@ export const TradingExchangeNetworkFeeModal = ({
     };
 
     return (
-        <FormProvider {...form}>
+        <FormProvider {...form} formState={formState}>
             <TradingExchangeNetworkFeeModalLayout
                 account={account}
                 fees={fees}

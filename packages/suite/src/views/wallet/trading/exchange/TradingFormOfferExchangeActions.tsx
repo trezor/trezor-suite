@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
@@ -37,7 +38,7 @@ export const TradingFormOfferExchangeActions = () => {
     const startTradingFlow = useStartTradingFlow();
     const context = useTradingFormContext<'exchange'>();
     const {
-        watch,
+        control,
         getValues,
         shouldSendInSats,
         tradingReceiveAddress,
@@ -56,8 +57,18 @@ export const TradingFormOfferExchangeActions = () => {
     const { chainAllowance } = useTradingExchangeAllowance({ account });
     const getCryptoInfo = useTradingExchangeCryptoAndProviderInfo();
 
-    const { outputs, sendCryptoSelect, receiveCryptoSelect, exchangeType, rateType, provider } =
-        watch();
+    const [outputs, sendCryptoSelect, receiveCryptoSelect, exchangeType, rateType, provider] =
+        useWatch({
+            control,
+            name: [
+                'outputs',
+                'sendCryptoSelect',
+                'receiveCryptoSelect',
+                'exchangeType',
+                'rateType',
+                'provider',
+            ],
+        });
     const { amount, tokenAddress } = getTradingFirstOutput(outputs);
     const areSatsUsed = !!shouldSendInSats;
 
@@ -105,35 +116,26 @@ export const TradingFormOfferExchangeActions = () => {
         isComposing ||
         isLoading;
 
+    const { receiveAddress } = tradingReceiveAddress;
+
+    const confirmApprovalTrade = useEffectEvent(async (trade: ExchangeTrade, address: string) => {
+        dispatch(tradingExchangeActions.saveSelectedQuote(undefined));
+        setIsLoadingQuote(true);
+
+        try {
+            await confirmTrade({ trade, receiveAddress: address, approvalFlow: true });
+        } catch {
+            console.error('Failed to confirm trade on quote change');
+        }
+
+        setIsLoadingQuote(false);
+    });
+
     useEffect(() => {
-        const initConfirmTrade = async () => {
-            if (
-                shouldShowApprovalStep &&
-                tradingReceiveAddress.receiveAddress &&
-                isQuoteForSelectedReceive
-            ) {
-                dispatch(tradingExchangeActions.saveSelectedQuote(undefined));
-                const { receiveAddress } = tradingReceiveAddress;
-
-                setIsLoadingQuote(true);
-                try {
-                    await confirmTrade({ trade: quote, receiveAddress, approvalFlow: true });
-                } catch {
-                    console.error('Failed to confirm trade on quote change');
-                } finally {
-                    setIsLoadingQuote(false);
-                }
-            }
-        };
-
-        initConfirmTrade();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        quote,
-        shouldShowApprovalStep,
-        tradingReceiveAddress.receiveAddress,
-        isQuoteForSelectedReceive,
-    ]);
+        if (shouldShowApprovalStep && quote && receiveAddress && isQuoteForSelectedReceive) {
+            confirmApprovalTrade(quote, receiveAddress);
+        }
+    }, [quote, shouldShowApprovalStep, receiveAddress, isQuoteForSelectedReceive]);
 
     const selectQuote = (trade: ExchangeTrade) => {
         startTradingFlow();

@@ -229,6 +229,7 @@ type ResizeState = {
 };
 
 type ResizeAction =
+    | { type: 'INIT_RECT'; x: number; y: number; width: number; height: number }
     | { type: 'SET_POSITION'; x: number; y: number }
     | { type: 'SET_WIDTH'; width: number }
     | { type: 'SET_HEIGHT'; height: number }
@@ -239,6 +240,14 @@ type ResizeAction =
 
 const resizeReducer = (state: ResizeState, action: ResizeAction): ResizeState => {
     switch (action.type) {
+        case 'INIT_RECT':
+            return {
+                ...state,
+                x: action.x,
+                y: action.y,
+                width: state.width === 0 ? action.width : state.width,
+                height: state.height === 0 ? action.height : state.height,
+            };
         case 'SET_POSITION':
             return { ...state, x: action.x, y: action.y };
         case 'SET_WIDTH':
@@ -321,16 +330,15 @@ export const ResizableBox = ({
     useEffect(() => {
         if (resizableBoxRef.current) {
             const rect = resizableBoxRef.current.getBoundingClientRect();
-            dispatch({ type: 'SET_POSITION', x: rect.x, y: rect.y });
-
-            if (widthState === 0) {
-                dispatch({ type: 'SET_WIDTH', width: rect.width });
-            }
-            if (heightState === 0) {
-                dispatch({ type: 'SET_HEIGHT', height: rect.height });
-            }
+            dispatch({
+                type: 'INIT_RECT',
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+            });
         }
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleResize = useCallback(
         (e: ResizePointerEvent) => {
