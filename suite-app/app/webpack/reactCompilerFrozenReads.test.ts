@@ -546,6 +546,72 @@ export const useAmountForm = () => {
         expect(guards).toBe(0);
         expect(editedInPlaceReads).toEqual([]);
     });
+
+    it('reports errors destructured from a custom form-context wrapper hook', () => {
+        const { editedInPlaceReads } = analyse(`export const SubmitButton = () => {
+    const {
+        formState: { errors },
+    } = useSendFormContext();
+
+    return <span>{Object.keys(errors).length}</span>;
+};
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['errors render-read 6']);
+    });
+
+    it('reports errors destructured from useFormState()', () => {
+        const { editedInPlaceReads } = analyse(`import { useFormState } from 'react-hook-form';
+
+export const SubmitButton = () => {
+    const { errors } = useFormState();
+
+    return <span>{Object.keys(errors).length}</span>;
+};
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['errors render-read 6']);
+    });
+
+    it('ignores an unrelated errors prop that does not come from react-hook-form', () => {
+        // e.g. `MessageSystemJsonEditor` takes a plain `errors: ValidateError[]` prop.
+        const { editedInPlaceReads, guards } =
+            analyse(`export const ValidationList = ({ errors }) => (
+    <ul>
+        {errors.map((error, index) => (
+            <li key={index}>{error.message}</li>
+        ))}
+    </ul>
+);
+`);
+
+        expect(guards).toBeGreaterThan(0);
+        expect(editedInPlaceReads).toEqual([]);
+    });
+
+    it('reports errors destructured from a formState parameter, which the compiler lowers to a const', () => {
+        const { editedInPlaceReads } =
+            analyse(`export const ErrorCount = ({ formState: { errors } }) => (
+    <span>{Object.keys(errors).length}</span>
+);
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['errors render-read 2']);
+    });
+
+    /**
+     * Known gap, not a pass: provenance is followed through declarations only, so form state handed
+     * over as a plain prop looks the same as the unrelated `errors` prop above.
+     */
+    it('does not see form state that arrives as a plain prop', () => {
+        const { editedInPlaceReads, guards } = analyse(`export const ErrorCount = ({ errors }) => (
+    <span>{Object.keys(errors).length}</span>
+);
+`);
+
+        expect(guards).toBeGreaterThan(0);
+        expect(editedInPlaceReads).toEqual([]);
+    });
 });
 
 /**
