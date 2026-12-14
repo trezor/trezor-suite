@@ -399,10 +399,10 @@ jobs:
           COMPOSE_FILE: ./docker/docker-compose.suite-ci-e2e.yml
           CURRENTS_PROJECT_ID: ${{ inputs.currents-project-id }}
           CURRENTS_RECORD_KEY: ${{ secrets.currents-record-key }}
+        with:
           E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
           E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
           E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
-        with:
           destination: currents
           currents-workspace: "@trezor/suite-e2e"
 

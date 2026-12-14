@@ -1,6 +1,15 @@
 name: "Extract and Upload test environment Logs"
 description: "Extracts Docker Compose logs, redacts wallet credentials supplied through E2E_TEST_PASSPHRASE, E2E_TEST_PASSPHRASE_LIVE and E2E_TEST_MNEMONIC, then uploads them to GitHub or Currents"
 inputs:
+  E2E_TEST_MNEMONIC:
+    description: "Private test seed to redact"
+    required: false
+  E2E_TEST_PASSPHRASE:
+    description: "Test wallet passphrase to redact"
+    required: false
+  E2E_TEST_PASSPHRASE_LIVE:
+    description: "Live wallet passphrase to redact"
+    required: false
   destination:
     description: "github uploads an artifact; currents attaches a zip to the run and reads CURRENTS_RECORD_KEY, CURRENTS_PROJECT_ID, CURRENTS_CI_BUILD_ID and CURRENTS_MACHINE_ID"
     required: false
@@ -38,6 +47,10 @@ runs:
       id: redact
       continue-on-error: true
       shell: bash
+      env:
+        E2E_TEST_MNEMONIC: ${{ inputs.E2E_TEST_MNEMONIC }}
+        E2E_TEST_PASSPHRASE: ${{ inputs.E2E_TEST_PASSPHRASE }}
+        E2E_TEST_PASSPHRASE_LIVE: ${{ inputs.E2E_TEST_PASSPHRASE_LIVE }}
       run: node ./scripts/ci/redact-test-env-logs.ts test-env-logs
 
     - name: Upload logs of testing environment
