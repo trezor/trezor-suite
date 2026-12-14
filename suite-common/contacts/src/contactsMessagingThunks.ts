@@ -31,14 +31,13 @@ import {
     findContact,
     getConnectDevice,
     getContactsDevice,
+    getNowSeconds,
 } from './contactsThunkHelpers';
 import { type EnsureContactIdentityThunkState, ensureContactIdentityThunk } from './contactsThunks';
 import { type ContactsMessagingDep, type WalletContactsMessenger } from './createContactsMessaging';
 import { decodeNpub } from './npub';
 
 export type ContactsMessagingServiceDeps = WithServices<ContactsMessagingDep>;
-
-const getNowSeconds = () => Math.floor(Date.now() / 1000);
 
 type ReceiveContactsMessageThunkParams = {
     staticSessionId: StaticSessionId;
@@ -77,7 +76,9 @@ export const receiveContactsMessageThunk = createThunk<
                         staticSessionId,
                         npub,
                         slip44,
-                        requestedAt: createdAt,
+                        // Never later than now: once answered, a request the requester's clock
+                        // dated ahead would keep every later one settled.
+                        requestedAt: Math.min(createdAt, getNowSeconds()),
                     }),
                 );
 
@@ -451,25 +452,34 @@ export const fetchContactHotKeyThunk = createThunk<
     return hotPubkey === undefined ? err({ type: 'ContactNotReachable' }) : ok(hotPubkey);
 });
 
-type SendContactAddressThunkParams = {
-    /** Whose request the address answers. */
+type SendContactAddressesThunkParams = {
+    /** Whose request the addresses answer. */
     npub: string;
+    slip44: number;
+    /** `requestedAt` of the request the addresses answer; the newest one if not given. */
+    requestedAt?: number;
     recipientHotPubkey: string;
-    share: ContactAddressShare;
+    shares: ContactAddressShare[];
 };
 
-type SendContactAddressThunkState = DeviceRootState;
+type SendContactAddressesThunkState = DeviceRootState;
 
-type SendContactAddressThunkDeps = ContactsMessagingServiceDeps;
+type SendContactAddressesThunkDeps = ContactsMessagingServiceDeps;
 
-/** Sends an attested address to the requester and settles their request. */
-export const sendContactAddressThunk = createThunk<
+/**
+ * Sends attested addresses to the requester, one message each, and settles their request once
+ * all of them went out, so an answer sent only in part leaves it pending.
+ */
+export const sendContactAddressesThunk = createThunk<
     Result<void, ContactsError>,
-    SendContactAddressThunkParams,
-    { state: SendContactAddressThunkState; extra: SendContactAddressThunkDeps }
+    SendContactAddressesThunkParams,
+    { state: SendContactAddressesThunkState; extra: SendContactAddressesThunkDeps }
 >(
-    `${CONTACTS_ACTION_PREFIX}/sendContactAddressThunk`,
-    async ({ npub, recipientHotPubkey, share }, { dispatch, getState, extra }) => {
+    `${CONTACTS_ACTION_PREFIX}/sendContactAddressesThunk`,
+    async (
+        { npub, slip44, requestedAt, recipientHotPubkey, shares },
+        { dispatch, getState, extra },
+    ) => {
         const contactsDevice = getContactsDevice(getState());
 
         if (!contactsDevice.success) {
@@ -483,17 +493,19 @@ export const sendContactAddressThunk = createThunk<
             return err({ type: 'MessagingUnavailable' });
         }
 
-        const sent = await messenger.send({
-            recipientHotPubkey,
-            message: { type: 'Address', share },
-        });
+        for (const share of shares) {
+            const sent = await messenger.send({
+                recipientHotPubkey,
+                message: { type: 'Address', share },
+            });
 
-        if (!sent.success) {
-            return err({ type: 'MessageNotDelivered' });
+            if (!sent.success) {
+                return err({ type: 'MessageNotDelivered' });
+            }
         }
 
         dispatch(
-            contactsActions.handleAddressRequest({ staticSessionId, npub, slip44: share.slip44 }),
+            contactsActions.handleAddressRequest({ staticSessionId, npub, slip44, requestedAt }),
         );
 
         return ok();

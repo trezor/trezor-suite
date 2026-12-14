@@ -14840,6 +14840,11 @@ export const messages = defineMessages({
         defaultMessage:
             '{count, plural, =0 {No address to pay} one {# address to pay} other {# addresses to pay}}',
     },
+    TR_CONTACTS_ADDRESSES_GIVEN: {
+        id: 'TR_CONTACTS_ADDRESSES_GIVEN',
+        defaultMessage:
+            '{sentCount, plural, =0 {You have not sent them an address} one {You sent them # address, {unpaidCount} not paid yet} other {You sent them # addresses, {unpaidCount} not paid yet}}',
+    },
     TR_CONTACTS_SHARE_NOT_REMEMBERED: {
         id: 'TR_CONTACTS_SHARE_NOT_REMEMBERED',
         defaultMessage:
@@ -14873,6 +14878,10 @@ export const messages = defineMessages({
         id: 'TR_CONTACTS_ERROR_UNSUPPORTED_ACCOUNT',
         defaultMessage: 'Contact addresses work only with Bitcoin accounts.',
     },
+    TR_CONTACTS_ERROR_ACCOUNT_NOT_READY: {
+        id: 'TR_CONTACTS_ERROR_ACCOUNT_NOT_READY',
+        defaultMessage: 'The account is still loading. Try again in a moment.',
+    },
     TR_CONTACTS_ERROR_NO_FRESH_ADDRESS: {
         id: 'TR_CONTACTS_ERROR_NO_FRESH_ADDRESS',
         defaultMessage:
@@ -14881,7 +14890,7 @@ export const messages = defineMessages({
     TR_CONTACTS_ERROR_NOT_ATTESTED: {
         id: 'TR_CONTACTS_ERROR_NOT_ATTESTED',
         defaultMessage:
-            'Your Trezor showed the address but did not sign it. Pick another account or update the firmware.',
+            'Your Trezor did not sign the address with your contact ID. Update its firmware to send addresses to contacts.',
     },
     TR_CONTACTS_ERROR_MESSAGING_UNAVAILABLE: {
         id: 'TR_CONTACTS_ERROR_MESSAGING_UNAVAILABLE',
@@ -14908,7 +14917,7 @@ export const messages = defineMessages({
     TR_CONTACTS_MESSAGING_DESCRIPTION: {
         id: 'TR_CONTACTS_MESSAGING_DESCRIPTION',
         defaultMessage:
-            "Contacts ask you for an address, and you send one, through public nostr relays. Messages are encrypted to your wallet's messaging key; the relays see only that something was sent, and when.",
+            "Contacts ask you for addresses, and Suite sends them through public nostr relays. Messages are encrypted to your wallet's messaging key; the relays see only that something was sent, and when.",
     },
     TR_CONTACTS_MESSAGING_CONNECTING: {
         id: 'TR_CONTACTS_MESSAGING_CONNECTING',
@@ -14951,6 +14960,14 @@ export const messages = defineMessages({
     TR_CONTACTS_REQUEST_SEND: {
         id: 'TR_CONTACTS_REQUEST_SEND',
         defaultMessage: 'Send address',
+    },
+    TR_CONTACTS_REQUEST_AUTO_SENDING: {
+        id: 'TR_CONTACTS_REQUEST_AUTO_SENDING',
+        defaultMessage: 'Sending addresses…',
+    },
+    TR_CONTACTS_REQUEST_AUTO_FAILED: {
+        id: 'TR_CONTACTS_REQUEST_AUTO_FAILED',
+        defaultMessage: 'Suite could not send addresses automatically.',
     },
     TR_CONTACTS_REACHABILITY_TITLE: {
         id: 'TR_CONTACTS_REACHABILITY_TITLE',
@@ -15160,9 +15177,15 @@ export const messages = defineMessages({
         id: 'TR_CONTACTS_UNKNOWN_REQUESTS_TITLE',
         defaultMessage: 'Requests from people not in your contacts',
     },
-    TR_CONTACTS_REQUEST_SENT: {
-        id: 'TR_CONTACTS_REQUEST_SENT',
-        defaultMessage: 'Sent {address}.',
+    TR_CONTACTS_REQUEST_SENT_ADDRESSES: {
+        id: 'TR_CONTACTS_REQUEST_SENT_ADDRESSES',
+        defaultMessage:
+            '{sentCount, plural, one {Sent # address} other {Sent # addresses}}, {newCount} new.',
+    },
+    TR_CONTACTS_REQUEST_SENT_SHORT: {
+        id: 'TR_CONTACTS_REQUEST_SENT_SHORT',
+        defaultMessage:
+            'This account has no more unused addresses, so they got {sentCount} instead of {targetCount}. Receive a payment to free one up.',
     },
     TR_CONTACTS_REQUEST_ADDRESS: {
         id: 'TR_CONTACTS_REQUEST_ADDRESS',
@@ -15174,7 +15197,7 @@ export const messages = defineMessages({
     },
     TR_CONTACTS_REQUEST_ADDRESS_SENT: {
         id: 'TR_CONTACTS_REQUEST_ADDRESS_SENT',
-        defaultMessage: 'Request sent. The address shows up here once {name} sends it.',
+        defaultMessage: 'Request sent. The addresses show up here once {name} sends them.',
     },
     TR_CONTACTS_PAY_CONTACT: {
         id: 'TR_CONTACTS_PAY_CONTACT',

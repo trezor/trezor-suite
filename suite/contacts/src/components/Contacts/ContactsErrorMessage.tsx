@@ -57,6 +57,8 @@ export const ContactsErrorMessage = ({ error }: ContactsErrorMessageProps) => {
             return <Translation id="TR_CONTACTS_ERROR_ADDRESS_PAID" />;
         case 'UnsupportedAccount':
             return <Translation id="TR_CONTACTS_ERROR_UNSUPPORTED_ACCOUNT" />;
+        case 'AccountNotReady':
+            return <Translation id="TR_CONTACTS_ERROR_ACCOUNT_NOT_READY" />;
         case 'WalletNotRemembered':
             return <Translation id="TR_CONTACTS_SHARE_NOT_REMEMBERED" />;
         case 'NoFreshAddress':

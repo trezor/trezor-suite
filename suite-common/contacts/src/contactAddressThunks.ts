@@ -3,18 +3,31 @@ import {
     selectIsDeviceRemembered,
     selectSelectedDevice,
 } from '@suite-common/device';
-import { receiveActions } from '@suite-common/receive';
-import { type SuiteSyncDataRootState } from '@suite-common/suite-sync';
+import {
+    type ReceiveRootState,
+    receiveActions,
+    selectCurrentFreshAddress,
+    selectTouchedAddresses,
+} from '@suite-common/receive';
+import {
+    type SuiteSyncDataRootState,
+    selectIsSuiteSyncIssuedContactAddressesLoaded,
+    selectSuiteSyncIssuedContactAddresses,
+    suiteSyncDataActions,
+} from '@suite-common/suite-sync';
+import {
+    type SuiteSyncIssuedContactAddress,
+    createSuiteSyncIssuedContactAddressId,
+} from '@suite-common/suite-sync-storage';
 import {
     type AccountsRootState,
     type ContactOutputAttestation,
-    type WalletSettingsRootState,
     selectAccountByKey,
-    selectAddressDisplayType,
 } from '@suite-common/wallet-core';
-import { type AccountKey, AddressDisplayOptions } from '@suite-common/wallet-types';
+import { type AccountKey, type ReceiveInfo } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { parseStaticSessionId } from '@trezor/device-utils';
 import { createThunk } from '@trezor/redux-utils';
 import { type Result, err, ok } from '@trezor/type-utils';
 
@@ -28,6 +41,7 @@ import {
 } from './contactPaymentSelectors';
 import { CONTACTS_SLIP44S, getContactOutputs, getContactsSlip44 } from './contactPayments';
 import { type ContactsError, getContactsErrorFromConnect } from './contactsErrors';
+import { type ContactsRootState, selectContactsIdentityNpub } from './contactsSlice';
 import {
     CONTACTS_ACTION_PREFIX,
     type ContactsStorageDeps,
@@ -35,6 +49,7 @@ import {
     findContact,
     getConnectDevice,
     getContactsDevice,
+    getNowSeconds,
 } from './contactsThunkHelpers';
 import { encodeNpub } from './npub';
 
@@ -107,32 +122,43 @@ export const addContactAddressThunk = createThunk<
     },
 );
 
-type AttestContactAddressThunkParams = {
-    accountKey: AccountKey;
-    path: string;
-    address: string;
+// What the Receive tab keeps from offering again: the addresses it handed out and the one it shows.
+const getReceiveReservedAddresses = (state: ReceiveRootState, accountKey: AccountKey) => {
+    const currentFreshAddress = selectCurrentFreshAddress(state, accountKey);
+    const reserved = selectTouchedAddresses(state, accountKey).map(({ address }) => address);
+
+    return new Set(currentFreshAddress ? [...reserved, currentFreshAddress.address] : reserved);
 };
 
-export type AttestContactAddressThunkState = DeviceRootState &
+type AttestContactAddressesThunkParams = {
+    accountKey: AccountKey;
+    addresses: ReceiveInfo[];
+};
+
+export type AttestContactAddressesThunkState = DeviceRootState &
     AccountsRootState &
-    WalletSettingsRootState;
+    ContactsRootState &
+    ReceiveRootState;
 
 /**
- * Has the Trezor show a receive address and, once the user agrees to share it, attest it with the
- * wallet's contact identity. The address then counts as handed out, so it is not shared again.
+ * Has the Trezor attest receive addresses with the wallet's contact identity, silently: nothing
+ * is shown, so nothing asks the user. All or nothing: once every address is attested, they count
+ * as handed out, so they are not offered again.
  */
-export const attestContactAddressThunk = createThunk<
-    Result<ContactAddressShare, ContactsError>,
-    AttestContactAddressThunkParams,
-    { state: AttestContactAddressThunkState }
+export const attestContactAddressesThunk = createThunk<
+    Result<ContactAddressShare[], ContactsError>,
+    AttestContactAddressesThunkParams,
+    { state: AttestContactAddressesThunkState }
 >(
-    `${CONTACTS_ACTION_PREFIX}/attestContactAddressThunk`,
-    async ({ accountKey, path, address }, { dispatch, getState }) => {
+    `${CONTACTS_ACTION_PREFIX}/attestContactAddressesThunk`,
+    async ({ accountKey, addresses }, { dispatch, getState }) => {
         const contactsDevice = getContactsDevice(getState());
 
         if (!contactsDevice.success) {
             return contactsDevice;
         }
+
+        const { staticSessionId } = contactsDevice.payload;
 
         // Suite keeps the addresses it handed out only for a remembered wallet.
         if (!selectIsDeviceRemembered(getState())) {
@@ -142,49 +168,235 @@ export const attestContactAddressThunk = createThunk<
         const account = selectAccountByKey(getState(), accountKey);
         const slip44 = account ? getContactsSlip44(account) : undefined;
 
-        if (
-            !account ||
-            slip44 === undefined ||
-            account.deviceState !== contactsDevice.payload.staticSessionId
-        ) {
+        if (!account || slip44 === undefined || account.deviceState !== staticSessionId) {
             return err({ type: 'UnsupportedAccount' });
         }
 
-        const response = await TrezorConnect.getAddress({
-            device: getConnectDevice(contactsDevice.payload),
+        const reservedBefore = getReceiveReservedAddresses(getState(), accountKey);
+        const shares: ContactAddressShare[] = [];
+
+        // One call per address, never a bundle: a running discovery takes the progress events of
+        // any bundle for its own.
+        for (const { path, address } of addresses) {
+            const response = await TrezorConnect.getAddress({
+                device: getConnectDevice(contactsDevice.payload),
+                path,
+                coin: asCoinSymbol(account.symbol),
+                unlockPath: account.unlockPath,
+                showOnTrezor: false,
+                contactAttestation: true,
+            });
+
+            if (!response.success) {
+                return err(getContactsErrorFromConnect(response.error));
+            }
+
+            // Connect compares the address only when the Trezor shows it.
+            if (response.payload.address !== address) {
+                return err({
+                    type: 'DeviceFailed',
+                    message: 'The Trezor returned another address',
+                });
+            }
+
+            const { contactPubkey, contactSignature } = response.payload;
+
+            // Older firmware attests only what it shows, and none attests beyond its index limit.
+            if (contactPubkey === undefined || contactSignature === undefined) {
+                return err({ type: 'NotAttested' });
+            }
+
+            const attestation = {
+                pubkey: contactPubkey,
+                slip44,
+                address,
+                signature: contactSignature,
+            };
+            const npub = encodeNpub(contactPubkey);
+
+            if (!npub.success || !verifyContactAttestation(attestation)) {
+                return err({ type: 'NotAttested' });
+            }
+
+            const identityNpub = selectContactsIdentityNpub(getState(), staticSessionId);
+
+            // Stored signatures go out again only if the wallet's identity made them.
+            if (identityNpub !== undefined && identityNpub !== npub.payload) {
+                return err({
+                    type: 'DeviceFailed',
+                    message: 'The Trezor signed for another identity',
+                });
+            }
+
+            shares.push({ ...attestation, npub: npub.payload });
+        }
+
+        const reserved = getReceiveReservedAddresses(getState(), accountKey);
+
+        // The Receive tab may have offered one of them while the Trezor attested it ("Reveal next"
+        // or opening the tab), so a payer may get it too.
+        if (
+            addresses.some(({ address }) => reserved.has(address) && !reservedBefore.has(address))
+        ) {
+            return err({ type: 'AccountNotReady' });
+        }
+
+        addresses.forEach(({ path, address }) =>
+            dispatch(receiveActions.touchAddress({ accountKey, path, address })),
+        );
+
+        return ok(shares);
+    },
+);
+
+/** A newly attested address, or one attested again, to keep as given to a contact. */
+export type IssuedContactAddressDraft = {
+    path: string;
+    share: ContactAddressShare;
+    /** When the address was first issued; a row attested again keeps it. Now if not given. */
+    issuedAt?: number;
+};
+
+type RecordIssuedContactAddressesThunkParams = {
+    /** The requester the addresses go to. */
+    npub: string;
+    accountKey: AccountKey;
+    issued: IssuedContactAddressDraft[];
+};
+
+type RecordIssuedContactAddressesThunkState = SuiteSyncDataRootState & AccountsRootState;
+
+type RecordIssuedContactAddressesThunkDeps = ContactsStorageDeps;
+
+/**
+ * Keeps in the wallet's Suite Sync which contact each address goes to, before it goes out: no
+ * Suite of the wallet gives an address with a row to anyone else.
+ */
+export const recordIssuedContactAddressesThunk = createThunk<
+    Result<SuiteSyncIssuedContactAddress[], ContactsError>,
+    RecordIssuedContactAddressesThunkParams,
+    { state: RecordIssuedContactAddressesThunkState; extra: RecordIssuedContactAddressesThunkDeps }
+>(
+    `${CONTACTS_ACTION_PREFIX}/recordIssuedContactAddressesThunk`,
+    async ({ npub, accountKey, issued }, { dispatch, getState, extra }) => {
+        const account = selectAccountByKey(getState(), accountKey);
+
+        if (!account) {
+            return err({ type: 'UnsupportedAccount' });
+        }
+
+        const storage = await ensureContactsStorage(extra, account.deviceState);
+
+        if (!storage.success) {
+            return storage;
+        }
+
+        const networkSymbol = account.symbol;
+        const now = getNowSeconds();
+        const rows = issued.map(({ path, share, issuedAt }): SuiteSyncIssuedContactAddress => ({
+            id: createSuiteSyncIssuedContactAddressId({ address: share.address, networkSymbol }),
+            npub,
+            networkSymbol,
+            slip44: share.slip44,
+            address: share.address,
             path,
-            coin: asCoinSymbol(account.symbol),
-            unlockPath: account.unlockPath,
-            showOnTrezor: true,
-            chunkify: selectAddressDisplayType(getState()) === AddressDisplayOptions.CHUNKED,
-            contactAttestation: true,
-        });
+            signature: share.signature,
+            issuedAt: issuedAt ?? now,
+            sentAt: null,
+        }));
 
-        if (!response.success) {
-            return err(getContactsErrorFromConnect(response.error));
+        for (const row of rows) {
+            const stored = storage.payload.data.issuedContactAddresses.update(row);
+
+            if (!stored.success) {
+                return err({ type: 'SuiteSyncFailed', error: stored.error });
+            }
         }
 
-        const { contactPubkey, contactSignature } = response.payload;
+        const { walletDescriptor } = parseStaticSessionId(account.deviceState);
 
-        if (response.payload.address !== address) {
-            return err({ type: 'DeviceFailed', message: 'The Trezor returned another address' });
+        // Evolu reports the rows only a moment later, and the next answer in the queue must see
+        // them. Rows in a table that never loaded would pass for its first load, so Evolu's load
+        // brings them instead.
+        if (selectIsSuiteSyncIssuedContactAddressesLoaded(getState(), walletDescriptor)) {
+            dispatch(
+                suiteSyncDataActions.upsertManyIssuedContactAddresses({
+                    walletDescriptor,
+                    issuedContactAddresses: rows,
+                }),
+            );
         }
 
-        // The Trezor shows the address but attests none it may not: e.g. beyond its index limit.
-        if (contactPubkey === undefined || contactSignature === undefined) {
-            return err({ type: 'NotAttested' });
+        return ok(rows);
+    },
+);
+
+type MarkIssuedContactAddressesSentThunkParams = {
+    accountKey: AccountKey;
+    addresses: string[];
+};
+
+type MarkIssuedContactAddressesSentThunkState = SuiteSyncDataRootState & AccountsRootState;
+
+type MarkIssuedContactAddressesSentThunkDeps = ContactsStorageDeps;
+
+/**
+ * Notes that an answer carrying the addresses went out in full. A request older than that is
+ * answered, so a replay after a restart sends nothing again.
+ */
+export const markIssuedContactAddressesSentThunk = createThunk<
+    Result<void, ContactsError>,
+    MarkIssuedContactAddressesSentThunkParams,
+    {
+        state: MarkIssuedContactAddressesSentThunkState;
+        extra: MarkIssuedContactAddressesSentThunkDeps;
+    }
+>(
+    `${CONTACTS_ACTION_PREFIX}/markIssuedContactAddressesSentThunk`,
+    async ({ accountKey, addresses }, { dispatch, getState, extra }) => {
+        const account = selectAccountByKey(getState(), accountKey);
+
+        if (!account) {
+            return err({ type: 'UnsupportedAccount' });
         }
 
-        const attestation = { pubkey: contactPubkey, slip44, address, signature: contactSignature };
-        const npub = encodeNpub(contactPubkey);
+        const storage = await ensureContactsStorage(extra, account.deviceState);
 
-        if (!npub.success || !verifyContactAttestation(attestation)) {
-            return err({ type: 'NotAttested' });
+        if (!storage.success) {
+            return storage;
         }
 
-        dispatch(receiveActions.touchAddress({ accountKey, path, address }));
+        const networkSymbol = account.symbol;
+        const sentAt = getNowSeconds();
 
-        return ok({ ...attestation, npub: npub.payload });
+        for (const address of addresses) {
+            const stored = storage.payload.data.issuedContactAddresses.update({
+                address,
+                networkSymbol,
+                sentAt,
+            });
+
+            if (!stored.success) {
+                return err({ type: 'SuiteSyncFailed', error: stored.error });
+            }
+        }
+
+        const { walletDescriptor } = parseStaticSessionId(account.deviceState);
+        const sentAddresses = new Set(addresses);
+        const sentRows = selectSuiteSyncIssuedContactAddresses(getState(), walletDescriptor)
+            .filter(row => row.networkSymbol === networkSymbol && sentAddresses.has(row.address))
+            .map(row => ({ ...row, sentAt }));
+
+        if (sentRows.length > 0) {
+            dispatch(
+                suiteSyncDataActions.upsertManyIssuedContactAddresses({
+                    walletDescriptor,
+                    issuedContactAddresses: sentRows,
+                }),
+            );
+        }
+
+        return ok();
     },
 );
 

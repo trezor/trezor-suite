@@ -14,10 +14,15 @@ import { type StaticSessionId } from '@trezor/connect';
 
 import { RequestAddressButtons } from './RequestAddressButtons/RequestAddressButtons';
 import { type ContactRowAction, useContactRowActions } from './useContactRowActions';
+import { type AnswerAddressRequestResult } from '../../../../answerAddressRequestThunk';
 import {
+    type ContactUnpaidSentAddressCountRootState,
+    selectContactSentAddressCount,
+    selectContactUnpaidSentAddressCount,
     selectContactUnspentAddressCount,
     selectPendingContactAddressRequests,
 } from '../../../../contactsSelectors';
+import { AddressesSentMessage } from '../../AddressesSentMessage';
 import { ContactsErrorMessage } from '../../ContactsErrorMessage';
 import { AddressRequestRow } from '../../MessagingCard/AddressRequestRow/AddressRequestRow';
 
@@ -41,11 +46,17 @@ export const ContactDetailModal = ({
     const unspentAddressCount = useSelector((state: SuiteSyncDataRootState) =>
         selectContactUnspentAddressCount(state, { staticSessionId, npub }),
     );
+    const sentAddressCount = useSelector((state: SuiteSyncDataRootState) =>
+        selectContactSentAddressCount(state, staticSessionId, npub),
+    );
+    const unpaidSentAddressCount = useSelector((state: ContactUnpaidSentAddressCountRootState) =>
+        selectContactUnpaidSentAddressCount(state, staticSessionId, npub),
+    );
     const pendingRequests = useSelector((state: ContactsRootState & DeviceRootState) =>
         selectPendingContactAddressRequests(state),
     );
     const isContactsWardEnabled = useSelector(selectIsContactsWardEnabled);
-    const [sentAddress, setSentAddress] = useState<string>();
+    const [sent, setSent] = useState<AnswerAddressRequestResult>();
     const { pendingAction, outcome, run } = useContactRowActions(npub);
 
     const requests = pendingRequests.filter(request => request.npub === npub);
@@ -100,6 +111,15 @@ export const ContactDetailModal = ({
                             />
                         </Text>
                     </Row>
+                    <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                        <Translation
+                            id="TR_CONTACTS_ADDRESSES_GIVEN"
+                            values={{
+                                sentCount: sentAddressCount,
+                                unpaidCount: unpaidSentAddressCount,
+                            }}
+                        />
+                    </Text>
                 </Column>
 
                 {requests.length > 0 && (
@@ -113,18 +133,15 @@ export const ContactDetailModal = ({
                                 staticSessionId={staticSessionId}
                                 npub={request.npub}
                                 slip44={request.slip44}
-                                onSent={setSentAddress}
+                                onSent={setSent}
                                 isSenderShown={false}
                             />
                         ))}
                     </Column>
                 )}
-                {sentAddress !== undefined && (
-                    <Text typographyStyle="body-sm" intent="brand" wordBreak="break-all">
-                        <Translation
-                            id="TR_CONTACTS_REQUEST_SENT"
-                            values={{ address: sentAddress }}
-                        />
+                {sent !== undefined && (
+                    <Text typographyStyle="body-sm" intent="brand">
+                        <AddressesSentMessage result={sent} />
                     </Text>
                 )}
 
