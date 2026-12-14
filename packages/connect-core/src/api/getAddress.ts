@@ -64,13 +64,6 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
 
             const showOnTrezor =
                 typeof batch.showOnTrezor === 'boolean' ? batch.showOnTrezor : true;
-            // The device attests only an address the user has seen and confirmed on it.
-            if (batch.contactAttestation && !showOnTrezor) {
-                throw ERRORS.TypedError(
-                    'Method_InvalidParameter',
-                    'contactAttestation requires showOnTrezor',
-                );
-            }
 
             // fix coinInfo network values (segwit/legacy)
             coinInfo = fixCoinInfoNetwork(coinInfo, path);
@@ -162,7 +155,7 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
             // silently get address and compare with requested address
             // or display as default inside popup
             if (batch.proto.show_display) {
-                // The device attests only an address it shows.
+                // Attest in the second call only, so the Trezor signs once.
                 const silent = await this._call({
                     ...batch,
                     proto: { ...batch.proto, show_display: false, contact_attestation: undefined },
