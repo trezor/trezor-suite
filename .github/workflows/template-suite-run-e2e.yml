@@ -89,13 +89,13 @@ on:
         required: true
       E2E_TEST_PASSPHRASE:
         description: "Passphrase for E2E tests"
-        required: true
+        required: false
       E2E_TEST_PASSPHRASE_LIVE:
         description: "Passphrase for Live E2E tests"
         required: false
       E2E_TEST_MNEMONIC:
         description: "Seed of the trading wallets, a CI secret"
-        required: true
+        required: false
       github-token:
         description: "GitHub token for GitHub Reporter, only on Release workflows"
         required: false
