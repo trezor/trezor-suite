@@ -33,6 +33,7 @@ import { createDeferred } from '@trezor/utils';
 import { updateEarnSelectedFeeLevelThunk, useComposeEarnFees } from './useComposeEarnFees';
 import { useEarnSelectedPrecomposedTransaction } from './useEarnSelectedPrecomposedTransaction';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
+import { useStakingForm } from '../staking/useStakingForm';
 
 type ComposeResult = {
     type: string;
@@ -262,12 +263,20 @@ describe('useComposeEarnFees recovery', () => {
         expect(result.current.isFeeReady).toBe(true);
     });
 
-    it.each(['rejected', 'throws', 'empty', 'estimation-error', 'incorrect-rate'] as const)(
+    it.each([
+        ['rejected', 'request-rejected'],
+        ['dispatch-throws', 'unexpected'],
+        ['empty', 'missing-level'],
+        ['estimation-error', 'estimation-failed'],
+        ['incorrect-rate', 'estimation-failed'],
+    ] as const)(
         'offers retry after %s composition and recovers in place',
-        async failure => {
-            if (failure === 'throws')
-                mockCompose.mockRejectedValueOnce(new Error('Backend unavailable'));
-            else if (failure === 'estimation-error' || failure === 'incorrect-rate')
+        async (failure, feeFailure) => {
+            if (failure === 'dispatch-throws') {
+                mockCompose.mockImplementationOnce(() => {
+                    throw new Error('Dispatch failed');
+                });
+            } else if (failure === 'estimation-error' || failure === 'incorrect-rate')
                 mockCompose.mockResolvedValueOnce(
                     fulfilled({
                         normal: {
@@ -301,7 +310,12 @@ describe('useComposeEarnFees recovery', () => {
                     'fee-estimation-recovered',
                 ].map(element => ({
                     type: 'yield/interaction',
-                    payload: { element, value: 'stake', networkSymbol: 'eth' },
+                    payload: {
+                        element,
+                        value: 'stake',
+                        networkSymbol: 'eth',
+                        ...(element === 'fee-estimation-error-banner' ? { feeFailure } : {}),
+                    },
                 })),
             );
         },
@@ -361,42 +375,116 @@ describe('useComposeEarnFees recovery', () => {
     });
 
     it.each([
-        ['unstake', 'TR_GENERIC_ERROR_TITLE'],
-        ['claim', 'TR_STAKE_TX_PREPARATION_FAILED'],
-        ['claim', 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID'],
-    ] as const)('offers retry for Solana %s after %s and recovers', async (stakeType, error) => {
-        const account = mockWalletAccount({ symbol: sol });
-        const analytics = mockNativeAnalytics();
-        mockSolanaCompose.mockResolvedValueOnce(fulfilled({ normal: { type: 'error', error } }));
-        const { result } = await renderHookWithStoreProvider(useComposeEarnFees, {
-            services: { store: createTestStore(account), analytics },
-            initialProps: {
-                accountKey: account.key,
-                formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
-                formDraftPrefix: stakeType,
-            },
+        ['stake', 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID', 'invalid-estimate'],
+        ['unstake', 'TR_GENERIC_ERROR_TITLE', 'estimation-failed'],
+        ['claim', 'TR_STAKE_TX_PREPARATION_FAILED', 'preparation-failed'],
+        ['claim', 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID', 'invalid-estimate'],
+    ] as const)(
+        'offers retry for Solana %s after %s and recovers',
+        async (stakeType, error, feeFailure) => {
+            const account = mockWalletAccount({ symbol: sol });
+            const analytics = mockNativeAnalytics();
+            mockSolanaCompose.mockResolvedValueOnce(
+                fulfilled({ normal: { type: 'error', error } }),
+            );
+            const { result } = await renderHookWithStoreProvider(useComposeEarnFees, {
+                services: { store: createTestStore(account), analytics },
+                initialProps: {
+                    accountKey: account.key,
+                    formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
+                    formDraftPrefix: stakeType,
+                },
+            });
+            await settleDebounce();
+            expect(result.current.hasFeeEstimationError).toBe(true);
+            expect(result.current.isFeeReady).toBe(false);
+            await act(() => result.current.retryFeeEstimation());
+            await settleDebounce();
+            expect(result.current.hasFeeEstimationError).toBe(false);
+            expect(result.current.isFeeReady).toBe(true);
+            expect(result.current.formDraft?.outputs[0]?.amount).toBe('1.1');
+            expect(mockSolanaCompose).toHaveBeenCalledTimes(2);
+            expect(mockCompose).not.toHaveBeenCalled();
+            expect(jest.mocked(analytics.report).mock.calls.map(([event]) => event)).toEqual(
+                [
+                    'fee-estimation-error-banner',
+                    'fee-estimation-retry',
+                    'fee-estimation-recovered',
+                ].map(element => ({
+                    type: 'yield/interaction',
+                    payload: {
+                        element,
+                        value: stakeType,
+                        networkSymbol: 'sol',
+                        ...(element === 'fee-estimation-error-banner' ? { feeFailure } : {}),
+                    },
+                })),
+            );
+        },
+    );
+
+    it('keeps Retry available after Solana account discovery until the user retries', async () => {
+        const account = mockWalletAccount({ symbol: sol, availableBalance: '3000000000' });
+        const store = createTestStore(account);
+        mockSolanaCompose.mockResolvedValueOnce(rejected());
+
+        const { result } = await renderHookWithStoreProvider(() => useStakingForm(account.key), {
+            services: { store, analytics: mockNativeAnalytics() },
+        });
+        await act(async () => {
+            result.current?.form.setValue('amount', '1.1', { shouldValidate: true });
+            await result.current?.form.trigger();
         });
         await settleDebounce();
-        expect(result.current.hasFeeEstimationError).toBe(true);
-        expect(result.current.isFeeReady).toBe(false);
-        await act(() => result.current.retryFeeEstimation());
+        expect(result.current?.hasFeeEstimationError).toBe(true);
+
+        await act(() => store.dispatch(refreshTestAccounts([{ ...account }])));
         await settleDebounce();
-        expect(result.current.hasFeeEstimationError).toBe(false);
-        expect(result.current.isFeeReady).toBe(true);
-        expect(result.current.formDraft?.outputs[0]?.amount).toBe('1.1');
+        expect(result.current?.hasFeeEstimationError).toBe(true);
+        expect(mockSolanaCompose).toHaveBeenCalledTimes(1);
+
+        await act(() => result.current?.retryFeeEstimation());
+        await settleDebounce();
+        expect(result.current?.isFeeReady).toBe(true);
         expect(mockSolanaCompose).toHaveBeenCalledTimes(2);
-        expect(mockCompose).not.toHaveBeenCalled();
-        expect(jest.mocked(analytics.report).mock.calls.map(([event]) => event)).toEqual(
-            ['fee-estimation-error-banner', 'fee-estimation-retry', 'fee-estimation-recovered'].map(
-                element => ({
-                    type: 'yield/interaction',
-                    payload: { element, value: stakeType, networkSymbol: 'sol' },
-                }),
-            ),
-        );
     });
 
-    it('keeps the first Solana claim fee visible through discovery and block-height updates', async () => {
+    const solanaFlows = ['stake', 'unstake', 'claim'] as const;
+
+    it.each(solanaFlows)(
+        'does not re-estimate SOL %s when returning to the submitted form',
+        async formDraftPrefix => {
+            const account = mockWalletAccount({ symbol: sol });
+            const analytics = mockNativeAnalytics();
+            const props = {
+                accountKey: account.key,
+                formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
+                formDraftPrefix,
+                isSubmitted: false,
+            };
+            const { result, rerender } = await renderHookWithStoreProvider(useComposeEarnFees, {
+                services: { store: createTestStore(account), analytics },
+                initialProps: props,
+            });
+            await settleDebounce();
+            expect(result.current.isFeeReady).toBe(true);
+
+            mockIsFocused = false;
+            await rerender(props);
+            mockSolanaCompose.mockResolvedValueOnce(rejected());
+            mockIsFocused = true;
+            await rerender({ ...props, isSubmitted: true });
+            await settleDebounce();
+
+            expect(mockSolanaCompose).toHaveBeenCalledTimes(1);
+            expect(result.current.isFeeReady).toBe(false);
+            expect(result.current.isComposingFeeLevels).toBe(false);
+            expect(result.current.hasFeeEstimationError).toBe(false);
+            expect(analytics.report).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each(solanaFlows)('keeps the SOL %s fee on background refresh', async formDraftPrefix => {
         const account = mockSolanaStakingAccount('deactivated');
         const stakes = account.misc?.solStakingAccounts ?? [];
         expect(stakes).toHaveLength(1);
@@ -406,7 +494,7 @@ describe('useComposeEarnFees recovery', () => {
             initialProps: {
                 accountKey: account.key,
                 formState: buildEarnComposeFormState(account.descriptor, '1.1', ''),
-                formDraftPrefix: 'claim',
+                formDraftPrefix,
             },
         });
         expect(result.current.isComposingFeeLevels).toBe(true);

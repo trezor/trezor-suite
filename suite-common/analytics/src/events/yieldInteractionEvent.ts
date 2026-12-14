@@ -1,6 +1,14 @@
 import { EventType } from '../constants';
 import type { AttributeDef, EventDef } from '../eventDefinition';
 
+export type StakingFeeFailure =
+    | 'request-rejected'
+    | 'missing-level'
+    | 'preparation-failed'
+    | 'invalid-estimate'
+    | 'estimation-failed'
+    | 'unexpected';
+
 type Attributes = {
     element: AttributeDef<
         | 'apy-tooltip'
@@ -25,6 +33,7 @@ type Attributes = {
         | 'fee-estimation-recovered'
     >;
     value?: AttributeDef<string>;
+    feeFailure?: AttributeDef<StakingFeeFailure>;
     networkSymbol?: AttributeDef<string>;
     vaultId?: AttributeDef<string>;
     tokenSymbols?: AttributeDef<string[]>;
@@ -44,6 +53,10 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
         {
             version: '26.11.0',
             notes: 'Reused for mobile Earn fee error banners, retry and recovery; no new event or attributes.',
+        },
+        {
+            version: '27.1.0',
+            notes: 'Added feeFailure for mobile staking fee estimation errors.',
         },
     ],
 
@@ -77,7 +90,7 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
         },
         value: {
             description:
-                'Optional sub-identifier — for `how-it-works`: the screen it was opened from (`yield-deposit` | `yield-withdraw` | `vault-detail`); for `in-a-nutshell-process-tab`: `deposit` | `withdraw` | `claim`; for `withdraw-unit-toggle`: the unit being switched to (`asset` = underlying deposit token, `shares` = vault receipt token); for `amount-currency-toggle`: the input unit being switched to (`crypto` | `fiat`); for `withdraw-max`: the current unit (`asset` | `shares`); for `pending-tx-open`: the pending tx type (`approve` | `revoke` | `deposit` | `withdraw` | `redeem` | `claim` | `wrap` | `unwrap`), opening in-app details on desktop or the explorer on mobile; omitted for `deposit-max`, `wrap-max` and `unwrap-max`. For the mobile fee elements only: the same operation label as `transaction/broadcast-status` (`stake` | `unstake` | `claim` | `approve` | `revoke` | `merkl-claim` | `yield-deposit` | `yield-withdraw` | `yield-redeem` | `wrap` | `unwrap`); no numeric fee values.',
+                'Optional sub-identifier — for `how-it-works`: the screen it was opened from (`yield-deposit` | `yield-withdraw` | `vault-detail`); for `in-a-nutshell-process-tab`: `deposit` | `withdraw` | `claim`; for `withdraw-unit-toggle`: the unit being switched to (`asset` = underlying deposit token, `shares` = vault receipt token); for `amount-currency-toggle`: the input unit being switched to (`crypto` | `fiat`); for `withdraw-max`: the current unit (`asset` | `shares`); for `pending-tx-open`: the pending tx type (`approve` | `revoke` | `deposit` | `withdraw` | `redeem` | `claim` | `wrap` | `unwrap`), opening in-app details on desktop or the explorer on mobile; for `deposit-max`: the active vault deposit step (`wrap` | `approve` | `deposit`); omitted for `wrap-max` and `unwrap-max`. For the mobile fee elements only: the same operation label as `transaction/broadcast-status` (`stake` | `unstake` | `claim` | `approve` | `revoke` | `merkl-claim` | `yield-deposit` | `yield-withdraw` | `yield-redeem` | `wrap` | `unwrap`); no numeric fee values.',
             changelog: [
                 { version: '26.5.2', notes: 'added' },
                 {
@@ -92,7 +105,16 @@ export const yieldInteractionEvent: EventDef<Attributes, EventType.YieldInteract
                     version: '26.12.0',
                     notes: 'added `vault-detail` value for `how-it-works` (desktop)',
                 },
+                {
+                    version: '27.1.0',
+                    notes: 'Desktop and mobile report the step for `deposit-max`. Earlier versions omitted this value.',
+                },
             ],
+        },
+        feeFailure: {
+            description:
+                'Only on mobile fee-estimation-error-banner for stake, unstake and claim. request-rejected covers rejected compose actions, including exceptions caught by the thunk. missing-level means no normal fee was returned. preparation-failed, invalid-estimate and estimation-failed identify transaction preparation, invalid estimates and other estimation errors respectively. unexpected means dispatch or result handling threw outside the thunk.',
+            changelog: [{ version: '27.1.0', notes: 'added' }],
         },
         networkSymbol: {
             changelog: [

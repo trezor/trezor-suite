@@ -242,7 +242,11 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.approveButton).toBeDisabled();
 
                 await yieldFlowSection.maxButton.click();
-                await interactionEvents.expectNext({ ...VAULT_CONTEXT, element: 'deposit-max' });
+                await interactionEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    element: 'deposit-max',
+                    value: 'approve',
+                });
                 await expect(yieldFlowSection.amountInput).toHaveValue('1,000');
 
                 await yieldFlowSection.amountInput.fill('1001');

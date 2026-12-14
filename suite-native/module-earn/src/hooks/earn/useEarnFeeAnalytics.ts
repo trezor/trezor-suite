@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { type EventInstance, events } from '@suite-common/analytics';
+import { type EventInstance, type StakingFeeFailure, events } from '@suite-common/analytics';
 import { type EarnTransactionFlow } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
@@ -17,6 +17,7 @@ export type UseEarnFeeAnalyticsParams = {
     networkSymbol?: NetworkSymbol;
     isEnabled: boolean;
     hasEstimationError: boolean;
+    feeFailure?: StakingFeeFailure;
     isFeeUnavailable: boolean;
     isReady: boolean;
     retry: () => void;
@@ -28,6 +29,7 @@ export const useEarnFeeAnalytics = ({
     networkSymbol,
     isEnabled,
     hasEstimationError,
+    feeFailure,
     isFeeUnavailable,
     isReady,
     retry,
@@ -45,10 +47,17 @@ export const useEarnFeeAnalytics = ({
         (element: FeeEventElement) => {
             analytics.report({
                 type: events.yieldInteractionEvent.name,
-                payload: { element, value: flow, networkSymbol },
+                payload: {
+                    element,
+                    value: flow,
+                    networkSymbol,
+                    ...(element === 'fee-estimation-error-banner' && feeFailure
+                        ? { feeFailure }
+                        : {}),
+                },
             });
         },
-        [analytics, flow, networkSymbol],
+        [analytics, flow, networkSymbol, feeFailure],
     );
 
     useEffect(() => {

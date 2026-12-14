@@ -225,7 +225,7 @@ export const useYieldDepositController = () => {
     ]);
 
     const handleMaxPressWithAnalytics = useCallback(() => {
-        reportInteraction({ element: 'deposit-max' });
+        reportInteraction({ element: 'deposit-max', value: 'deposit' });
         handleMaxPress();
     }, [handleMaxPress, reportInteraction]);
 

@@ -5,7 +5,7 @@ import { type EarnDeviceStatus, deviceStatusAttribute } from '../earnAttributes'
 import type { AttributeDef, EventDef } from '../eventDefinition';
 
 type Attributes = {
-    action: AttributeDef<EarnModalAction>;
+    action: AttributeDef<EarnModalAction | 'skip'>;
     deviceStatus?: AttributeDef<EarnDeviceStatus>;
     type: AttributeDef<
         | 'withdraw'
@@ -38,12 +38,20 @@ export const yieldWithdrawEvent: EventDef<Attributes, EventType.YieldWithdraw> =
             version: '26.11.0',
             notes: 'Mobile unwrap simulation cancellation includes backdrop and gesture dismissal exactly once and excludes dismissal after Continue.',
         },
+        {
+            version: '27.1.0',
+            notes: 'Skipping unwrap reports unwrap/skip on desktop and mobile. Earlier versions reported unwrap/cancel.',
+        },
     ],
 
     attributes: {
         deviceStatus: deviceStatusAttribute,
         action: {
-            changelog: [{ version: '26.5.0', notes: 'added' }],
+            description: '`skip` means the user keeps the wrapped token after withdrawing.',
+            changelog: [
+                { version: '26.5.0', notes: 'added' },
+                { version: '27.1.0', notes: 'Added `skip` for the unwrap step.' },
+            ],
         },
         type: {
             description:

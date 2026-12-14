@@ -67,6 +67,22 @@ const renderWrapController = async () => {
 };
 
 describe('useYieldDepositWrapController', () => {
+    it('reports skipping wrap without cancelling the deposit', async () => {
+        const { analytics } = await renderWrapController();
+
+        await act(() => useYieldWrappedNativeStepMock.mock.calls.at(-1)?.[0].onSkipAnalytics());
+
+        expect(analytics.report).toHaveBeenCalledWith({
+            type: 'yield/deposit',
+            payload: {
+                type: 'wrap',
+                action: 'skip',
+                networkSymbol: resolvedYieldFlowData.account.symbol,
+                vaultId: resolvedYieldFlowData.vault.id,
+            },
+        });
+    });
+
     it('attributes a compose error to the deposit wrap step', async () => {
         const { analytics } = await renderWrapController();
 

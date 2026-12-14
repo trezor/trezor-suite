@@ -13,7 +13,7 @@ import {
     UNSTAKE_INTERCHANGES,
     WALLET_SDK_SOURCE_MOBILE,
     buildUnstakeData,
-    getEthereumStakingAddressByType,
+    getStakingContractAddress,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -28,7 +28,7 @@ import { buildEarnComposeFormState } from '../../utils/earn/utils';
 import { unstakeFormValidationSchema } from '../../utils/staking/unstakeFormSchema';
 import { useComposeEarnFees } from '../earn/useComposeEarnFees';
 
-export const useUnstakeForm = (accountKey: AccountKey) => {
+export const useUnstakeForm = (accountKey: AccountKey, isSubmitted = false) => {
     const { translate } = useTranslate();
 
     const account = useSelector((state: AccountsRootState) =>
@@ -66,28 +66,31 @@ export const useUnstakeForm = (accountKey: AccountKey) => {
         formState: { isValid },
     } = form;
 
+    const networkType = account?.networkType;
+    const contractAddress = account ? getStakingContractAddress(account, 'unstake') : undefined;
     const unstakeFormState = useMemo(() => {
-        if (!account || !isValid || !amountValue) return undefined;
+        if (contractAddress === undefined || !isValid || !amountValue) return undefined;
 
-        if (account.networkType === 'solana') {
+        if (networkType === 'solana') {
             // Solana compose uses output amount (not calldata); pass the real amount, not '0'.
-            return buildEarnComposeFormState(account.descriptor, amountValue, '');
+            return buildEarnComposeFormState(contractAddress, amountValue, '');
         }
 
         const amountWei = fromEther(amountValue).toWei();
         if (!isPositiveBalance(amountWei)) return undefined;
 
         return buildEarnComposeFormState(
-            getEthereumStakingAddressByType(account.symbol, 'unstake'),
+            contractAddress,
             '0',
             buildUnstakeData(amountWei, UNSTAKE_INTERCHANGES, WALLET_SDK_SOURCE_MOBILE),
         );
-    }, [account, isValid, amountValue]);
+    }, [contractAddress, networkType, isValid, amountValue]);
 
     const fees = useComposeEarnFees({
         accountKey,
         formState: unstakeFormState,
         formDraftPrefix: 'unstake',
+        isSubmitted,
     });
 
     const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({

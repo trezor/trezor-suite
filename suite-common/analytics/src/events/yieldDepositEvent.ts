@@ -46,16 +46,21 @@ export const yieldDepositEvent: EventDef<Attributes, EventType.YieldDeposit> = {
             version: '26.11.0',
             notes: 'Reusing an existing allowance reports approve/skip on desktop and mobile; explicit desktop skips no longer report approve/cancel. Mobile simulation cancellation includes backdrop and gesture dismissal exactly once and excludes dismissal after Continue.',
         },
+        {
+            version: '27.1.0',
+            notes: 'Skipping wrap reports wrap/skip on desktop and mobile. Earlier versions reported wrap/cancel.',
+        },
     ],
 
     attributes: {
         deviceStatus: deviceStatusAttribute,
         action: {
             description:
-                '`skip` means the approval step is skipped to reuse an existing allowance without submitting an approval transaction.',
+                '`skip` means the user reuses an existing allowance (approve) or deposits an already wrapped token (wrap).',
             changelog: [
                 { version: '26.5.0', notes: 'added' },
                 { version: '26.11.0', notes: 'added `skip` for the approval step' },
+                { version: '27.1.0', notes: 'Added `skip` for the wrap step.' },
             ],
         },
         type: {
