@@ -148,6 +148,9 @@
         { "path": "../../packages/icons" },
         { "path": "../../packages/logger" },
         {
+            "path": "../../networks/cardano/network-cardano-suite-common"
+        },
+        {
             "path": "../../networks/network-module/suite/suite-types"
         },
         {
