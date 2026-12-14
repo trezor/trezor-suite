@@ -36,6 +36,44 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
+export const selectWalletAssetFundedAccounts = createMemoizedSelector(
+    [
+        selectWalletAssetAccounts,
+        selectDeviceAssetAccounts,
+        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
+    ],
+    (accounts, assetAccounts, assetKey): readonly Account[] => {
+        const fundedAccountKeys = new Set(
+            assetAccounts
+                .filter(
+                    assetAccount =>
+                        assetAccount.assetKey === assetKey &&
+                        isPositiveBalance(assetAccount.cryptoBalance),
+                )
+                .map(assetAccount => assetAccount.accountKey),
+        );
+
+        return returnStableArrayIfEmpty(
+            accounts.filter(account => fundedAccountKeys.has(account.key)),
+        );
+    },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
+export const selectWalletAssetCardanoLegacyAccounts = createMemoizedSelector(
+    [selectWalletAssetFundedAccounts, selectWalletAssetContractAddress],
+    (accounts, contractAddress): readonly Account[] =>
+        returnStableArrayIfEmpty(
+            contractAddress === undefined
+                ? accounts.filter(
+                      account =>
+                          account.networkType === 'cardano' && account.accountType === 'legacy',
+                  )
+                : [],
+        ),
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
 export const selectWalletAssetHoldingAccountKeys = createMemoizedSelector(
     [selectWalletAssetAccounts],
     (accounts): readonly AccountKey[] =>

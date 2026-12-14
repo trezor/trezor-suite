@@ -9,7 +9,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { AccountImported } from './AccountImported';
 import { AccountOutOfSync } from './AccountOutOfSync';
 import { BackendDisconnected } from './BackendDisconnected';
-import { CardanoLegacyBanner } from './CardanoLegacyBanner';
+import { CardanoLegacyBanner, isCardanoLegacyAccountWithFunds } from './CardanoLegacyBanner';
 import { CardanoNotEarningBanner } from './CardanoNotEarningBanner';
 import { DeviceUnavailable } from './DeviceUnavailable';
 import { EvmExplanationBanner } from './EvmExplanationBanner';
@@ -36,7 +36,7 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
             <AccountOutOfSync account={account} />
             <EvmExplanationBanner networkSymbol={account?.symbol} />
             <TaprootBanner account={account} />
-            <CardanoLegacyBanner accounts={account ? [account] : []} />
+            {account && isCardanoLegacyAccountWithFunds(account) && <CardanoLegacyBanner />}
             {account?.networkType === 'stellar' && routeName === 'wallet-index' && (
                 <StellarLimitedHistoryBanner />
             )}

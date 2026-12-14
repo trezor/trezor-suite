@@ -23,7 +23,6 @@ type RenderParams = {
     account: Account;
 };
 
-// The account page of both variants of the assets-first experiment renders these banners.
 const renderAccountBanners = ({ account }: RenderParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,

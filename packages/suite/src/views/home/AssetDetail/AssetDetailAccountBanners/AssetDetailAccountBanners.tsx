@@ -7,17 +7,14 @@ import {
     selectIsWalletAssetHistoryLimited,
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
-    selectWalletAssetFundedAccounts,
+    selectWalletAssetCardanoLegacyAccounts,
     selectWalletAssetHasImportedBalance,
 } from '@suite-common/assets';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
-import {
-    CardanoLegacyBanner,
-    isCardanoLegacyAccountWithFunds,
-} from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
+import { CardanoLegacyBanner } from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
@@ -45,17 +42,14 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
     const hasImportedBalance = useSelector(state =>
         selectWalletAssetHasImportedBalance(state, assetKey),
     );
-    const fundedAccounts = useSelector(state => selectWalletAssetFundedAccounts(state, assetKey));
+    const cardanoLegacyAccounts = useSelector(state =>
+        selectWalletAssetCardanoLegacyAccounts(state, assetKey),
+    );
 
     if (networkSymbol === undefined) {
         return null;
     }
 
-    const isCoin = contractAddress === undefined;
-    // The copy asks to move ADA, so not on the page of a Cardano token.
-    const cardanoLegacyAccounts = isCoin
-        ? fundedAccounts.filter(isCardanoLegacyAccountWithFunds)
-        : [];
     const { networkType } = getNetwork(networkSymbol);
 
     return (
@@ -79,24 +73,24 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
                 }
             />
             <EvmExplanationBanner networkSymbol={networkSymbol} />
-            <CardanoLegacyBanner
-                accounts={cardanoLegacyAccounts}
-                description={
-                    <Translation
-                        id="TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER"
-                        values={{
-                            count: cardanoLegacyAccounts.length,
-                            // Commas in every language: the unit list has no separator in some.
-                            accounts: intl.formatList(
-                                cardanoLegacyAccounts.map(account => (
-                                    <AccountLabelText key={account.key} account={account} />
-                                )),
-                                { type: 'conjunction', style: 'narrow' },
-                            ),
-                        }}
-                    />
-                }
-            />
+            {cardanoLegacyAccounts.length > 0 && (
+                <CardanoLegacyBanner
+                    description={
+                        <Translation
+                            id="TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER"
+                            values={{
+                                count: cardanoLegacyAccounts.length,
+                                accounts: intl.formatList(
+                                    cardanoLegacyAccounts.map(account => (
+                                        <AccountLabelText key={account.key} account={account} />
+                                    )),
+                                    { type: 'conjunction', style: 'narrow' },
+                                ),
+                            }}
+                        />
+                    }
+                />
+            )}
             {isHistoryLimited && networkType === 'stellar' && <StellarLimitedHistoryBanner />}
             {isHistoryLimited && networkType === 'solana' && <SolanaLimitedHistoryBanner />}
         </>

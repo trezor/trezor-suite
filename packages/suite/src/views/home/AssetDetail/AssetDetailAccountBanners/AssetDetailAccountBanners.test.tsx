@@ -195,7 +195,6 @@ describe('AssetDetailAccountBanners', () => {
             ],
         });
 
-        // The watch-only notice shows the token page rendered its banners.
         expect(screen.getByTestId(IMPORTED_BANNER)).toBeInTheDocument();
         expect(screen.queryByTestId(CARDANO_LEGACY_BANNER)).not.toBeInTheDocument();
     });
