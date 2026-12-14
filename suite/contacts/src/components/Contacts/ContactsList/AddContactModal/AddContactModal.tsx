@@ -1,9 +1,10 @@
 import { Translation } from '@suite/intl';
 import { openDeferredModal } from '@suite/modal';
 import { MAX_CONTACT_NAME_LENGTH } from '@suite-common/contacts';
-import { Banner, Button, Column, Input, Modal, Paragraph, Row, Text } from '@trezor/components';
+import { Banner, Column, Icon, Input, Modal, Paragraph, Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { QrCodeIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { FirstPassphraseContactNote } from './FirstPassphraseContactNote';
@@ -70,23 +71,20 @@ export const AddContactModal = ({ staticSessionId, onClose }: AddContactModalPro
                     value={form.npub}
                     onChange={event => form.setNpub(event.target.value)}
                     isDisabled={isConfirming || isQueued}
+                    rightContent={
+                        <Icon
+                            as={QrCodeIcon}
+                            isDisabled={isConfirming || isQueued}
+                            onClick={scanNpub}
+                            data-testid="@contacts/add/scan-npub"
+                        />
+                    }
                     hasError={form.npubError}
                     bottomText={
                         form.npubError ? <Translation id="TR_CONTACTS_ERROR_INVALID_NPUB" /> : null
                     }
                     data-testid="@contacts/add/npub"
                 />
-                <Row>
-                    <Button
-                        size="small"
-                        priority="secondary"
-                        isDisabled={isConfirming || isQueued}
-                        onClick={scanNpub}
-                        data-testid="@contacts/add/scan-npub"
-                    >
-                        <Translation id="TR_SCAN_QR_CODE" />
-                    </Button>
-                </Row>
                 <Input
                     label={<Translation id="TR_CONTACTS_NAME_LABEL" />}
                     value={form.name}
