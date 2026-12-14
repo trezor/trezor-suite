@@ -37,7 +37,8 @@ jest.mock('#src/hooks/wallet/form/useStakeCompose', () => ({
         onFeeLevelChange: jest.fn(),
     }),
 }));
-jest.mock('#src/hooks/wallet/form/useFees', () => ({
+jest.mock('@suite/fees', () => ({
+    ...jest.requireActual('@suite/fees'),
     useFees: () => ({ changeFeeLevel: jest.fn(), selectedFee: 'normal' }),
 }));
 jest.mock('@suite-common/wallet-core', () => ({

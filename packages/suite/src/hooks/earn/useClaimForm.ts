@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { useFees } from '@suite/fees';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     getStakeFormsDefaultValues,
@@ -18,7 +19,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { type ClaimContextValues, type ClaimFormState } from '#src/types/earn/claimForm';
 import { CRYPTO_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 
-import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 export const ClaimFormContext = createContext<ClaimContextValues | null>(null);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
+import { useFees } from '@suite/fees';
 import { isTranslationKey, useTranslation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
@@ -38,7 +39,6 @@ import { BigNumber, noop } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCompose } from '#src/hooks/wallet/form/useCompose';
-import { useFees } from '#src/hooks/wallet/form/useFees';
 import {
     type TradingSellExchangeFormProps,
     type TradingUseComposeTransactionProps,

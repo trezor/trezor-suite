@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
 import type { AmountLimitProps } from '@suite/amount';
+import { useFees } from '@suite/fees';
 import {
     formatStakingAmount,
     useApproximateInstantUnstakeAmount,
@@ -38,7 +39,6 @@ import {
     type WithdrawalContextValues as WithdrawalContextValuesBase,
     type WithdrawalFormState,
 } from '../../components/earn/forms/StakeFormContext';
-import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 type WithdrawalContextValues = WithdrawalContextValuesBase & {
