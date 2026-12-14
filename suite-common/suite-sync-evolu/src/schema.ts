@@ -2,6 +2,7 @@ import { AccountTableSchema } from './data/accountTable';
 import { AddressTableSchema } from './data/addressTable';
 import { ContactAddressTableSchema } from './data/contactAddressTable';
 import { ContactTableSchema } from './data/contactTable';
+import { IssuedContactAddressTableSchema } from './data/issuedContactAddressTable';
 import { OutputTableSchema } from './data/outputTable';
 import { WalletTableSchema } from './data/walletTable';
 
@@ -12,7 +13,8 @@ type SuiteSyncSchema = typeof WalletTableSchema &
     typeof AddressTableSchema &
     typeof OutputTableSchema &
     typeof ContactTableSchema &
-    typeof ContactAddressTableSchema;
+    typeof ContactAddressTableSchema &
+    typeof IssuedContactAddressTableSchema;
 
 export const Schema: SuiteSyncSchema = {
     ...WalletTableSchema,
@@ -21,4 +23,5 @@ export const Schema: SuiteSyncSchema = {
     ...OutputTableSchema,
     ...ContactTableSchema,
     ...ContactAddressTableSchema,
+    ...IssuedContactAddressTableSchema,
 };

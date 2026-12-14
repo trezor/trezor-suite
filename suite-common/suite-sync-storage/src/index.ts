@@ -46,3 +46,10 @@ export type {
     SuiteSyncContactAddressId,
 } from './data/ContactAddressTable';
 export { createSuiteSyncContactAddressId } from './data/ContactAddressTable';
+export type {
+    CreateSuiteSyncIssuedContactAddressIdParams,
+    IssuedContactAddressTable,
+    SuiteSyncIssuedContactAddress,
+    SuiteSyncIssuedContactAddressId,
+} from './data/IssuedContactAddressTable';
+export { createSuiteSyncIssuedContactAddressId } from './data/IssuedContactAddressTable';

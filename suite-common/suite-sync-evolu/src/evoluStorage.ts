@@ -11,6 +11,10 @@ import {
     type ContactAddressTableSchema,
 } from './data/contactAddressTable';
 import { ContactEvoluTable, type ContactTableSchema } from './data/contactTable';
+import {
+    IssuedContactAddressEvoluTable,
+    type IssuedContactAddressTableSchema,
+} from './data/issuedContactAddressTable';
 import { OutputEvoluTable, type OutputTableSchema } from './data/outputTable';
 import { EvoluWalletTable, type WalletTableSchema } from './data/walletTable';
 
@@ -104,6 +108,9 @@ export const createEvoluStorageFactory =
                 ),
                 contactAddresses: new ContactAddressEvoluTable(
                     evolu as unknown as Evolu<typeof ContactAddressTableSchema>,
+                ),
+                issuedContactAddresses: new IssuedContactAddressEvoluTable(
+                    evolu as unknown as Evolu<typeof IssuedContactAddressTableSchema>,
                 ),
             },
 
