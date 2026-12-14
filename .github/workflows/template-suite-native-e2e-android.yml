@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        TEST_GROUP: [0, 1, 2, 3, 4]
+        TEST_GROUP: [0, 1, 2, 3, 4, funded]
     env:
       CURRENTS_PROJECT_ID: iUe1Y4
       CURRENTS_CI_BUILD_ID: ${{ inputs.currents_ci_build_id }}
@@ -177,8 +177,10 @@ jobs:
           GITHUB_TOKEN: ${{ steps.trezor-bot-token.outputs.token }}
           RELEASE_BUILD: ${{ env.release_build }}
           PUBLISH_RESULTS_TO_GITHUB: ${{ inputs.publish_results_to_github == true }}
-          E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-          E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+          E2E_TEST_PASSPHRASE: ${{ matrix.TEST_GROUP == 'funded' && secrets.E2E_TEST_PASSPHRASE || '' }}
+          E2E_TEST_MNEMONIC: ${{ matrix.TEST_GROUP == 'funded' && secrets.E2E_TEST_MNEMONIC || '' }}
+          TEST_GROUP: ${{ matrix.TEST_GROUP }}
+          RUNNER_CONFIG: ${{ inputs.runner_config }}
           GITHUB_ACTION: true
           CURRENTS_RECORD_KEY: ${{ secrets.CURRENTS_RECORD_KEY }}
           CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
@@ -203,7 +205,7 @@ jobs:
           cores: 4
           heap-size: 512M
           script: |
-            yarn test:e2e --config=${{ inputs.runner_config }} --shard=${{ matrix.TEST_GROUP }} --totalShards=5 --headless --quarantine
+            bash ../../scripts/ci/run-android-e2e.sh
 
       - name: Post Currents link
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -220,13 +222,14 @@ jobs:
           COMPOSE_FILE: ./docker/docker-compose.suite-native-ci.yml
           CURRENTS_RECORD_KEY: ${{ secrets.CURRENTS_RECORD_KEY }}
         with:
-          E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-          E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+          E2E_TEST_PASSPHRASE: ${{ matrix.TEST_GROUP == 'funded' && secrets.E2E_TEST_PASSPHRASE || '' }}
+          E2E_TEST_MNEMONIC: ${{ matrix.TEST_GROUP == 'funded' && secrets.E2E_TEST_MNEMONIC || '' }}
           destination: currents
           currents-workspace: "@suite-native-app/app"
 
+      # Crash dumps include the emulator's environment, which holds wallet credentials in the funded group.
       - name: Extract emulator crash reports
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.TEST_GROUP != 'funded' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -268,7 +271,7 @@ jobs:
           retention-days: 14
 
       - name: "Store emulator crash reports"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.TEST_GROUP != 'funded' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-emulator-crashes-${{ matrix.TEST_GROUP }}
