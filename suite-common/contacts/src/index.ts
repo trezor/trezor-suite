@@ -5,14 +5,27 @@ export {
     serializeContactAddressShare,
 } from './contactAddressShare';
 export {
-    type AttestContactAddressThunkState,
+    CONTACT_OUTSTANDING_ADDRESS_COUNT,
+    getIssuedAddressShare,
+    getOutstandingIssuedAddresses,
+    isAddressRequestAnswered,
+    isIssuedToAccount,
+    isReceiveAddressUsed,
+    pickContactShareAccount,
+} from './contactAddressIssuance';
+export { runContactAddressIssuance } from './contactAddressIssuanceQueue';
+export {
+    type AttestContactAddressesThunkState,
     type GetContactOutputsThunkState,
+    type IssuedContactAddressDraft,
     type MarkContactAddressesSpentThunkDeps,
     type MarkContactAddressesSpentThunkState,
     addContactAddressThunk,
-    attestContactAddressThunk,
+    attestContactAddressesThunk,
     getContactOutputsThunk,
     markContactAddressesSpentThunk,
+    markIssuedContactAddressesSentThunk,
+    recordIssuedContactAddressesThunk,
 } from './contactAddressThunks';
 export {
     type ContactAttestation,
@@ -35,7 +48,7 @@ export {
     fetchContactHotKeyThunk,
     publishContactsHotKeyThunk,
     requestContactAddressThunk,
-    sendContactAddressThunk,
+    sendContactAddressesThunk,
     startContactsMessagingThunk,
     stopContactsMessagingThunk,
 } from './contactsMessagingThunks';
@@ -52,6 +65,8 @@ export {
     type ContactsState,
     contactsInitialState,
     contactsReducer,
+    failContactAddressRequestAutoAnswer,
+    isContactAddressRequestAutoAnswering,
     isContactAddressRequestPending,
     retryContactsMessaging,
     selectContactAddressRequests,
@@ -63,13 +78,20 @@ export {
     selectContactsMessagingRetryCount,
     selectIsContactsSetupHidden,
     setContactsSetupHidden,
+    settleContactAddressRequest,
+    startContactAddressRequestAutoAnswer,
 } from './contactsSlice';
 export {
     enableContactsExperimentalFeaturesThunk,
     turnOnContactsSuiteSyncThunk,
 } from './contactsSetupThunks';
 export {
+    type ContactsDevice,
+    type ContactsStorageDeps,
+    ensureContactsStorage,
+    getContactsDevice,
     getContactsWarddSession,
+    isSelectedContactsDevice,
     selectIsContactsWardEnabled,
     selectIsPassphraseWalletBeforeFirstContact,
 } from './contactsThunkHelpers';

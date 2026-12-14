@@ -7,7 +7,9 @@ import { type DeviceRootState } from '@suite-common/device';
 import { Card, Column, H3, Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
 
+import { type AnswerAddressRequestResult } from '../../../answerAddressRequestThunk';
 import { selectPendingContactAddressRequests } from '../../../contactsSelectors';
+import { AddressesSentMessage } from '../AddressesSentMessage';
 import { AddressRequestRow } from '../MessagingCard/AddressRequestRow/AddressRequestRow';
 
 export type UnknownRequestsCardProps = {
@@ -24,11 +26,11 @@ export const UnknownRequestsCard = ({
     const pendingRequests = useSelector((state: ContactsRootState & DeviceRootState) =>
         selectPendingContactAddressRequests(state),
     );
-    const [sentAddress, setSentAddress] = useState<string>();
+    const [sent, setSent] = useState<AnswerAddressRequestResult>();
 
     const unknownRequests = pendingRequests.filter(request => !contactNpubs.includes(request.npub));
 
-    if (unknownRequests.length === 0 && sentAddress === undefined) {
+    if (unknownRequests.length === 0 && sent === undefined) {
         return null;
     }
 
@@ -38,12 +40,9 @@ export const UnknownRequestsCard = ({
                 <H3>
                     <Translation id="TR_CONTACTS_UNKNOWN_REQUESTS_TITLE" />
                 </H3>
-                {sentAddress !== undefined && (
-                    <Text typographyStyle="body-sm" intent="brand" wordBreak="break-all">
-                        <Translation
-                            id="TR_CONTACTS_REQUEST_SENT"
-                            values={{ address: sentAddress }}
-                        />
+                {sent !== undefined && (
+                    <Text typographyStyle="body-sm" intent="brand">
+                        <AddressesSentMessage result={sent} />
                     </Text>
                 )}
                 <Column gap={12} alignItems="stretch" hasDivider>
@@ -53,7 +52,7 @@ export const UnknownRequestsCard = ({
                             staticSessionId={staticSessionId}
                             npub={request.npub}
                             slip44={request.slip44}
-                            onSent={setSentAddress}
+                            onSent={setSent}
                         />
                     ))}
                 </Column>

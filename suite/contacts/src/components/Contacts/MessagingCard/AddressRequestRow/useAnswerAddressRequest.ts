@@ -5,13 +5,16 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { answerAddressRequestThunk } from '../../../../answerAddressRequestThunk';
+import {
+    type AnswerAddressRequestResult,
+    answerAddressRequestThunk,
+} from '../../../../answerAddressRequestThunk';
 
 type UseAnswerAddressRequestParams = {
     npub: string;
     slip44: number;
-    /** With the address that went to the requester. */
-    onSent: (address: string) => void;
+    /** With what went to the requester. */
+    onSent: (result: AnswerAddressRequestResult) => void;
 };
 
 export const useAnswerAddressRequest = ({
@@ -27,12 +30,14 @@ export const useAnswerAddressRequest = ({
         setIsSending(true);
         setError(undefined);
 
-        const result = await dispatch(answerAddressRequestThunk({ npub, accountKey })).unwrap();
+        const result = await dispatch(
+            answerAddressRequestThunk({ npub, slip44, accountKey, isAutomatic: false }),
+        ).unwrap();
 
         setIsSending(false);
 
         if (result.success) {
-            onSent(result.payload.address);
+            onSent(result.payload);
         } else {
             setError(result.error);
         }

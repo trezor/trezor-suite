@@ -38,10 +38,15 @@ export type ContactsError =
     /** The wallet already paid the contact address; every payment goes to a new one. */
     | { type: 'ContactAddressPaid' }
     | { type: 'UnsupportedAccount' }
+    /**
+     * The account, its discovery or the wallet's issued addresses are still loading, or the Receive
+     * tab took an address while the Trezor attested it.
+     */
+    | { type: 'AccountNotReady' }
     /** Sharing needs a remembered wallet, so Suite never hands out one address twice. */
     | { type: 'WalletNotRemembered' }
     | { type: 'NoFreshAddress' }
-    /** The Trezor showed the address but did not attest it. */
+    /** The Trezor did not attest the address: its firmware attests none silently, or none at that index. */
     | { type: 'NotAttested' }
     /** The wallet's inbox on the relays is not open. */
     | { type: 'MessagingUnavailable' }

@@ -2,16 +2,27 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation, useTranslation } from '@suite/intl';
-import { getContactsSlip44 } from '@suite-common/contacts';
+import {
+    type ContactsRootState,
+    getContactsSlip44,
+    isContactAddressRequestAutoAnswering,
+    selectContactAddressRequests,
+} from '@suite-common/contacts';
+import { type DeviceRootState } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncContacts } from '@suite-common/suite-sync';
 import { getNetwork } from '@suite-common/wallet-config';
+import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Button, Column, Row, Select, Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
 
 import { useAnswerAddressRequest } from './useAnswerAddressRequest';
-import { selectContactShareableAccounts } from '../../../../contactsSelectors';
+import { type AnswerAddressRequestResult } from '../../../../answerAddressRequestThunk';
+import {
+    selectContactShareAccountKey,
+    selectContactShareableAccounts,
+} from '../../../../contactsSelectors';
 import { ContactsErrorMessage } from '../../ContactsErrorMessage';
 
 type AccountOption = {
@@ -23,7 +34,7 @@ export type AddressRequestRowProps = {
     staticSessionId: StaticSessionId;
     npub: string;
     slip44: number;
-    onSent: (address: string) => void;
+    onSent: (result: AnswerAddressRequestResult) => void;
     /** In a contact's detail, which already names the contact and shows its npub. */
     isSenderShown?: boolean;
 };
@@ -42,7 +53,16 @@ export const AddressRequestRow = ({
                 parseStaticSessionId(staticSessionId).walletDescriptor,
             ).find(contact => contact.npub === npub)?.name,
     );
+    const request = useSelector((state: ContactsRootState) =>
+        selectContactAddressRequests(state, staticSessionId).find(
+            candidate => candidate.npub === npub && candidate.slip44 === slip44,
+        ),
+    );
     const shareableAccounts = useSelector(selectContactShareableAccounts);
+    const shareAccountKey = useSelector(
+        (state: AccountsRootState & DeviceRootState & SuiteSyncDataRootState) =>
+            selectContactShareAccountKey(state, npub, slip44),
+    );
     const [pickedAccountKey, setPickedAccountKey] = useState<AccountKey>();
     const { translationString } = useTranslation();
     const { isSending, error, send, dismiss } = useAnswerAddressRequest({ npub, slip44, onSent });
@@ -50,7 +70,12 @@ export const AddressRequestRow = ({
     const accounts = shareableAccounts.filter(account => getContactsSlip44(account) === slip44);
     const networkName = accounts[0] ? getNetwork(accounts[0].symbol).name : undefined;
     const accountKey =
-        accounts.find(account => account.key === pickedAccountKey)?.key ?? accounts[0]?.key;
+        accounts.find(account => account.key === pickedAccountKey)?.key ??
+        shareAccountKey ??
+        accounts[0]?.key;
+    const isAutoAnswering = request !== undefined && isContactAddressRequestAutoAnswering(request);
+    // Once the user sends the address themselves, that outcome replaces it.
+    const autoAnswerError = isSending || error !== undefined ? undefined : request?.autoAnswerError;
     const options: AccountOption[] = accounts.map(account => ({
         value: account.key,
         label: translationString('TR_CONTACTS_SHARE_ACCOUNT_OPTION', {
@@ -84,6 +109,18 @@ export const AddressRequestRow = ({
                 </Text>
             </Column>
 
+            {isAutoAnswering && (
+                <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                    <Translation id="TR_CONTACTS_REQUEST_AUTO_SENDING" />
+                </Text>
+            )}
+            {autoAnswerError !== undefined && (
+                <Text typographyStyle="body-sm" intent="critical">
+                    <Translation id="TR_CONTACTS_REQUEST_AUTO_FAILED" />{' '}
+                    <ContactsErrorMessage error={autoAnswerError} />
+                </Text>
+            )}
+
             {accountKey === undefined ? (
                 <Row>
                     <Button size="small" priority="secondary" onClick={dismiss}>
@@ -98,13 +135,14 @@ export const AddressRequestRow = ({
                             options={options}
                             value={options.find(option => option.value === accountKey)}
                             onChange={(option: AccountOption) => setPickedAccountKey(option.value)}
-                            isDisabled={isSending}
+                            isDisabled={isSending || isAutoAnswering}
                             flex="1"
                         />
                     )}
                     <Button
                         size="small"
                         isLoading={isSending}
+                        isDisabled={isAutoAnswering}
                         onClick={() => send(accountKey)}
                         data-testid={`@contacts/request/${npub}/send`}
                     >
@@ -113,7 +151,7 @@ export const AddressRequestRow = ({
                     <Button
                         size="small"
                         priority="secondary"
-                        isDisabled={isSending}
+                        isDisabled={isSending || isAutoAnswering}
                         onClick={dismiss}
                     >
                         <Translation id="TR_DISMISS" />

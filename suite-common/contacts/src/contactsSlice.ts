@@ -23,10 +23,17 @@ export type ContactAddressRequest = {
     /** The requester's npub, as the request names it; nothing proves it. */
     npub: string;
     slip44: number;
-    /** When the newest request was sent, by the requester's clock, in seconds. */
+    /**
+     * When the newest request was sent, by the requester's clock but never later than it arrived,
+     * in seconds.
+     */
     requestedAt: number;
     /** `requestedAt` of the request the wallet answered or dismissed last. */
     handledAt?: number;
+    /** `requestedAt` of the request the automatic answer took up last. */
+    autoAnswerAt?: number;
+    /** Why that automatic answer failed. */
+    autoAnswerError?: ContactsError;
 };
 
 export type ContactsWalletState = {
@@ -67,6 +74,11 @@ const getWallet = (state: ContactsState, staticSessionId: StaticSessionId) => {
 
     return wallet;
 };
+
+const findAddressRequest = (state: ContactsState, payload: AddressRequestPayload) =>
+    getWallet(state, payload.staticSessionId).addressRequests?.find(
+        ({ npub, slip44 }) => npub === payload.npub && slip44 === payload.slip44,
+    );
 
 const contactsSlice = createSlice({
     name: 'contacts',
@@ -111,7 +123,17 @@ const contactsSlice = createSlice({
                 payload,
             }: PayloadAction<WalletPayload & { messaging: ContactsMessagingState | undefined }>,
         ) => {
-            getWallet(state, payload.staticSessionId).messaging = payload.messaging;
+            const wallet = getWallet(state, payload.staticSessionId);
+
+            wallet.messaging = payload.messaging;
+
+            // Each start of the inbox gives a failed automatic answer one more try, and no more.
+            if (payload.messaging) {
+                wallet.addressRequests?.forEach(request => {
+                    request.autoAnswerAt = undefined;
+                    request.autoAnswerError = undefined;
+                });
+            }
         },
         setMessagingError: (
             state: ContactsState,
@@ -164,15 +186,47 @@ const contactsSlice = createSlice({
                 request.requestedAt = payload.requestedAt;
             }
         },
+        /**
+         * Settles the request up to `requestedAt`, the newest one if not given. An answer passes
+         * the request it was for, so one that arrived meanwhile stays pending.
+         */
         handleAddressRequest: (
+            state: ContactsState,
+            { payload }: PayloadAction<AddressRequestPayload & { requestedAt?: number }>,
+        ) => {
+            const request = findAddressRequest(state, payload);
+
+            if (request) {
+                request.handledAt = Math.max(
+                    request.handledAt ?? 0,
+                    payload.requestedAt ?? request.requestedAt,
+                );
+                request.autoAnswerError = undefined;
+            }
+        },
+        startAutoAnswer: (
             state: ContactsState,
             { payload }: PayloadAction<AddressRequestPayload>,
         ) => {
-            const request = getWallet(state, payload.staticSessionId).addressRequests?.find(
-                ({ npub, slip44 }) => npub === payload.npub && slip44 === payload.slip44,
-            );
+            const request = findAddressRequest(state, payload);
 
-            if (request) request.handledAt = request.requestedAt;
+            if (request) {
+                request.autoAnswerAt = request.requestedAt;
+                request.autoAnswerError = undefined;
+            }
+        },
+        failAutoAnswer: (
+            state: ContactsState,
+            {
+                payload,
+            }: PayloadAction<AddressRequestPayload & { requestedAt: number; error: ContactsError }>,
+        ) => {
+            const request = findAddressRequest(state, payload);
+
+            // A newer request started its own attempt, which this failure says nothing about.
+            if (request?.autoAnswerAt === payload.requestedAt) {
+                request.autoAnswerError = payload.error;
+            }
         },
     },
 });
@@ -182,6 +236,14 @@ export const contactsReducer = contactsSlice.reducer;
 
 /** Has ContactsInboxKeeper start the wallet's inbox again, after it failed to open. */
 export const retryContactsMessaging = contactsActions.retryMessaging;
+
+/** Marks the request as taken up by the automatic answer, which tries each request once. */
+export const startContactAddressRequestAutoAnswer = contactsActions.startAutoAnswer;
+
+/** Keeps why the automatic answer to the request made at `requestedAt` failed. */
+export const failContactAddressRequestAutoAnswer = contactsActions.failAutoAnswer;
+
+export const settleContactAddressRequest = contactsActions.handleAddressRequest;
 
 export const setContactsSetupHidden = contactsActions.setSetupHidden;
 
@@ -236,3 +298,9 @@ export const selectContactAddressRequests = (
 /** Whether the request came after the wallet last answered or dismissed that contact's request. */
 export const isContactAddressRequestPending = ({ requestedAt, handledAt }: ContactAddressRequest) =>
     handledAt === undefined || requestedAt > handledAt;
+
+/** Whether the automatic answer is sending addresses for the request right now. */
+export const isContactAddressRequestAutoAnswering = (request: ContactAddressRequest) =>
+    request.autoAnswerAt === request.requestedAt &&
+    request.autoAnswerError === undefined &&
+    isContactAddressRequestPending(request);
