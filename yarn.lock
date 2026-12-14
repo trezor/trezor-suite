@@ -11729,7 +11729,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-app/module-account-detail@workspace:suite-app/module-account-detail"
   dependencies:
-    "@suite-common/wallet-core": "workspace:*"
     "@suite-common/wallet-utils": "workspace:*"
     "@suite/account": "workspace:*"
     "@suite/device": "workspace:*"
@@ -18770,6 +18769,8 @@ __metadata:
     "@suite-common/tokens": "workspace:*"
     "@suite/intl": "workspace:*"
     "@trezor/components": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/network-module-suite-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"

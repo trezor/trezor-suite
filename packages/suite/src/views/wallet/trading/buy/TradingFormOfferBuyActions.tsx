@@ -13,7 +13,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { selectBuyQuoteThunk } from '#src/actions/wallet/trading/buy/selectBuyQuoteThunk';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import { useTradingStellarActivation } from '#src/hooks/wallet/trading/useTradingStellarActivation';
+import { useTradingAssetActivation } from '#src/hooks/wallet/trading/useTradingAssetActivation';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';
 import { TradingFormOfferOTC } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferOTC';
 import { useTradingFormOfferCommon } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/hooks/useTradingFormOfferCommon';
@@ -40,7 +40,7 @@ export const TradingFormOfferBuyActions = () => {
         useTradingFormOfferCommon<'buy'>();
     const isButtonDisabled = isBaseButtonDisabled || state.isFormLoading;
 
-    const { stellarActivateButton } = useTradingStellarActivation({
+    const { activateButton } = useTradingAssetActivation({
         account: selectedAccount ?? undefined,
         receiveCryptoId: selectedAssetCryptoId ?? undefined,
     });
@@ -72,8 +72,8 @@ export const TradingFormOfferBuyActions = () => {
             );
         }
 
-        if (stellarActivateButton) {
-            return stellarActivateButton;
+        if (activateButton) {
+            return activateButton;
         }
 
         if (isButtonDisabled) {

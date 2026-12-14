@@ -184,7 +184,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         createRippleSuiteNetworkModule(),
         createCardanoSuiteNetworkModule(networkModuleDeps),
         createSolanaSuiteNetworkModule(),
-        createStellarSuiteNetworkModule(),
+        createStellarSuiteNetworkModule({ dispatch: deps.dispatch, getState: deps.getState }),
         createTronSuiteNetworkModule(),
     ];
     const networkModuleRepository = createNetworkModuleRepository({

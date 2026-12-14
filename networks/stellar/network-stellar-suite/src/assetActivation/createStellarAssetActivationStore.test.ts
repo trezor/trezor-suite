@@ -63,6 +63,27 @@ describe('createStellarAssetActivationStore', () => {
         await expect(first).resolves.toBe('completed');
     });
 
+    it('replaces the pending request and resolves the original caller', async () => {
+        const { store, listener } = setup();
+        const pending = store.start({ account: request.account, mode: 'input' });
+
+        store.update(request);
+
+        expect(store.getRequest()).toBe(request);
+        expect(listener).toHaveBeenCalledTimes(2);
+        store.finish('completed');
+        await expect(pending).resolves.toBe('completed');
+    });
+
+    it('ignores an update without a pending request', () => {
+        const { store, listener } = setup();
+
+        store.update(request);
+
+        expect(store.getRequest()).toBeNull();
+        expect(listener).not.toHaveBeenCalled();
+    });
+
     it('cancels the request without opening it when no host is subscribed', async () => {
         const store = createStellarAssetActivationStore();
 

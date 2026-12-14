@@ -15,6 +15,6 @@ export const STELLAR_TEXT_MEMO_MAX_BYTES = 28;
 
 /**
  * Coin definitions key classic assets as `CODE-ISSUER` and native SEP-41 tokens by their bare
- * `C…` contract address. Only the former names a trustline, so only the former can be activated.
+ * `C…` contract address. Only the former names a trustline.
  */
 export const isStellarClassicAssetKey = (contract: string) => contract.includes('-');

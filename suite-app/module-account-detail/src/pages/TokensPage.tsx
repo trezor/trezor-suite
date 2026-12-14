@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { selectFullSelectedAccount } from '@suite/account';
 import { gotoThunk, selectRouteName } from '@suite/router';
-import { addStellarContractTokenThunk } from '@suite-common/wallet-core';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -14,8 +13,6 @@ import {
     HiddenTokensTable,
     InactiveTokensTable,
     Route,
-    type StellarTokenInput,
-    StellarTokenInputModal,
     TokensNavigation,
     WalletLayout,
     useIsAssetFirstHome,
@@ -27,7 +24,6 @@ import { AccountInactiveTokensPage } from './AccountInactiveTokensPage';
 
 const TokensTabs = () => {
     const [searchQuery, setSearchQuery] = useState('');
-    const [showManualInput, setShowManualInput] = useState(false);
 
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const { dispatch, getAssetActivation } = useServices(injectDispatch, injectGetAssetActivation);
@@ -47,37 +43,15 @@ const TokensTabs = () => {
         return <WalletLayout title="TR_TOKENS" account={selectedAccount} />;
     }
 
+    const { account } = selectedAccount;
+    const assetActivation = getAssetActivation(account.symbol);
+
     const handleManualActivation = () => {
-        setShowManualInput(true);
+        assetActivation?.activateManually({ account });
     };
 
-    const handleManualTokenSubmit = (token: StellarTokenInput) => {
-        setShowManualInput(false);
-
-        if (token.standard === 'STELLAR-CONTRACT') {
-            dispatch(
-                addStellarContractTokenThunk({
-                    accountKey: selectedAccount.account.key,
-                    contract: token.contract,
-                }),
-            );
-
-            return;
-        }
-
-        getAssetActivation(selectedAccount.account.symbol)?.activate({
-            account: selectedAccount.account,
-            contractAddress: `${token.assetCode}-${token.assetIssuer}`,
-        });
-    };
-
-    const closeManualInput = () => {
-        setShowManualInput(false);
-    };
-
-    // Show manual activation button only on inactive tokens tab for Stellar network
     const showManualActivationButton =
-        routeName === 'wallet-tokens-inactive' && selectedAccount.account.networkType === 'stellar';
+        routeName === 'wallet-tokens-inactive' && assetActivation !== null;
 
     return (
         <WalletLayout title="TR_TOKENS" account={selectedAccount}>
@@ -108,13 +82,6 @@ const TokensTabs = () => {
                     <DefiTokensTable selectedAccount={selectedAccount} searchQuery={searchQuery} />
                 </Route>
             </Column>
-
-            {showManualInput && (
-                <StellarTokenInputModal
-                    onSubmit={handleManualTokenSubmit}
-                    onCancel={closeManualInput}
-                />
-            )}
         </WalletLayout>
     );
 };

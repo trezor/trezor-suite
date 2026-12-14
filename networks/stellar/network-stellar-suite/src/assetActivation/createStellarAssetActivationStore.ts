@@ -4,14 +4,15 @@ import type {
 } from '@trezor/network-module-suite-types';
 import { type Deferred, createDeferred } from '@trezor/utils';
 
-export type StellarAssetActivationRequest = AssetActivationParams & {
-    mode: 'activate' | 'deactivate';
-};
+export type StellarAssetActivationRequest =
+    | (AssetActivationParams & { mode: 'activate' | 'deactivate' })
+    | (Pick<AssetActivationParams, 'account'> & { mode: 'input' });
 
 export type StellarAssetActivationStore = {
     subscribe: (listener: () => void) => () => void;
     getRequest: () => StellarAssetActivationRequest | null;
     start: (request: StellarAssetActivationRequest) => Promise<AssetActivationResult>;
+    update: (request: StellarAssetActivationRequest) => void;
     finish: (result: AssetActivationResult) => void;
 };
 
@@ -58,6 +59,14 @@ export const createStellarAssetActivationStore = (): StellarAssetActivationStore
             notify();
 
             return pending.deferred.promise;
+        },
+        update: request => {
+            if (!pending) {
+                return;
+            }
+
+            pending = { ...pending, request };
+            notify();
         },
         finish,
     };

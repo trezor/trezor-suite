@@ -10,6 +10,12 @@
         { "path": "../intl" },
         { "path": "../../packages/components" },
         {
+            "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite/suite-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/type-utils" },

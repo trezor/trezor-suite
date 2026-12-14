@@ -21,6 +21,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type GetAssetActivation } from '@trezor/network-module-suite-types';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
@@ -193,8 +194,9 @@ const renderMenu = (
         throw new Error('The asset is not in the wallet.');
     }
 
+    const getAssetActivation: GetAssetActivation = () => null;
     renderWithProviders(
-        { ...services, networks: { networkIcon } },
+        { ...services, networks: { networkIcon }, getAssetActivation },
         <AssetDetailMenu assetKey={assetKey} />,
     );
 

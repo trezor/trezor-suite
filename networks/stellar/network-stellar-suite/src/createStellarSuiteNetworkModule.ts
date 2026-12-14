@@ -8,21 +8,29 @@ import {
 } from '@trezor/network-stellar-suite-common';
 import { supportedStellarNetworks } from '@trezor/network-stellar-types';
 
-import { createStellarAssetActivation } from './assetActivation/createStellarAssetActivation';
+import {
+    type StellarAssetActivationDeps,
+    createStellarAssetActivation,
+} from './assetActivation/createStellarAssetActivation';
 import { createStellarAssetActivationHost } from './assetActivation/createStellarAssetActivationHost';
 import { createStellarAssetActivationStore } from './assetActivation/createStellarAssetActivationStore';
 
+export type StellarSuiteNetworkModuleDeps = Omit<StellarAssetActivationDeps, 'store'>;
+
 export type StellarSuiteNetworkModule = SuiteNetworkModule<StellarSuiteCommonNetworkModule>;
 
-export const createStellarSuiteNetworkModule = (): StellarSuiteNetworkModule => {
+export const createStellarSuiteNetworkModule = (
+    deps: StellarSuiteNetworkModuleDeps,
+): StellarSuiteNetworkModule => {
     const store = createStellarAssetActivationStore();
+    const assetActivation = createStellarAssetActivation({ ...deps, store });
 
     return createNetworkModuleSuite(
         createStellarSuiteCommonNetworkModule(),
         supportedStellarNetworks,
         {
-            Host: createStellarAssetActivationHost({ store }),
-            assetActivation: createStellarAssetActivation({ store }),
+            Host: createStellarAssetActivationHost({ store, assetActivation }),
+            assetActivation,
         },
     );
 };

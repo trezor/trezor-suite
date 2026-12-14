@@ -25,7 +25,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { selectExchangeQuoteThunk } from '#src/actions/wallet/trading/exchange/selectExchangeQuoteThunk';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import { useTradingExchangeCryptoAndProviderInfo } from '#src/hooks/wallet/trading/form/useTradingExchangeCryptoAndProviderInfo';
-import { useTradingStellarActivation } from '#src/hooks/wallet/trading/useTradingStellarActivation';
+import { useTradingAssetActivation } from '#src/hooks/wallet/trading/useTradingAssetActivation';
 import { getTradingFirstOutput } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingFormApproval } from '#src/views/wallet/trading/common/TradingForm/TradingFormApproval';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';
@@ -75,7 +75,7 @@ export const TradingFormOfferExchangeActions = () => {
         ),
     );
 
-    const { stellarActivateButton } = useTradingStellarActivation({
+    const { activateButton } = useTradingAssetActivation({
         account: tradingReceiveAddress.selectedAccount ?? undefined,
         receiveCryptoId: selectedAssetCryptoId ?? undefined,
     });
@@ -213,8 +213,8 @@ export const TradingFormOfferExchangeActions = () => {
             );
         }
 
-        if (stellarActivateButton) {
-            return stellarActivateButton;
+        if (activateButton) {
+            return activateButton;
         }
 
         if (isButtonDisabled) {

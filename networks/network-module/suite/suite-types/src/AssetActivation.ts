@@ -15,6 +15,9 @@ export type AssetActivation = {
     getStatus: (params: AssetActivationParams) => AssetActivationStatus;
     activate: (params: AssetActivationParams) => Promise<AssetActivationResult>;
     deactivate: (params: AssetActivationParams) => Promise<AssetActivationResult>;
+    activateManually: (
+        params: Pick<AssetActivationParams, 'account'>,
+    ) => Promise<AssetActivationResult>;
 };
 
 /** @serviceContract */

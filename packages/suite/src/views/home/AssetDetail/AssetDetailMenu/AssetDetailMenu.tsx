@@ -1,4 +1,5 @@
 import { type ReactElement, useRef, useState } from 'react';
+import { shallowEqual, useSelector as useReduxSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
@@ -27,7 +28,6 @@ import {
     type WalletAssetKey,
     type WrappedNativeFlowType,
     getWrappedNativeTokenEntries,
-    removeStellarContractTokenThunk,
 } from '@suite-common/wallet-core';
 import { type Account, type AddressType } from '@suite-common/wallet-types';
 import { isStellarContractToken } from '@suite-common/wallet-utils';
@@ -75,7 +75,6 @@ import { AssetDetailSignVerifyModal } from '#src/views/home/AssetDetail/AssetDet
 import { AssetDetailMenuAddressField } from './AssetDetailMenuAddressField';
 import { AssetDetailMenuNetworkRow } from './AssetDetailMenuNetworkRow';
 import { getAssetAddressFields } from './getAssetAddressFields';
-import { selectStellarContractTokenWatchingAccounts } from './selectStellarContractTokenWatchingAccounts';
 
 type AssetDetailMenuProps = {
     assetKey: WalletAssetKey;
@@ -103,13 +102,23 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const explorerUrl = useExternalLink(
         useSelector(state => selectListedWalletAssetExplorerUrl(state, assetKey)),
     );
-    const trustlineAccounts = useSelector(state =>
+    const tokenAccounts = useSelector(state =>
         networkSymbol === undefined
             ? returnStableArrayIfEmpty([])
             : selectWalletAssetCandidateAccounts(state, networkSymbol, contractAddress),
     );
-    const contractTokenWatchingAccounts = useSelector(state =>
-        selectStellarContractTokenWatchingAccounts(state, assetKey),
+    const deactivatableAccounts = useReduxSelector(
+        () =>
+            networkSymbol === undefined || contractAddress === undefined
+                ? []
+                : tokenAccounts.filter(
+                      account =>
+                          getAssetActivation(networkSymbol)?.getStatus({
+                              account,
+                              contractAddress,
+                          }) === 'active',
+                  ),
+        shallowEqual,
     );
     const previousRoute = useSelector(selectSettingsBackRoute);
     const holdingAccounts = useSelector(state => selectWalletAssetAccounts(state, assetKey));
@@ -123,7 +132,6 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
     const [isSignVerifyModalOpen, setIsSignVerifyModalOpen] = useState(false);
     const [isDeactivationAccountPickerOpen, setIsDeactivationAccountPickerOpen] = useState(false);
-    const [isRemovalAccountPickerOpen, setIsRemovalAccountPickerOpen] = useState(false);
     const [wrappedNativeFlow, setWrappedNativeFlow] = useState<WrappedNativeFlowType>();
 
     if (networkSymbol === undefined) {
@@ -220,62 +228,34 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
         setTokenStatus(TokenManagementAction.SHOW);
     };
 
-    const removeContractToken = (account: Account) => {
-        if (contractAddress === undefined) {
-            return;
-        }
+    const assetActivation = getAssetActivation(networkSymbol);
+    const isContractToken = tokenInfo !== null && isStellarContractToken(tokenInfo);
+    const deactivationLabelId = isContractToken ? 'TR_REMOVE_TOKEN' : 'TR_DEACTIVATE_TOKEN';
+    const deactivationTestId = isContractToken ? 'remove-token' : 'deactivate-token';
 
-        setIsRemovalAccountPickerOpen(false);
-        dispatch(
-            removeStellarContractTokenThunk({
-                accountKey: account.key,
-                contract: contractAddress,
-            }),
-        );
-
-        if (contractTokenWatchingAccounts.length === 1) {
-            dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
-        }
-    };
-
-    const deactivateTrustlineToken = async (account: Account) => {
+    const deactivateToken = async (account: Account) => {
         if (contractAddress === undefined) {
             return;
         }
 
         setIsDeactivationAccountPickerOpen(false);
-        const result = await getAssetActivation(account.symbol)?.deactivate({
-            account,
-            contractAddress,
-        });
+        const result = await assetActivation?.deactivate({ account, contractAddress });
 
-        if (result === 'completed' && trustlineAccounts.length === 1) {
+        if (result === 'completed' && deactivatableAccounts.length === 1) {
             dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
         }
     };
 
-    const startTrustlineDeactivation = () => {
-        const [onlyAccount] = trustlineAccounts;
+    const startDeactivation = () => {
+        const [onlyAccount] = deactivatableAccounts;
 
-        if (trustlineAccounts.length === 1 && onlyAccount !== undefined) {
-            deactivateTrustlineToken(onlyAccount);
+        if (deactivatableAccounts.length === 1 && onlyAccount !== undefined) {
+            deactivateToken(onlyAccount);
 
             return;
         }
 
         setIsDeactivationAccountPickerOpen(true);
-    };
-
-    const startContractTokenRemoval = () => {
-        const [onlyAccount] = contractTokenWatchingAccounts;
-
-        if (contractTokenWatchingAccounts.length === 1 && onlyAccount !== undefined) {
-            removeContractToken(onlyAccount);
-
-            return;
-        }
-
-        setIsRemovalAccountPickerOpen(true);
     };
 
     const openExplorer = () => {
@@ -303,10 +283,6 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     });
 
     const addressFields = getAssetAddressFields(tokenInfo);
-    const isStellarTrustlineToken =
-        getNetwork(networkSymbol).networkType === 'stellar' &&
-        tokenInfo !== null &&
-        !isStellarContractToken(tokenInfo);
 
     const items: DropdownMenuItemProps[] = [
         {
@@ -375,18 +351,11 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             'data-testid': '@asset-detail/menu/show-token',
         },
         {
-            label: <Translation id="TR_DEACTIVATE_TOKEN" />,
+            label: <Translation id={deactivationLabelId} />,
             icon: XIcon,
-            onClick: startTrustlineDeactivation,
-            isHidden: !isStellarTrustlineToken,
-            'data-testid': '@asset-detail/menu/deactivate-token',
-        },
-        {
-            label: <Translation id="TR_REMOVE_TOKEN" />,
-            icon: XIcon,
-            onClick: startContractTokenRemoval,
-            isHidden: contractTokenWatchingAccounts.length === 0,
-            'data-testid': '@asset-detail/menu/remove-token',
+            onClick: startDeactivation,
+            isHidden: deactivatableAccounts.length === 0,
+            'data-testid': `@asset-detail/menu/${deactivationTestId}`,
         },
         {
             label: <Translation id="TR_VIEW_IN_EXPLORER" />,
@@ -459,21 +428,11 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             {isDeactivationAccountPickerOpen && (
                 <AssetDetailAccountPickerModal
                     assetKey={assetKey}
-                    heading={<Translation id="TR_DEACTIVATE_TOKEN" />}
-                    accounts={trustlineAccounts}
-                    onAccountClick={deactivateTrustlineToken}
+                    heading={<Translation id={deactivationLabelId} />}
+                    accounts={deactivatableAccounts}
+                    onAccountClick={deactivateToken}
                     onClose={() => setIsDeactivationAccountPickerOpen(false)}
-                    data-testid="@asset-detail/deactivate-token"
-                />
-            )}
-            {isRemovalAccountPickerOpen && (
-                <AssetDetailAccountPickerModal
-                    assetKey={assetKey}
-                    heading={<Translation id="TR_REMOVE_TOKEN" />}
-                    accounts={contractTokenWatchingAccounts}
-                    onAccountClick={removeContractToken}
-                    onClose={() => setIsRemovalAccountPickerOpen(false)}
-                    data-testid="@asset-detail/remove-token"
+                    data-testid={`@asset-detail/${deactivationTestId}`}
                 />
             )}
             {isUnhideModalOpen && hiddenReason !== undefined && (

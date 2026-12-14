@@ -90,9 +90,8 @@ interface TokenRowBasicActionsProps {
     account: Account;
     network: Network;
     isUnverifiedTable?: boolean;
-    isRemovableContractToken?: boolean;
     yieldOpportunities?: YieldDtoV2[];
-    onDeactivateToken: () => void;
+    onDeactivateToken?: () => void;
 }
 
 const TokenRowBasicActions = ({
@@ -102,7 +101,6 @@ const TokenRowBasicActions = ({
     account,
     network,
     isUnverifiedTable,
-    isRemovableContractToken,
     yieldOpportunities,
     onDeactivateToken,
 }: TokenRowBasicActionsProps) => {
@@ -500,9 +498,7 @@ const TokenRowBasicActions = ({
                         ),
                         icon: XIcon,
                         onClick: onDeactivateToken,
-                        isHidden:
-                            network.networkType !== 'stellar' ||
-                            (isContractToken && !isRemovableContractToken),
+                        isHidden: onDeactivateToken === undefined,
                     },
                 ]}
             />
@@ -632,8 +628,7 @@ interface TokenRowActionsProps {
     network: Network;
     yieldOpportunities?: YieldDtoV2[];
     isUnverifiedTable?: boolean;
-    isRemovableContractToken?: boolean;
-    onDeactivateToken: () => void;
+    onDeactivateToken?: () => void;
 }
 
 export const TokenRowActions = ({
@@ -644,7 +639,6 @@ export const TokenRowActions = ({
     network,
     yieldOpportunities,
     isUnverifiedTable,
-    isRemovableContractToken,
     onDeactivateToken,
 }: TokenRowActionsProps) => (
     <TokenRowBasicActions
@@ -654,7 +648,6 @@ export const TokenRowActions = ({
         account={account}
         network={network}
         isUnverifiedTable={isUnverifiedTable}
-        isRemovableContractToken={isRemovableContractToken}
         yieldOpportunities={yieldOpportunities}
         onDeactivateToken={onDeactivateToken}
     />

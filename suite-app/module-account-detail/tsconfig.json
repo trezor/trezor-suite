@@ -4,9 +4,6 @@
     "include": [".", "**/*.json"],
     "references": [
         {
-            "path": "../../suite-common/wallet-core"
-        },
-        {
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../../suite/account" },
