@@ -3,16 +3,18 @@ import '@suite-common/test-utils/globalOverrides';
 import { type ReactNode } from 'react';
 
 import { type UnknownAction } from '@reduxjs/toolkit';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 
 import { type DesktopAnalyticsDep, events as desktopEvents } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { prepareDebugReducer } from '@suite/debug';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type DesktopDeviceState } from '@suite/device';
 import { closeModal, modalReducer, openModal } from '@suite/modal';
 import {
     type RouterState,
     type SuiteRouterHistoryDep,
+    gotoThunk,
     routerMiddleware,
     routerReducer,
 } from '@suite/router';
@@ -215,6 +217,10 @@ const persistentDeviceDataReducer = preparePersistentDeviceDataReducer({
     reducers: { storageLoadPersistentDeviceData: mockReducer() },
 });
 
+const debugReducer = prepareDebugReducer({
+    actionTypes: { storageLoad: mockActionType('storageLoad') },
+});
+
 // The real device reducer follows Connect device events; these tests only swap the selected device.
 const selectedDeviceReducer = (
     state: DesktopDeviceState,
@@ -262,6 +268,7 @@ const renderPreloader = ({
         reducer: (state = initialState, action) => ({
             ...state,
             router: routerReducer(state.router, action),
+            debug: debugReducer(state.debug, action),
             modal: modalReducer(state.modal, action),
             onboarding: onboardingReducers(state.onboarding, action),
             persistentDeviceData: persistentDeviceDataReducer(state.persistentDeviceData, action),
@@ -977,7 +984,7 @@ describe(`${Preloader.name} component`, () => {
     // The device reboots during the installation, so the user must not be offered a way out of it.
     it.each([
         { firmwareStatus: 'started', route: 'onboarding-index' },
-        { firmwareStatus: 'thp-pairing', route: 'settings-device' },
+        { firmwareStatus: 'thp-pairing', route: 'settings-coins' },
     ] as const)(
         'keeps the onboarding sidebar and its progress while the device reboots during a firmware installation on $route ($firmwareStatus)',
         ({ firmwareStatus, route }) => {
@@ -1054,9 +1061,13 @@ describe(`${Preloader.name} component`, () => {
         expect(screen.getAllByTestId('@guide/button-open')).toHaveLength(1);
         expect(screen.getByTestId('@suite/menu/settings')).toHaveAttribute('aria-current', 'page');
 
-        fireEvent.click(screen.getByTestId('@settings/menu/device'));
+        expect(screen.getByTestId('@settings/menu/general')).toBeVisible();
+        expect(screen.queryByTestId('@settings/menu/device')).toBeNull();
+        expect(screen.queryByTestId('@settings/menu/connected-apps')).toBeNull();
+        expect(screen.queryByTestId('@settings/menu/debug')).toBeNull();
+        fireEvent.click(screen.getByTestId('@settings/menu/wallet'));
 
-        expect(services.store.getState().router.route?.name).toBe('settings-device');
+        expect(services.store.getState().router.route?.name).toBe('settings-coins');
         expect(screen.getByTestId('@onboarding/stepper')).toBeVisible();
 
         fireEvent.click(screen.getByTestId('@settings/back'));
@@ -1070,6 +1081,45 @@ describe(`${Preloader.name} component`, () => {
 
         expect(stepViews()).toHaveLength(1);
 
+        unmount();
+    });
+
+    it('guards restricted routes and restores all tabs while debug mode is active', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: notInitializedDevice },
+            children: <SettingsLayout>Settings content</SettingsLayout>,
+        });
+
+        for (const routeName of [
+            'settings-device',
+            'settings-connected-apps',
+            'settings-debug',
+        ] as const) {
+            act(() => {
+                services.store.dispatch(gotoThunk({ routeName }));
+            });
+            expect(services.store.getState().router.route?.name).toBe('settings-index');
+        }
+
+        const toggleDebug = () => {
+            for (let click = 0; click < 5; click++) {
+                fireEvent.click(
+                    within(screen.getByTestId('@settings/menu/title')).getByText('TR_SETTINGS'),
+                );
+            }
+        };
+        toggleDebug();
+        expect(screen.getByTestId('@settings/menu/device')).toBeVisible();
+        expect(screen.getByTestId('@settings/menu/connected-apps')).toBeVisible();
+        fireEvent.click(screen.getByTestId('@settings/menu/debug'));
+        expect(services.store.getState().router.route?.name).toBe('settings-debug');
+
+        toggleDebug();
+        expect(services.store.getState().router.route?.name).toBe('settings-index');
+        expect(screen.queryByTestId('@settings/menu/debug')).toBeNull();
+        fireEvent.click(screen.getByTestId('@settings/back'));
+        expect(services.store.getState().router.route?.name).toBe('onboarding-index');
         unmount();
     });
 
@@ -1104,6 +1154,8 @@ describe(`${Preloader.name} component`, () => {
         });
 
         expect(screen.getByTestId('@settings/menu/title')).toBeVisible();
+        expect(screen.getByTestId('@settings/menu/device')).toBeVisible();
+        expect(screen.getByTestId('@settings/menu/connected-apps')).toBeVisible();
         expect(screen.getByTestId('@suite/menu/suite-index')).toBeVisible();
         expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
         expect(screen.queryByTestId('@settings/back')).toBeNull();

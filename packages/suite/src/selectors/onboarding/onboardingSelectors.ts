@@ -1,9 +1,14 @@
+import { type DebugRootState, selectIsDebugModeActive } from '@suite/debug';
+import { type RouterRootState, selectIsOnboardingSettings } from '@suite/router';
 import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
 import { type FirmwareRootState, selectFirmware } from '@suite-common/firmware';
 
 import { type OnboardingRootState } from '#src/reducers/onboarding/onboardingState';
 
 export const selectOnboarding = (state: OnboardingRootState) => state.onboarding;
+
+export const selectIsOnboardingSettingsRestricted = (state: RouterRootState & DebugRootState) =>
+    selectIsOnboardingSettings(state) && !selectIsDebugModeActive(state);
 
 export const selectOnboardingPath = (state: OnboardingRootState) => state.onboarding.path;
 

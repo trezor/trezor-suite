@@ -48,6 +48,7 @@ import { DatabaseCorruptedModal } from './DatabaseCorruptedModal';
 import { DatabaseUpgradeModal } from './DatabaseUpgradeModal';
 import { DeviceCompromisedScreen } from './DeviceCompromisedScreen';
 import { InitialLoading } from './InitialLoading';
+import { OnboardingSettingsGuard } from './OnboardingSettingsGuard';
 import { useWaitForTransport } from './useWaitForTransport';
 import { OnboardingSidebar } from '../layouts/Sidebar/OnboardingSidebar';
 import { DefaultSidebar } from '../layouts/Sidebar/Sidebar';
@@ -165,7 +166,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
                 sidebar={<OnboardingSidebar />}
                 hideGuideButton={!isOnboardingDeviceDisconnected}
             >
-                {children}
+                <OnboardingSettingsGuard>{children}</OnboardingSettingsGuard>
             </SuiteLayout>
         );
     }

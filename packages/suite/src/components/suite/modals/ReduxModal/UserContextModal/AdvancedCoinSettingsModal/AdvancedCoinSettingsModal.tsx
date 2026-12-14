@@ -1,11 +1,19 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
 import { TorModal, type TorResult, toggleTorThunk } from '@suite/tor-desktop';
 import { getNetwork } from '@suite-common/wallet-config';
-import { blockchainActions, selectNetworkExplorers } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    type BlockchainRootState,
+    type ExplorerState,
+    type WalletSettingsRootState,
+    blockchainActions,
+    selectNetworkExplorers,
+} from '@suite-common/wallet-core';
 import {
     Badge,
     Banner,
@@ -25,7 +33,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useBackendsForm } from '#src/hooks/settings/backends/useBackendsForm';
 import { useExplorerForm } from '#src/hooks/settings/useExplorerForm';
 import { useGapLimitForm } from '#src/hooks/settings/useGapLimitForm';
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectIsCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
 
 import { BackendUrls } from './BackendUrls/BackendUrls';
@@ -49,10 +56,11 @@ export const AdvancedCoinSettingsModal = ({
     const { dispatch } = useServices(injectDispatch);
     const [torModalOpen, setTorModalOpen] = useState(false);
 
-    const isCustomBackendUnreachable = useSelector(state =>
-        selectIsCustomBackendUnreachable(state, symbol),
+    const isCustomBackendUnreachable = useSelector(
+        (state: AccountsRootState & BlockchainRootState & WalletSettingsRootState) =>
+            selectIsCustomBackendUnreachable(state, symbol),
     );
-    const explorer = useSelector(state => selectNetworkExplorers(state, symbol));
+    const explorer = useSelector((state: ExplorerState) => selectNetworkExplorers(state, symbol));
     const usesCustomExplorer = explorer.custom !== undefined;
 
     const isBitcoinNetwork = network.networkType === 'bitcoin';

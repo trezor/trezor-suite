@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
 
 import { selectDesktopUpdateEnabled } from '@suite/desktop-update';
 import { selectIsSettingsDesktopAppPromoBannerShown } from '@suite/flags';
@@ -29,7 +30,7 @@ import { SettingsSection } from '@trezor/product-components';
 import { breakpoints } from '@trezor/theme';
 
 import { SettingsLayout } from '#src/components/settings/SettingsLayout';
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectIsOnboardingSettingsRestricted } from '#src/selectors/onboarding/onboardingSelectors';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
 
 import { AddressDisplay } from './AddressDisplay';
@@ -53,6 +54,7 @@ import { McpServer } from './McpServer';
 import { MevProtection } from './MevProtection';
 import { NetworkReserve } from './NetworkReserve';
 import { NftSection } from './NftSection';
+import { OnboardingSettingsGeneral } from './OnboardingSettingsGeneral';
 import { ShowApplicationLog } from './ShowApplicationLog';
 import { ShowOnTray } from './ShowOnTray';
 import { TestnetNetworks } from './TestnetNetworks';
@@ -65,6 +67,7 @@ type SettingsGeneralProps = {
 };
 
 export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
+    const isRestricted = useSelector(selectIsOnboardingSettingsRestricted);
     const shouldShowSettingsDesktopAppPromoBanner = useSelector(
         selectIsSettingsDesktopAppPromoBannerShown,
     );
@@ -86,6 +89,10 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
     const isProviderConnected = useSelector(selectSelectedProviderForLabels);
     const isMevProtectionSettingsVisible = useSelector(selectIsMevProtectionSettingsVisible);
     const isNetworkReserveSettingsVisible = useSelector(selectIsNetworkReserveSettingsVisible);
+
+    if (isRestricted) {
+        return <OnboardingSettingsGeneral torSettings={torSettings} />;
+    }
 
     return (
         <SettingsLayout data-testid="@settings/index">
