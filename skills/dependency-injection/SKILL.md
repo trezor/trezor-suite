@@ -16,9 +16,10 @@ separation of concerns.
 ## Skill boundaries
 
 Use this skill for all new orchestration logic. Do not write new thunks, add `extra.thunks` entries
-or keep module-level mutable state. Existing thunks move to services feature by feature (ADR-005,
-Migration); until then, new orchestration logic for a remaining thunk goes into a service that the thunk calls
-through `extra.services`.
+or introduce module-level mutable state. Migrate existing thunks to services feature by feature only
+when explicitly requested or when the code is significantly rewritten, not as a side effect of minor
+changes (ADR-005, Migration); until then, new orchestration logic for a remaining thunk goes into a
+service that the thunk calls through `extra.services`.
 
 ## Service definition standard
 
