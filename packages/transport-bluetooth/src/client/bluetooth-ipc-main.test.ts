@@ -338,6 +338,22 @@ describe('BluetoothIpc connection', () => {
             expect(onListUpdate).toHaveBeenCalledTimes(1);
         });
 
+        it('emit device-update for a discovered connectable device', async () => {
+            const onDeviceUpdate = jest.fn();
+            ipc.on('device-update', onDeviceUpdate);
+            const paired = { id: 'paired', macAddress: 'paired', paired: true, data: [] };
+            const unknown = { id: 'unknown', macAddress: 'unknown', paired: false, data: [0] };
+            const devices = [paired, unknown] as unknown as BluetoothDevice[];
+
+            await ipc.getInfo();
+            ipc['api']?.emit('device_discovered', { id: 'unknown', devices });
+            expect(onDeviceUpdate).not.toHaveBeenCalled();
+
+            ipc['api']?.emit('device_discovered', { id: 'paired', devices });
+            expect(onDeviceUpdate).toHaveBeenCalledTimes(1);
+            expect(onDeviceUpdate).toHaveBeenCalledWith(paired);
+        });
+
         it('of a replaced client are removed by a reconnect', async () => {
             const onListUpdate = jest.fn();
             ipc.on('device-list-update', onListUpdate);

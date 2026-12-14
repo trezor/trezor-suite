@@ -550,7 +550,16 @@ impl AdapterManager {
                             .await;
                     }
                     CentralEvent::DeviceDiscovered(id) => {
-                        if let Some(device) = utils::scan_filter(&adapter, &id).await {
+                        // A known device does not need the Trezor service in the advertisement.
+                        // macOS can report it without services for many scans.
+                        let filtered = match utils::scan_filter(&adapter, &id).await {
+                            Some(device) => Some(device),
+                            None if self_ref.is_known_peripheral(&id.to_string()).await => {
+                                adapter.peripheral(&id).await.ok()
+                            }
+                            None => None,
+                        };
+                        if let Some(device) = filtered {
                             info!("DeviceDiscovered {id:?} : {device:?}");
                             if let Ok(device) = self_ref.add_device(&id).await {
                                 if let Ok(devices) = self_ref.prune_devices(device).await {
