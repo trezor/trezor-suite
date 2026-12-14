@@ -1,24 +1,28 @@
 import { type Middleware, configureStore } from '@reduxjs/toolkit';
 
+import { type BuyFormCatalogs } from './buyFormCatalogs';
 import { type BuyFormRootState, buyFormActions } from './buyFormSlice';
-import { buyQuotesListenerMiddleware } from './buyQuotesListener';
+import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
+import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
+import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import { buyThunks } from '../../thunks/buy';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
 jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: BuyFormRootState) => state.tradingForms.buy.isOpen;
-    const selectBuyFormQuotesRequestKey = (state: BuyFormRootState) =>
+    const selectBuyFormQuotesRequest = (
+        state: BuyFormRootState,
+        { buyCatalog: catalog }: BuyFormCatalogs,
+    ) =>
         selectBuyFormIsOpen(state) && state.tradingForms.buy.amount
-            ? state.tradingForms.buy.amount
+            ? { amount: state.tradingForms.buy.amount, country: catalog?.buyInfo.country }
             : undefined;
 
     return {
         selectBuyFormIsOpen,
-        selectBuyFormQuotesRequestKey,
-        selectBuyFormQuotesRequest: (state: BuyFormRootState) =>
-            selectBuyFormQuotesRequestKey(state)
-                ? { amount: state.tradingForms.buy.amount }
-                : undefined,
+        selectBuyFormQuotesRequest,
+        selectBuyFormQuotesRequestKey: (state: BuyFormRootState, catalogs: BuyFormCatalogs) =>
+            JSON.stringify(selectBuyFormQuotesRequest(state, catalogs)),
     };
 });
 
@@ -34,14 +38,24 @@ jest.mock('../../thunks/buy', () => ({
     },
 }));
 
-const quotesListenerMiddleware: Middleware = buyQuotesListenerMiddleware.middleware;
+const buyCatalog: TradingBuyCatalog = {
+    buyInfo: { country: 'CZ', providers: [], defaultAmountsOfFiatCurrencies: new Map() },
+    providerInfos: {},
+    supportedCryptoCurrencies: new Set(),
+    supportedFiatCurrencies: new Set(),
+};
 
-const createStore = () =>
-    configureStore({
+const createStore = (queryClient = mockTradingQueryClient()) => {
+    const quotesListenerMiddleware: Middleware = prepareBuyQuotesListenerMiddleware(() => ({
+        services: { queryClient },
+    }));
+
+    return configureStore({
         reducer: { tradingForms: tradingFormsReducer },
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({ serializableCheck: false }).prepend(quotesListenerMiddleware),
     });
+};
 
 beforeEach(() => {
     jest.useFakeTimers();
@@ -60,7 +74,10 @@ it('fetches quotes with the request of the open form', async () => {
     await jest.advanceTimersByTimeAsync(300);
 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
-    expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({ amount: '100' });
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({
+        amount: '100',
+        country: undefined,
+    });
     expect(store.getState().tradingForms.buy.isFetchingQuotes).toBe(false);
 });
 
@@ -71,4 +88,17 @@ it('does not fetch quotes for a closed form', async () => {
     await jest.advanceTimersByTimeAsync(300);
 
     expect(buyThunks.handleRequestThunk).not.toHaveBeenCalled();
+});
+
+it('fetches quotes with the buy catalog in the query cache', async () => {
+    const store = createStore(mockTradingQueryClient({ buyCatalog }));
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({
+        amount: '100',
+        country: buyCatalog.buyInfo.country,
+    });
 });

@@ -19,7 +19,7 @@ import { BuyDetails } from './components/BuyDetails';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { useBuyFormActions } from './hooks/useBuyFormActions';
-import { useBuyFormSelector } from './hooks/useBuyFormSelector';
+import { useBuyFormCatalogSelector, useBuyFormSelector } from './hooks/useBuyFormSelector';
 import {
     selectBuyFormIsSubmittable,
     selectBuyFormReceiveAddress,
@@ -36,7 +36,7 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
     const hasQuote = useBuyFormSelector(selectBuyFormHasQuote);
     const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);
     const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
-    const isSubmittable = useBuyFormSelector(selectBuyFormIsSubmittable);
+    const isSubmittable = useBuyFormCatalogSelector(selectBuyFormIsSubmittable);
     const tradeServerEnvironment = useBuyFormSelector(selectTradeServerEnvironment);
     const { submit } = useBuyFormActions();
     const { dispatch } = useServices(injectDispatch);

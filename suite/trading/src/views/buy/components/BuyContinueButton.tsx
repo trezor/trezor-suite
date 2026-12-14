@@ -2,11 +2,11 @@ import { Translation } from '@suite/intl';
 import { Button } from '@trezor/components';
 
 import { useReceiveContext } from '../../../components/ReceiveContext/receiveContext';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
+import { useBuyFormCatalogSelector } from '../hooks/useBuyFormSelector';
 import { selectBuyFormIsReceiveAddressMissing } from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
-    const isReceiveAddressMissing = useBuyFormSelector(selectBuyFormIsReceiveAddressMissing);
+    const isReceiveAddressMissing = useBuyFormCatalogSelector(selectBuyFormIsReceiveAddressMissing);
 
     const receiveContext = useReceiveContext();
 
