@@ -238,7 +238,7 @@ export const createPackageCompositionRoot = (deps: DispatchDep) => {
 
 #### 🔴 Thunks
 
-`extra` is the only way to give a thunk anything, and it is shared by every thunk in the app. A package's public thunk can use a service private to the package only if the package's composition root exposes the service for `extra`:
+A statically exported thunk cannot close over private dependencies, and passing them as call arguments would expose them to every caller. It has to take them from `extra`, which is shared by every thunk in the app — so a package's composition root must expose its private services for `extra`:
 
 ```ts
 // package/src/createServicePrivateA.ts: an implementation detail
