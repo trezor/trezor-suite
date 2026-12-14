@@ -212,6 +212,10 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings,
     }
 
     public uiResponse(response: UiResponseEvent) {
+        // A response can arrive after dispose(), e.g. a backend answer finishing during a page
+        // reload. The Core that requested it is gone, so there is nobody to receive it.
+        if (!this.coreManager.get()) return;
+
         this.handleCoreMessage(response);
     }
 
