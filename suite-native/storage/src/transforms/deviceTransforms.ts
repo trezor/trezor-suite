@@ -9,7 +9,6 @@ const serializeDevice = (device: AcquiredDevice): Omit<AcquiredDevice, 'path'> &
     ...device,
     path: '',
     remember: true,
-    temporaryRemember: false,
     connected: false,
     authenticityChecks: filterInconclusiveAuthenticityChecks(device.authenticityChecks),
 });
@@ -23,7 +22,7 @@ export const devicePersistTransform = createTransform<
             inboundState,
             // only for type-narrowing; this is already projected into device.remember in `shouldDeviceBeRemembered`
             A.filter(isDeviceAcquired),
-            A.filter(device => !!device.remember && device.temporaryRemember !== true),
+            A.filter(device => !!device.remember),
             A.map(serializeDevice),
         ),
     undefined,
