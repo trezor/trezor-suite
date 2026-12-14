@@ -2,6 +2,7 @@ import { type Store } from '@reduxjs/toolkit';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
     type TradingError,
     type TradingRootStateWithDeviceAndAccounts,
@@ -123,12 +124,10 @@ const btc1Account = getBtcAccount({ descriptor: asAccountDescriptor('btc1') });
 const btc2Account = getBtcAccount({ descriptor: asAccountDescriptor('btc2') });
 
 // The device of the trading account: the SLIP-24 support is read from the device that signs.
-const accountDevice = {
-    key: 'device-key',
-    id: 'device-id',
-    state: { staticSessionId: btc1Account.deviceState },
-    features: { major_version: 2, minor_version: 12, patch_version: 5 },
-};
+const accountDevice = mockSuiteDevice(
+    { state: { staticSessionId: btc1Account.deviceState } },
+    { major_version: 2, minor_version: 12, patch_version: 5 },
+);
 
 describe('useTradingTransaction', () => {
     const getMockAccounts = () => [btc1Account, btc2Account];
