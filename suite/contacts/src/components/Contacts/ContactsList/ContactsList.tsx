@@ -10,6 +10,7 @@ import { parseStaticSessionId } from '@trezor/device-utils';
 
 import { AddContactModal } from './AddContactModal/AddContactModal';
 import { ContactRow } from './ContactRow/ContactRow';
+import { UnknownRequestsCard } from './UnknownRequestsCard';
 
 export type ContactsListProps = {
     staticSessionId: StaticSessionId;
@@ -24,53 +25,60 @@ export const ContactsList = ({ staticSessionId }: ContactsListProps) => {
     const [isAddContactOpen, setIsAddContactOpen] = useState(false);
 
     return (
-        <Card data-testid="@contacts/list">
-            <Column gap={12} alignItems="stretch">
-                <Row justifyContent="space-between">
-                    <H3>
-                        <Translation id="TR_CONTACTS" />
-                    </H3>
-                    <Button
-                        size="small"
-                        isDisabled={!isContactsWardEnabled}
-                        onClick={() => setIsAddContactOpen(true)}
-                        data-testid="@contacts/add"
-                    >
-                        <Translation id="TR_CONTACTS_ADD" />
-                    </Button>
-                </Row>
+        <Column gap={16} alignItems="stretch">
+            <UnknownRequestsCard
+                staticSessionId={staticSessionId}
+                contactNpubs={contacts.map(contact => contact.npub)}
+            />
 
-                {!isContactsWardEnabled && (
-                    <Banner
-                        intent="warning"
-                        description={<Translation id="TR_CONTACTS_EXPERIMENTAL_FEATURES_OFF" />}
+            <Card data-testid="@contacts/list">
+                <Column gap={12} alignItems="stretch">
+                    <Row justifyContent="space-between">
+                        <H3>
+                            <Translation id="TR_CONTACTS" />
+                        </H3>
+                        <Button
+                            size="small"
+                            isDisabled={!isContactsWardEnabled}
+                            onClick={() => setIsAddContactOpen(true)}
+                            data-testid="@contacts/add"
+                        >
+                            <Translation id="TR_CONTACTS_ADD" />
+                        </Button>
+                    </Row>
+
+                    {!isContactsWardEnabled && (
+                        <Banner
+                            intent="warning"
+                            description={<Translation id="TR_CONTACTS_EXPERIMENTAL_FEATURES_OFF" />}
+                        />
+                    )}
+
+                    {contacts.length === 0 ? (
+                        <Paragraph typographyStyle="body-sm" intent="neutral" priority="secondary">
+                            <Translation id="TR_CONTACTS_EMPTY" />
+                        </Paragraph>
+                    ) : (
+                        <Column gap={8} alignItems="stretch">
+                            {contacts.map(contact => (
+                                <ContactRow
+                                    key={contact.id}
+                                    staticSessionId={staticSessionId}
+                                    npub={contact.npub}
+                                    name={contact.name}
+                                />
+                            ))}
+                        </Column>
+                    )}
+                </Column>
+
+                {isAddContactOpen && (
+                    <AddContactModal
+                        staticSessionId={staticSessionId}
+                        onClose={() => setIsAddContactOpen(false)}
                     />
                 )}
-
-                {contacts.length === 0 ? (
-                    <Paragraph typographyStyle="body-sm" intent="neutral" priority="secondary">
-                        <Translation id="TR_CONTACTS_EMPTY" />
-                    </Paragraph>
-                ) : (
-                    <Column gap={12} alignItems="stretch" hasDivider>
-                        {contacts.map(contact => (
-                            <ContactRow
-                                key={contact.id}
-                                staticSessionId={staticSessionId}
-                                npub={contact.npub}
-                                name={contact.name}
-                            />
-                        ))}
-                    </Column>
-                )}
-            </Column>
-
-            {isAddContactOpen && (
-                <AddContactModal
-                    staticSessionId={staticSessionId}
-                    onClose={() => setIsAddContactOpen(false)}
-                />
-            )}
-        </Card>
+            </Card>
+        </Column>
     );
 };

@@ -4,8 +4,13 @@ import {
     selectContactsRelayUrlsSetting,
     selectIsContactsEnabled,
 } from '@suite/settings';
-import { getContactsRelayUrls, getContactsSlip44 } from '@suite-common/contacts';
-import { type DeviceRootState } from '@suite-common/device';
+import {
+    type ContactsRootState,
+    getContactsRelayUrls,
+    getContactsSlip44,
+    isContactAddressRequestPending,
+} from '@suite-common/contacts';
+import { type DeviceRootState, selectDeviceStaticSessionId } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectSuiteSyncContactAddresses,
@@ -76,3 +81,20 @@ export const selectContactsRelayUrls = createWeakMapSelector.withTypes<SuiteSett
     [selectContactsRelayUrlsSetting],
     getContactsRelayUrls,
 );
+
+const selectContactsWallets = (state: ContactsRootState) => state.contacts.wallets;
+
+/** The selected wallet's address requests that wait for an answer, newest first. */
+export const selectPendingContactAddressRequests = createWeakMapSelector.withTypes<
+    ContactsRootState & DeviceRootState
+>()([selectDeviceStaticSessionId, selectContactsWallets], (staticSessionId, wallets) =>
+    returnStableArrayIfEmpty(
+        (staticSessionId ? (wallets[staticSessionId]?.addressRequests ?? []) : [])
+            .filter(isContactAddressRequestPending)
+            .toSorted((a, b) => b.requestedAt - a.requestedAt),
+    ),
+);
+
+export const selectPendingContactAddressRequestCount = (
+    state: ContactsRootState & DeviceRootState,
+) => selectPendingContactAddressRequests(state).length;

@@ -16,6 +16,7 @@ import { type TorState, TorStatus } from '@suite/tor';
 import { tradingFlowReducer } from '@suite/trading';
 import { type AnalyticsState } from '@suite-common/analytics-redux';
 import { type ConnectPopupState } from '@suite-common/connect-popup';
+import { contactsInitialState } from '@suite-common/contacts';
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { type FirmwareUpdateState } from '@suite-common/firmware';
 import { type GeolocationState } from '@suite-common/geolocation';
@@ -75,6 +76,7 @@ export const mockInitialAppState = {
         wallets: {},
     } as SuiteSyncDataState,
     suiteSync: initialSuiteSyncDesktopState,
+    contacts: contactsInitialState,
     suiteSyncQuotaManager: quotaManagerInitialState,
     referAFriend: referAFriendInitialState,
     window: {

@@ -24,6 +24,8 @@ export type AddressRequestRowProps = {
     npub: string;
     slip44: number;
     onSent: (address: string) => void;
+    /** In a contact's detail, which already names the contact and shows its npub. */
+    isSenderShown?: boolean;
 };
 
 export const AddressRequestRow = ({
@@ -31,6 +33,7 @@ export const AddressRequestRow = ({
     npub,
     slip44,
     onSent,
+    isSenderShown = true,
 }: AddressRequestRowProps) => {
     const contactName = useSelector(
         (state: SuiteSyncDataRootState) =>
@@ -59,12 +62,16 @@ export const AddressRequestRow = ({
     return (
         <Column gap={8} alignItems="stretch" data-testid={`@contacts/request/${npub}`}>
             <Column alignItems="flex-start" gap={4}>
-                <Text typographyStyle="body-md-strong">
-                    {contactName ?? <Translation id="TR_CONTACTS_REQUEST_UNKNOWN_SENDER" />}
-                </Text>
-                <Text isMonospaced typographyStyle="body-xs" wordBreak="break-all">
-                    {npub}
-                </Text>
+                {isSenderShown && (
+                    <>
+                        <Text typographyStyle="body-md-strong">
+                            {contactName ?? <Translation id="TR_CONTACTS_REQUEST_UNKNOWN_SENDER" />}
+                        </Text>
+                        <Text isMonospaced typographyStyle="body-xs" wordBreak="break-all">
+                            {npub}
+                        </Text>
+                    </>
+                )}
                 <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
                     {networkName !== undefined ? (
                         <Translation
