@@ -9,6 +9,7 @@ import {
     upsertManyAddresses,
     upsertManyContactAddresses,
     upsertManyContacts,
+    upsertManyIssuedContactAddresses,
     upsertManyOutputs,
     upsertManyWallets,
 } from './suiteSyncDataReducer';
@@ -42,6 +43,15 @@ export const createSuiteSyncListener = (deps: SuiteSyncListenerDeps): SuiteSyncL
             const { walletDescriptor } = parseStaticSessionId(deviceStaticSessionId);
             deps.dispatch(
                 upsertManyContactAddresses({ walletDescriptor, contactAddresses: entities }),
+            );
+        },
+        issuedContactAddresses: (deviceStaticSessionId, entities) => {
+            const { walletDescriptor } = parseStaticSessionId(deviceStaticSessionId);
+            deps.dispatch(
+                upsertManyIssuedContactAddresses({
+                    walletDescriptor,
+                    issuedContactAddresses: entities,
+                }),
             );
         },
     },

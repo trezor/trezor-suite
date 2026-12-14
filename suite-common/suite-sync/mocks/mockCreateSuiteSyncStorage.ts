@@ -4,6 +4,7 @@ import {
     ContactAddressTable,
     ContactTable,
     InferSuiteSyncTableEntity,
+    IssuedContactAddressTable,
     OutputTable,
     SuiteSyncStorage,
     SuiteSyncTable,
@@ -24,6 +25,7 @@ type CreateSuiteSyncStorageMockParams = {
     outputs?: Partial<OutputTable>;
     contacts?: Partial<ContactTable>;
     contactAddresses?: Partial<ContactAddressTable>;
+    issuedContactAddresses?: Partial<IssuedContactAddressTable>;
     forceResync?: SuiteSyncStorage['forceResync'];
     disconnectRelay?: SuiteSyncStorage['disconnectRelay'];
     updateRelayUrl?: SuiteSyncStorage['updateRelayUrl'];
@@ -40,6 +42,9 @@ export const createSuiteSyncStorageMock = (params: CreateSuiteSyncStorageMockPar
             contacts: createSuiteSyncTableMock<ContactTable>(params.contacts),
             contactAddresses: createSuiteSyncTableMock<ContactAddressTable>(
                 params.contactAddresses,
+            ),
+            issuedContactAddresses: createSuiteSyncTableMock<IssuedContactAddressTable>(
+                params.issuedContactAddresses,
             ),
         },
         forceResync: params.forceResync ?? mockNotExpected('forceResync'),
