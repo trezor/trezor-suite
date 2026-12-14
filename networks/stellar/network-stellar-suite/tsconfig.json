@@ -20,7 +20,6 @@
         {
             "path": "../../../suite-common/wallet-utils"
         },
-        { "path": "../../../suite/account" },
         { "path": "../../../suite/analytics" },
         { "path": "../../../suite/fees" },
         { "path": "../../../suite/form" },

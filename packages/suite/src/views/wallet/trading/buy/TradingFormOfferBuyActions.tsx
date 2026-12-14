@@ -40,7 +40,7 @@ export const TradingFormOfferBuyActions = () => {
         useTradingFormOfferCommon<'buy'>();
     const isButtonDisabled = isBaseButtonDisabled || state.isFormLoading;
 
-    const { stellarActivateButton, stellarActivateModal } = useTradingStellarActivation({
+    const { stellarActivateButton } = useTradingStellarActivation({
         account: selectedAccount ?? undefined,
         receiveCryptoId: selectedAssetCryptoId ?? undefined,
     });
@@ -92,7 +92,6 @@ export const TradingFormOfferBuyActions = () => {
     return (
         <>
             {renderActionButton()}
-            {stellarActivateModal}
             <TradingFormOfferOTC />
         </>
     );

@@ -14,6 +14,7 @@ import {
     selectListedWalletAssetTokenInfo,
     selectWalletAccountsCountByAssetKey,
     selectWalletAssetAccounts,
+    selectWalletAssetCandidateAccounts,
     selectWalletAssetHiddenReason,
 } from '@suite-common/assets';
 import {
@@ -55,7 +56,8 @@ import {
     WalletIcon,
     XIcon,
 } from '@trezor/icons';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectGetAssetActivation } from '@trezor/network-module-suite-types';
+import { injectDispatch, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { WrappedNativeFirmwareUpgradeModal } from '#src/components/earn/yield/common/WrappedNativeFirmwareUpgradeModal';
 import {
@@ -72,7 +74,6 @@ import { AssetDetailSignVerifyModal } from '#src/views/home/AssetDetail/AssetDet
 
 import { AssetDetailMenuAddressField } from './AssetDetailMenuAddressField';
 import { AssetDetailMenuNetworkRow } from './AssetDetailMenuNetworkRow';
-import { AssetDetailStellarTokenDeactivation } from './AssetDetailStellarTokenDeactivation';
 import { getAssetAddressFields } from './getAssetAddressFields';
 import { selectStellarContractTokenWatchingAccounts } from './selectStellarContractTokenWatchingAccounts';
 
@@ -81,7 +82,11 @@ type AssetDetailMenuProps = {
 };
 
 export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { analytics, dispatch, getAssetActivation } = useServices(
+        injectDesktopAnalytics,
+        injectDispatch,
+        injectGetAssetActivation,
+    );
     const networkSymbol = useSelector(state =>
         selectListedWalletAssetNetworkSymbol(state, assetKey),
     );
@@ -98,6 +103,11 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const explorerUrl = useExternalLink(
         useSelector(state => selectListedWalletAssetExplorerUrl(state, assetKey)),
     );
+    const trustlineAccounts = useSelector(state =>
+        networkSymbol === undefined
+            ? returnStableArrayIfEmpty([])
+            : selectWalletAssetCandidateAccounts(state, networkSymbol, contractAddress),
+    );
     const contractTokenWatchingAccounts = useSelector(state =>
         selectStellarContractTokenWatchingAccounts(state, assetKey),
     );
@@ -112,7 +122,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
     const [isSignVerifyModalOpen, setIsSignVerifyModalOpen] = useState(false);
-    const [isDeactivationOpen, setIsDeactivationOpen] = useState(false);
+    const [isDeactivationAccountPickerOpen, setIsDeactivationAccountPickerOpen] = useState(false);
     const [isRemovalAccountPickerOpen, setIsRemovalAccountPickerOpen] = useState(false);
     const [wrappedNativeFlow, setWrappedNativeFlow] = useState<WrappedNativeFlowType>();
 
@@ -228,6 +238,34 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
         }
     };
 
+    const deactivateTrustlineToken = async (account: Account) => {
+        if (contractAddress === undefined) {
+            return;
+        }
+
+        setIsDeactivationAccountPickerOpen(false);
+        const result = await getAssetActivation(account.symbol)?.deactivate({
+            account,
+            contractAddress,
+        });
+
+        if (result === 'completed' && trustlineAccounts.length === 1) {
+            dispatch(gotoThunk({ routeName: previousRoute.name, params: previousRoute.params }));
+        }
+    };
+
+    const startTrustlineDeactivation = () => {
+        const [onlyAccount] = trustlineAccounts;
+
+        if (trustlineAccounts.length === 1 && onlyAccount !== undefined) {
+            deactivateTrustlineToken(onlyAccount);
+
+            return;
+        }
+
+        setIsDeactivationAccountPickerOpen(true);
+    };
+
     const startContractTokenRemoval = () => {
         const [onlyAccount] = contractTokenWatchingAccounts;
 
@@ -339,7 +377,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
         {
             label: <Translation id="TR_DEACTIVATE_TOKEN" />,
             icon: XIcon,
-            onClick: () => setIsDeactivationOpen(true),
+            onClick: startTrustlineDeactivation,
             isHidden: !isStellarTrustlineToken,
             'data-testid': '@asset-detail/menu/deactivate-token',
         },
@@ -418,12 +456,14 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
                 />
             )}
             <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
-            {isDeactivationOpen && contractAddress !== undefined && (
-                <AssetDetailStellarTokenDeactivation
+            {isDeactivationAccountPickerOpen && (
+                <AssetDetailAccountPickerModal
                     assetKey={assetKey}
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    onClose={() => setIsDeactivationOpen(false)}
+                    heading={<Translation id="TR_DEACTIVATE_TOKEN" />}
+                    accounts={trustlineAccounts}
+                    onAccountClick={deactivateTrustlineToken}
+                    onClose={() => setIsDeactivationAccountPickerOpen(false)}
+                    data-testid="@asset-detail/deactivate-token"
                 />
             )}
             {isRemovalAccountPickerOpen && (

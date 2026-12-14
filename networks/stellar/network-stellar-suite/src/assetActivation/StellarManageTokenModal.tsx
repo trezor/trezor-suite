@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Fees, useComposedLevelsPlaceholder, useFees } from '@suite/fees';
 import { Form } from '@suite/form';
@@ -26,47 +25,35 @@ import { formatNetworkAmount, getConvertedOrDefaultFeeInfo } from '@suite-common
 import { Banner, Button, Column, Modal, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SpinnerIcon, WarningIcon } from '@trezor/icons';
-import { type NetworkSymbol } from '@trezor/network-module-types';
 import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-type StellarManageTokenModalProps =
-    | {
-          mode: 'activate';
-          symbol: NetworkSymbol;
-          contractAddress: string;
-          account?: Account;
-          onSuccess?: () => void;
-          onCancel: () => void;
-      }
-    | {
-          mode: 'deactivate';
-          symbol: NetworkSymbol;
-          contractAddress: string;
-          account?: Account;
-          tokenBalance: string;
-          onSuccess?: () => void;
-          onCancel: () => void;
-      };
+type StellarManageTokenModalProps = {
+    mode: 'activate' | 'deactivate';
+    account: Account;
+    contractAddress: string;
+    onSuccess: () => void;
+    onCancel: () => void;
+};
 
-export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => {
+export const StellarManageTokenModal = ({
+    mode,
+    account,
+    contractAddress,
+    onSuccess,
+    onCancel,
+}: StellarManageTokenModalProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { mode, symbol, contractAddress, onSuccess, onCancel } = props;
-    const tokenBalance = mode === 'deactivate' ? props.tokenBalance : undefined;
-    const selectedAccount = useSelector(selectSelectedAccount);
-    const account = props.account ?? selectedAccount;
+    const { symbol } = account;
     const rawFeeInfo = useSelector((state: FeesRootState) =>
         selectRawNetworkFeeInfo(state, symbol),
     );
     const { translationString } = useTranslation();
     const [isProcessing, setIsProcessing] = useState(false);
 
-    const network = getNetwork(symbol);
-    const resolvedNetworkType = account?.networkType ?? network.networkType;
-
     const feeInfo = getConvertedOrDefaultFeeInfo({
-        networkType: resolvedNetworkType,
+        networkType: account.networkType,
         feeInfo: rawFeeInfo,
     });
 
@@ -106,7 +93,7 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
 
     // Check if balance is sufficient for activation (need fee + base reserve for new trustline)
     const insufficientBalanceInfo = useMemo(() => {
-        if (mode !== 'activate' || account?.networkType !== 'stellar') {
+        if (mode !== 'activate' || account.networkType !== 'stellar') {
             return null;
         }
         const availableBalance = BigNumber(account.availableBalance);
@@ -124,13 +111,15 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
         return null;
     }, [mode, account, currentFee, symbol]);
 
-    if (account?.networkType !== 'stellar') {
+    if (account.networkType !== 'stellar') {
         return null;
     }
 
     const tokenCode = contractAddress.split('-')[0];
 
     // For deactivation, check balance first and show warning if not zero
+    const tokenBalance = account.tokens?.find(token => token.contract === contractAddress)?.balance;
+
     if (mode === 'deactivate' && tokenBalance && !BigNumber(tokenBalance).isZero()) {
         return (
             <Modal
@@ -218,7 +207,7 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
                     );
                 }
 
-                onSuccess?.();
+                onSuccess();
                 onCancel();
             } else if (isError) {
                 const errorMessage = result.payload?.message || 'Unknown error';

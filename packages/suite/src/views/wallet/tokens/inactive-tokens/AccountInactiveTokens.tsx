@@ -39,10 +39,7 @@ export const AccountInactiveTokens = ({ selectedAccount }: AccountInactiveTokens
                     data-testid="@wallet/inactive-tokens/search"
                 />
                 {account.networkType === 'stellar' && (
-                    <StellarManualTokenActivation
-                        accountKey={account.key}
-                        networkSymbol={account.symbol}
-                    />
+                    <StellarManualTokenActivation account={account} />
                 )}
             </Row>
             <InactiveTokensTable selectedAccount={selectedAccount} searchQuery={searchQuery} />

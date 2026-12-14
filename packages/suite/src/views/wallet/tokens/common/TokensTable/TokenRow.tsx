@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetIcon } from '@suite/assets';
 import { TokenName } from '@suite/token';
@@ -20,7 +18,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
+import { injectGetAssetActivation } from '@trezor/network-module-suite-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { YieldBadge } from '#src/components/earn/YieldBadge/YieldBadge';
@@ -56,7 +54,7 @@ export const TokenRow = ({
     isCollapsed,
     yieldOpportunities,
 }: TokenRowProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getAssetActivation } = useServices(injectDispatch, injectGetAssetActivation);
     const device = useSelector(selectSelectedDevice);
     const isTokenKnown = useSelector(state =>
         selectIsSpecificCoinDefinitionKnown(state, account.symbol, token.contract as TokenAddress),
@@ -69,8 +67,6 @@ export const TokenRow = ({
         yieldOpportunities,
     });
 
-    const [showDeactivateModal, setShowDeactivateModal] = useState(false);
-
     const isWatchedContractToken = useSelector(state =>
         selectIsStellarContractTokenWatched(state, account.key, token.contract),
     );
@@ -80,7 +76,10 @@ export const TokenRow = ({
 
     const handleDeactivateToken = () => {
         if (token.standard !== 'STELLAR-CONTRACT') {
-            setShowDeactivateModal(true);
+            getAssetActivation(account.symbol)?.deactivate({
+                account,
+                contractAddress: token.contract,
+            });
 
             return;
         }
@@ -100,108 +99,96 @@ export const TokenRow = ({
     if (!unusedAddress || !device) return null;
 
     return (
-        <>
-            <Table.Row isCollapsed={isCollapsed} data-testid={`@token-row/${token.symbol}`}>
-                <Table.Cell>
-                    <Row gap={8}>
-                        <AssetDetailLink
-                            symbol={account.symbol}
+        <Table.Row isCollapsed={isCollapsed} data-testid={`@token-row/${token.symbol}`}>
+            <Table.Cell>
+                <Row gap={8}>
+                    <AssetDetailLink
+                        symbol={account.symbol}
+                        contractAddress={toTokenAddress(token.contract)}
+                        gap={8}
+                    >
+                        <AssetIcon
+                            networkSymbol={account.symbol}
                             contractAddress={toTokenAddress(token.contract)}
-                            gap={8}
-                        >
-                            <AssetIcon
-                                networkSymbol={account.symbol}
-                                contractAddress={toTokenAddress(token.contract)}
-                                size={24}
-                                shouldTryToFetch={isTokenKnown}
-                            />
-                            <TokenName
-                                networkSymbol={account.symbol}
-                                tokenContract={toTokenAddress(token.contract)}
-                            />
-                        </AssetDetailLink>
-                        {yieldBadge && (
-                            <YieldBadge
-                                rate={yieldBadge.apy}
-                                rateKind="apy"
-                                variant={yieldBadge.hasVaultPosition ? 'active' : 'inactive'}
-                                account={account}
-                                vaultId={yieldBadge.vaultId}
-                                analyticsFrom={
-                                    type === 'defi' ? 'account-defi-tokens' : 'account-tokens'
-                                }
-                            />
-                        )}
-                    </Row>
-                </Table.Cell>
+                            size={24}
+                            shouldTryToFetch={isTokenKnown}
+                        />
+                        <TokenName
+                            networkSymbol={account.symbol}
+                            tokenContract={toTokenAddress(token.contract)}
+                        />
+                    </AssetDetailLink>
+                    {yieldBadge && (
+                        <YieldBadge
+                            rate={yieldBadge.apy}
+                            rateKind="apy"
+                            variant={yieldBadge.hasVaultPosition ? 'active' : 'inactive'}
+                            account={account}
+                            vaultId={yieldBadge.vaultId}
+                            analyticsFrom={
+                                type === 'defi' ? 'account-defi-tokens' : 'account-tokens'
+                            }
+                        />
+                    )}
+                </Row>
+            </Table.Cell>
 
-                <Table.Cell>
-                    <Column alignItems="flex-start">
-                        {!hideRates && (
-                            <BaseCurrencyValue
-                                amount={token.balance || ''}
-                                symbol={network.symbol}
-                                tokenAddress={token.contract as TokenAddress}
-                                showLoadingSkeleton
-                            />
-                        )}
-                        <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
-                            {/* TODO(stellar): I think it would be better to display the asset code as a symbol. */}
-                            <FormattedCryptoAmount
-                                data-testid={`@token-row/${token.name}/crypto-amount`}
-                                value={token.balance}
-                                networkSymbol={account.symbol}
-                                contractAddress={toTokenAddress(token.contract)}
-                                isCompact
-                            />
-                        </Text>
-                    </Column>
-                </Table.Cell>
+            <Table.Cell>
+                <Column alignItems="flex-start">
+                    {!hideRates && (
+                        <BaseCurrencyValue
+                            amount={token.balance || ''}
+                            symbol={network.symbol}
+                            tokenAddress={token.contract as TokenAddress}
+                            showLoadingSkeleton
+                        />
+                    )}
+                    <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
+                        {/* TODO(stellar): I think it would be better to display the asset code as a symbol. */}
+                        <FormattedCryptoAmount
+                            data-testid={`@token-row/${token.name}/crypto-amount`}
+                            value={token.balance}
+                            networkSymbol={account.symbol}
+                            contractAddress={toTokenAddress(token.contract)}
+                            isCompact
+                        />
+                    </Text>
+                </Column>
+            </Table.Cell>
 
-                {!hideRates && (
-                    <>
-                        <Table.Cell align="end">
-                            <PriceTicker
+            {!hideRates && (
+                <>
+                    <Table.Cell align="end">
+                        <PriceTicker
+                            symbol={network.symbol}
+                            contractAddress={token.contract as TokenAddress}
+                        />
+                    </Table.Cell>
+                    {type !== 'defi' && (
+                        <Table.Cell>
+                            <TrendTicker
                                 symbol={network.symbol}
                                 contractAddress={token.contract as TokenAddress}
+                                noEmptyStateTooltip
                             />
                         </Table.Cell>
-                        {type !== 'defi' && (
-                            <Table.Cell>
-                                <TrendTicker
-                                    symbol={network.symbol}
-                                    contractAddress={token.contract as TokenAddress}
-                                    noEmptyStateTooltip
-                                />
-                            </Table.Cell>
-                        )}
-                    </>
-                )}
-
-                <Table.Cell align="end">
-                    <TokenRowActions
-                        type={type}
-                        token={token}
-                        tokenStatusType={tokenStatusType}
-                        account={account}
-                        network={network}
-                        yieldOpportunities={yieldOpportunities}
-                        isUnverifiedTable={isUnverifiedTable}
-                        isRemovableContractToken={isRemovableContractToken}
-                        onDeactivateToken={handleDeactivateToken}
-                    />
-                </Table.Cell>
-            </Table.Row>
-
-            {showDeactivateModal && (
-                <StellarManageTokenModal
-                    mode="deactivate"
-                    symbol={network.symbol}
-                    contractAddress={token.contract}
-                    tokenBalance={token.balance || '0'}
-                    onCancel={() => setShowDeactivateModal(false)}
-                />
+                    )}
+                </>
             )}
-        </>
+
+            <Table.Cell align="end">
+                <TokenRowActions
+                    type={type}
+                    token={token}
+                    tokenStatusType={tokenStatusType}
+                    account={account}
+                    network={network}
+                    yieldOpportunities={yieldOpportunities}
+                    isUnverifiedTable={isUnverifiedTable}
+                    isRemovableContractToken={isRemovableContractToken}
+                    onDeactivateToken={handleDeactivateToken}
+                />
+            </Table.Cell>
+        </Table.Row>
     );
 };

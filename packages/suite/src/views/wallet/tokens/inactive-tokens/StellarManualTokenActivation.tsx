@@ -2,11 +2,10 @@ import { useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { addStellarContractTokenThunk } from '@suite-common/wallet-core';
-import { type AccountKey } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { type NetworkSymbol } from '@trezor/network-module-types';
-import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
+import { injectGetAssetActivation } from '@trezor/network-module-suite-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import {
@@ -15,29 +14,29 @@ import {
 } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarTokenInputModal';
 
 type StellarManualTokenActivationProps = {
-    accountKey: AccountKey;
-    networkSymbol: NetworkSymbol;
+    account: Account;
 };
 
-export const StellarManualTokenActivation = ({
-    accountKey,
-    networkSymbol,
-}: StellarManualTokenActivationProps) => {
+export const StellarManualTokenActivation = ({ account }: StellarManualTokenActivationProps) => {
     const [isTokenInputOpen, setIsTokenInputOpen] = useState(false);
-    const [classicAssetKey, setClassicAssetKey] = useState<string | null>(null);
 
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getAssetActivation } = useServices(injectDispatch, injectGetAssetActivation);
 
     const submitToken = (token: StellarTokenInput) => {
         setIsTokenInputOpen(false);
 
         if (token.standard === 'STELLAR-CONTRACT') {
-            dispatch(addStellarContractTokenThunk({ accountKey, contract: token.contract }));
+            dispatch(
+                addStellarContractTokenThunk({ accountKey: account.key, contract: token.contract }),
+            );
 
             return;
         }
 
-        setClassicAssetKey(`${token.assetCode}-${token.assetIssuer}`);
+        getAssetActivation(account.symbol)?.activate({
+            account,
+            contractAddress: `${token.assetCode}-${token.assetIssuer}`,
+        });
     };
 
     return (
@@ -55,14 +54,6 @@ export const StellarManualTokenActivation = ({
                 <StellarTokenInputModal
                     onSubmit={submitToken}
                     onCancel={() => setIsTokenInputOpen(false)}
-                />
-            )}
-            {classicAssetKey !== null && (
-                <StellarManageTokenModal
-                    mode="activate"
-                    symbol={networkSymbol}
-                    contractAddress={classicAssetKey}
-                    onCancel={() => setClassicAssetKey(null)}
                 />
             )}
         </>

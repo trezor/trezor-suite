@@ -20,7 +20,7 @@
             "path": "../../packages/dependency-injection"
         },
         {
-            "path": "../../networks/stellar/network-stellar-suite"
+            "path": "../../networks/network-module/suite/suite-types"
         },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/suite" },

@@ -18,35 +18,13 @@ export const createStellarAssetActivationHost =
             return null;
         }
 
-        const { mode, account, contractAddress } = request;
-        const onSuccess = () => deps.store.finish('completed');
-        const onCancel = () => deps.store.finish('cancelled');
-
-        if (mode === 'activate') {
-            return (
-                <StellarManageTokenModal
-                    mode="activate"
-                    account={account}
-                    symbol={account.symbol}
-                    contractAddress={contractAddress}
-                    onSuccess={onSuccess}
-                    onCancel={onCancel}
-                />
-            );
-        }
-
-        const tokenBalance =
-            account.tokens?.find(token => token.contract === contractAddress)?.balance ?? '0';
-
         return (
             <StellarManageTokenModal
-                mode="deactivate"
-                account={account}
-                symbol={account.symbol}
-                contractAddress={contractAddress}
-                tokenBalance={tokenBalance}
-                onSuccess={onSuccess}
-                onCancel={onCancel}
+                mode={request.mode}
+                account={request.account}
+                contractAddress={request.contractAddress}
+                onSuccess={() => deps.store.finish('completed')}
+                onCancel={() => deps.store.finish('cancelled')}
             />
         );
     };

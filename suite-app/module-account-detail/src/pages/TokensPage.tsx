@@ -6,7 +6,7 @@ import { addStellarContractTokenThunk } from '@suite-common/wallet-core';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
+import { injectGetAssetActivation } from '@trezor/network-module-suite-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
     CoinsTable,
@@ -28,10 +28,9 @@ import { AccountInactiveTokensPage } from './AccountInactiveTokensPage';
 const TokensTabs = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [showManualInput, setShowManualInput] = useState(false);
-    const [manualTokenContract, setManualTokenContract] = useState<string | null>(null);
 
     const selectedAccount = useSelector(selectFullSelectedAccount);
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getAssetActivation } = useServices(injectDispatch, injectGetAssetActivation);
     const routeName = useSelector(selectRouteName);
 
     useEffect(() => {
@@ -66,15 +65,14 @@ const TokensTabs = () => {
             return;
         }
 
-        setManualTokenContract(`${token.assetCode}-${token.assetIssuer}`);
+        getAssetActivation(selectedAccount.account.symbol)?.activate({
+            account: selectedAccount.account,
+            contractAddress: `${token.assetCode}-${token.assetIssuer}`,
+        });
     };
 
     const closeManualInput = () => {
         setShowManualInput(false);
-    };
-
-    const closeManualActivateModal = () => {
-        setManualTokenContract(null);
     };
 
     // Show manual activation button only on inactive tokens tab for Stellar network
@@ -115,15 +113,6 @@ const TokensTabs = () => {
                 <StellarTokenInputModal
                     onSubmit={handleManualTokenSubmit}
                     onCancel={closeManualInput}
-                />
-            )}
-
-            {manualTokenContract && (
-                <StellarManageTokenModal
-                    mode="activate"
-                    symbol={selectedAccount.account.symbol}
-                    contractAddress={manualTokenContract}
-                    onCancel={closeManualActivateModal}
                 />
             )}
         </WalletLayout>

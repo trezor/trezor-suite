@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import styled from 'styled-components';
 
@@ -9,7 +9,7 @@ import { type SelectedAccountLoaded, type StellarTokenInfo } from '@suite-common
 import { getStellarInactiveTokens } from '@suite-common/wallet-utils';
 import { Button, Card, Row, Table, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
+import { injectGetAssetActivation } from '@trezor/network-module-suite-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -37,9 +37,8 @@ interface InactiveTokensTableProps {
 }
 
 export const InactiveTokensTable = ({ selectedAccount, searchQuery }: InactiveTokensTableProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getAssetActivation } = useServices(injectDispatch, injectGetAssetActivation);
     const { account } = selectedAccount;
-    const [tokenToActivate, setTokenToActivate] = useState<StellarTokenInfo | null>(null);
 
     const {
         data: allInactiveTokens,
@@ -80,10 +79,8 @@ export const InactiveTokensTable = ({ selectedAccount, searchQuery }: InactiveTo
     }, [searchQuery, allInactiveTokens]);
 
     const handleActivateToken = (token: StellarTokenInfo) => {
-        setTokenToActivate(token);
+        getAssetActivation(account.symbol)?.activate({ account, contractAddress: token.contract });
     };
-
-    const closeActivateModal = () => setTokenToActivate(null);
 
     // Only show for Stellar network
     if (account.symbol !== 'xlm') {
@@ -182,15 +179,6 @@ export const InactiveTokensTable = ({ selectedAccount, searchQuery }: InactiveTo
                     ))}
                 </Table.Body>
             </Table>
-
-            {tokenToActivate && (
-                <StellarManageTokenModal
-                    mode="activate"
-                    symbol={account.symbol}
-                    contractAddress={tokenToActivate.contract}
-                    onCancel={closeActivateModal}
-                />
-            )}
         </Card>
     );
 };

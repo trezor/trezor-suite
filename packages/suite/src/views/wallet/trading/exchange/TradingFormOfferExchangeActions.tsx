@@ -75,7 +75,7 @@ export const TradingFormOfferExchangeActions = () => {
         ),
     );
 
-    const { stellarActivateButton, stellarActivateModal } = useTradingStellarActivation({
+    const { stellarActivateButton } = useTradingStellarActivation({
         account: tradingReceiveAddress.selectedAccount ?? undefined,
         receiveCryptoId: selectedAssetCryptoId ?? undefined,
     });
@@ -230,11 +230,5 @@ export const TradingFormOfferExchangeActions = () => {
         );
     };
 
-    return (
-        <>
-            {renderActionButton()}
-
-            {stellarActivateModal}
-        </>
-    );
+    return renderActionButton();
 };
