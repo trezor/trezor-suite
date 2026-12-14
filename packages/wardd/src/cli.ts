@@ -1,0 +1,80 @@
+/* eslint-disable no-console */
+/**
+ * wardd [--socket PATH] --data-dir ~/.trezor-ward [--token-file F] [--memory] [--relay URL]
+ *                     listens on PATH, by default <data-dir>/wardd.sock (on Windows the named pipe
+ *                     \\.\pipe\trezor-wardd-<user>); the socket's directory must be closed to others
+ *       [--quota-manager URL]
+ *                     with --relay: the Quota Manager holding owners' storage on that relay
+ *       [--verbose]   log every call, its outcome and the device messages it exchanged
+ *
+ * With no --token-file, a token is generated into `<data-dir>/token` (mode 0600) and reused.
+ */
+import os from 'os';
+import path from 'path';
+
+import { lockDataDir, prepareDataDir, readOrCreateToken } from './dataDir';
+import { isStorageError, markEvoluStoresFailed } from './evoluBackend';
+import { defaultSocketPath, startServer } from './server';
+import { Wardd } from './service';
+
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(`--${name}`);
+const value = (name: string) => {
+    const i = args.indexOf(`--${name}`);
+
+    return i >= 0 ? args[i + 1] : undefined;
+};
+
+const main = async () => {
+    const memory = flag('memory');
+    const dataDir = value('data-dir') ?? path.join(os.homedir(), '.trezor-ward');
+    await prepareDataDir(dataDir);
+    const unlock = await lockDataDir(dataDir);
+    // A failing disk ends the affected writes and reopens the stores; anything else is a bug that
+    // ends wardd, as it would without this.
+    process.on('uncaughtException', error => {
+        if (!isStorageError(error)) {
+            console.error(error);
+            process.exit(1);
+        }
+        console.error(`wardd: the local store failed (${error.message}); reopening it`);
+        markEvoluStoresFailed();
+    });
+    const verbose = flag('verbose');
+    if (value('quota-manager') && !value('relay')) {
+        console.error('--quota-manager needs the --relay it holds storage on');
+        process.exit(2);
+    }
+    const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ${line}\n`);
+    const wardd = await Wardd.create({
+        dataDir: memory ? null : dataDir,
+        memory,
+        relayUrl: value('relay'),
+        quotaManagerUrl: value('quota-manager'),
+        log: verbose ? log : undefined,
+    });
+    const server = await startServer({
+        log: verbose ? log : undefined,
+        wardd,
+        token: await readOrCreateToken(dataDir, value('token-file')),
+        socketPath: value('socket') ?? defaultSocketPath(dataDir),
+    });
+    console.log(
+        `wardd listening on ${server.socketPath} (data: ${memory ? 'memory' : dataDir}` +
+            `${value('relay') ? `, relay: ${value('relay')}` : ''}` +
+            `${value('quota-manager') ? `, quota manager: ${value('quota-manager')}` : ''})`,
+    );
+    const stop = async () => {
+        await server.close();
+        await wardd.close();
+        await unlock();
+        process.exit(0);
+    };
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+};
+
+main().catch(e => {
+    console.error(e);
+    process.exit(1);
+});
