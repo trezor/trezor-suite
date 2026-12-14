@@ -1,0 +1,17 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "include": [
+        "src/**/*",
+        "vite.config.ts",
+        "package.json"
+    ],
+    "compilerOptions": {
+        "outDir": "libDev",
+        "jsx": "react-jsx",
+        "jsxImportSource": "preact"
+    },
+    "references": [
+        { "path": "../perf-e2e" },
+        { "path": "../eslint" }
+    ]
+}

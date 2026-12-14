@@ -1,0 +1,155 @@
+:root {
+    color-scheme: light dark;
+    --bg: #fff;
+    --fg: #111;
+    --muted: #666;
+    --line: #e4e4e7;
+    --panel: #fafafa;
+    --accent: #0a7;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0e0e10;
+        --fg: #ececee;
+        --muted: #9a9aa2;
+        --line: #26262b;
+        --panel: #161619;
+    }
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    padding: 2rem 1rem 4rem;
+    background: var(--bg);
+    color: var(--fg);
+    font:
+        14px/1.55 -apple-system,
+        BlinkMacSystemFont,
+        system-ui,
+        sans-serif;
+}
+main {
+    max-width: 68rem;
+    margin: 0 auto;
+}
+h1 {
+    font-size: 1.15rem;
+    margin: 0 0 0.2rem;
+}
+p.sub {
+    color: var(--muted);
+    margin: 0 0 1.5rem;
+}
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+    margin-bottom: 1.5rem;
+}
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 12px;
+    color: var(--muted);
+}
+select,
+input {
+    font: inherit;
+    padding: 0.35rem 0.5rem;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    min-width: 11rem;
+}
+.card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    background: var(--panel);
+}
+.card h2 {
+    font-size: 0.95rem;
+    margin: 0 0 0.1rem;
+}
+.card .meta {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0 0 0.75rem;
+}
+.card .note {
+    color: var(--muted);
+    font-size: 11px;
+    margin: 0.5rem 0 0;
+}
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.axis {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 0.2rem;
+}
+.grid {
+    stroke: var(--line);
+    stroke-width: 1;
+}
+.series {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+.dot {
+    fill: var(--accent);
+}
+/* Hollow, not a second hue: a traced run is the same measurement recorded differently,
+   and the difference has to survive a colourblind reader and a black-and-white print. */
+.dot.profiled {
+    fill: var(--bg);
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+}
+th,
+td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.45rem 0.55rem;
+    text-align: left;
+    white-space: nowrap;
+}
+th {
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 12px;
+}
+td.n {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+code {
+    font-size: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05rem 0.3rem;
+}
+.empty {
+    color: var(--muted);
+    padding: 2rem 0;
+}
+a {
+    color: var(--accent);
+}
