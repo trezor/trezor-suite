@@ -446,6 +446,7 @@ Its dependencies are explicit and checked by the compiler, and one component can
 ## Rejected alternatives
 
 - **Keep thunks with strictly typed `dispatch`:** the compiler catches missing dependencies, but every parent still carries its subtree's dependencies, and stateful collaborators still have no owner.
+- **Keep thunks with a global service locator (`ExtraDependenciesStatic` in `extra`):** one upstream type holds every service in the app, so parents do not list child dependencies explicitly. In practice it is a [service locator](https://blog.ploeh.dk/2010/02/03/ServiceLocatorisanAnti-Pattern/) that hides every thunk's real dependencies behind one app-wide type: every thunk effectively depends on the whole app's services, tests must guess what a call tree actually uses, domain types leak into a central upstream package (breaking encapsulation and modularization), and Problems 1, 3, 4 and 5 remain unsolved.
 - **Inject thunks into thunks (`extra.thunks`):** already deprecated. It hides the same subtree dependencies behind a static object filled outside the composition root.
 - **Module-level singletons with setters:** they remain superglobals, with implicit initialization order and shared state between stores and tests.
 - **Redux listener middleware or sagas:** they still coordinate orchestration logic through actions and a state snapshot.
