@@ -269,7 +269,6 @@ export const btcDiscoveryFinishedStateT3T1: PreloadedState = {
                 ts: 1758030961313,
                 useEmptyPassphrase: true,
                 remember: true,
-                temporaryRemember: false,
                 available: true,
                 walletNumber: 1,
                 discovered: true,

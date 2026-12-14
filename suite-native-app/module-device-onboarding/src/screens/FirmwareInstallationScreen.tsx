@@ -12,7 +12,9 @@ export const FirmwareInstallationScreen = () => {
         <FirmwareInstallationScreenContent
             onCancelAction={handleExitButtonPress}
             onFirmwareInstallationSuccess={navigateToNextScreenAfterFirmwareInstallation}
-            isTemporaryRememberAllowed={false}
+            // The THP pairing screens that follow still need the installation running flag,
+            // ThpPairingSuccessScreen resets it.
+            shouldResetFirmwareStateOnUnmount={false}
             navigationLocation="onboarding"
         />
     );

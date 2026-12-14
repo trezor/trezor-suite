@@ -70,11 +70,6 @@ const setRememberDevice = createAction(
     (payload: { device: TrezorDevice; remember: boolean }) => ({ payload }),
 );
 
-const setTemporaryRememberedDevice = createAction(
-    `${DEVICE_MODULE_PREFIX}/setTemporaryRememberedDevice`,
-    (payload: { device: TrezorDevice; temporaryRemember: boolean }) => ({ payload }),
-);
-
 const forgetDevice = createAction(
     `${DEVICE_MODULE_PREFIX}/forgetDevice`,
     (payload: { device: TrezorDevice }) => ({ payload }),
@@ -148,7 +143,6 @@ export const deviceActions = {
     dismissFirmwareAuthenticityCheck,
     dismissDiscoveryEntropyCheck,
     setRememberDevice,
-    setTemporaryRememberedDevice,
     forgetDevice,
     addButtonRequest,
     requestDeviceReconnect,
