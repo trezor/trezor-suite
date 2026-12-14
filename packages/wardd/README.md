@@ -5,6 +5,12 @@ it over a local socket to keep a wallet's WARD store: wardd serves the device th
 it asks for and stores what the device writes. The contract it keeps is ward-core's
 [`relay.md`](../ward-core/relay.md).
 
+```sh
+yarn workspace @trezor/wardd start --data-dir ~/.trezor-ward
+```
+
+See `src/cli.ts` for the options.
+
 ## Who can reach it
 
 Two gates keep everyone else out:
