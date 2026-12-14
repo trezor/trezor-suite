@@ -1,7 +1,9 @@
 import { type CryptoId } from 'invity-api';
 
+import { QueryClientProvider } from '@suite-common/react-query';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { TRADING_DEFAULT_CRYPTO_CURRENCY, getCryptoId } from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -29,10 +31,16 @@ const renderDefaultValues = (receiveCryptoId?: CryptoId) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: mockInitialAppState,
     });
+    const queryClient = mockTradingQueryClient({ infoCatalog: mockTradingInfoCatalog() });
 
     const { result } = renderHookWithStoreProvider(
         () => useTradingExchangeFormDefaultValues(ETH_ACCOUNT.key, ETH_CRYPTO_ID, receiveCryptoId),
-        { services },
+        {
+            services,
+            wrapper: ({ children }) => (
+                <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            ),
+        },
     );
 
     return result.current.defaultValues;
