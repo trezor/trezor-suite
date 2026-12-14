@@ -15,10 +15,10 @@ import { getDecimalsForBaseCurrency, getFiatRateKey } from '@suite-common/wallet
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { type BuyFormBuyInfo } from './buyFormCatalogs';
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
 import { type BuyFormRootState } from './buyFormSlice';
 import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../../constants';
+import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingBuyAmountLimits,
@@ -56,6 +56,8 @@ export type BuyFormSelectorState = BuyFormRootState &
     NetworksRootState &
     WalletSettingsRootState &
     FiatRatesRootState;
+
+export type BuyFormBuyInfo = TradingBuyCatalog['buyInfo'];
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<BuyFormSelectorState>();
 

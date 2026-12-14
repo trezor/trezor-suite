@@ -4,18 +4,13 @@ import { type NetworkMetadata, selectNetworkConfigs } from '@suite-common/networ
 import { type QueryClient } from '@suite-common/react-query';
 
 import { type BuyFormSelectorState, selectBuyFormCryptoId } from './buyFormSelectors';
-import {
-    type TradingBuyCatalog,
-    getCachedTradingBuyCatalog,
-} from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import { getCachedTradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import {
     type TradingInfoCatalog,
     getCachedTradingInfoCatalog,
 } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { type TradingAssetOption } from '../../types';
 import { createAssetOption } from '../../utils/createAssetOption';
-
-export type BuyFormBuyInfo = TradingBuyCatalog['buyInfo'];
 
 export const getBuyFormAsset = (
     cryptoId: CryptoId,

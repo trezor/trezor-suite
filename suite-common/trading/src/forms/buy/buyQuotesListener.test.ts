@@ -1,6 +1,6 @@
 import { type Middleware, configureStore } from '@reduxjs/toolkit';
 
-import { type BuyFormBuyInfo } from './buyFormCatalogs';
+import { type BuyFormBuyInfo } from './buyFormSelectors';
 import { type BuyFormRootState, buyFormActions } from './buyFormSlice';
 import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';

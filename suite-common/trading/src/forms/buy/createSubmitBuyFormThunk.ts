@@ -2,12 +2,9 @@ import { type QueryClientDep } from '@suite-common/react-query';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormBuyInfo,
-    getCachedBuyFormAsset,
-    getCachedBuyFormBuyInfo,
-} from './buyFormCatalogs';
-import {
     type BuyFormSelectorState,
     selectBuyFormQuote,
     selectBuyFormReceiveExtraField,

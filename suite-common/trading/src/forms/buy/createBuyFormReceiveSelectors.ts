@@ -5,8 +5,8 @@ import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
-import { type BuyFormBuyInfo } from './buyFormCatalogs';
 import {
+    type BuyFormBuyInfo,
     type BuyFormSelectorState,
     selectBuyFormCanUseExternalAddress,
     selectBuyFormIsQuoteReady,
