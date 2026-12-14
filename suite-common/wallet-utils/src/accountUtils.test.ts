@@ -967,6 +967,72 @@ describe(getAccountFiatBalance.name, () => {
         expect(getAccountFiatBalance({ account, baseCurrencyCode: 'usd', rates: {} })).toBeNull();
     });
 
+    describe('without a native quote', () => {
+        const vaultShare = '0x0000000000000000000000000000000000000001' as TokenAddress;
+        const vaultAccount = mockWalletAccount({
+            symbol: ethSymbol,
+            formattedBalance: '0',
+            tokens: [mockAccountToken({ contract: vaultShare, balance: '100' })],
+        });
+        const vaultRates: RatesByKey = {
+            [getFiatRateKey(ethSymbol, 'usd', vaultShare)]: createRate(1.03),
+        };
+
+        it('keeps priced shares in an account and its total when native and staking balances are zero', () => {
+            expect(
+                getAccountFiatBalance({
+                    account: vaultAccount,
+                    baseCurrencyCode: 'usd',
+                    rates: vaultRates,
+                })?.toFixed(),
+            ).toBe('103');
+            expect(
+                getTotalFiatBalance({
+                    deviceAccounts: [vaultAccount],
+                    baseCurrencyCode: 'usd',
+                    rates: vaultRates,
+                    stakingBalances: { [vaultAccount.key]: '0' },
+                }).toFixed(),
+            ).toBe('103');
+        });
+
+        it('remains unknown for a positive unpriced native or staking balance', () => {
+            expect(
+                getAccountFiatBalance({
+                    account: { ...vaultAccount, formattedBalance: '1' },
+                    baseCurrencyCode: 'usd',
+                    rates: vaultRates,
+                }),
+            ).toBeNull();
+            expect(
+                getAccountFiatBalance({
+                    account: vaultAccount,
+                    baseCurrencyCode: 'usd',
+                    rates: vaultRates,
+                    stakingBalance: '1',
+                }),
+            ).toBeNull();
+        });
+
+        it('remains unknown without included, priced tokens', () => {
+            expect(
+                getAccountFiatBalance({
+                    account: vaultAccount,
+                    baseCurrencyCode: 'usd',
+                    rates: vaultRates,
+                    shouldIncludeTokens: false,
+                }),
+            ).toBeNull();
+            expect(
+                getAccountFiatBalance({
+                    account: vaultAccount,
+                    baseCurrencyCode: 'usd',
+                    rates: {},
+                }),
+            ).toBeNull();
+        });
+    });
+
     it('gives each account of a total its own staking balance by key', () => {
         const other = mockWalletAccount({
             symbol: ethSymbol,
