@@ -7,7 +7,7 @@ const NIGHTLY_PROJECT_IDS = {
     desktop: '4ytF0E',
 } as const;
 const NIGHTLY_TAG = 'nightly';
-const RECENT_RUNS_LIMIT = 5;
+const RECENT_RUNS_LIMIT = 10;
 const EXCLUDED_SPEC_PREFIX = 'trading-live/';
 const FINISHED_COMPLETION_STATES: RunCompletionState[] = ['COMPLETE', 'TIMEOUT'];
 

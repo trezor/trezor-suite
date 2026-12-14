@@ -22,7 +22,7 @@ Do not write code.
 
 For **each** platform (Web `Og0NOQ`, Desktop `4ytF0E`):
 
-Use `currents-get-runs` with `projectId`, `branches=["develop"]`, `tags=["nightly"]`, `limit=5`.
+Use `currents-get-runs` with `projectId`, `branches=["develop"]`, `tags=["nightly"]`, `limit=10`.
 
 Select the most recent run whose `ciBuildId` starts with `nightly-web-run-` for Web or
 `nightly-desktop-run-` for Desktop. This excludes the separate funded, performance and
