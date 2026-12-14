@@ -6,13 +6,14 @@ import {
 } from '@reduxjs/toolkit';
 
 import { type QueryClientDep } from '@suite-common/react-query';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormIsOpen,
-    selectBuyFormQuotesRequest,
+    selectBuyFormQuotesDraft,
     selectBuyFormQuotesRequestKey,
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
@@ -21,6 +22,7 @@ import { tradingBuyActions } from '../../reducers/buyReducer';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
 import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelectors';
 import { buyThunks } from '../../thunks/buy';
+import { type HandleBuyRequestThunkProps } from '../../types';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
 
@@ -39,24 +41,28 @@ export const prepareBuyQuotesListenerMiddleware = (
         BuyFormSelectorState,
         BuyQuotesListenerDispatch
     >();
-    const selectQuotesRequestKey = (state: BuyFormSelectorState) => {
-        const queryClient = getExtra()?.services.queryClient;
+    const getQueryClient = () => getExtra()?.services.queryClient;
 
-        return selectBuyFormQuotesRequestKey(
-            state,
-            getCachedBuyFormAsset(queryClient, state),
-            getCachedBuyFormBuyInfo(queryClient),
-        );
-    };
+    const selectQuotesRequestKey = (state: BuyFormSelectorState) =>
+        selectBuyFormQuotesRequestKey(state, getCachedBuyFormBuyInfo(getQueryClient()));
 
-    const selectQuotesRequest = (state: BuyFormSelectorState) => {
-        const queryClient = getExtra()?.services.queryClient;
+    const getQuotesRequest = (
+        state: BuyFormSelectorState,
+    ): HandleBuyRequestThunkProps | undefined => {
+        const queryClient = getQueryClient();
+        const draft = selectBuyFormQuotesDraft(state, getCachedBuyFormBuyInfo(queryClient));
+        const asset = getCachedBuyFormAsset(queryClient, state);
 
-        return selectBuyFormQuotesRequest(
-            state,
-            getCachedBuyFormAsset(queryClient, state),
-            getCachedBuyFormBuyInfo(queryClient),
-        );
+        if (!draft || !asset) {
+            return undefined;
+        }
+
+        return {
+            formValues: { ...draft, cryptoSelect: asset },
+            network: getNetwork(asset.networkSymbol),
+            // TODO(#36170): follow the sats unit
+            shouldSendInSats: false,
+        };
     };
 
     buyQuotesListenerMiddleware.startListening({
@@ -77,7 +83,7 @@ export const prepareBuyQuotesListenerMiddleware = (
         effect: async (action, api) => {
             api.cancelActiveListeners();
 
-            const request = selectQuotesRequest(api.getState());
+            const request = getQuotesRequest(api.getState());
 
             if (!request) {
                 if (selectBuyFormIsOpen(api.getState())) {

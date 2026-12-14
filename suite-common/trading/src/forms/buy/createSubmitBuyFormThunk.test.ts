@@ -17,11 +17,6 @@ jest.mock('./buyFormSelectors', () => ({
     selectBuyFormReceiveExtraField: jest.fn(),
 }));
 
-jest.mock('./buyFormCatalogs', () => ({
-    ...jest.requireActual('./buyFormCatalogs'),
-    getCachedBuyFormAsset: () => undefined,
-}));
-
 const quote: BuyTrade = { exchange: 'provider', quoteId: 'quote-id' };
 const receiveAccountKey = 'xrp-account-key' as AccountKey;
 const receiveAddress = 'rReceiveAddress';
