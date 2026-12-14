@@ -22,9 +22,9 @@ function getTimeout(): number {
         : LOCAL_TIMEOUT;
 }
 
-// Specs that use the private seed or wallet credentials run only on funded workers. The secret lint
-// rule keeps credential reads in the spec files. Same pattern: suite-native-app/app/e2e/jest.config.js
-// and .github/actions/resolve-test-matrix.
+// A spec whose source references the private seed or a wallet credential runs only on funded
+// workers, so wallet setup belongs in the spec file, not in a shared helper. Same pattern:
+// suite-native-app/app/e2e/jest.config.js and .github/actions/resolve-test-matrix.
 const FUNDED_SPEC = /mnemonic_secret|E2E_TEST_(MNEMONIC|PASSPHRASE)/;
 
 const getFundedFiles = () => {

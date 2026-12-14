@@ -42,20 +42,23 @@ const reporters =
         ? [...baseReporters, githubReporter]
         : baseReporters;
 
-// Specs that use the private seed or wallet credentials run only in the funded group. Same pattern:
+// A spec whose source references the private seed or a wallet credential runs only in the funded
+// group, so wallet setup belongs in the spec file, not in a shared helper. Same pattern:
 // suite/e2e/playwright-config/playwright-base.config.ts and .github/actions/resolve-test-matrix.
 const FUNDED_SPEC = /mnemonic_secret|E2E_TEST_(MNEMONIC|PASSPHRASE)/;
 const testsDir = path.join(__dirname, 'tests');
-const fundedFiles = process.env.E2E_WALLET_TESTS
+const fundedSpecs = process.env.E2E_WALLET_TESTS
     ? fs
           .readdirSync(testsDir, { recursive: true, encoding: 'utf8' })
           .filter(file => file.endsWith('.test.ts'))
           .filter(file => FUNDED_SPEC.test(fs.readFileSync(path.join(testsDir, file), 'utf8')))
-          .map(file => `<rootDir>/e2e/tests/${file.replaceAll('\\', '/')}`)
+          .map(file => file.replaceAll('\\', '/'))
     : [];
 const testPathIgnorePatterns = ['/e2e/tests/manual/'];
 if (process.env.E2E_WALLET_TESTS === 'exclude') {
-    testPathIgnorePatterns.push(...fundedFiles.map(file => file.replaceAll('.', '[.]')));
+    testPathIgnorePatterns.push(
+        ...fundedSpecs.map(spec => `/e2e/tests/${spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+    );
 }
 
 /** @type {import('@jest/types').Config.InitialOptions} */
@@ -86,7 +89,7 @@ module.exports = {
     ],
     testMatch:
         process.env.E2E_WALLET_TESTS === 'only'
-            ? fundedFiles
+            ? fundedSpecs.map(spec => `<rootDir>/e2e/tests/${spec}`)
             : ['<rootDir>/e2e/tests/**/*.test.ts'],
     testPathIgnorePatterns,
     testNamePattern: process.env.TDR_GREP,
