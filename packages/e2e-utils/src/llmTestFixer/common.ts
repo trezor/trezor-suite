@@ -181,6 +181,10 @@ export async function runAgent({
     const env = { ...process.env };
     // Prevents an internal Claude Code setting from accidentally being inherited
     delete env['MCP_CONNECTION_NONBLOCKING'];
+    // Keep wallet credentials out of the agent and its tools even when invoked locally.
+    delete env.E2E_TEST_MNEMONIC;
+    delete env.E2E_TEST_PASSPHRASE;
+    delete env.E2E_TEST_PASSPHRASE_LIVE;
 
     const abortController = new AbortController();
     const timeout = setTimeout(() => abortController.abort(), timeoutMs);

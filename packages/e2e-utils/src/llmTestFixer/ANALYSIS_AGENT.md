@@ -22,17 +22,11 @@ Do not write code.
 
 For **each** platform (Web `Og0NOQ`, Desktop `4ytF0E`):
 
-Use `currents-get-runs` with `projectId`, `branches=["develop"]`, `tags=["nightly"]`, `limit=2`.
+Use `currents-get-runs` with `projectId`, `branches=["develop"]`, `tags=["nightly"]`, `limit=5`.
 
-**Exclude canary-firmware runs.** A canary run carries the `nightly` tag too but is a
-separate run that must never be analyzed. From the returned runs, discard any run that is a
-canary run — identified by **either**:
-
-- its `tags` include `fwCanary`, or
-- its `ciBuildId` starts with `nightly-canary-run-`.
-
-Select the **most recent** remaining (non-canary) run, by `createdAt`, as the run to analyze
-for that platform.
+Select the most recent run whose `ciBuildId` starts with `nightly-web-run-` for Web or
+`nightly-desktop-run-` for Desktop. This excludes the separate funded, performance and
+canary runs. The fix agent has no wallet credentials.
 
 > **Do not use `currents-find-run`.** Nightly runs frequently have `completionState: TIMEOUT`
 > because the CI job hits its wall-clock limit, but all specs still complete and results are
