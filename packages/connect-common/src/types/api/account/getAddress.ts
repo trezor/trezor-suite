@@ -16,8 +16,9 @@ export const GetAddress = Type.Composite([
         scriptType: Type.Optional(PROTO.InternalInputScriptType),
         unlockPath: Type.Optional(PROTO.UnlockPath),
         /**
-         * Ask the device to attest the address it shows (`showOnTrezor` must stay true): after the
-         * user confirms sharing it, the device signs it with the wallet's contact identity key.
+         * Ask the device to sign the address with the wallet's contact identity key, without a
+         * confirmation, shown or not. Firmware without silent attestation returns no signature
+         * unless `showOnTrezor` is true.
          */
         contactAttestation: Type.Optional(Type.Boolean()),
     }),
