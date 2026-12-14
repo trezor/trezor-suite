@@ -8,13 +8,22 @@ import {
     MOCK_CARDANO_EVERSTAKE_POOL,
     mockCardanoStakingAccount,
 } from '@suite-common/wallet-types/mocks';
+import {
+    CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
+} from '@trezor/network-cardano-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
+import { CARDANO_EVERSTAKE_DEFAULT_POOL_ID } from './constants';
 import {
     getCardanoStakingOperation,
     getCardanoVoteDelegation,
+    getCardanoVoteDrep,
     getParsedCardanoStakingInfo,
+    selectCardanoDelegationPool,
 } from './utils';
+import { everstakeProvider } from '../../providers/everstake';
 
 // The Everstake DRep in the CIP-105 spelling, which the backend may still report.
 const EVERSTAKE_DREP_CIP105 = 'drep1ectemlv45xsnvenfgkhwsxncfvxev4qllj7x5w6vlfc7kmd9zcs';
@@ -146,10 +155,18 @@ describe('utils', () => {
                 getParsedCardanoStakingInfo({ account: mockCardanoStakingAccount('everstake') }),
             ).toEqual({
                 availableBalance: '1000000000',
+                stakeAddress: 'stake1u9ylzsgxaa6xctf4juup682ar3juj85n8tx3hthnljg47zctvm3rc',
                 poolId: MOCK_CARDANO_EVERSTAKE_POOL,
                 rewards: '5250000',
                 drep: { id: MOCK_CARDANO_EVERSTAKE_DREP_ID, hasScript: false },
             });
+        });
+
+        it('reads an empty stake address as none', () => {
+            expect(
+                getParsedCardanoStakingInfo({ account: mockCardanoAccount({ address: '' }) })
+                    ?.stakeAddress,
+            ).toBeNull();
         });
 
         it('reads nothing from a stake key that is not registered', () => {
@@ -224,5 +241,93 @@ describe('utils', () => {
                 ).toBeNull();
             },
         );
+    });
+
+    describe('getCardanoVoteDrep', () => {
+        it.each([
+            [CARDANO_ALWAYS_ABSTAIN_DREP_ID, { type: PROTO.CardanoDRepType.ABSTAIN }],
+            [CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID, { type: PROTO.CardanoDRepType.NO_CONFIDENCE }],
+            [
+                OTHER_DREP_CIP129,
+                {
+                    type: PROTO.CardanoDRepType.KEY_HASH,
+                    hex: '429b12461640cefd3a4a192f7c531d8f6c6d33610b727f481eb22d39',
+                },
+            ],
+            [
+                OTHER_DREP_CIP129_SCRIPT,
+                {
+                    type: PROTO.CardanoDRepType.SCRIPT_HASH,
+                    hex: '429b12461640cefd3a4a192f7c531d8f6c6d33610b727f481eb22d39',
+                },
+            ],
+        ])('maps %s to the DRep of its certificate', (drepId, voteDrep) => {
+            expect(getCardanoVoteDrep(drepId)).toEqual(voteDrep);
+        });
+
+        it('maps an id it cannot decode to nothing', () => {
+            expect(getCardanoVoteDrep('not-a-drep')).toBeNull();
+        });
+    });
+
+    describe('selectCardanoDelegationPool', () => {
+        const poolIds = [MOCK_CARDANO_EVERSTAKE_POOL, CARDANO_EVERSTAKE_DEFAULT_POOL_ID];
+        const target = (address: string, saturation: number | null) => ({
+            address,
+            providerId: everstakeProvider.id,
+            rate: 2.4,
+            saturation,
+        });
+
+        it('keeps a key on the pool of the product it is already on', () => {
+            expect(
+                selectCardanoDelegationPool({
+                    currentPoolId: CARDANO_EVERSTAKE_DEFAULT_POOL_ID,
+                    poolIds,
+                    defaultPoolId: CARDANO_EVERSTAKE_DEFAULT_POOL_ID,
+                    targets: [target(MOCK_CARDANO_EVERSTAKE_POOL, 10)],
+                }),
+            ).toBe(CARDANO_EVERSTAKE_DEFAULT_POOL_ID);
+        });
+
+        it('moves a key from an outside pool to the least saturated rated pool', () => {
+            expect(
+                selectCardanoDelegationPool({
+                    currentPoolId: 'pool1foreignforeignforeignforeignforeignforeignfore',
+                    poolIds,
+                    defaultPoolId: CARDANO_EVERSTAKE_DEFAULT_POOL_ID,
+                    targets: [
+                        target(CARDANO_EVERSTAKE_DEFAULT_POOL_ID, 80),
+                        target(MOCK_CARDANO_EVERSTAKE_POOL, 40),
+                    ],
+                }),
+            ).toBe(MOCK_CARDANO_EVERSTAKE_POOL);
+        });
+
+        it('passes over a target without a saturation and one outside the product', () => {
+            expect(
+                selectCardanoDelegationPool({
+                    currentPoolId: null,
+                    poolIds,
+                    defaultPoolId: CARDANO_EVERSTAKE_DEFAULT_POOL_ID,
+                    targets: [
+                        target(MOCK_CARDANO_EVERSTAKE_POOL, null),
+                        target('pool1foreignforeignforeignforeignforeignforeignfore', 1),
+                        target(CARDANO_EVERSTAKE_DEFAULT_POOL_ID, 80),
+                    ],
+                }),
+            ).toBe(CARDANO_EVERSTAKE_DEFAULT_POOL_ID);
+        });
+
+        it('falls back to the default pool without a rated target', () => {
+            expect(
+                selectCardanoDelegationPool({
+                    currentPoolId: null,
+                    poolIds,
+                    defaultPoolId: CARDANO_EVERSTAKE_DEFAULT_POOL_ID,
+                    targets: [],
+                }),
+            ).toBe(CARDANO_EVERSTAKE_DEFAULT_POOL_ID);
+        });
     });
 });

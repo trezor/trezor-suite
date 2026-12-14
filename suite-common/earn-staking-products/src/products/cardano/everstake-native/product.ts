@@ -8,14 +8,16 @@ import type {
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
+import type { CardanoKitDeps } from '../../../kits/cardano/types';
+import { CARDANO_EVERSTAKE_DEFAULT_POOL_ID } from '../constants';
+import { createCardanoStakingOperations } from '../operations';
 import { getCardanoProductPosition } from '../position';
 import { type CardanoProductInfoDeps, fetchCardanoProductInfo } from '../productInfo';
 import { getCardanoProductTransactions } from '../utils';
 import { getCardanoEverstakeNativeProductAmountBounds } from './amountBounds';
 import { createCardanoEverstakeNativeProductDescriptor } from './descriptor';
 
-export type CardanoEverstakeNativeProductDeps = CardanoProductInfoDeps;
+export type CardanoEverstakeNativeProductDeps = CardanoProductInfoDeps & CardanoKitDeps;
 
 export type CreateCardanoEverstakeNativeProductParams = CardanoEverstakeNativeProductDeps & {
     networkSymbol: NetworkSymbol;
@@ -33,6 +35,10 @@ export const createCardanoEverstakeNativeProduct = ({
 
     if (poolIds.length === 0) {
         throw new Error(`${provider.id} has no ${networkSymbol} pool`);
+    }
+
+    if (!poolIds.includes(CARDANO_EVERSTAKE_DEFAULT_POOL_ID)) {
+        throw new Error(`${provider.id} does not run the default ${networkSymbol} pool`);
     }
 
     const descriptor = createCardanoEverstakeNativeProductDescriptor({
@@ -56,7 +62,8 @@ export const createCardanoEverstakeNativeProduct = ({
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getCardanoEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
-    const operations = createUnimplementedStakingOperations();
+    const delegationPools = { poolIds, defaultPoolId: CARDANO_EVERSTAKE_DEFAULT_POOL_ID };
+    const operations = createCardanoStakingOperations({ descriptor, delegationPools }, deps);
 
     return {
         descriptor,

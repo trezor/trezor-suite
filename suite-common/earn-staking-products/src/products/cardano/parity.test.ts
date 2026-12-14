@@ -22,6 +22,10 @@ import {
     mockCardanoStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -63,17 +67,23 @@ const products: Record<CardanoProductKey, StakingProductAdapter> = {
         messageSystemFeatures: CARDANO_EVERSTAKE_NATIVE_MESSAGE_SYSTEM_FEATURES,
         ...createMockDeps<CardanoEverstakeNativeProductDeps>({
             getCardanoPools: () => Promise.resolve(adaPools),
+            getTrezorConnect: mockGetTrezorConnect,
+            getTrezorBlockchain: mockGetTrezorBlockchain,
         }),
     }),
     fiveBinaries: createCardanoFivebinariesNativeProduct({
         networkSymbol: asNetworkSymbol('ada'),
         provider: fivebinariesProvider,
         messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
+        getTrezorConnect: mockGetTrezorConnect,
+        getTrezorBlockchain: mockGetTrezorBlockchain,
     }),
     external: createCardanoExternalNativeProduct({
         networkSymbol: asNetworkSymbol('ada'),
         managedProviders: [everstakeProvider, fivebinariesProvider],
         messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
+        getTrezorConnect: mockGetTrezorConnect,
+        getTrezorBlockchain: mockGetTrezorBlockchain,
     }),
 };
 

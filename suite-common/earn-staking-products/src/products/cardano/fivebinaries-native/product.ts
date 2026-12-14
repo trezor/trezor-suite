@@ -7,14 +7,17 @@ import type {
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
+import type { CardanoKitDeps } from '../../../kits/cardano/types';
+import { createCardanoStakingOperations } from '../operations';
 import { getCardanoProductPosition } from '../position';
 import { CARDANO_UNMANAGED_PRODUCT_INFO } from '../productInfo';
 import { getCardanoProductTransactions } from '../utils';
 import { getCardanoFivebinariesNativeProductAmountBounds } from './amountBounds';
 import { createCardanoFivebinariesNativeProductDescriptor } from './descriptor';
 
-export type CreateCardanoFivebinariesNativeProductParams = {
+export type CardanoFivebinariesNativeProductDeps = CardanoKitDeps;
+
+export type CreateCardanoFivebinariesNativeProductParams = CardanoFivebinariesNativeProductDeps & {
     networkSymbol: NetworkSymbol;
     provider: StakingProvider;
     messageSystemFeatures: StakingProductDescriptor['messageSystemFeatures'];
@@ -24,6 +27,7 @@ export const createCardanoFivebinariesNativeProduct = ({
     networkSymbol,
     provider,
     messageSystemFeatures,
+    ...deps
 }: CreateCardanoFivebinariesNativeProductParams): StakingProductAdapter => {
     const poolIds = provider.status === 'retired' ? (provider.identities[networkSymbol] ?? []) : [];
 
@@ -51,7 +55,8 @@ export const createCardanoFivebinariesNativeProduct = ({
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getCardanoFivebinariesNativeProductAmountBounds(params);
 
-    const operations = createUnimplementedStakingOperations();
+    // The retired pools take no new delegation: a stake moves the key to the Everstake product.
+    const operations = createCardanoStakingOperations({ descriptor, delegationPools: null }, deps);
 
     return {
         descriptor,
