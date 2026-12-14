@@ -1,7 +1,8 @@
+import { QRCodeSVG } from 'qrcode.react';
+
 import { Translation } from '@suite/intl';
 import { Button, Card, Column, Flex, H3, Paragraph, Row, Text } from '@trezor/components';
 import { copyToClipboard } from '@trezor/dom-utils';
-import { QrCode } from '@trezor/product-components';
 
 import { useContactIdentity } from './useContactIdentity';
 import { ContactsErrorMessage } from '../ContactsErrorMessage';
@@ -38,8 +39,15 @@ export const IdentityCard = () => {
                                 padding: 16,
                             }}
                         >
+                            {/* Fixed colours: the theme's text colour is white in the dark theme. */}
                             <Flex width={200} height={200} data-testid="@contacts/own-npub/qr">
-                                <QrCode value={npub} />
+                                <QRCodeSVG
+                                    value={npub}
+                                    fgColor="#000000"
+                                    bgColor="#ffffff"
+                                    level="Q"
+                                    style={{ width: '100%', height: '100%' }}
+                                />
                             </Flex>
                         </div>
                     </>
