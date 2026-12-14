@@ -74,6 +74,12 @@ export const getTransportsParam = (
     createLogger?: CreateLogger,
     usbImplementation?: UsbImplementation,
 ): ConnectSettings['transports'] => {
+    // Demo only: the emulator on P2C_DEMO_EMULATOR_PORT, straight over UDP. A Bridge here would be
+    // whichever Suite started one first, with that Suite's emulator behind it.
+    if (process.env.P2C_DEMO_EMULATOR_PORT) {
+        return [new UdpTransport(createTransportParams(createLogger))];
+    }
+
     const transports = rawTransports
         ?.map(transport => transportFactory(transport, createLogger, usbImplementation))
         .filter((transport): transport is ConnectSettingsTransport => transport !== undefined);

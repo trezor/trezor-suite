@@ -157,10 +157,15 @@ export class UdpApi extends AbstractApi {
     }
 
     public async enumerate(signal?: AbortSignal) {
+        // Demo only: two Suites on one computer, each with its own emulator on its own port.
+        const demoPort = Number(
+            typeof process === 'undefined' ? undefined : process.env.P2C_DEMO_EMULATOR_PORT,
+        );
+        const port = Number.isInteger(demoPort) && demoPort > 0 ? demoPort : 21324;
         // in theory we could support multiple devices, but we don't yet
         const paths = this.debugLink
-            ? [PathInternal('127.0.0.1:21325')]
-            : [PathInternal('127.0.0.1:21324')];
+            ? [PathInternal(`127.0.0.1:${port + 1}`)]
+            : [PathInternal(`127.0.0.1:${port}`)];
 
         try {
             const enumerateResult = await Promise.all(
