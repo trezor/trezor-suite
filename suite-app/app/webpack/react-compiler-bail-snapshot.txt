@@ -1,3 +1,17 @@
+packages/components/src/components/Badge/Badge.tsx	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `ConditionalExpression` cannot be safely reordered
+packages/components/src/components/Tooltip/TooltipFloatingUi.tsx	partial	Cannot access refs during render
+packages/components/src/components/VirtualizedList/VirtualizedList.tsx	bail	Use of incompatible library
+packages/components/src/components/form/Select/customComponents.tsx	partial	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/dependency-injection/src/useServices.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/product-components/src/components/DropZone/DropZone.tsx	partial	Cannot access refs during render
+packages/product-components/src/components/EditableText/EditableText.tsx	bail	Cannot access refs during render
+packages/product-components/src/components/JsonlReader/JsonlReader.tsx	bail	(BuildHIR::lowerExpression) Handle Import expressions
+packages/react-utils/src/hooks/useAsyncClickHandler.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+packages/react-utils/src/hooks/useAsyncMemo.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/react-utils/src/hooks/useFreshRef.ts	bail	Cannot access refs during render
+packages/react-utils/src/hooks/useKeyPress.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/react-utils/src/hooks/useOnce.ts	bail	Cannot access refs during render
+packages/react-utils/src/hooks/usePreviousDefined.ts	bail	Cannot access refs during render
 packages/suite/src/components/earn/modals/EarnClaimModal/EarnClaimModal.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeButton.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeInputs.tsx	opt-out	'use no memo'
@@ -49,6 +63,8 @@ packages/suite/src/hooks/wallet/trading/useTradingSellTradeActions.ts	bail	Suppo
 packages/suite/src/hooks/wallet/useRbfForm.ts	partial	Unexpected terminal kind `logical` for logical test block
 packages/suite/src/hooks/wallet/useSendForm.ts	opt-out	'use no memo'
 packages/suite/src/hooks/wallet/useSendFormFields.ts	opt-out	'use no memo'
+packages/suite/src/support/suite/useConnectPopup.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+packages/suite/src/support/suite/useConnectPopupWeb.tsx	bail	(BuildHIR::lowerExpression) Handle get functions in ObjectExpression
 packages/suite/src/views/onboarding/steps/SelectBackupType/SelectBackupType.tsx	partial	Cannot access refs during render
 packages/suite/src/views/settings/SettingsDevice/ForgetDevice/ForgetDeviceModal.tsx	bail	Cannot access refs during render
 packages/suite/src/views/settings/SettingsGeneral/Experimental.tsx	partial	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
@@ -99,6 +115,14 @@ packages/suite/src/views/wallet/transactions/TransactionList/useFetchTransaction
 suite-common/trading/src/hooks/useChangeStringsExtractor.ts	opt-out	'use no memo'
 suite-common/trading/src/hooks/useTradingAssets.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `NewExpression` cannot be safely reordered
 suite-common/trading/src/hooks/useTradingRefetchScheduler.ts	bail	Cannot access refs during render
+suite/apps-embedding-web/src/components/hooks/useParseIframeProps.ts	bail	Cannot access refs during render
+suite/apps-embedding-web/src/hooks/useEmbeddedAppIframe.ts	bail	Cannot access refs during render
+suite/feature-feedback/src/components/FeedbackCard/FeedbackCard.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
 suite/fees/src/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
 suite/fees/src/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
 suite/fees/src/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite/nfts/src/components/NftList.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression
+suite/receive/src/NewestAddressCard.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite/receive/src/ReceiveContent.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite/thp/src/firmware/ThpPairingStep.tsx	bail	Cannot access refs during render
+suite/token/src/TokenUrlBlur.tsx	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `JSXElement` cannot be safely reordered

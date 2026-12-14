@@ -1,19 +1,12 @@
-import {
-    type ComponentType,
-    type LazyExoticComponent,
-    type ReactNode,
-    Suspense,
-    lazy,
-    useEffect,
-    useState,
-} from 'react';
+import { type ReactNode, useState } from 'react';
 
 import type { Locale } from 'date-fns';
 import styled, { css } from 'styled-components';
 
+import { RetryableLazy, createRetryableLazy } from '@trezor/lazy-loading';
 import { zIndices } from '@trezor/theme';
 
-import type { TimerangeCalendarProps } from './TimerangeCalendar';
+import { TimerangeCalendarPlaceholder } from './TimerangeCalendarPlaceholder';
 import {
     DATE_DISPLAY_BORDER_WIDTH,
     DATE_DISPLAY_HEIGHT,
@@ -22,7 +15,6 @@ import {
     MONTH_PADDING_BOTTOM,
     WEEK_DAYS_HEIGHT,
     WEEK_ROW_HEIGHT,
-    getCalendarHeight,
 } from './utils';
 import { commonFocusStyles } from '../../utils/utils';
 import { Row } from '../Flex/Flex';
@@ -607,46 +599,13 @@ const Calendar = styled.div`
 `;
 /* stylelint-enable */
 
-const CalendarPlaceholder = styled.div<{ $height: number }>`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: ${({ $height }) => $height}px;
-`;
-
 /**
  * react-date-range (with the date-fns build it uses) loads when a Timerange first opens, not with the app.
- * A failed download leaves the calendar area empty instead of crashing the app. Each Timerange keeps the
- * calendar it mounted with, so its re-renders never download again, and the failed calendar re-arms the
- * loader once it has committed, so the next Timerange tries once more.
+ * A failed download leaves the calendar area empty instead of crashing the app.
  */
-let TimerangeCalendar: LazyExoticComponent<ComponentType<TimerangeCalendarProps>>;
-
-const loadTimerangeCalendar = (): Promise<{ default: ComponentType<TimerangeCalendarProps> }> =>
-    import('./TimerangeCalendar').then(
-        module => ({ default: module.TimerangeCalendar }),
-        () => {
-            const failedTimerangeCalendar = TimerangeCalendar;
-
-            const TimerangeCalendarLoadFailed = ({ range, locale }: TimerangeCalendarProps) => {
-                /**
-                 * Re-armed after the commit, not in the loader: React renders a tree that has not
-                 * committed yet again once the load settles, and a fresh lazy there downloads again.
-                 */
-                useEffect(() => {
-                    if (TimerangeCalendar === failedTimerangeCalendar) {
-                        TimerangeCalendar = lazy(loadTimerangeCalendar);
-                    }
-                }, []);
-
-                return <CalendarPlaceholder $height={getCalendarHeight(range.startDate, locale)} />;
-            };
-
-            return { default: TimerangeCalendarLoadFailed };
-        },
-    );
-
-TimerangeCalendar = lazy(loadTimerangeCalendar);
+const timerangeCalendarLoader = createRetryableLazy(() =>
+    import('./TimerangeCalendar').then(module => ({ default: module.TimerangeCalendar })),
+);
 
 export interface TimerangeProps {
     onSubmit: (startDate: Date, endDate: Date) => any;
@@ -659,8 +618,7 @@ export interface TimerangeProps {
 }
 
 const Timerange = (props: TimerangeProps) => {
-    const [MountedTimerangeCalendar] = useState(() => TimerangeCalendar);
-    const today = new Date();
+    const [today] = useState(() => new Date());
 
     const [state, setState] = useState({
         startDate: props.startDate || null,
@@ -681,22 +639,29 @@ const Timerange = (props: TimerangeProps) => {
     return (
         <StyledTimerange data-component="Timerange">
             <Calendar>
-                <Suspense
-                    fallback={
-                        <CalendarPlaceholder
-                            $height={getCalendarHeight(state.startDate, props.locale)}
+                <RetryableLazy
+                    loader={timerangeCalendarLoader}
+                    componentProps={{
+                        range: state,
+                        maxDate: today,
+                        locale: props.locale,
+                        onChange: setState,
+                    }}
+                    loadingFallback={
+                        <TimerangeCalendarPlaceholder
+                            startDate={state.startDate}
+                            locale={props.locale}
                         >
                             <Spinner size={32} />
-                        </CalendarPlaceholder>
+                        </TimerangeCalendarPlaceholder>
                     }
-                >
-                    <MountedTimerangeCalendar
-                        range={state}
-                        maxDate={today}
-                        locale={props.locale}
-                        onChange={setState}
-                    />
-                </Suspense>
+                    errorFallback={
+                        <TimerangeCalendarPlaceholder
+                            startDate={state.startDate}
+                            locale={props.locale}
+                        />
+                    }
+                />
             </Calendar>
             <Row gap={12} padding={12}>
                 <Button flex="1" intent="neutral" priority="secondary" onClick={onCancel}>
