@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { type FieldErrors, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useTheme } from 'styled-components';
@@ -27,6 +27,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Skeleton } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -229,31 +230,22 @@ const TradingFormInputCryptoAmountContent = ({
         setShowReserveBanner?.(isNetworkReserveError);
     }, [isNetworkReserveError, setShowReserveBanner]);
 
-    const previousAmountLimitsRef = useRef(amountLimits);
-    useEffect(() => {
-        if (amountLimits === previousAmountLimitsRef.current) {
-            return;
-        }
-        previousAmountLimitsRef.current = amountLimits;
-
-        if (amountLimits || isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)) {
+    useValueChangeEffect(amountLimits, nextAmountLimits => {
+        if (
+            nextAmountLimits ||
+            isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)
+        ) {
             trigger([cryptoInputName]);
         }
-    }, [amountLimits, cryptoInputName, getFieldState, trigger]);
+    });
 
-    const previousValidationAccountKeyRef = useRef(validationAccount.key);
-    useEffect(() => {
-        if (validationAccount.key === previousValidationAccountKeyRef.current) {
-            return;
-        }
-        previousValidationAccountKeyRef.current = validationAccount.key;
-
+    useValueChangeEffect(validationAccount.key, () => {
         if (!getValues(TRADING_FORM_AMOUNT_IN_CRYPTO)) {
             return;
         }
 
         trigger([cryptoInputName]);
-    }, [cryptoInputName, getValues, trigger, validationAccount.key]);
+    });
 
     const isDerivedAmountLoading =
         !amountInCrypto && !context.isAmountEmpty && context.form.state.isFormLoading;
