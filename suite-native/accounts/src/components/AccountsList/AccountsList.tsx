@@ -17,7 +17,7 @@ import {
     type NativeAccountsRootState,
     selectFilteredDeviceAccountListRows,
 } from '../../selectors';
-import { type OnSelectAccount } from '../../types';
+import { type AccountRowBalanceScope, type OnSelectAccount } from '../../types';
 
 const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
 
@@ -25,6 +25,7 @@ type AccountsListProps = {
     onSelectAccount: OnSelectAccount;
     searchValue?: string;
     isSendFlow?: boolean;
+    rowBalanceScope?: AccountRowBalanceScope;
     tokenContract?: TokenAddress;
     networkFilter?: NetworkSymbol[];
     ListHeaderComponent?: ReactElement;
@@ -48,6 +49,7 @@ export const AccountsList = ({
     onSelectAccount,
     searchValue = '',
     isSendFlow = false,
+    rowBalanceScope,
     tokenContract,
     networkFilter = DEFAULT_NETWORK_FILTER,
     ListHeaderComponent,
@@ -75,11 +77,12 @@ export const AccountsList = ({
             <AccountsListRow
                 {...item}
                 hasBottomSpacing={item.isLast}
+                rowBalanceScope={rowBalanceScope}
                 tokenContract={tokenContract}
                 onSelectAccount={onSelectAccount}
             />
         ),
-        [onSelectAccount, tokenContract],
+        [onSelectAccount, rowBalanceScope, tokenContract],
     );
 
     return (

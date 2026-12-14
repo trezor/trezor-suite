@@ -24,18 +24,20 @@ import { AccountsListItemBase } from './AccountsListItemBase';
 type AssetAccountListItemProps = {
     account: Account;
     contractAddress?: TokenAddress;
+    shouldExcludeStaking?: boolean;
     onPress: OnSelectAccount;
 };
 
 /**
  * One account's holding of a single asset, for screens where the asset is already chosen
- * (asset detail, sending or receiving a token). Unlike `AccountsListItem`, which sums up the
- * whole account, it shows only that asset: a coin together with its staked amount, and a token
+ * (asset detail, sending or receiving). Unlike `AccountsListItem`, which sums up the
+ * whole account, it shows only that asset: a coin (with or without its staked amount), and a token
  * the account doesn't hold as 0.
  */
 export const AssetAccountListItem = ({
     account,
     contractAddress,
+    shouldExcludeStaking = false,
     onPress,
 }: AssetAccountListItemProps) => {
     const formattedAccountType = useSelector((state: AccountsRootState) =>
@@ -45,7 +47,9 @@ export const AssetAccountListItem = ({
         selectAccountHasAnyKnownTokens(state, account.key),
     );
     const cryptoBalance = useSelector((state: NativeAccountsRootState) =>
-        selectAccountAssetCryptoBalance(state, account.key, contractAddress),
+        selectAccountAssetCryptoBalance(state, account.key, contractAddress, {
+            shouldExcludeStaking,
+        }),
     );
     const isFailed = isAccountFailed(account);
 

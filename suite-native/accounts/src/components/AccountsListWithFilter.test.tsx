@@ -1,9 +1,11 @@
 import { type TokenAddress } from '@suite-common/tokens';
 import { renderWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountsListWithFilter } from './AccountsListWithFilter';
 
 const mockAccountsList = jest.fn();
+const mockNetworkSymbol = asNetworkSymbol('eth');
 const mockTokenContract = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
 
 jest.mock('@react-navigation/native', () => ({
@@ -43,12 +45,17 @@ describe('AccountsListWithFilter', () => {
                 title="Send"
                 onSelectAccount={jest.fn()}
                 networkFilterType="send"
-                tokenContract={mockTokenContract}
+                asset={{ networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract }}
             />,
         );
 
         expect(mockAccountsList).toHaveBeenCalledWith(
-            expect.objectContaining({ isSendFlow: true, tokenContract: mockTokenContract }),
+            expect.objectContaining({
+                isSendFlow: true,
+                networkFilter: [mockNetworkSymbol],
+                rowBalanceScope: 'asset-without-staking',
+                tokenContract: mockTokenContract,
+            }),
         );
     });
 
@@ -62,7 +69,11 @@ describe('AccountsListWithFilter', () => {
         );
 
         expect(mockAccountsList).toHaveBeenCalledWith(
-            expect.objectContaining({ isSendFlow: true, tokenContract: undefined }),
+            expect.objectContaining({
+                isSendFlow: true,
+                rowBalanceScope: 'account',
+                tokenContract: undefined,
+            }),
         );
     });
 });

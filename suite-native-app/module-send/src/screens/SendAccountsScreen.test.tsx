@@ -100,9 +100,7 @@ describe('SendAccountsScreen', () => {
 
         expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
             expect.objectContaining({
-                networksFilter: [mockNetworkSymbol],
-                tokenContract: mockTokenContract,
-                hideNetworkFilter: true,
+                asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
             }),
         );
     });
@@ -120,9 +118,7 @@ describe('SendAccountsScreen', () => {
         });
         expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
             expect.objectContaining({
-                networksFilter: [mockNetworkSymbol],
-                tokenContract: undefined,
-                hideNetworkFilter: true,
+                asset: { networkSymbol: mockNetworkSymbol },
             }),
         );
     });
@@ -131,7 +127,7 @@ describe('SendAccountsScreen', () => {
         await renderScreen();
 
         expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
-            expect.objectContaining({ hideNetworkFilter: false }),
+            expect.objectContaining({ asset: undefined }),
         );
     });
 });

@@ -9,7 +9,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { AccountsListItem } from './AccountsListItem';
 import { AssetAccountListItem } from './AssetAccountListItem';
 import { type NativeAccountsRootState } from '../../selectors';
-import { type OnSelectAccount } from '../../types';
+import { type AccountRowBalanceScope, type OnSelectAccount } from '../../types';
 
 const rowStyle = prepareNativeStyle<{
     isFirst: boolean;
@@ -46,6 +46,7 @@ type AccountsListRowProps = {
     isFirst: boolean;
     isLast: boolean;
     hasBottomSpacing: boolean;
+    rowBalanceScope?: AccountRowBalanceScope;
     tokenContract?: TokenAddress;
     onSelectAccount: OnSelectAccount;
 };
@@ -55,6 +56,7 @@ export const AccountsListRow = ({
     isFirst,
     isLast,
     hasBottomSpacing,
+    rowBalanceScope,
     tokenContract,
     onSelectAccount,
 }: AccountsListRowProps) => {
@@ -67,16 +69,20 @@ export const AccountsListRow = ({
         return null;
     }
 
+    const resolvedBalanceScope =
+        rowBalanceScope ?? (tokenContract !== undefined ? 'asset-with-staking' : 'account');
+
     return (
         <View style={applyStyle(rowStyle, { isFirst, isLast, hasBottomSpacing })}>
-            {tokenContract ? (
+            {resolvedBalanceScope === 'account' ? (
+                <AccountsListItem account={account} onPress={onSelectAccount} />
+            ) : (
                 <AssetAccountListItem
                     account={account}
                     contractAddress={tokenContract}
+                    shouldExcludeStaking={resolvedBalanceScope === 'asset-without-staking'}
                     onPress={onSelectAccount}
                 />
-            ) : (
-                <AccountsListItem account={account} onPress={onSelectAccount} />
             )}
         </View>
     );

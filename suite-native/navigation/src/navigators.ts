@@ -90,7 +90,7 @@ type ReceiveAddressParams = {
     closeActionType: CloseActionType;
 } & AccountIdentityParams;
 
-type AssetParams = {
+export type AssetParams = {
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
 };

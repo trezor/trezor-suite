@@ -61,9 +61,7 @@ export const SendAccountsScreen = () => {
             <AccountsListWithFilter
                 title={<Translation id="moduleSend.accountsList.title" />}
                 onSelectAccount={handleSelectAccount}
-                networksFilter={asset ? [asset.networkSymbol] : undefined}
-                tokenContract={asset?.tokenContract}
-                hideNetworkFilter={asset !== undefined}
+                asset={asset}
                 closeActionType="close"
                 closeAction={handleClose}
                 networkFilterType="send"
