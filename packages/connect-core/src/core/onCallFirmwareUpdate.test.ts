@@ -231,13 +231,6 @@ const setupTest = () => {
     const context = {
         deviceList,
         postMessage,
-        selectDevice: () => {
-            const devices = deviceList.getAllDevices();
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const device: (typeof devices)[number] = devices[0];
-
-            return device;
-        },
         registerEvents: () => {},
         log: new Log('Test', false),
         abortSignal: new AbortController().signal,
@@ -302,10 +295,11 @@ describe('onCallFirmwareUpdate', () => {
     const runFirmwareUpdate = async ({
         params,
         context,
-    }: Parameters<typeof onCallFirmwareUpdate>[0]) => {
+    }: Omit<Parameters<typeof onCallFirmwareUpdate>[0], 'device'>) => {
         // onCallFirmwareUpdate is using timeouts while waiting for disconnection
         jest.useFakeTimers();
         const resultPromise = onCallFirmwareUpdate({
+            device: context.deviceList.getOnlyDevice()!,
             params: { baseUrl: ASSETS_BASE_URL, ...params },
             context,
         });

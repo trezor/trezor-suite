@@ -2,7 +2,6 @@ import type {
     BinaryInfo,
     CommonParams,
     CoreEventMessage,
-    DeviceUniquePath,
     FirmwareUpdateFlowType,
     FirmwareUpdateResponse,
 } from '@trezor/connect-common';
@@ -397,28 +396,28 @@ type Context = {
     deviceList: DeviceList;
     registerEvents: (device: Device) => void;
     postMessage: PostMessage;
-    selectDevice: (path?: DeviceUniquePath) => Device;
     log: Logger;
     abortSignal: AbortSignal;
     uiPromises: ReconnectContext['uiPromises'];
 };
 
 type OnCallFirmwareUpdateParams = {
+    device: Device;
     params: Params;
     context: Context;
 };
 
 export const onCallFirmwareUpdate = async ({
+    device,
     params,
     context,
 }: OnCallFirmwareUpdateParams): Promise<FirmwareUpdateResponse> => {
-    const { deviceList, registerEvents, postMessage, selectDevice, log } = context;
+    const { deviceList, registerEvents, postMessage, log } = context;
     log.debug('onCallFirmwareUpdate with params: ', params);
 
     // Firmware type can be determined by the device.firmwareType but in case of switching form one to other we use params.btcOnly.
     const firmwareType = params.btcOnly ? FirmwareType.BitcoinOnly : FirmwareType.Universal;
 
-    const device = selectDevice(params?.device?.path);
     // Sanity check if device is missing `features`.
     if (!device.features) {
         throw ERRORS.TypedError('Device_NotFound', 'Device missing features');
