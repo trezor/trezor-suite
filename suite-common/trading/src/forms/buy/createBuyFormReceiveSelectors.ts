@@ -5,7 +5,7 @@ import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
-import { type BuyFormCatalogs } from './buyFormCatalogs';
+import { type BuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormCanUseExternalAddress,
@@ -15,6 +15,7 @@ import {
 } from './buyFormSelectors';
 import { type SubmitBuyFormThunk, createSubmitBuyFormThunk } from './createSubmitBuyFormThunk';
 import { selectTradingBuyReceiveAccountKey } from '../../selectors/tradingSelectors';
+import { type TradingAssetOption } from '../../types';
 import { getReceiveAccountKey, getReceiveAddress } from '../../utils/receiveSelectionUtils';
 
 export type BuyFormReceiveSelectorsDeps<TState extends BuyFormSelectorState> = {
@@ -27,8 +28,16 @@ export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
     selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
     selectBuyFormReceiveAccount: (state: TState) => Account | null;
     selectBuyFormReceiveAddress: (state: TState) => string | undefined;
-    selectBuyFormIsReceiveAddressMissing: (state: TState, catalogs: BuyFormCatalogs) => boolean;
-    selectBuyFormIsSubmittable: (state: TState, catalogs: BuyFormCatalogs) => boolean;
+    selectBuyFormIsReceiveAddressMissing: (
+        state: TState,
+        asset: TradingAssetOption | undefined,
+        buyInfo: BuyFormBuyInfo | undefined,
+    ) => boolean;
+    selectBuyFormIsSubmittable: (
+        state: TState,
+        asset: TradingAssetOption | undefined,
+        buyInfo: BuyFormBuyInfo | undefined,
+    ) => boolean;
     submitBuyFormThunk: SubmitBuyFormThunk<TState>;
 };
 
@@ -86,11 +95,17 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
             getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
     );
 
-    const selectBuyFormIsReceiveAddressMissing = (state: TState, catalogs: BuyFormCatalogs) =>
-        selectBuyFormIsQuoteReady(state, catalogs) && !selectBuyFormReceiveAddress(state);
+    const selectBuyFormIsReceiveAddressMissing = (
+        state: TState,
+        asset: TradingAssetOption | undefined,
+        buyInfo: BuyFormBuyInfo | undefined,
+    ) => selectBuyFormIsQuoteReady(state, asset, buyInfo) && !selectBuyFormReceiveAddress(state);
 
-    const selectBuyFormIsSubmittable = (state: TState, catalogs: BuyFormCatalogs) =>
-        selectBuyFormIsQuoteReady(state, catalogs) && !!selectBuyFormReceiveAddress(state);
+    const selectBuyFormIsSubmittable = (
+        state: TState,
+        asset: TradingAssetOption | undefined,
+        buyInfo: BuyFormBuyInfo | undefined,
+    ) => selectBuyFormIsQuoteReady(state, asset, buyInfo) && !!selectBuyFormReceiveAddress(state);
 
     return {
         selectBuyFormReceiveAccounts,

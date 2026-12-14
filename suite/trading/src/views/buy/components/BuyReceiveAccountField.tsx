@@ -1,6 +1,5 @@
 import { useTranslation } from '@suite/intl';
 import {
-    selectBuyFormAsset,
     selectBuyFormCanUseExternalAddress,
     selectBuyFormCryptoId,
     selectBuyFormReceiveExtraField,
@@ -13,6 +12,7 @@ import { useReceiveContext } from '../../../components/ReceiveContext/receiveCon
 import { ReceiveExternalAddressModal } from '../../../components/ReceiveExternalAddressModal/ReceiveExternalAddressModal';
 import { ReceiveUtxoAddressModal } from '../../../components/ReceiveUtxoAddressModal/ReceiveUtxoAddressModal';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormAsset } from '../hooks/useBuyFormAsset';
 import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 import {
     selectBuyFormCanAddReceiveAccount,
@@ -23,7 +23,7 @@ import {
 import { getBuyReceiveExtraFieldDescription } from '../utils/getBuyReceiveExtraFieldDescription';
 
 export const BuyReceiveAccountField = () => {
-    const asset = useBuyFormSelector(selectBuyFormAsset);
+    const asset = useBuyFormAsset();
     const cryptoId = useBuyFormSelector(selectBuyFormCryptoId);
     const receiveAccount = useBuyFormSelector(selectBuyFormReceiveAccount);
     const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);

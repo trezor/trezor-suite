@@ -49,8 +49,6 @@ describe(openBuyFormThunk.typePrefix, () => {
                     autocorrectAddress: jest.fn(),
                 },
             },
-            queryClient: {} as OpenBuyFormThunkDeps['services']['queryClient'],
-            getSelectedAccount: jest.fn(),
         },
     };
 
@@ -61,7 +59,7 @@ describe(openBuyFormThunk.typePrefix, () => {
         return dispatch;
     };
 
-    it('opens the form before loading its data', async () => {
+    it('opens the form before restoring the receive address', async () => {
         const dispatch = await runOpen();
 
         const dispatched = dispatch.mock.calls.map(([action]) => action);

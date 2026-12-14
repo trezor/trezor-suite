@@ -8,7 +8,7 @@ import {
 import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices } from '@trezor/redux-utils';
 
-import { getCachedBuyFormCatalogs } from './buyFormCatalogs';
+import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormIsOpen,
@@ -24,13 +24,13 @@ import { buyThunks } from '../../thunks/buy';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
 
+export type BuyQuotesListenerDeps = WithServices<QueryClientDep>;
+
 type BuyQuotesListenerDispatch = ThunkDispatch<
     BuyFormSelectorState,
-    Record<never, never>,
+    BuyQuotesListenerDeps,
     UnknownAction
 >;
-
-export type BuyQuotesListenerDeps = WithServices<QueryClientDep>;
 
 export const prepareBuyQuotesListenerMiddleware = (
     getExtra: () => BuyQuotesListenerDeps | null,
@@ -39,7 +39,25 @@ export const prepareBuyQuotesListenerMiddleware = (
         BuyFormSelectorState,
         BuyQuotesListenerDispatch
     >();
-    const getCatalogs = () => getCachedBuyFormCatalogs(getExtra()?.services.queryClient);
+    const selectQuotesRequestKey = (state: BuyFormSelectorState) => {
+        const queryClient = getExtra()?.services.queryClient;
+
+        return selectBuyFormQuotesRequestKey(
+            state,
+            getCachedBuyFormAsset(queryClient, state),
+            getCachedBuyFormBuyInfo(queryClient),
+        );
+    };
+
+    const selectQuotesRequest = (state: BuyFormSelectorState) => {
+        const queryClient = getExtra()?.services.queryClient;
+
+        return selectBuyFormQuotesRequest(
+            state,
+            getCachedBuyFormAsset(queryClient, state),
+            getCachedBuyFormBuyInfo(queryClient),
+        );
+    };
 
     buyQuotesListenerMiddleware.startListening({
         matcher: isAnyOf(
@@ -54,18 +72,12 @@ export const prepareBuyQuotesListenerMiddleware = (
     });
 
     buyQuotesListenerMiddleware.startListening({
-        predicate: (_action, currentState, previousState) => {
-            const catalogs = getCatalogs();
-
-            return (
-                selectBuyFormQuotesRequestKey(currentState, catalogs) !==
-                selectBuyFormQuotesRequestKey(previousState, catalogs)
-            );
-        },
+        predicate: (_action, currentState, previousState) =>
+            selectQuotesRequestKey(currentState) !== selectQuotesRequestKey(previousState),
         effect: async (action, api) => {
             api.cancelActiveListeners();
 
-            const request = selectBuyFormQuotesRequest(api.getState(), getCatalogs());
+            const request = selectQuotesRequest(api.getState());
 
             if (!request) {
                 if (selectBuyFormIsOpen(api.getState())) {

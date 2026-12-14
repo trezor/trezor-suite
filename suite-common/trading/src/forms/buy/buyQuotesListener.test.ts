@@ -1,6 +1,6 @@
 import { type Middleware, configureStore } from '@reduxjs/toolkit';
 
-import { type BuyFormCatalogs } from './buyFormCatalogs';
+import { type BuyFormBuyInfo } from './buyFormCatalogs';
 import { type BuyFormRootState, buyFormActions } from './buyFormSlice';
 import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
@@ -12,19 +12,28 @@ jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: BuyFormRootState) => state.tradingForms.buy.isOpen;
     const selectBuyFormQuotesRequest = (
         state: BuyFormRootState,
-        { buyCatalog: catalog }: BuyFormCatalogs,
+        _asset: unknown,
+        buyInfo: BuyFormBuyInfo | undefined,
     ) =>
         selectBuyFormIsOpen(state) && state.tradingForms.buy.amount
-            ? { amount: state.tradingForms.buy.amount, country: catalog?.buyInfo.country }
+            ? { amount: state.tradingForms.buy.amount, country: buyInfo?.country }
             : undefined;
 
     return {
         selectBuyFormIsOpen,
         selectBuyFormQuotesRequest,
-        selectBuyFormQuotesRequestKey: (state: BuyFormRootState, catalogs: BuyFormCatalogs) =>
-            JSON.stringify(selectBuyFormQuotesRequest(state, catalogs)),
+        selectBuyFormQuotesRequestKey: (
+            state: BuyFormRootState,
+            asset: unknown,
+            buyInfo: BuyFormBuyInfo | undefined,
+        ) => JSON.stringify(selectBuyFormQuotesRequest(state, asset, buyInfo)),
     };
 });
+
+jest.mock('./buyFormCatalogs', () => ({
+    ...jest.requireActual('./buyFormCatalogs'),
+    getCachedBuyFormAsset: () => undefined,
+}));
 
 jest.mock('../../selectors/tradingSelectors', () => ({
     selectTradingQuoteRefetchingState: () => ({ status: 'idle' }),

@@ -1,12 +1,18 @@
 import { Translation } from '@suite/intl';
+import { useTradingBuyCatalogQuery } from '@suite-common/trading';
 import { Button } from '@trezor/components';
 
 import { useReceiveContext } from '../../../components/ReceiveContext/receiveContext';
-import { useBuyFormCatalogSelector } from '../hooks/useBuyFormSelector';
+import { useBuyFormAsset } from '../hooks/useBuyFormAsset';
+import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 import { selectBuyFormIsReceiveAddressMissing } from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
-    const isReceiveAddressMissing = useBuyFormCatalogSelector(selectBuyFormIsReceiveAddressMissing);
+    const asset = useBuyFormAsset();
+    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const isReceiveAddressMissing = useBuyFormSelector(state =>
+        selectBuyFormIsReceiveAddressMissing(state, asset, buyCatalog?.buyInfo),
+    );
 
     const receiveContext = useReceiveContext();
 
