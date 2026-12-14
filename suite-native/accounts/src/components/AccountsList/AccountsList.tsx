@@ -5,9 +5,8 @@ import { useSelector } from 'react-redux';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 
 import { type NetworksRootState } from '@suite-common/networks';
-import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
-import { useIsBottomInsetApplicable } from '@suite-native/navigation';
+import { type AssetParams, useIsBottomInsetApplicable } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -17,7 +16,7 @@ import {
     type NativeAccountsRootState,
     selectFilteredDeviceAccountListRows,
 } from '../../selectors';
-import { type AccountRowBalanceScope, type OnSelectAccount } from '../../types';
+import { type OnSelectAccount } from '../../types';
 
 const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
 
@@ -25,8 +24,7 @@ type AccountsListProps = {
     onSelectAccount: OnSelectAccount;
     searchValue?: string;
     isSendFlow?: boolean;
-    rowBalanceScope?: AccountRowBalanceScope;
-    tokenContract?: TokenAddress;
+    asset?: AssetParams;
     networkFilter?: NetworkSymbol[];
     ListHeaderComponent?: ReactElement;
     ListEmptyComponent?: ReactElement;
@@ -49,8 +47,7 @@ export const AccountsList = ({
     onSelectAccount,
     searchValue = '',
     isSendFlow = false,
-    rowBalanceScope,
-    tokenContract,
+    asset,
     networkFilter = DEFAULT_NETWORK_FILTER,
     ListHeaderComponent,
     ListEmptyComponent,
@@ -68,7 +65,7 @@ export const AccountsList = ({
             searchValue,
             isSendFlow,
             networkFilter,
-            tokenContract,
+            asset?.tokenContract,
         ),
     );
 
@@ -77,12 +74,12 @@ export const AccountsList = ({
             <AccountsListRow
                 {...item}
                 hasBottomSpacing={item.isLast}
-                rowBalanceScope={rowBalanceScope}
-                tokenContract={tokenContract}
+                asset={asset}
+                isSendFlow={isSendFlow}
                 onSelectAccount={onSelectAccount}
             />
         ),
-        [onSelectAccount, rowBalanceScope, tokenContract],
+        [onSelectAccount, asset, isSendFlow],
     );
 
     return (

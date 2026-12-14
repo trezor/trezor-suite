@@ -11,5 +11,3 @@ export type OnSelectAccount = (params: {
 }) => void;
 
 export type NetworkFilterType = 'all' | 'accounts' | 'send';
-
-export type AccountRowBalanceScope = 'account' | 'asset-with-staking' | 'asset-without-staking';

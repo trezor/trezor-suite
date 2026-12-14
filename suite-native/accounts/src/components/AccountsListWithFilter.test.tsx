@@ -53,8 +53,7 @@ describe('AccountsListWithFilter', () => {
             expect.objectContaining({
                 isSendFlow: true,
                 networkFilter: [mockNetworkSymbol],
-                rowBalanceScope: 'asset-without-staking',
-                tokenContract: mockTokenContract,
+                asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
             }),
         );
     });
@@ -71,8 +70,7 @@ describe('AccountsListWithFilter', () => {
         expect(mockAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSendFlow: true,
-                rowBalanceScope: 'account',
-                tokenContract: undefined,
+                asset: undefined,
             }),
         );
     });

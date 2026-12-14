@@ -31,7 +31,10 @@ describe('AccountsListRow', () => {
                 isFirst
                 isLast
                 hasBottomSpacing={false}
-                tokenContract={toTokenAddress(mockToken.contract)}
+                asset={{
+                    networkSymbol: mockAccount.symbol,
+                    tokenContract: toTokenAddress(mockToken.contract),
+                }}
                 onSelectAccount={jest.fn()}
             />,
             { preloadedState: { wallet: { accounts: [mockAccount] }, tokenDefinitions: {} } },

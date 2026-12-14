@@ -18,6 +18,7 @@ import {
     getTokens,
     getWalletAssetKey,
     selectAccountByKey,
+    selectAccountFormattedBalance,
     selectAccounts,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
@@ -305,6 +306,6 @@ export const selectAccountAssetCryptoBalance = (
     }
 
     return shouldExcludeStaking
-        ? (selectAccountByKey(state, accountKey)?.formattedBalance ?? '0')
+        ? (selectAccountFormattedBalance(state, accountKey) ?? '0')
         : selectAccountCryptoBalanceWithStaking(state, accountKey);
 };

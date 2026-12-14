@@ -28,8 +28,6 @@ export const ReceiveAccountsScreen = ({
         return <ReceiveBlockedDeviceCompromisedScreen />;
     }
 
-    const tokenContract = asset.isNativeToken ? undefined : asset.contractAddress;
-
     return (
         <Screen
             header={<ReceiveAccountsHeader asset={asset} closeActionType={closeActionType} />}
@@ -41,7 +39,14 @@ export const ReceiveAccountsScreen = ({
             <AccountsList
                 onSelectAccount={navigateToReceiveAddressScreen}
                 networkFilter={[asset.networkSymbol]}
-                tokenContract={tokenContract}
+                asset={
+                    asset.isNativeToken
+                        ? undefined
+                        : {
+                              networkSymbol: asset.networkSymbol,
+                              tokenContract: asset.contractAddress,
+                          }
+                }
             />
         </Screen>
     );

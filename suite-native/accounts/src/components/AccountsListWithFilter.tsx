@@ -9,28 +9,13 @@ import {
 } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import {
-    type AccountRowBalanceScope,
-    type NetworkFilterType,
-    type OnSelectAccount,
-} from '../types';
+import { type NetworkFilterType, type OnSelectAccount } from '../types';
 import { AccountsList } from './AccountsList/AccountsList';
 import { AccountsListEmptyPlaceholder } from './AccountsList/AccountsListEmptyPlaceholder';
 import { AccountsListFooter } from './AccountsListFooter';
 import { SearchableAccountsListHeader } from './SearchableAccountsListHeader';
 
 const EMPTY_NETWORKS_FILTER: NetworkSymbol[] = [];
-
-const getRowBalanceScope = (
-    isAssetPreselected: boolean,
-    isSendFlow: boolean,
-): AccountRowBalanceScope => {
-    if (!isAssetPreselected) {
-        return 'account';
-    }
-
-    return isSendFlow ? 'asset-without-staking' : 'asset-with-staking';
-};
 
 type AccountsListWithFilterProps = {
     onSelectAccount: OnSelectAccount;
@@ -59,14 +44,9 @@ export const AccountsListWithFilter = ({
     noHeaderPaddingTop,
     children,
 }: AccountsListWithFilterProps) => {
-    const isAssetPreselected = asset !== undefined;
-    const isSendFlow = networkFilterType === 'send';
-    const rowBalanceScope = getRowBalanceScope(isAssetPreselected, isSendFlow);
     const [searchValue, setSearchValue] = useState('');
     const [isSearchActive, setIsSearchActive] = useState(false);
     const [filteredNetworks, setFilteredNetworks] = useState<NetworkSymbol[]>(networksFilter);
-    // A preselected asset hides the network filter, so its network is fixed rather than user state.
-    const listNetworks = asset ? [asset.networkSymbol] : filteredNetworks;
     const networkFilter = {
         type: networkFilterType,
         filteredNetworks,
@@ -118,22 +98,21 @@ export const AccountsListWithFilter = ({
                 closeAction={closeAction}
                 onAddAccount={onAddAccount}
                 networkFilter={networkFilter}
-                hideNetworkFilter={isAssetPreselected}
+                hideNetworkFilter={!!asset}
                 noPaddingTop={noHeaderPaddingTop}
             />
             <AccountsList
                 onSelectAccount={handleSelectAccount}
                 searchValue={searchValue}
-                networkFilter={listNetworks}
-                isSendFlow={isSendFlow}
-                rowBalanceScope={rowBalanceScope}
-                tokenContract={asset?.tokenContract}
+                networkFilter={asset ? [asset.networkSymbol] : filteredNetworks}
+                isSendFlow={networkFilterType === 'send'}
+                asset={asset}
                 ListHeaderComponent={<>{children}</>}
                 ListEmptyComponent={
                     <AccountsListEmptyPlaceholder isFilterEmpty={!searchValue.length} />
                 }
                 ListFooterComponent={
-                    isAssetPreselected ? undefined : (
+                    asset ? undefined : (
                         <AccountsListFooter
                             networkFilterType={networkFilterType}
                             activeFilterCount={filteredNetworks.length}

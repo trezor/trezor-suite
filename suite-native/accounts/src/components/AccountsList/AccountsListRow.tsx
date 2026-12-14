@@ -1,15 +1,15 @@
 import { View } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { type TokenAddress } from '@suite-common/tokens';
 import { selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
+import { type AssetParams } from '@suite-native/navigation';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AccountsListItem } from './AccountsListItem';
 import { AssetAccountListItem } from './AssetAccountListItem';
 import { type NativeAccountsRootState } from '../../selectors';
-import { type AccountRowBalanceScope, type OnSelectAccount } from '../../types';
+import { type OnSelectAccount } from '../../types';
 
 const rowStyle = prepareNativeStyle<{
     isFirst: boolean;
@@ -46,8 +46,8 @@ type AccountsListRowProps = {
     isFirst: boolean;
     isLast: boolean;
     hasBottomSpacing: boolean;
-    rowBalanceScope?: AccountRowBalanceScope;
-    tokenContract?: TokenAddress;
+    asset?: AssetParams;
+    isSendFlow?: boolean;
     onSelectAccount: OnSelectAccount;
 };
 
@@ -56,8 +56,8 @@ export const AccountsListRow = ({
     isFirst,
     isLast,
     hasBottomSpacing,
-    rowBalanceScope,
-    tokenContract,
+    asset,
+    isSendFlow = false,
     onSelectAccount,
 }: AccountsListRowProps) => {
     const account = useSelector((state: NativeAccountsRootState) =>
@@ -69,20 +69,17 @@ export const AccountsListRow = ({
         return null;
     }
 
-    const resolvedBalanceScope =
-        rowBalanceScope ?? (tokenContract !== undefined ? 'asset-with-staking' : 'account');
-
     return (
         <View style={applyStyle(rowStyle, { isFirst, isLast, hasBottomSpacing })}>
-            {resolvedBalanceScope === 'account' ? (
-                <AccountsListItem account={account} onPress={onSelectAccount} />
-            ) : (
+            {asset ? (
                 <AssetAccountListItem
                     account={account}
-                    contractAddress={tokenContract}
-                    shouldExcludeStaking={resolvedBalanceScope === 'asset-without-staking'}
+                    contractAddress={asset.tokenContract}
+                    shouldExcludeStaking={isSendFlow}
                     onPress={onSelectAccount}
                 />
+            ) : (
+                <AccountsListItem account={account} onPress={onSelectAccount} />
             )}
         </View>
     );
