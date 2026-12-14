@@ -8,6 +8,10 @@ import {
     type CardanoStakingScenario,
     mockCardanoStakingAccount,
 } from '@suite-common/wallet-types/mocks';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { everstakeProvider } from '../../../providers/everstake';
@@ -22,6 +26,8 @@ const createExternalProduct = (managedProviders = [everstakeProvider, fivebinari
         networkSymbol: asNetworkSymbol('ada'),
         managedProviders,
         messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
+        getTrezorConnect: mockGetTrezorConnect,
+        getTrezorBlockchain: mockGetTrezorBlockchain,
     });
 
 const getStakedBalance = (product: StakingProductAdapter, scenario: CardanoStakingScenario) =>
@@ -60,5 +66,31 @@ describe('createCardanoExternalNativeProduct', () => {
                 options: {},
             }),
         ).toThrow(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported));
+    });
+
+    it('plans no stake, since an outside pool takes no new delegation here', async () => {
+        await expect(
+            createExternalProduct().planOperation({
+                account: mockCardanoStakingAccount('externalPool'),
+                position: null,
+                productInfo: null,
+                operation: 'stake',
+                amount: null,
+                options: {},
+            }),
+        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported));
+    });
+
+    it('refuses a reward withdrawal while the key votes for no DRep', async () => {
+        await expect(
+            createExternalProduct().planOperation({
+                account: mockCardanoStakingAccount('externalPool'),
+                position: null,
+                productInfo: null,
+                operation: 'claim',
+                amount: null,
+                options: {},
+            }),
+        ).rejects.toEqual(new StakingAdapterError('missing-drep'));
     });
 });

@@ -9,6 +9,7 @@ import {
     type StakingPositionBalances,
     type StakingPositionTarget,
     type StakingPositionTransaction,
+    type StakingProductTarget,
     type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
@@ -19,10 +20,13 @@ import {
 import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
     CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
+    type CardanoVoteDrep,
+    decodeCardanoDrepId,
     getCardanoDrepId,
 } from '@trezor/network-cardano-suite-common';
+import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { exhaustive } from '@trezor/type-utils';
-import { getOwnValue } from '@trezor/utils';
+import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
@@ -30,7 +34,11 @@ import {
     CARDANO_STAKING_OPERATIONS_BY_SUBTYPE,
 } from './constants';
 import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
-import { ZERO_STAKING_AMOUNT, isPositiveStakingAmount } from '../../utils/stakingAmounts';
+import {
+    ZERO_STAKING_AMOUNT,
+    isPositiveStakingAmount,
+    toStakingAmount,
+} from '../../utils/stakingAmounts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -47,6 +55,8 @@ export const getParsedCardanoAvailableBalance = ({
 
 type ParsedCardanoStakingInfo = {
     availableBalance: StakingAmount;
+    /** The stake address a withdrawal names; empty on a key the backend reports none for. */
+    stakeAddress: string | null;
     poolId: string | null;
     rewards: StakingAmount;
     drep: CardanoDrep | null;
@@ -78,12 +88,75 @@ export const getParsedCardanoStakingInfo = ({
 
     return {
         availableBalance,
+        stakeAddress: staking.address === '' ? null : staking.address,
         poolId: poolId?.data ?? null,
         rewards: rewards.data,
         drep: staking.drep?.drep_id
             ? { id: staking.drep.drep_id, hasScript: staking.drep.has_script }
             : null,
     };
+};
+
+// The reward balance is delegated with the stake but is not in the available balance, which a
+// pending send already reduces: the stake holds both, as the pool balance does on Ethereum.
+export const getCardanoStakedAmount = ({
+    availableBalance,
+    rewards,
+}: Pick<ParsedCardanoStakingInfo, 'availableBalance' | 'rewards'>): StakingAmount =>
+    toStakingAmount(new BigNumber(availableBalance).plus(rewards));
+
+// What a delegation of the account covers: the available balance, with the rewards
+// a registered key holds, since they stay delegated through a change of pool.
+export const getCardanoStakeAmount = (account: StakingAccount): StakingAmount | null => {
+    const stakingInfo = getParsedCardanoStakingInfo({ account });
+
+    return stakingInfo === null
+        ? getParsedCardanoAvailableBalance(account)
+        : getCardanoStakedAmount(stakingInfo);
+};
+
+export const isCardanoWithdrawalBlocked = ({
+    rewards,
+    drep,
+}: Pick<ParsedCardanoStakingInfo, 'rewards' | 'drep'>): boolean =>
+    isPositiveStakingAmount(rewards) && drep === null;
+
+export const getCardanoVoteDrep = (drepId: string): CardanoVoteDrep | null => {
+    switch (drepId) {
+        case CARDANO_ALWAYS_ABSTAIN_DREP_ID:
+            return { type: PROTO.CardanoDRepType.ABSTAIN };
+        case CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID:
+            return { type: PROTO.CardanoDRepType.NO_CONFIDENCE };
+        default:
+            return decodeCardanoDrepId(drepId);
+    }
+};
+
+export type SelectCardanoDelegationPoolParams = {
+    currentPoolId: string | null;
+    poolIds: readonly string[];
+    defaultPoolId: string;
+    targets: readonly StakingProductTarget[];
+};
+
+export const selectCardanoDelegationPool = ({
+    currentPoolId,
+    poolIds,
+    defaultPoolId,
+    targets,
+}: SelectCardanoDelegationPoolParams): string => {
+    if (currentPoolId !== null && poolIds.includes(currentPoolId)) {
+        return currentPoolId;
+    }
+
+    const [leastSaturatedTarget] = targets
+        .filter(
+            (target): target is StakingProductTarget & { saturation: number } =>
+                target.saturation !== null && poolIds.includes(target.address),
+        )
+        .toSorted((a, b) => a.saturation - b.saturation);
+
+    return leastSaturatedTarget?.address ?? defaultPoolId;
 };
 
 // The backend may spell a DRep in the legacy CIP-105 form, so the delegation reads the canonical id.

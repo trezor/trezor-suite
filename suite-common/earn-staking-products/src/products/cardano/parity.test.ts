@@ -22,6 +22,10 @@ import {
     mockCardanoStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -63,17 +67,23 @@ const products: Record<CardanoProductKey, StakingProductAdapter> = {
         messageSystemFeatures: CARDANO_EVERSTAKE_NATIVE_MESSAGE_SYSTEM_FEATURES,
         ...createMockDeps<CardanoEverstakeNativeProductDeps>({
             getCardanoPools: () => Promise.resolve(adaPools),
+            getTrezorConnect: mockGetTrezorConnect,
+            getTrezorBlockchain: mockGetTrezorBlockchain,
         }),
     }),
     fiveBinaries: createCardanoFivebinariesNativeProduct({
         networkSymbol: asNetworkSymbol('ada'),
         provider: fivebinariesProvider,
         messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
+        getTrezorConnect: mockGetTrezorConnect,
+        getTrezorBlockchain: mockGetTrezorBlockchain,
     }),
     external: createCardanoExternalNativeProduct({
         networkSymbol: asNetworkSymbol('ada'),
         managedProviders: [everstakeProvider, fivebinariesProvider],
         messageSystemFeatures: CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES,
+        getTrezorConnect: mockGetTrezorConnect,
+        getTrezorBlockchain: mockGetTrezorBlockchain,
     }),
 };
 
@@ -655,6 +665,7 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
         });
     });
 
+    // The legacy max read the balance, which is the available balance on a key without rewards.
     it('ada max stake amount', () => {
         const balances = ['0', '0.5', '1', '2', '5', '100', '20000000'];
 
@@ -664,7 +675,7 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
                     products.everstake.getAmountBounds({
                         account: mockStakingAccount({
                             symbol: asNetworkSymbol('ada'),
-                            balance: toLovelace(balance),
+                            availableBalance: toLovelace(balance),
                         }),
                         position: null,
                         operation: 'stake',

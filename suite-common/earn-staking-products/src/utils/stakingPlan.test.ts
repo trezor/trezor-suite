@@ -8,6 +8,7 @@ import {
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 
 import {
+    checkFixedAmount,
     checkStakeAmount,
     checkUnstakeAmount,
     checkWithdrawableAmount,
@@ -120,6 +121,24 @@ describe('checkUnstakeAmount', () => {
         expect(checkUnstakeAmount({ amount: position.balances.staked, position })).toEqual({
             kind: 'accepted',
             amount: position.balances.staked,
+        });
+    });
+});
+
+describe('checkFixedAmount', () => {
+    it.each([null, amount('5250000')])('takes the fixed amount for %p', value => {
+        expect(checkFixedAmount({ amount: value, fixedAmount: amount('5250000') })).toEqual({
+            kind: 'accepted',
+            amount: amount('5250000'),
+        });
+    });
+
+    it('refuses another amount', () => {
+        expect(
+            checkFixedAmount({ amount: amount('1000000'), fixedAmount: amount('5250000') }),
+        ).toEqual({
+            kind: 'refused',
+            code: STAKING_PRODUCT_ERROR_CODES.amountFixed,
         });
     });
 });
