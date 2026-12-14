@@ -6,6 +6,8 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { selectIsOnboardingSettingsRestricted } from '@trezor/suite';
 
+// Browser history can reopen a hidden tab, and turning off debug mode can
+// hide the tab the user is still viewing.
 export const OnboardingSettingsGuard = ({ children }: PropsWithChildren) => {
     const routeName = useSelector(selectRouteName);
     const isRestricted = useSelector(selectIsOnboardingSettingsRestricted);

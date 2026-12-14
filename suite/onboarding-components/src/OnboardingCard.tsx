@@ -85,7 +85,7 @@ export const OnboardingCard = ({
                 <Card paddingType="none" data-testid={dataTestId} maxWidth={1020}>
                     <Column gap={32} padding={64} margin={icon ? { top: 40 } : undefined}>
                         {(heading || description) && (
-                            <Column gap={16} alignItems="center" width="100%">
+                            <Column gap={4} alignItems="center" width="100%">
                                 {heading && <H2 align="center">{heading}</H2>}
                                 {description && (
                                     <Paragraph

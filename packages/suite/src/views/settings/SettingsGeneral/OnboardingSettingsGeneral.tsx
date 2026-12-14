@@ -21,6 +21,8 @@ type OnboardingSettingsGeneralProps = {
     torSettings?: ReactNode;
 };
 
+// Keep reset and update controls out of onboarding because restarting Suite
+// could interrupt firmware installation.
 export const OnboardingSettingsGeneral = ({ torSettings }: OnboardingSettingsGeneralProps) => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
     const isTorEnabling = useSelector(selectIsTorEnabling);
