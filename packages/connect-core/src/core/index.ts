@@ -246,29 +246,27 @@ const onCallDevice = async (
     message: CoreCallMessage,
     method: AbstractMethod<any>,
 ): Promise<void> => {
-    const { deviceList, sendCoreMessage, logger } = context;
+    const { deviceList, callMethods, sendCoreMessage, logger } = context;
     const responseID = message.id;
 
     // find device
     const device = takeDevice(context, responseID, message.payload.device);
-
-    method.setDevice(device);
-
-    if (device.currentRun) {
-        if (device.isUnacquired()) {
-            // corner case
-            // device didn't finish loading for the first time. @see DeviceList._createAndSaveDevice
-            // wait for self-release and then carry on
-            await device.currentRun;
-        } else {
-            sendCoreMessage(
-                createResponseMessage(responseID, false, {
-                    error: ERRORS.TypedError('Device_CallInProgress'),
-                }),
-            );
-            throw ERRORS.TypedError('Device_CallInProgress');
-        }
+    // Wait until the device is free: after the calls before this one, in their order, and after the
+    // first run of a device which didn't finish loading (@see DeviceList._createAndSaveDevice).
+    // Nothing awaits between here and `device.run`, as all the calls waiting for the device wake
+    // together and the first to start makes the others wait again.
+    while (device.currentRun) {
+        await device.currentRun;
     }
+
+    // Answered while waiting, like a cancelled call.
+    if (!callMethods.includes(method)) {
+        return;
+    }
+
+    // Set only now: a cancel interrupts the device of a method which has one
+    // (@see abortRunningCall), and while waiting that would stop the call running on it.
+    method.setDevice(device);
 
     // set device instance. default is 0
     device.setInstance(message.payload.device?.instance);
@@ -373,9 +371,18 @@ const onFirmwareUpdate = async (
 ) => {
     const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
 
+    // Waits for the calls before it on its device, like a device call (@see onCallDevice).
     const device = takeDevice(context, message.id, { path: message.payload.device?.path });
-    // Connected, as the update has its device. Narrows the type of the list.
-    assertDeviceListConnected(deviceList);
+    while (device.currentRun) {
+        await device.currentRun;
+    }
+
+    // The transport can stop while the update waits for its device.
+    if (!deviceList.isConnected()) {
+        const error = ERRORS.TypedError('Transport_Missing');
+        sendCoreMessage(createResponseMessage(message.id, false, { error }));
+        throw error;
+    }
     // The device gets a new path with every reboot. The update ends on the only device of its kind,
     // as it finds the device after each reboot, and answers with it like device calls answer with
     // the device they ran on.
