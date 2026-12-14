@@ -20,10 +20,7 @@ type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
 };
 
-/**
- * The banners of the account page, for the accounts that make up the asset. A banner about the
- * asset as a whole brings its own copy.
- */
+/** The banners of the account page, for the accounts that make up the asset. */
 export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBannersProps) => {
     const networkSymbol = useSelector(state =>
         selectListedWalletAssetNetworkSymbol(state, assetKey),
@@ -42,7 +39,6 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
         return null;
     }
 
-    // One notice for the asset, however many watch-only accounts hold it.
     const importedAccount = fundedAccounts.find(account => account.imported);
     const { networkType } = getNetwork(networkSymbol);
 

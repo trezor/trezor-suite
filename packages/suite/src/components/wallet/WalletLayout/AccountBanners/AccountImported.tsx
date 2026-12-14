@@ -6,7 +6,6 @@ import { Banner } from '@trezor/components';
 
 type AccountImportedProps = {
     account: Account | undefined;
-    /** Replaces the copy about the account where the banner is not on that account's own page. */
     description?: ReactNode;
 };
 

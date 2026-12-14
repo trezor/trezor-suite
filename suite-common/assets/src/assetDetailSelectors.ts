@@ -32,11 +32,6 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
-/**
- * The accounts with some of the asset on them. Unlike `selectWalletAssetAccounts`, an empty
- * account of the coin is left out. A coin staked outside the account's balance counts, as it
- * does in the asset's balance.
- */
 export const selectWalletAssetFundedAccounts = createMemoizedSelector(
     [
         selectWalletAssetAccounts,
