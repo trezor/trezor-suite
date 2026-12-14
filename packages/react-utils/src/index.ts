@@ -7,6 +7,7 @@ export { useWindowFocus } from './hooks/useWindowFocus';
 export { useClickCooldown } from './hooks/useClickCooldown';
 export { useAsyncClickHandler } from './hooks/useAsyncClickHandler';
 export { usePreviousDefined } from './hooks/usePreviousDefined';
+export { useValueChangeEffect } from './hooks/useValueChangeEffect';
 export { useTextareaCursorPosition } from './hooks/useTextareaCursorPosition';
 export * from './hooks/timer';
 export * from './hooks/useCurrentRef';

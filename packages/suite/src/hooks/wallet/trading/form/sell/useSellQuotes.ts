@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
@@ -20,6 +20,7 @@ import {
 } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import {
@@ -110,14 +111,9 @@ export const useSellQuotes = ({
     });
 
     const sendCryptoKey = `${sendCryptoSelect?.accountKey ?? ''}:${sendCryptoSelect?.id ?? ''}`;
-    const previousSendCryptoKeyRef = useRef(sendCryptoKey);
-    useEffect(() => {
-        if (sendCryptoKey === previousSendCryptoKeyRef.current) {
-            return;
-        }
-        previousSendCryptoKeyRef.current = sendCryptoKey;
+    useValueChangeEffect(sendCryptoKey, () => {
         refreshQuotes();
-    }, [sendCryptoKey, refreshQuotes]);
+    });
 
     useEffect(() => {
         if (!network) {

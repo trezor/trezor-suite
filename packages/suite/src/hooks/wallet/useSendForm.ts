@@ -5,7 +5,6 @@ import {
     useEffect,
     useEffectEvent,
     useMemo,
-    useRef,
     useState,
 } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -25,6 +24,7 @@ import {
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { throwError } from '@trezor/utils';
 
@@ -430,11 +430,10 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
         setDraftSaveRequest(false);
     }, [dispatch, draftSaveRequest, setDraftSaveRequest, getValues, formState.errors]);
 
-    const previousShouldSendInSatsRef = useRef(shouldSendInSats);
-    const convertOutputsForUnit = useEffectEvent(() => {
+    useValueChangeEffect(shouldSendInSats, nextShouldSendInSats => {
         const { outputs } = getValues();
 
-        const conversionToUse = shouldSendInSats
+        const conversionToUse = nextShouldSendInSats
             ? convertAmountUnitsToSubunits
             : convertAmountSubunitsToUnits;
 
@@ -448,14 +447,6 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
 
         composeRequest();
     });
-
-    useEffect(() => {
-        if (shouldSendInSats === previousShouldSendInSatsRef.current) {
-            return;
-        }
-        previousShouldSendInSatsRef.current = shouldSendInSats;
-        convertOutputsForUnit();
-    }, [shouldSendInSats]);
 
     return {
         ...state,
