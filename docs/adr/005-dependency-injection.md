@@ -8,7 +8,7 @@ This ADR adopts **Pure DI**, as defined by [Mark Seemann](https://blog.ploeh.dk/
 
 - **Orchestration logic** decides what happens next and talks to the outside world. It calls the device, Trezor Connect and backends, awaits, waits for the user, runs over time, can be cancelled and holds SDK clients and timers. Discovery, sending a transaction and syncing labels are orchestration logic. It lives in **services**.
 - **State logic** is a pure function of the state. A reducer computes the next state from the current state and an action. A selector derives data for the UI from the state. It is synchronous and deterministic, with no I/O. It stays in **Redux**.
-- **Domain rules** are plain pure functions that both need, such as computing a fee or validating an address. Neither Redux nor services own them: reducers, selectors and services all call them.
+- **Domain rules** are plain pure functions, such as computing a fee or validating an address. Neither Redux nor services own them: reducers, selectors and services all call them.
 - **Redux** is a state management tool and nothing more. Its reducers and selectors are thin wrappers that apply domain rules to the state.
 
 To tell orchestration and state logic apart, ask what the code needs. If it needs only the state and an action, it is state logic. If it needs anything else, such as an `await`, a device, a backend, time or another service, it is orchestration logic.
