@@ -7,9 +7,9 @@ import {
     type DeviceRootState,
     selectDeviceStaticSessionId,
     selectIsDeviceConnected,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { injectEnsureWalletSuiteSyncOn } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -22,7 +22,10 @@ import {
 import { useSuiteSyncErrorHandler } from '@suite-native/suite-sync';
 import { useServices } from '@trezor/dependency-injection';
 
-import { selectShouldDisplaySuiteSyncAlert } from '../homescreenSelectors';
+import {
+    type HomeScreenRootState,
+    selectShouldDisplaySuiteSyncAlert,
+} from '../homescreenSelectors';
 
 type NavigationProp = StackToStackCompositeNavigationProps<
     AuthorizeDeviceStackParamList,
@@ -30,18 +33,22 @@ type NavigationProp = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const SuiteSyncKeysAlert = () => {
+type SuiteSyncKeysAlertProps = {
+    // The wallet the alert is about, named by the caller that decided to show the alert.
+    deviceKey: DeviceKey | undefined;
+};
+
+export const SuiteSyncKeysAlert = ({ deviceKey }: SuiteSyncKeysAlertProps) => {
     const { ensureWalletSuiteSyncOn } = useServices(injectEnsureWalletSuiteSyncOn);
 
-    // TODO(device-key): Name the wallet this alert is about and read `isDeviceConnected` and
-    // `deviceStaticSessionId` from it, so allowSuiteSyncForWallet does not follow the selection.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
-    const shouldDisplaySuiteSyncAlert = useSelector(selectShouldDisplaySuiteSyncAlert);
+    const shouldDisplaySuiteSyncAlert = useSelector((state: HomeScreenRootState) =>
+        selectShouldDisplaySuiteSyncAlert(state, deviceKey),
+    );
     const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
-        selectDeviceStaticSessionId(state, selectedDeviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
     const { handleSuiteSyncError } = useSuiteSyncErrorHandler();
 

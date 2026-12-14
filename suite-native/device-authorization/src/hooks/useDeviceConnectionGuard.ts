@@ -3,25 +3,26 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
-import { selectIsDeviceConnectedAndThpUnlocked } from '@suite-native/device';
+    type NativeDeviceRootState,
+    selectIsDeviceConnectedAndThpUnlocked,
+} from '@suite-native/device';
 
 import { useDeviceReadyEvents } from './useDeviceReadyEvents';
 
-export const useDeviceConnectionGuard = () => {
+// `deviceKey` names the device the guarded flow targets: the guard waits for that device, whichever
+// device is selected.
+export const useDeviceConnectionGuard = (deviceKey: DeviceKey | undefined) => {
     const { emitDeviceReadyEvent } = useDeviceReadyEvents();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Take the key of the device the guarded flow targets from the caller, so
-    // the guard does not depend on which device is selected at mount.
     const [wasDeviceInitiallyConnected] = useState(
-        useSelector((state: DeviceRootState) => selectIsDeviceConnected(state, selectedDeviceKey)),
+        useSelector((state: DeviceRootState) => selectIsDeviceConnected(state, deviceKey)),
     );
-    const isDeviceConnectedAndThpUnlocked = useSelector(selectIsDeviceConnectedAndThpUnlocked);
+    const isDeviceConnectedAndThpUnlocked = useSelector((state: NativeDeviceRootState) =>
+        selectIsDeviceConnectedAndThpUnlocked(state, deviceKey),
+    );
 
     // There are two situations we need to distinguish because of THP devices:
     // 1) Device is already connected => we don't need to show the connection guard.

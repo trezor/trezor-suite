@@ -78,13 +78,15 @@ describe('selectIsFirmwareUpdateRequired', () => {
         ({ firmware, version, expected }) => {
             const state = createDeviceState({ firmware, version: [...version] });
 
-            expect(selectIsFirmwareUpdateRequiredInApp(state)).toBe(expected);
+            expect(
+                selectIsFirmwareUpdateRequiredInApp(state, state.device.selectedDevice.key),
+            ).toBe(expected);
         },
     );
 
     it('returns false when no device is selected', () => {
         const state = { device: { devices: [], buttonRequestsByPath: {} } };
 
-        expect(selectIsFirmwareUpdateRequiredInApp(state)).toBe(false);
+        expect(selectIsFirmwareUpdateRequiredInApp(state, undefined)).toBe(false);
     });
 });

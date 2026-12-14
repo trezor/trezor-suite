@@ -1,27 +1,26 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { DeviceConnectionGuardScreen } from '@suite-native/device-authorization';
 
 import { useCloseTradingFlow } from '../../hooks/general/useCloseTradingFlow';
 
 export type TradingDeviceConnectionGuardProps = {
+    /** The device the trading flow started with, which the guarded screens trade with. */
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
 };
 
-export const TradingDeviceConnectionGuard = ({ children }: TradingDeviceConnectionGuardProps) => {
+export const TradingDeviceConnectionGuard = ({
+    deviceKey,
+    children,
+}: TradingDeviceConnectionGuardProps) => {
     const closeTradingFlow = useCloseTradingFlow();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Check the device the trading flow started with. The selection can change
-    // mid-flow.
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
 
     if (!isDeviceConnected) {

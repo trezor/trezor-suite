@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Box,
     Card,
@@ -13,7 +14,7 @@ import {
     TitledSection,
     useBottomSheetModal,
 } from '@suite-native/atoms';
-import { selectIsAppConnectionAvailable } from '@suite-native/device';
+import { type NativeDeviceRootState, selectIsAppConnectionAvailable } from '@suite-native/device';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import {
@@ -30,7 +31,9 @@ export const ConnectionSettings = () => {
 
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();
 
-    const isAppConnectionAvailable = useSelector(selectIsAppConnectionAvailable);
+    const isAppConnectionAvailable = useSelector((state: NativeDeviceRootState) =>
+        selectIsAppConnectionAvailable(state, selectSelectedDeviceKey(state)),
+    );
 
     if (!isAppConnectionAvailable) {
         return null;

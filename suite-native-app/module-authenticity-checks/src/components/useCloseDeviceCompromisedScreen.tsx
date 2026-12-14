@@ -11,7 +11,7 @@ import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticit
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { selectIsAnyNetworkEnabled } from '@suite-common/wallet-core';
-import { selectIsDeviceSetupSupported } from '@suite-native/device';
+import { type NativeDeviceRootState, selectIsDeviceSetupSupported } from '@suite-native/device';
 import {
     AuthorizeDeviceStackRoutes,
     DeviceOnboardingStackRoutes,
@@ -40,7 +40,9 @@ export const useCloseDeviceCompromisedScreen = () => {
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
         selectIsDeviceInitialized(state, device?.key),
     );
-    const isDeviceSetupSupported = useSelector(selectIsDeviceSetupSupported);
+    const isDeviceSetupSupported = useSelector((state: NativeDeviceRootState) =>
+        selectIsDeviceSetupSupported(state, device?.key),
+    );
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const doesDeviceNeedInteractiveDeviceChecks = useSelector(

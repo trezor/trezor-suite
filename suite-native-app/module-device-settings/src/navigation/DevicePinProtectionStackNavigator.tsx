@@ -8,9 +8,8 @@ import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
-import { ContinueOnTrezorScreen } from '@suite-native/device';
+import { ContinueOnTrezorScreen, useInitiallySelectedDeviceKey } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -50,17 +49,14 @@ export const DevicePinProtectionStackNavigator = () => {
         >();
 
     const { type } = route.params;
-    usePinAction({ type, onSuccess: navigation.goBack });
+    // One device for the whole PIN flow: the action, the guard and the button requests.
+    const deviceKey = useInitiallySelectedDeviceKey();
+    usePinAction({ type, onSuccess: navigation.goBack, deviceKey });
 
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(deviceKey);
 
-    // TODO(device-key): Read the button requests of the device usePinAction runs changePin on,
-    // not of the device selected at read time, which can change during the PIN flow.
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(
-            state,
-            selectDevicePath(state, selectSelectedDeviceKey(state)),
-        ),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, deviceKey)),
     );
     const lastButtonRequestCode = A.last(buttonRequestCodes);
 

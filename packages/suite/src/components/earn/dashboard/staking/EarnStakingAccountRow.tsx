@@ -106,7 +106,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const stakeableDescriptor = useSelector(state =>
         selectStakeableStakingProductDescriptorBySymbol(state, account.symbol),
     );
-    const stakeableAccess = useStakingAccess(stakeableDescriptor?.id ?? null);
+    const stakeableAccess = useStakingAccess(stakeableDescriptor?.id ?? null, account.deviceState);
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
     const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
     const stakingAmount = useSelector(state => selectStakingAccountAmount(state, account.key));

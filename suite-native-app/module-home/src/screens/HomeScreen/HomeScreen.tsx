@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectIsBluetoothDeviceOsUnpairingRequired,
     useBluetoothAlerts,
@@ -19,7 +20,7 @@ import { FirmwareUpdateRequiredDeviceState } from './components/FirmwareUpdateRe
 import { PortfolioAssetsContent } from './components/PortfolioAssets/PortfolioAssetsContent';
 import { PortfolioAssetsNoNetworksConfigured } from './components/PortfolioAssets/PortfolioAssetsNoNetworksConfigured';
 import { UninitializedConnectedDeviceState } from './components/UninitializedConnectedDeviceState';
-import { selectHomeScreenState } from './homescreenSelectors';
+import { type HomeScreenRootState, selectHomeScreenState } from './homescreenSelectors';
 import { type HomeScreenState } from './homescreenTypes';
 import { useShowAutoEjectAlert } from './useShowAutoEjectAlert';
 
@@ -53,7 +54,9 @@ export const HomeScreen = () => {
     const { showSystemUnpairingAlert } = useBluetoothAlerts();
     const isScreenReady = useIsHomeScreenReady();
 
-    const homeScreenState = useSelector(selectHomeScreenState);
+    const homeScreenState = useSelector((state: HomeScreenRootState) =>
+        selectHomeScreenState(state, selectSelectedDeviceKey(state)),
+    );
     const isBluetoothDeviceOsUnpairingRequired = useSelector(
         selectIsBluetoothDeviceOsUnpairingRequired,
     );

@@ -236,6 +236,7 @@ export const ConfirmValueModal = ({
                                     data-testid="@modal/output-value"
                                     isChunked={isValueChunked}
                                     isDeviceRendered
+                                    deviceKey={device?.key}
                                 />
                                 <Button
                                     onClick={copy}

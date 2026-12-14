@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import { getTranslation } from '@suite-native/intl';
 import { fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -17,6 +18,7 @@ describe('NoAccountsComponent', () => {
         renderWithStoreProvider(
             <NoAccountsComponent
                 symbol={asNetworkSymbol('btc')}
+                deviceKey={asDeviceKey('device-key')}
                 onActivateAccount={onActivateAccount}
             />,
             {

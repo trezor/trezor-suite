@@ -1,9 +1,13 @@
 import { useCallback } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
+
 import { type YieldReviewSigningResult } from '../../types';
 import { type ReviewAutoStartControls, useAutoStartReview } from '../earn/useAutoStartReview';
 
 type UseYieldReviewAutoStartParams = {
+    /** The device that signs, whose button request marks the device review as ready. */
+    deviceKey: DeviceKey | undefined;
     onDeviceReviewReady: () => void;
     onReviewCancelled: () => Promise<void> | void;
     onReviewFailed: () => void;
@@ -12,6 +16,7 @@ type UseYieldReviewAutoStartParams = {
 };
 
 export const useYieldReviewAutoStart = ({
+    deviceKey,
     onDeviceReviewReady,
     onReviewCancelled,
     onReviewFailed,
@@ -40,6 +45,7 @@ export const useYieldReviewAutoStart = ({
     );
 
     useAutoStartReview({
+        deviceKey,
         shouldAutoStartReview,
         startReview,
         onDeviceReviewReady,

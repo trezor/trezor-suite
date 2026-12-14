@@ -4,8 +4,8 @@ import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectIsDeviceConnected,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import {
@@ -47,11 +47,11 @@ export const SuiteSyncBanner = ({ deviceStaticSessionId }: SuiteSyncBannerProps)
     const isUnsupportedDeviceBannerDismissed = useSelector(
         selectIsUnsupportedDeviceBannerDismissed,
     );
-    // TODO(device-key): Check the device of the `deviceStaticSessionId` prop; the banner belongs
-    // to that wallet, which need not be the selected one.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(
+            state,
+            selectDeviceKeyByStaticSessionId(state, deviceStaticSessionId),
+        ),
     );
 
     if (

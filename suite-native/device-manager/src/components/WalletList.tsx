@@ -7,11 +7,15 @@ import {
     selectDeviceInstances,
     selectIsPortfolioTrackerDevice,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { startDiscoveryThunk } from '@suite-common/wallet-core';
 import { VStack } from '@suite-native/atoms';
-import { selectHasNoDeviceWithEmptyPassphrase } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasNoDeviceWithEmptyPassphrase,
+} from '@suite-native/device';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -29,7 +33,9 @@ export const WalletList = ({ onSelectDevice }: WalletListProps) => {
     const devices = useSelector((state: DeviceRootState) =>
         selectDeviceInstances(state, selectedDevice?.key),
     );
-    const hasNoDeviceWithEmptyPassphrase = useSelector(selectHasNoDeviceWithEmptyPassphrase);
+    const hasNoDeviceWithEmptyPassphrase = useSelector((state: NativeDeviceRootState) =>
+        selectHasNoDeviceWithEmptyPassphrase(state, selectSelectedDeviceKey(state)),
+    );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, selectedDevice?.key),
     );

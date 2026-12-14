@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useWipeDevice } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
@@ -21,7 +23,8 @@ import { WipeDeviceLoadingScreen } from '../screens/WipeDeviceLoadingScreen';
 const WipeDeviceStack = createNativeStackNavigator<WipeDeviceStackParamList>();
 
 export const WipeDeviceStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
     const [isWipeDeviceStarted, setIsWipeDeviceStarted] = useState(false);
 
     const { wipeDevice } = useWipeDevice();

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useWaitForButtonRequest } from '@suite-native/transaction-management';
 
 export type ReviewAutoStartControls = {
@@ -7,6 +8,8 @@ export type ReviewAutoStartControls = {
 };
 
 type UseAutoStartReviewParams<TResult> = {
+    /** The device that signs, whose button request marks the device review as ready. */
+    deviceKey: DeviceKey | undefined;
     shouldAutoStartReview: boolean;
     startReview: () => Promise<TResult>;
     onDeviceReviewReady: () => void;
@@ -14,6 +17,7 @@ type UseAutoStartReviewParams<TResult> = {
 };
 
 export const useAutoStartReview = <TResult>({
+    deviceKey,
     shouldAutoStartReview,
     startReview,
     onDeviceReviewReady,
@@ -21,7 +25,7 @@ export const useAutoStartReview = <TResult>({
 }: UseAutoStartReviewParams<TResult>) => {
     const hasStartedRef = useRef(false);
     const isMountedRef = useRef(true);
-    const waitForDeviceReview = useWaitForButtonRequest(onDeviceReviewReady);
+    const waitForDeviceReview = useWaitForButtonRequest(onDeviceReviewReady, deviceKey);
 
     useEffect(() => {
         isMountedRef.current = true;

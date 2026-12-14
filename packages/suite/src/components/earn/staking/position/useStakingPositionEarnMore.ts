@@ -37,7 +37,7 @@ export const useStakingPositionEarnMore = (): StakingPositionEarnMore => {
     const { account, descriptor, position } = useStakingPositionDetail();
     const { hasStakeElsewhere } = useStakedElsewhere();
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
     const { rate } = useStakingRate({ productId: descriptor.id });
 
     const { availableBalance, symbol } = account;

@@ -2,7 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Translation } from '@suite-native/intl';
 import {
     type DeviceSettingsStackParamList,
@@ -17,9 +18,13 @@ type NavigationProp = StackNavigationProps<
     DeviceSettingsStackRoutes.DeviceSettings
 >;
 
-export const BackupAndPassphraseCard = () => {
+type BackupAndPassphraseCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const BackupAndPassphraseCard = ({ deviceKey }: BackupAndPassphraseCardProps) => {
     const navigation = useNavigation<NavigationProp>();
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     if (!device) {
         return;

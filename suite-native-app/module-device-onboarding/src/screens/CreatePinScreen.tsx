@@ -65,10 +65,13 @@ export const CreatePinScreen = () => {
         [showAlert, handlePinCreated],
     );
 
+    // Onboarding follows the selection: the entry of a device that is not remembered, and with it
+    // its key, is replaced whenever the device reconnects.
     usePinAction({
         type: 'enable',
         onSuccess: handlePinCreated,
         onError: handlePinCanceled,
+        deviceKey: selectedDeviceKey,
     });
 
     const onCancel = () => {

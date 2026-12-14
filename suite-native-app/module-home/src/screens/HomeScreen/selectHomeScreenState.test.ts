@@ -1,4 +1,8 @@
-import { PORTFOLIO_TRACKER_DEVICE_ID, PORTFOLIO_TRACKER_DEVICE_STATE } from '@suite-common/device';
+import {
+    PORTFOLIO_TRACKER_DEVICE_ID,
+    PORTFOLIO_TRACKER_DEVICE_STATE,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type NativeDeviceRootState,
     minimalFirmwareVersionSupportedByApp,
@@ -41,7 +45,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('portfolioContent');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'portfolioContent',
+            );
         });
 
         it('should return portfolioContent when device is disconnected, authorized and has accounts', () => {
@@ -61,7 +67,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('portfolioContent');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'portfolioContent',
+            );
         });
 
         it('should return portfolioContent when portfolio tracker with accounts is selected', () => {
@@ -80,7 +88,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('portfolioContent');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'portfolioContent',
+            );
         });
     });
 
@@ -102,7 +112,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('uninitializedDevice');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'uninitializedDevice',
+            );
         });
 
         it('should return uninitializedDevice when device is connected, authorized, unlocked and not initialized', () => {
@@ -122,7 +134,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('uninitializedDevice');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'uninitializedDevice',
+            );
         });
 
         it('should return uninitializedDevice when reconnect is requested after wipe device flow', () => {
@@ -143,7 +157,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('uninitializedDevice');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'uninitializedDevice',
+            );
         });
     });
 
@@ -165,7 +181,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('firmwareUpdateRequired');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'firmwareUpdateRequired',
+            );
         });
 
         // No special handling is needed or desired for this case, because onboarding has its own FW update flow and it cannot be skipped, so this case is handled like normal onboarding.
@@ -187,7 +205,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('uninitializedDevice');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'uninitializedDevice',
+            );
         });
 
         it('should not return firmwareRequired when device with FW required by Connect is disconnected', () => {
@@ -208,7 +228,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('portfolioContent');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'portfolioContent',
+            );
         });
     });
 
@@ -226,7 +248,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('emptyPortfolioCrossroads');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'emptyPortfolioCrossroads',
+            );
         });
 
         it('should return emptyPortfolioCrossroads when device is connected, not initialized and not authorized', () => {
@@ -241,7 +265,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('emptyPortfolioCrossroads');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'emptyPortfolioCrossroads',
+            );
         });
 
         it('should return emptyPortfolioCrossroads when device is connected, not initialized and thp-locked', () => {
@@ -257,7 +283,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('emptyPortfolioCrossroads');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'emptyPortfolioCrossroads',
+            );
         });
 
         it('should return emptyPortfolioCrossroads when only portfolio tracker is present', () => {
@@ -273,7 +301,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('emptyPortfolioCrossroads');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'emptyPortfolioCrossroads',
+            );
         });
 
         it('should return emptyPortfolioCrossroads when device is not authorized', () => {
@@ -289,7 +319,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('emptyPortfolioCrossroads');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'emptyPortfolioCrossroads',
+            );
         });
     });
 
@@ -325,13 +357,17 @@ describe('selectHomeScreenState', () => {
         it('should return deviceChecksRequired when initialized device has not passed the manual check', () => {
             const state = buildInitializedDeviceState(DeviceModelInternal.T2T1);
 
-            expect(selectHomeScreenState(state)).toBe('deviceChecksRequired');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'deviceChecksRequired',
+            );
         });
 
         it('should return deviceChecksRequired for initialized T1B1', () => {
             const state = buildInitializedDeviceState(DeviceModelInternal.T1B1);
 
-            expect(selectHomeScreenState(state)).toBe('deviceChecksRequired');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'deviceChecksRequired',
+            );
         });
 
         it('should not return deviceChecksRequired when the manual check has been passed', () => {
@@ -339,7 +375,9 @@ describe('selectHomeScreenState', () => {
                 { device_id: 'device_id', manualCheckResult: { success: true } },
             ]);
 
-            expect(selectHomeScreenState(state)).toBe('noNetworkConfigured');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'noNetworkConfigured',
+            );
         });
     });
 
@@ -357,7 +395,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('noNetworkConfigured');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'noNetworkConfigured',
+            );
         });
     });
 
@@ -379,7 +419,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('discoveryNotFinished');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'discoveryNotFinished',
+            );
         });
     });
 
@@ -403,7 +445,9 @@ describe('selectHomeScreenState', () => {
                 },
             });
 
-            expect(selectHomeScreenState(state)).toBe('emptyPortfolioTracker');
+            expect(selectHomeScreenState(state, selectSelectedDeviceKey(state))).toBe(
+                'emptyPortfolioTracker',
+            );
         });
     });
 });

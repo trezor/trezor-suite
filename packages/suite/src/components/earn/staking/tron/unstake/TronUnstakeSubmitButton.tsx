@@ -37,7 +37,7 @@ export const TronUnstakeSubmitButton = () => {
     const productId = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
     );
-    const access = useStakingAccess(productId);
+    const access = useStakingAccess(productId, account.deviceState);
     const isUnstakeFirmwareOutdated = access.disabled.unstake?.kind === 'firmware';
 
     const isDeviceLocked = !!device?.connected && !!device?.available && isLocked();

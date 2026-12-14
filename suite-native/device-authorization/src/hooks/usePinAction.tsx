@@ -3,11 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectDevicePath,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
@@ -47,17 +44,15 @@ type PinActionProps = {
     type: PinActionType;
     onSuccess: () => void;
     onError?: (titleKey: TxKeyPath, tryAgainAction: () => void) => void;
+    // The device the PIN flow runs on, so that neither the focus effect nor a retry can call
+    // changePin on a device selected later.
+    deviceKey: DeviceKey | undefined;
 };
 
-export const usePinAction = ({ type, onSuccess, onError }: PinActionProps) => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+export const usePinAction = ({ type, onSuccess, onError, deviceKey }: PinActionProps) => {
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(deviceKey);
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Use the device the PIN flow started with. The selection can change before
-    // the focus effect or a retry calls changePin.
-    const devicePath = useSelector((state: DeviceRootState) =>
-        selectDevicePath(state, selectedDeviceKey),
-    );
+    const devicePath = useSelector((state: DeviceRootState) => selectDevicePath(state, deviceKey));
     const navigation = useNavigation();
     const { showToast } = useToast();
     const { showAlert } = useAlert();

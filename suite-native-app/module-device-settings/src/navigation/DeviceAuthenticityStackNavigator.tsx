@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { ContinueOnTrezorScreen, useDeviceAuthenticityCheck } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
@@ -32,7 +34,9 @@ type NavigationProp = StackToStackCompositeNavigationProps<
 export const DeviceAuthenticityStackNavigator = () => {
     const navigation = useNavigation<NavigationProp>();
 
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
     const { checkDeviceAuthenticity } = useDeviceAuthenticityCheck();
     const [isAuthenticityCheckStarted, setIsAuthenticityCheckStarted] = useState(false);
 

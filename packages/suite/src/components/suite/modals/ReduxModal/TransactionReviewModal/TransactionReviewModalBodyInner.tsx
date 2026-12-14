@@ -7,8 +7,8 @@ import { closeModal } from '@suite/modal';
 import { selectRouteName } from '@suite/router';
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectDevicePath,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type SerializedTx,
@@ -138,11 +138,9 @@ export const TransactionReviewModalBodyInner = ({
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
-    // TODO(device-key): Take the path of the device of `account` (account.deviceState); the button
-    // requests come from the signing device, and the selection can change during signing.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // The button requests come from the device that signs, which is the device of `account`.
     const devicePath = useSelector((state: DeviceRootState) =>
-        selectDevicePath(state, selectedDeviceKey),
+        selectDevicePath(state, selectDeviceKeyByStaticSessionId(state, account.deviceState)),
     );
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
         selectSendFormReviewButtonRequestsCount(

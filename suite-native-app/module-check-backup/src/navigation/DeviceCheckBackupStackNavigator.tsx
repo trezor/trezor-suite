@@ -31,9 +31,9 @@ const checkBackupUnsupportedDeviceModels: DeviceModelInternal[] = [DeviceModelIn
 const DeviceCheckBackupStack = createNativeStackNavigator<DeviceCheckBackupStackParamList>();
 
 export const DeviceCheckBackupStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
-
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
+
     const deviceModel = useSelector((state: DeviceRootState) =>
         selectDeviceModel(state, selectedDeviceKey),
     );

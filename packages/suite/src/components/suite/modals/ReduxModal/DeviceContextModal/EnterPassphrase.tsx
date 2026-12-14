@@ -2,11 +2,7 @@ import { useState } from 'react';
 
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation, type TranslationKey } from '@suite/intl';
-import {
-    getPassphraseMaxLength,
-    selectDeviceModel,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { getPassphraseMaxLength, selectDeviceModel } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { selectDiscoveryByDevicePath } from '@suite-common/wallet-core';
 import { Card, Collapsible, Column, H3, H4, Icon, Paragraph, Row, Text } from '@trezor/components';
@@ -40,10 +36,7 @@ export const EnterPassphrase = ({
     onSubmit,
 }: EnterPassphraseProps) => {
     const [value, setValue] = useState('');
-    // TODO(device-key): Use the `device` prop, which the rest of this modal uses; the passphrase
-    // flow can run on a device other than the selected one.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceModel = useSelector(state => selectDeviceModel(state, selectedDeviceKey));
+    const deviceModel = useSelector(state => selectDeviceModel(state, device.key));
     const discovery = useSelector(state => selectDiscoveryByDevicePath(state, device.path));
     const isUsingNonAsciiCharacters = getNonAsciiChars(value) !== null;
 

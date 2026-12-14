@@ -43,6 +43,14 @@ jest.mock('../../thunks', () => ({
 }));
 
 const btcAccount = getBtcAccount({ descriptor: asAccountDescriptor('btc1') });
+
+// The device of the trading account: the SLIP-24 support is read from the device that signs.
+const accountDevice = {
+    key: 'device-key',
+    id: 'device-id',
+    state: { staticSessionId: btcAccount.deviceState },
+    features: { major_version: 2, minor_version: 12, patch_version: 5 },
+};
 const exchangeFormDraftKey = getFormDraftKeyByTradeType('exchange');
 
 const btcFeeInfo = {
@@ -64,12 +72,7 @@ describe('useComposeTradingTransaction', () => {
             tradeType: 'exchange',
             overrides: {
                 appSettings: { experimentalFeatures: ['slip24'] },
-                device: {
-                    selectedDevice: {
-                        key: 'device-key',
-                        features: { major_version: 2, minor_version: 12, patch_version: 5 },
-                    },
-                },
+                device: { devices: [accountDevice], selectedDevice: accountDevice },
                 wallet: {
                     accounts: [btcAccount],
                     fees: {

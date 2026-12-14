@@ -56,13 +56,14 @@ export const YieldWithdrawReviewContent = ({
     });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
-    const activeStep = useYieldReviewActiveStep(flowData.account.symbol);
+    const activeStep = useYieldReviewActiveStep(flowData.account);
 
     useYieldReviewSheetAutoStart({
         closeSheet,
         hasLeftReview,
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
+        deviceStaticSessionId: flowData.account.deviceState,
         revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.status === 'idle',
         startReview: review.startReview,

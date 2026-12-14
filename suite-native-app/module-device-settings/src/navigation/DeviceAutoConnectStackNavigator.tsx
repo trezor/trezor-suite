@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
@@ -19,7 +21,8 @@ import { useDeviceAutoConnect } from '../hooks/useDeviceAutoConnect';
 const DeviceAutoConnectStack = createNativeStackNavigator<DeviceAutoConnectStackParamList>();
 
 export const DeviceAutoConnectStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
     const [isEnableAutoconnectStarted, setIsEnableAutoconnectStarted] = useState(false);
 
     const { enableAutoConnect } = useDeviceAutoConnect();

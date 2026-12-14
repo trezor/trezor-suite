@@ -54,6 +54,15 @@ const createMockState = (
     },
 });
 
+// The device of the fixture accounts: a review finds it among `devices` by the wallet of its account
+// and reads the selected entry, which shares the key.
+const getAccountDevice = (key: string, path: string) => ({
+    key,
+    path,
+    id: 'device-id',
+    state: { staticSessionId: getEthAccount().deviceState },
+});
+
 describe('transaction-management selectors', () => {
     describe('selectFeeLevels', () => {
         it('should return fee levels from state', () => {
@@ -335,7 +344,8 @@ describe('transaction-management selectors', () => {
                     },
                 },
                 device: {
-                    selectedDevice: { key: DEVICE_KEY, path: DEVICE_PATH },
+                    devices: [getAccountDevice(DEVICE_KEY, DEVICE_PATH)],
+                    selectedDevice: getAccountDevice(DEVICE_KEY, DEVICE_PATH),
                     buttonRequestsByPath: { [DEVICE_PATH]: buttonRequests },
                 },
             }) as unknown as TransactionReviewOutputsState;
@@ -391,7 +401,8 @@ describe('transaction-management selectors', () => {
             const nextState = {
                 ...state,
                 device: {
-                    selectedDevice: { key: DEVICE_KEY, path: DEVICE_PATH },
+                    devices: [getAccountDevice(DEVICE_KEY, DEVICE_PATH)],
+                    selectedDevice: getAccountDevice(DEVICE_KEY, DEVICE_PATH),
                     buttonRequestsByPath: {
                         [DEVICE_PATH]: [
                             { code: 'ButtonRequest_ConfirmOutput' },
@@ -433,7 +444,8 @@ describe('transaction-management selectors', () => {
                     formDrafts: { 'trading-exchange/': draftForm },
                 },
                 device: {
-                    selectedDevice: { key: DEVICE_KEY, path: DEVICE_PATH },
+                    devices: [getAccountDevice(DEVICE_KEY, DEVICE_PATH)],
+                    selectedDevice: getAccountDevice(DEVICE_KEY, DEVICE_PATH),
                     buttonRequestsByPath: { [DEVICE_PATH]: [] },
                 },
             }) as unknown as TransactionReviewOutputsState;

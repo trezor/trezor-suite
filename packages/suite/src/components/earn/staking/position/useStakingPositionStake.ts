@@ -43,7 +43,7 @@ export const useStakingPositionStake = ({
     const { account, descriptor, position } = useStakingPositionDetail();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
     const { message: stakeMessageContent } = useStakingOperationSwitch(descriptor.id, 'stake');
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
 

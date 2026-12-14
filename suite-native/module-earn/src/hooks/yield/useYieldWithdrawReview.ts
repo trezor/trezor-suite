@@ -100,6 +100,7 @@ export const useYieldWithdrawReview = ({
         useEarnTransactionReview({
             formType: 'yield-withdraw',
             networkSymbol: flowData.account.symbol,
+            deviceStaticSessionId: flowData.account.deviceState,
             isSigned: isWithdrawSigned,
             navigation,
             onPushSuccess,

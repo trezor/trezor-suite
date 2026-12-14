@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState, selectIsDeviceBackupRequired } from '@suite-common/device';
 import {
-    type DeviceRootState,
-    selectIsDeviceBackupRequired,
-    selectSelectedDevice,
-} from '@suite-common/device';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+    type AccountsRootState,
+    selectAccountByKey,
+    selectDeviceKeyByAccountKey,
+} from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getFirmwareDescriptor } from '@suite-common/wallet-utils';
 import { useAlert } from '@suite-native/alerts';
@@ -40,22 +40,29 @@ export const AccountSettingsShowXpubButton = ({ accountKey }: { accountKey: Acco
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
 
-    // TODO(device-key): Use the device of `account` (account.deviceState) for the backup check and
-    // the `!device` guard in showXpub; the selected device can be another one.
-    const device = useSelector(selectSelectedDevice);
+    // The backup of the wallet that owns the account matters, whichever device is selected.
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
+    );
     const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
-        selectIsDeviceBackupRequired(state, device?.key),
+        selectIsDeviceBackupRequired(state, accountDeviceKey),
     );
 
     const showXpub = useCallback(() => {
-        if (!device || !account) return;
+        if (accountDeviceKey === undefined || !account) return;
 
         if (isDeviceBackupRequired) {
             openWalletBackupWarningSheet();
         } else {
             openXpubQRSheet();
         }
-    }, [device, account, isDeviceBackupRequired, openWalletBackupWarningSheet, openXpubQRSheet]);
+    }, [
+        accountDeviceKey,
+        account,
+        isDeviceBackupRequired,
+        openWalletBackupWarningSheet,
+        openXpubQRSheet,
+    ]);
 
     const showFirmwareAuthenticityCheckAlert = useCallback(
         () =>

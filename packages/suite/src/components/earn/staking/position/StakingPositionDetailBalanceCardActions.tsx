@@ -37,7 +37,7 @@ export const StakingPositionDetailBalanceCardActions = ({
     const { account, descriptor, position } = useStakingPositionDetail();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
     const { message: unstakeMessageContent } = useStakingOperationSwitch(descriptor.id, 'unstake');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 

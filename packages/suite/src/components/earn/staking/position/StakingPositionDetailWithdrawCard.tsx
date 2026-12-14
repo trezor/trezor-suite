@@ -60,7 +60,7 @@ export const StakingPositionDetailWithdrawCard = () => {
     // networks claim the unstaked principal in the claim modal.
     const isTron = descriptor.networkType === 'tron';
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
 
     const { message: withdrawMessageContent } = useStakingOperationSwitch(
         descriptor.id,

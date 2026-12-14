@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
@@ -18,12 +19,15 @@ import { useCloseDeviceCompromisedScreen } from './useCloseDeviceCompromisedScre
  */
 export const useCloseFirmwareChecksFailScreen = () => {
     const { dispatch } = useServices(injectDispatch);
-    // TODO(device-key): Use the device whose firmware check failed, captured when the screen
-    // opens; the selection can change while the screen is open and dismiss another device's check.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
+    const selectedDeviceId = useSelector((state: DeviceRootState) =>
         selectDeviceId(state, selectedDeviceKey),
     );
+    // The check that failed is that of the device selected when the screen opened. Its id is kept,
+    // so that a later change of the selection cannot dismiss the check of another device. The id,
+    // not the key: the screen must stay closable after the device entry is gone.
+    const [initialDeviceId] = useState(selectedDeviceId);
+    const deviceId = initialDeviceId ?? selectedDeviceId;
     const { handleClose: closeScreen } = useCloseDeviceCompromisedScreen();
 
     // Should always be true, but if not, fail-closed by not allowing to dismiss the failed check.

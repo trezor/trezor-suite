@@ -384,8 +384,21 @@ describe('tradingSelectors', () => {
                 },
             },
             device: {
+                // The device of the accounts is found among `devices` by its wallet and then read
+                // from the selected entry, which shares its key.
+                devices: [
+                    {
+                        key: 'device-key',
+                        id: 'device-id',
+                        state: {
+                            staticSessionId:
+                                'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@448CCE89D32A733A1632F345:0' as StaticSessionId,
+                        },
+                    },
+                ],
                 selectedDevice: {
                     key: 'device-key',
+                    id: 'device-id',
                     state: {
                         staticSessionId:
                             'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@448CCE89D32A733A1632F345:0' as StaticSessionId,

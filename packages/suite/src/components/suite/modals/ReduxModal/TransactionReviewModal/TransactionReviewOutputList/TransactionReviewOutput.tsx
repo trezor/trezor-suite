@@ -7,7 +7,11 @@ import {
     useTranslation,
 } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
-import { isApprovalFlowSupported, selectSelectedDevice } from '@suite-common/device';
+import {
+    isApprovalFlowSupported,
+    selectDeviceKeyByStaticSessionId,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type NetworkType, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
@@ -693,6 +697,9 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
     const { networkType, symbol } = account;
     const accounts = useSelector(selectAccounts);
     const device = useSelector(selectSelectedDevice);
+    const accountDeviceKey = useSelector(state =>
+        selectDeviceKeyByStaticSessionId(state, account.deviceState),
+    );
     const locale = useSelector(selectLanguage);
 
     const { translationString } = useTranslation();
@@ -778,6 +785,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
                 send={send}
                 receive={receive}
                 receiveAddress={receiveAddress}
+                deviceKey={accountDeviceKey}
             />
         );
     }
@@ -786,6 +794,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
         <TransactionReviewOutputElement
             title={outputTitle}
             account={account}
+            deviceKey={accountDeviceKey}
             lines={outputLines}
             state={state}
             fiatVisible={isFiatVisible}

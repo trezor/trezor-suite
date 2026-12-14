@@ -1,5 +1,9 @@
 import { Translation, useTranslation } from '@suite/intl';
-import { isApprovalFlowSupported, selectSelectedDevice } from '@suite-common/device';
+import {
+    isApprovalFlowSupported,
+    selectDeviceKeyByStaticSessionId,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type NetworkType } from '@suite-common/wallet-config';
 import {
@@ -204,6 +208,9 @@ export const TransactionReviewTotalOutput = ({
     isRbf,
 }: TransactionReviewTotalOutputProps) => {
     const device = useSelector(selectSelectedDevice);
+    const accountDeviceKey = useSelector(state =>
+        selectDeviceKeyByStaticSessionId(state, account.deviceState),
+    );
     const { translationString } = useTranslation();
 
     if (!device) {
@@ -265,6 +272,7 @@ export const TransactionReviewTotalOutput = ({
         <TransactionReviewOutputElement
             title={<Translation id={titleId} />}
             account={account}
+            deviceKey={accountDeviceKey}
             lines={lines}
             state={state}
             fiatVisible={isFiatVisible}

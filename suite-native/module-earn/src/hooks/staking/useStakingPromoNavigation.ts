@@ -5,8 +5,8 @@ import { useNavigation } from '@react-navigation/native';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceInViewOnlyMode,
-    selectSelectedDevice,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
@@ -211,9 +211,9 @@ export const useStakingPromoNavigation = () => {
     const onPromoItemPress = useCallback(
         (symbol: NetworkSymbol) => {
             const state = store.getState();
-            // TODO(device-key): Use one device key here and for `isDeviceInViewOnlyMode`: this
-            // reads the selection at press time, that one at render time.
-            const device = selectSelectedDevice(state);
+            // The key from the render, so that the press reads the device `isDeviceInViewOnlyMode`
+            // is about.
+            const device = selectDeviceByKey(state, selectedDeviceKey);
             const isNetworkSupported = selectSupportedNetworkByDevice(device, [symbol]).includes(
                 symbol,
             );
@@ -230,7 +230,8 @@ export const useStakingPromoNavigation = () => {
                 access:
                     descriptor === null
                         ? null
-                        : selectStakingProductAccess(state, descriptor.id).access,
+                        : selectStakingProductAccess(state, descriptor.id, selectedDeviceKey)
+                              .access,
                 accounts: selectVisibleDeviceAccounts(state),
                 isAccountStakingActive: account => selectIsStakingAccountActive(state, account.key),
                 isDeviceInViewOnlyMode,
@@ -285,6 +286,7 @@ export const useStakingPromoNavigation = () => {
         },
         [
             store,
+            selectedDeviceKey,
             isDeviceInViewOnlyMode,
             navigateByAccountState,
             navigation.navigate,

@@ -136,6 +136,7 @@ export const useWrappedNativeTokenReview = ({
         useEarnTransactionReview({
             formType: flowType === 'wrap' ? 'wrap-native' : 'unwrap-native',
             networkSymbol: account.symbol,
+            deviceStaticSessionId: account.deviceState,
             isSigned: !!signedTransaction,
             navigation,
             onPushSuccess,

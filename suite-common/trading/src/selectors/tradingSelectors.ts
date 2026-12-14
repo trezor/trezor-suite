@@ -13,8 +13,8 @@ import {
 import {
     type DeviceRootState,
     selectDeviceFirmwareVersion,
+    selectDeviceKeyByStaticSessionId,
     selectDeviceUnavailableCapabilities,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
@@ -1366,12 +1366,16 @@ export const selectTradingVerifiedAddress = (state: TradingRootState) =>
 
 export const selectTradingIsSlip24Allowed = createMemoizedDeviceSelector(
     [
-        // TODO(device-key): Use the device of `account` here and in the firmware version input
-        // below; the account can belong to a device other than the selected one.
-        (state: DeviceRootState) =>
-            selectDeviceUnavailableCapabilities(state, selectSelectedDeviceKey(state)),
-        (state: DeviceRootState) =>
-            selectDeviceFirmwareVersion(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState, account: Account | undefined | null) =>
+            selectDeviceUnavailableCapabilities(
+                state,
+                selectDeviceKeyByStaticSessionId(state, account?.deviceState),
+            ),
+        (state: DeviceRootState, account: Account | undefined | null) =>
+            selectDeviceFirmwareVersion(
+                state,
+                selectDeviceKeyByStaticSessionId(state, account?.deviceState),
+            ),
         (_: DeviceRootState, account: Account | undefined | null) => account,
         (_: DeviceRootState, __: Account | undefined | null, isSlip24Active: boolean) =>
             isSlip24Active,
@@ -1398,9 +1402,10 @@ export const selectTradingIsSlip24SellAllowed = (
     account: Account | undefined | null,
     isSlip24Active: boolean,
 ) => {
-    // TODO(device-key): Use the device of `account`; the account can belong to a device other than
-    // the selected one.
-    const firmwareVersion = selectDeviceFirmwareVersion(state, selectSelectedDeviceKey(state));
+    const firmwareVersion = selectDeviceFirmwareVersion(
+        state,
+        selectDeviceKeyByStaticSessionId(state, account?.deviceState),
+    );
 
     return (
         selectTradingIsSlip24Allowed(state, account, isSlip24Active) &&

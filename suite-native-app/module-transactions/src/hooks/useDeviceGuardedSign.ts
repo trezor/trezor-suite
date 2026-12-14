@@ -9,9 +9,9 @@ import {
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { useMutation } from '@suite-common/react-query';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     AuthorizeDeviceStackRoutes,
     type NavigateParameters,
@@ -22,6 +22,8 @@ import {
 type UseDeviceGuardedSignParams = {
     // The signing action to run once the device is connected and authorized.
     sign: () => Promise<void>;
+    // The device that signs, which is the device of the account the transaction belongs to.
+    deviceKey: DeviceKey | undefined;
     // Where the connection guard returns the user if they abort connecting the device.
     cancelNavigationTarget: NavigateParameters<RootStackParamList>;
 };
@@ -35,17 +37,15 @@ type UseDeviceGuardedSignParams = {
  */
 export const useDeviceGuardedSign = ({
     sign,
+    deviceKey,
     cancelNavigationTarget,
 }: UseDeviceGuardedSignParams) => {
     const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Let the caller pass the signing account's device key and use it here and
-    // in `buttonRequestCodes` below. The selection can change while a sign is pending.
     const isDeviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
+        selectIsDeviceConnectedAndAuthorized(state, deviceKey),
     );
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, selectedDeviceKey)),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, deviceKey)),
     );
 
     const pendingSignRef = useRef(false);

@@ -9,6 +9,7 @@ jest.mock('@suite-native/transaction-management', () => ({
 }));
 
 type Params = {
+    deviceKey: undefined;
     shouldAutoStartReview: boolean;
     startReview: () => Promise<string>;
     onDeviceReviewReady: () => void;
@@ -16,6 +17,7 @@ type Params = {
 };
 
 const buildParams = (overrides: Partial<Params> = {}): Params => ({
+    deviceKey: undefined,
     shouldAutoStartReview: true,
     startReview: jest.fn().mockResolvedValue('signed'),
     onDeviceReviewReady: jest.fn(),

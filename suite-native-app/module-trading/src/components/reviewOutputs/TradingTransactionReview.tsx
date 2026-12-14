@@ -81,7 +81,7 @@ export const TradingTransactionReview = memo(
             reportToAnalytics,
         });
 
-        const shouldDisplayReviewList = useDelayedReviewOutputListDisplayFlag();
+        const shouldDisplayReviewList = useDelayedReviewOutputListDisplayFlag(accountKey);
         const contentBuilder = useTradingContentBuilder();
 
         const tradingTransactionReviewOutputs = useTradingTransactionReviewOutputs({

@@ -1,3 +1,4 @@
+import { deviceInitialState } from '@suite-common/device';
 import { type YieldDtoV2, useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
 import {
     selectIsStakingOperationDisabled,
@@ -103,6 +104,7 @@ const mockEarn = ({
 };
 
 const preloadedState = {
+    device: deviceInitialState,
     messageSystem: messageSystemInitialState,
     earn: {
         staking: mockStakingState({ platform: 'mobile', descriptors: [ethProduct, trxProduct] }),

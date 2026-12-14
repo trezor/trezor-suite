@@ -20,7 +20,10 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox, AnimatedScrollView, Box, VStack } from '@suite-native/atoms';
-import { selectShouldFactoryResetBeVisible } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectShouldFactoryResetBeVisible,
+} from '@suite-native/device';
 import {
     type AppTabsParamList,
     AppTabsRoutes,
@@ -71,7 +74,9 @@ export const DeviceManagerContent = () => {
     const isPassphraseEnabledOnDevice = useSelector((state: DeviceRootState) =>
         selectIsDeviceProtectedByPassphrase(state, selectedDeviceKey),
     );
-    const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
+    const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
+        selectShouldFactoryResetBeVisible(state, selectedDeviceKey),
+    );
 
     const hasRunningDiscovery = useSelector(selectHasRunningDiscovery);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>

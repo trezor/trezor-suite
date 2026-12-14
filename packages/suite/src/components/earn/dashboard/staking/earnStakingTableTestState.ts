@@ -187,6 +187,14 @@ const createDevice = (
     };
 };
 
+// The device of the accounts is the selected one and sits among `devices` too, where a row finds
+// the device of its account.
+const createDeviceState = (device: TrezorDevice): MockSuiteState['device'] => ({
+    ...mockInitialAppState.device,
+    devices: [device],
+    selectedDevice: device,
+});
+
 type CreateStateParams = {
     accounts?: Account[];
     positions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
@@ -208,10 +216,7 @@ export const createEarnStakingTableState = ({
     messageSystem,
     networks: mockNetworksState([ETH, SOL, ADA, TRX, THOD, BTC]),
     earn: { staking: mockStakingState({ descriptors, positions }) },
-    device: {
-        ...mockInitialAppState.device,
-        selectedDevice: createDevice(firmware, unavailableCapabilities),
-    },
+    device: createDeviceState(createDevice(firmware, unavailableCapabilities)),
     wallet: {
         ...mockInitialAppState.wallet,
         accounts,

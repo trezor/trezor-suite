@@ -35,8 +35,9 @@ type NavigationProps = StackToStackCompositeNavigationProps<
  */
 export const useNavigateAfterDeviceVisualCheck = () => {
     const navigation = useNavigation<NavigationProps>();
-    // TODO(device-key): Name the onboarded device once for the whole flow (e.g. a route param)
-    // and pass its key down; every onboarding step re-reads the selection, which can change.
+    // Onboarding follows the selection on purpose. The device being set up is not remembered, so
+    // its entry is removed when it disconnects (firmware installation, wipe) and the reconnected
+    // device is a new entry with a new key: a key kept for the whole flow would stop naming it.
     const device = useSelector(selectSelectedDevice);
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
         selectIsDeviceInitialized(state, device?.key),

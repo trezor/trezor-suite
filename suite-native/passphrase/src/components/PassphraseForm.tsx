@@ -6,13 +6,16 @@ import { useSelector } from 'react-redux';
 import {
     type DeviceRootState,
     getPassphraseMaxLength,
+    selectDeviceByKey,
     selectHasDevicePassphraseEntryCapability,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { submitPassphraseThunk } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedView, Button, Card, TextDivider, VStack } from '@suite-native/atoms';
-import { selectPassphraseRequestId } from '@suite-native/device-authorization';
+import {
+    selectPassphraseRequestDeviceKey,
+    selectPassphraseRequestId,
+} from '@suite-native/device-authorization';
 import { Form, SecureTextInputField, useForm } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
@@ -53,13 +56,12 @@ export const PassphraseForm = ({
 
     const { applyStyle } = useNativeStyles();
 
-    // TODO(device-key): Use the device that sent the passphrase request for the entry capability,
-    // max length and submitPassphraseThunk; Connect can request a passphrase from a device that
-    // is not selected.
-    const device = useSelector(selectSelectedDevice);
+    // The device that asks for the passphrase, which need not be the selected one.
+    const deviceKey = useSelector(selectPassphraseRequestDeviceKey);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const requestId = useSelector(selectPassphraseRequestId);
     const hasDevicePassphraseEntryCapability = useSelector((state: DeviceRootState) =>
-        selectHasDevicePassphraseEntryCapability(state, device?.key),
+        selectHasDevicePassphraseEntryCapability(state, deviceKey),
     );
 
     const passphraseMaxLength = getPassphraseMaxLength(device);

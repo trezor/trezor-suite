@@ -47,6 +47,7 @@ const renderAssets = (receive: TransactionReviewOutputAssetsProps['receive']) =>
             state="active"
             send={send}
             receive={receive}
+            deviceKey={undefined}
         />,
     );
 };

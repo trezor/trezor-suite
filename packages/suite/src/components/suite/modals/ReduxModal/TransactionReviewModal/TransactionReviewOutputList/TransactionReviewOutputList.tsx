@@ -5,8 +5,8 @@ import styled from 'styled-components';
 import { Translation } from '@suite/intl';
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectDevicePath,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { injectGetNamedAddressSupport } from '@suite-common/networks';
 import { selectAccounts, selectSendFormReviewLastButtonCode } from '@suite-common/wallet-core';
@@ -97,11 +97,9 @@ export const TransactionReviewOutputList = ({
         outputs.filter(({ type }) => ['address', 'opreturn'].includes(type)).length > 1;
     const isFirstOutputAddress = outputs[0]?.type === 'address';
 
-    // TODO(device-key): Take the path of the device of `account` (account.deviceState); the button
-    // requests come from the signing device, and the selection can change during signing.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // The button requests come from the device that signs, which is the device of `account`.
     const devicePath = useSelector((state: DeviceRootState) =>
-        selectDevicePath(state, selectedDeviceKey),
+        selectDevicePath(state, selectDeviceKeyByStaticSessionId(state, account.deviceState)),
     );
     const lastButtonRequestCode = useSelector((state: DeviceRootState) =>
         selectSendFormReviewLastButtonCode(state, devicePath, symbol),

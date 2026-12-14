@@ -7,6 +7,7 @@ import { BaseCurrencyValue } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { getFiatCurrencyFlag } from '@suite-common/flags';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectTradingCoinSymbolByCryptoId, toTokenCryptoId } from '@suite-common/trading';
 import { getCoingeckoId, getNetwork } from '@suite-common/wallet-config';
@@ -28,6 +29,8 @@ export type TransactionReviewOutputAssetsProps = {
     send: FormStateTradingCryptoCurrency;
     receive?: FormStateTradingCryptoCurrency | FormStateTradingFiatCurrency;
     receiveAddress?: string;
+    // The device that reviews the trade, in whose font the receive address is rendered.
+    deviceKey: DeviceKey | undefined;
 };
 
 type TransactionReviewOutputAssetsCryptoCurrencyProps = {
@@ -148,6 +151,7 @@ export const TransactionReviewOutputAssets = ({
     send,
     receive,
     receiveAddress,
+    deviceKey,
     state,
 }: TransactionReviewOutputAssetsProps) => (
     <>
@@ -199,6 +203,7 @@ export const TransactionReviewOutputAssets = ({
                                     value={receiveAddress}
                                     isChunked={false}
                                     isDeviceRendered
+                                    deviceKey={deviceKey}
                                     data-testid="@modal/assets/receive/address"
                                 />
                             </InfoItem>

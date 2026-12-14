@@ -44,7 +44,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
     const stakingDetails = getStakingPositionDetails(position, 'tron-staking');
 
     const representatives = useStakingProductTargets(descriptor.id);
-    const vote = useStakingOperationAccess(descriptor.id, 'vote');
+    const vote = useStakingOperationAccess(descriptor.id, 'vote', account.deviceState);
 
     const isVotePending = position !== null && hasPendingStakingOperation(position, 'vote');
     const isVoteDisabled = vote.isDisabled || isVotePending;

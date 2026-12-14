@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -17,7 +20,8 @@ import { ThpConfirmationScreen } from '../screens/ThpConfirmationScreen';
 const FirmwareUpdateStack = createNativeStackNavigator<FirmwareUpdateStackParamList>();
 
 export const FirmwareUpdateStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
 
     return (
         <FirmwareUpdateStack.Navigator screenOptions={stackNavigationOptionsConfig}>

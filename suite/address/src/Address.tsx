@@ -2,12 +2,9 @@ import { useSelector } from 'react-redux';
 
 import styled, { type RuleSet, css } from 'styled-components';
 
-import {
-    type DeviceRootState,
-    selectDeviceInternalModel,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceInternalModel } from '@suite-common/device';
 import { AddressFormatter, clearAddressPrefix } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAddressDisplayType } from '@suite-common/wallet-core';
 import { IconButton, Row, Text, type TextProps, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -71,10 +68,13 @@ type AddressDisplayProps =
     | {
           isTruncated?: boolean;
           isDeviceRendered?: false;
+          deviceKey?: undefined;
       }
     | {
           isTruncated?: false;
           isDeviceRendered: true;
+          // The device that shows the address, whose font the address is rendered in.
+          deviceKey: DeviceKey | undefined;
       };
 
 export type AddressProps = AddressBaseProps & AddressDisplayProps;
@@ -84,6 +84,7 @@ export const Address = ({
     isTruncated = false,
     isChunked,
     isDeviceRendered = false,
+    deviceKey,
     typographyStyle,
     intent,
     priority,
@@ -95,13 +96,9 @@ export const Address = ({
     onCopy,
 }: AddressProps) => {
     const { dispatch } = useServices(injectDispatch);
-    // TODO(device-key): Take the device that shows the address from the caller (the device of the
-    // verified or signing account); the selected device can be another model, with another font.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModelInternal =
-        useSelector((state: DeviceRootState) =>
-            selectDeviceInternalModel(state, selectedDeviceKey),
-        ) || DEFAULT_FLAGSHIP_MODEL;
+        useSelector((state: DeviceRootState) => selectDeviceInternalModel(state, deviceKey)) ||
+        DEFAULT_FLAGSHIP_MODEL;
     const isChunkedSettings = useSelector(selectAddressDisplayType);
     const isAddressChunked = isChunked ?? isChunkedSettings === 'chunked';
 

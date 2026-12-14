@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
@@ -14,7 +17,8 @@ import {
 const FirmwareLanguageStack = createNativeStackNavigator<FirmwareLanguageStackParamList>();
 
 export const FirmwareLanguageStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
 
     return (
         <FirmwareLanguageStack.Navigator screenOptions={stackNavigationOptionsConfig}>

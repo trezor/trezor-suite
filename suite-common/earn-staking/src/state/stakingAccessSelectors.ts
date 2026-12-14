@@ -1,8 +1,4 @@
-import {
-    type DeviceRootState,
-    selectDeviceFirmwareVersionArray,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceFirmwareVersionArray } from '@suite-common/device';
 import type {
     FirmwareVersion,
     StakingOperation,
@@ -20,6 +16,7 @@ import {
     selectMessageSystem,
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
@@ -133,15 +130,15 @@ const getDisabledReason = ({
     return null;
 };
 
+// `deviceKey` names the device whose firmware gates the operations: the device of the account the
+// caller works with.
 export const selectStakingProductAccess = createWeakMapSelector(
     [
         selectProductDescriptorParam,
         selectStakingPlatform,
         selectMessageSystem,
-        // TODO(device-key): Take the key of the device of the caller's account as a parameter; an
-        // operation on an account of another device is gated by the selected device's firmware.
-        (state: DeviceRootState) =>
-            selectDeviceFirmwareVersionArray(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState, _productId: StakingProductId, deviceKey: DeviceKey | undefined) =>
+            selectDeviceFirmwareVersionArray(state, deviceKey),
     ],
     (descriptor, platform, messageSystem, firmware): ResolvedStakingProductAccess => {
         if (descriptor === null || platform === null) return HIDDEN;
@@ -234,11 +231,13 @@ export const selectStakeableStakingProductDescriptorBySymbol = (
 export const selectIsStakingManageableSymbol = (
     state: StakingAccessRootState,
     networkSymbol: NetworkSymbol,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
     const descriptor = selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol);
 
     return (
-        descriptor !== null && selectStakingProductAccess(state, descriptor.id).access === 'manage'
+        descriptor !== null &&
+        selectStakingProductAccess(state, descriptor.id, deviceKey).access === 'manage'
     );
 };
 
@@ -329,13 +328,14 @@ export const selectIsStakingPromotedSymbol = (
     state: StakingAccessRootState,
     networkSymbol: NetworkSymbol,
     scope: StakingPromotionScope,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
     if (isTestnet(networkSymbol)) {
         return false;
     }
 
     return scope === 'manageable'
-        ? selectIsStakingManageableSymbol(state, networkSymbol)
+        ? selectIsStakingManageableSymbol(state, networkSymbol, deviceKey)
         : selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null;
 };
 

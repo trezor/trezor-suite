@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { StackActions, useNavigation } from '@react-navigation/native';
 
+import { type DeviceRootState } from '@suite-common/device';
 import {
     type StakingRootState,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -10,7 +11,11 @@ import {
     selectStakingAccountTotals,
 } from '@suite-common/earn-staking';
 import { getNetworkType } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectDeviceKeyByAccountKey,
+} from '@suite-common/wallet-core';
 import { type AccountKey, type TransactionReviewStatefulOutput } from '@suite-common/wallet-types';
 import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
 import { Button, VStack } from '@suite-native/atoms';
@@ -68,6 +73,9 @@ export const StakingTransactionDataReviewContent = ({
 }: StakingTransactionDataReviewContentProps) => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
+    );
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
     );
 
     const stakingTransactionReviewOutputs = useStakingTransactionReviewOutputs({
@@ -147,6 +155,7 @@ export const StakingTransactionDataReviewContent = ({
     });
 
     useEarnReviewAutoStart({
+        deviceKey: accountDeviceKey,
         handleSign,
         isSigned: isTransactionAlreadySigned,
         canStart: !!precomposedTransaction,

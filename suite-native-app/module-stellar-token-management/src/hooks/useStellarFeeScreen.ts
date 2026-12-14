@@ -9,7 +9,6 @@ import {
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -18,6 +17,7 @@ import {
     fetchAndUpdateAccountThunk,
     selectAccountByKey,
     selectDeepCopyOfFormDraft,
+    selectDeviceKeyByAccountKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { useAlert } from '@suite-native/alerts';
@@ -94,19 +94,20 @@ export const useStellarFeeScreen = ({
         selectAccountByKey(state, accountKey),
     );
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // The device of the account signs, whichever device is selected while the sign is pending.
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
+    );
 
     // Device button request for confirm on Trezor
-    // TODO(device-key): Use the device of `account` here and in `isDeviceConnectedAndAuthorized`
-    // below, as that device signs. The selection can change while a sign is pending.
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, selectedDeviceKey)),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, accountDeviceKey)),
     );
     const hasButtonRequest = buttonRequestCodes.length > 0;
 
     // Check if device is connected and authorized
     const isDeviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
+        selectIsDeviceConnectedAndAuthorized(state, accountDeviceKey),
     );
 
     // Ref to track if we have a pending sign operation after device connection

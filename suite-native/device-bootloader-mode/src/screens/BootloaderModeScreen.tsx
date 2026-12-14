@@ -3,8 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Button, Card, Pictogram, Text, TextDivider, VStack } from '@suite-native/atoms';
-import { selectShouldFactoryResetBeVisible } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectShouldFactoryResetBeVisible,
+} from '@suite-native/device';
 import { DeviceManagerScreenHeader } from '@suite-native/device-manager';
 import { Translation } from '@suite-native/intl';
 import {
@@ -40,7 +44,9 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 export const BootloaderModeScreen = () => {
     const { applyStyle } = useNativeStyles();
     const navigation = useNavigation<NavigationProps>();
-    const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
+    const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
+        selectShouldFactoryResetBeVisible(state, selectSelectedDeviceKey(state)),
+    );
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
     useInterceptNativeNavigation();

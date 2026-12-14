@@ -27,9 +27,7 @@ export const DeviceSettingsScreen = () => {
 
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
-    // TODO(device-key): Pass this key to DeviceInfo and the cards (DeviceFirmwareCard,
-    // DevicePinProtectionCard, BackupAndPassphraseCard), which read the selection again on
-    // their own and can show another device than this screen.
+    // Read once and passed down, so that the screen and its cards show one device.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
         selectDeviceModel(state, selectedDeviceKey),
@@ -53,18 +51,26 @@ export const DeviceSettingsScreen = () => {
             header={<ScreenHeader closeActionType="close" closeAction={navigateToInitialScreen} />}
         >
             <VStack spacing="sp40">
-                <DeviceInfo deviceName={deviceLabel || deviceName} deviceModel={deviceModel} />
+                <DeviceInfo
+                    deviceKey={selectedDeviceKey}
+                    deviceName={deviceLabel || deviceName}
+                    deviceModel={deviceModel}
+                />
                 <TitledSection
                     title={<Translation id="moduleDeviceSettings.sectionTitles.general" />}
                 >
-                    <DeviceFirmwareCard />
+                    <DeviceFirmwareCard deviceKey={selectedDeviceKey} />
                     <DeviceConnectionCard />
                 </TitledSection>
                 <TitledSection
                     title={<Translation id="moduleDeviceSettings.sectionTitles.security" />}
                 >
-                    {isDeviceInitialized && <DevicePinProtectionCard />}
-                    {isDeviceInitialized && <BackupAndPassphraseCard />}
+                    {isDeviceInitialized && (
+                        <DevicePinProtectionCard deviceKey={selectedDeviceKey} />
+                    )}
+                    {isDeviceInitialized && (
+                        <BackupAndPassphraseCard deviceKey={selectedDeviceKey} />
+                    )}
                     {SUPPORTS_DEVICE_AUTHENTICITY_CHECK[deviceModel] && <DeviceAuthenticityCard />}
                 </TitledSection>
                 <TitledSection

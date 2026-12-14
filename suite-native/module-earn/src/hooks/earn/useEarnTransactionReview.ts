@@ -3,10 +3,11 @@ import { useSelector } from 'react-redux';
 
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectIsDeviceConnected,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
+import { type StaticSessionId } from '@trezor/connect';
 
 import { useHandleEarnReviewError } from './useHandleEarnReviewError';
 import { useShowDeviceDisconnectedDuringEarnReviewAlert } from './useShowDeviceDisconnectedDuringEarnReviewAlert';
@@ -48,6 +49,8 @@ export type EarnReviewPushErrorPayload = {
 type UseEarnTransactionReviewParams<TSigned, TPushed> = {
     formType: ReviewFormType;
     networkSymbol: string;
+    /** The wallet of the signing account (`account.deviceState`); its device has to be connected. */
+    deviceStaticSessionId: StaticSessionId | undefined;
     /** External signal that a signed transaction is ready to push (session or local state). */
     isSigned: boolean;
     navigation: { pop: () => void };
@@ -71,6 +74,7 @@ type UseEarnTransactionReviewParams<TSigned, TPushed> = {
 export const useEarnTransactionReview = <TSigned, TPushed>({
     formType,
     networkSymbol,
+    deviceStaticSessionId,
     isSigned,
     navigation,
     onPushSuccess,
@@ -84,11 +88,11 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
     const { showReviewAlert } = useShowPushTransactionFailedDuringReviewAlert(formType);
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedDuringEarnReviewAlert();
     const handleReviewError = useHandleEarnReviewError(formType, navigation);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Let the caller pass the signing account's device key. The selection can
-    // change while the review of that account's transaction is open.
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(
+            state,
+            selectDeviceKeyByStaticSessionId(state, deviceStaticSessionId),
+        ),
     );
     const [actionStatus, setActionStatus] = useState<YieldReviewActionStatus>('idle');
     const isPushingRef = useRef(false);

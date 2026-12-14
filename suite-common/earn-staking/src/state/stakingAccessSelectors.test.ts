@@ -117,6 +117,9 @@ const paused = mockStakingProductDescriptor({
 
 type AccessState = StakingRootState & MessageSystemRootState & DeviceRootState & NetworksRootState;
 
+// Every device here is the mock device, which the states select.
+const DEVICE_KEY = mockSuiteDevice().key;
+
 const createDevice = (firmware: VersionArray, viewOnly = false): TrezorDevice => {
     const device = mockSuiteDevice({ connected: !viewOnly, remember: viewOnly });
 
@@ -155,7 +158,7 @@ describe('selectStakingProductAccess', () => {
     it('hides a product that is not registered', () => {
         const unknown = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('dsol') });
 
-        expect(selectStakingProductAccess(createState(), unknown.id)).toEqual({
+        expect(selectStakingProductAccess(createState(), unknown.id, DEVICE_KEY)).toEqual({
             access: 'hidden',
             operations: [],
             disabled: {},
@@ -165,19 +168,25 @@ describe('selectStakingProductAccess', () => {
     it('hides every product before the platform is registered', () => {
         const state = { ...createState(), earn: { staking: stakingInitialState } };
 
-        expect(selectStakingProductAccess(state, manage.id).access).toBe('hidden');
+        expect(selectStakingProductAccess(state, manage.id, DEVICE_KEY).access).toBe('hidden');
     });
 
     it('returns the platform entry as is when it is not manage', () => {
-        expect(selectStakingProductAccess(createState(), readOnly.id)).toEqual({
+        expect(selectStakingProductAccess(createState(), readOnly.id, DEVICE_KEY)).toEqual({
             access: 'read-only',
             operations: [],
             disabled: {},
         });
         expect(
-            selectStakingProductAccess(createState({ platform: 'mobile' }), readOnly.id),
+            selectStakingProductAccess(
+                createState({ platform: 'mobile' }),
+                readOnly.id,
+                DEVICE_KEY,
+            ),
         ).toEqual({ access: 'hidden', operations: [], disabled: {} });
-        expect(selectStakingProductAccess(createState({ platform: 'mobile' }), subset.id)).toEqual({
+        expect(
+            selectStakingProductAccess(createState({ platform: 'mobile' }), subset.id, DEVICE_KEY),
+        ).toEqual({
             access: 'listed',
             operations: [],
             disabled: {},
@@ -185,7 +194,7 @@ describe('selectStakingProductAccess', () => {
     });
 
     it('manages with the descriptor operations by default', () => {
-        expect(selectStakingProductAccess(createState(), manage.id)).toEqual({
+        expect(selectStakingProductAccess(createState(), manage.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['stake', 'unstake', 'withdraw'],
             disabled: {},
@@ -193,7 +202,7 @@ describe('selectStakingProductAccess', () => {
     });
 
     it('limits management to the platform subset', () => {
-        expect(selectStakingProductAccess(createState(), subset.id)).toEqual({
+        expect(selectStakingProductAccess(createState(), subset.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['stake', 'unstake'],
             disabled: {},
@@ -203,7 +212,7 @@ describe('selectStakingProductAccess', () => {
     it('withholds an operation the message system disabled and says so', () => {
         const state = createState({ disabled: ['eth.staking.stake'] });
 
-        expect(selectStakingProductAccess(state, manage.id)).toEqual({
+        expect(selectStakingProductAccess(state, manage.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['unstake', 'withdraw'],
             disabled: { stake: { kind: 'message-system', feature: 'eth.staking.stake' } },
@@ -213,7 +222,7 @@ describe('selectStakingProductAccess', () => {
     it('keeps an operation without a message system feature', () => {
         const state = createState({ disabled: ['sol.staking.stake', 'sol.staking.unstake'] });
 
-        expect(selectStakingProductAccess(state, subset.id)).toEqual({
+        expect(selectStakingProductAccess(state, subset.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['stake', 'unstake'],
             disabled: {},
@@ -225,7 +234,7 @@ describe('selectStakingProductAccess', () => {
             disabled: ['eth.staking.stake', 'eth.staking.unstake', 'eth.staking.claim'],
         });
 
-        expect(selectStakingProductAccess(state, manage.id)).toEqual({
+        expect(selectStakingProductAccess(state, manage.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: [],
             disabled: {
@@ -242,7 +251,7 @@ describe('selectStakingProductAccess', () => {
     ])('allows a gated operation $name', ({ firmware }) => {
         const state = createState({ device: createDevice(firmware) });
 
-        expect(selectStakingProductAccess(state, gated.id)).toEqual({
+        expect(selectStakingProductAccess(state, gated.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
             disabled: {},
@@ -252,7 +261,7 @@ describe('selectStakingProductAccess', () => {
     it('withholds a gated operation below the minimum firmware', () => {
         const state = createState({ device: createDevice([2, 12, 1]) });
 
-        expect(selectStakingProductAccess(state, gated.id)).toEqual({
+        expect(selectStakingProductAccess(state, gated.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['stake', 'unstake', 'withdraw', 'vote'],
             disabled: { claim: { kind: 'firmware', minFirmware: '2.12.2' } },
@@ -265,7 +274,7 @@ describe('selectStakingProductAccess', () => {
             device: { ...deviceInitialState, selectedDevice: undefined },
         };
 
-        expect(selectStakingProductAccess(state, gated.id).disabled).toEqual({
+        expect(selectStakingProductAccess(state, gated.id, DEVICE_KEY).disabled).toEqual({
             claim: { kind: 'firmware', minFirmware: '2.12.2' },
         });
     });
@@ -276,7 +285,7 @@ describe('selectStakingProductAccess', () => {
             device: createDevice([2, 12, 1]),
         });
 
-        expect(selectStakingProductAccess(state, gated.id).disabled).toEqual({
+        expect(selectStakingProductAccess(state, gated.id, DEVICE_KEY).disabled).toEqual({
             claim: { kind: 'message-system', feature: 'trx.staking.claim' },
         });
     });
@@ -284,7 +293,7 @@ describe('selectStakingProductAccess', () => {
     it('leaves view-only mode to the apps', () => {
         const state = createState({ device: createDevice([2, 12, 2], true) });
 
-        expect(selectStakingProductAccess(state, manage.id)).toEqual({
+        expect(selectStakingProductAccess(state, manage.id, DEVICE_KEY)).toEqual({
             access: 'manage',
             operations: ['stake', 'unstake', 'withdraw'],
             disabled: {},
@@ -294,8 +303,8 @@ describe('selectStakingProductAccess', () => {
     it('returns the same reference for the same inputs', () => {
         const state = createState();
 
-        expect(selectStakingProductAccess(state, manage.id)).toBe(
-            selectStakingProductAccess(state, manage.id),
+        expect(selectStakingProductAccess(state, manage.id, DEVICE_KEY)).toBe(
+            selectStakingProductAccess(state, manage.id, DEVICE_KEY),
         );
     });
 });
@@ -304,7 +313,7 @@ describe('selectIsStakingOperationDisabled', () => {
     it('reads the switch of an operation the platform does not offer', () => {
         const state = createState({ platform: 'mobile', disabled: ['trx.staking.stake'] });
 
-        expect(selectStakingProductAccess(state, gated.id).access).toBe('read-only');
+        expect(selectStakingProductAccess(state, gated.id, DEVICE_KEY).access).toBe('read-only');
         expect(selectIsStakingOperationDisabled(state, gated.id, 'stake')).toBe(true);
         expect(selectIsStakingOperationDisabled(state, gated.id, 'claim')).toBe(false);
     });
@@ -504,27 +513,35 @@ const createAccountState = (
 
 describe('selectIsStakingManageableSymbol', () => {
     it('is true for a network whose stakeable product the platform manages', () => {
-        expect(selectIsStakingManageableSymbol(createState(), asNetworkSymbol('sol'))).toBe(true);
+        expect(
+            selectIsStakingManageableSymbol(createState(), asNetworkSymbol('sol'), DEVICE_KEY),
+        ).toBe(true);
         expect(
             selectIsStakingManageableSymbol(
                 createState({ platform: 'mobile' }),
                 asNetworkSymbol('eth'),
+                DEVICE_KEY,
             ),
         ).toBe(true);
     });
 
     it('is false for a product the platform only shows or does not list', () => {
-        expect(selectIsStakingManageableSymbol(createState(), asNetworkSymbol('ada'))).toBe(false);
+        expect(
+            selectIsStakingManageableSymbol(createState(), asNetworkSymbol('ada'), DEVICE_KEY),
+        ).toBe(false);
         expect(
             selectIsStakingManageableSymbol(
                 createState({ platform: 'mobile' }),
                 asNetworkSymbol('sol'),
+                DEVICE_KEY,
             ),
         ).toBe(false);
     });
 
     it('is false for a network without a product', () => {
-        expect(selectIsStakingManageableSymbol(createState(), asNetworkSymbol('btc'))).toBe(false);
+        expect(
+            selectIsStakingManageableSymbol(createState(), asNetworkSymbol('btc'), DEVICE_KEY),
+        ).toBe(false);
     });
 
     it('is false while the platform manages a subset without stake', () => {
@@ -532,12 +549,14 @@ describe('selectIsStakingManageableSymbol', () => {
             selectIsStakingManageableSymbol(
                 createState({ platform: 'mobile', descriptors: [paused] }),
                 asNetworkSymbol('eth'),
+                DEVICE_KEY,
             ),
         ).toBe(false);
         expect(
             selectIsStakingManageableSymbol(
                 createState({ descriptors: [paused] }),
                 asNetworkSymbol('eth'),
+                DEVICE_KEY,
             ),
         ).toBe(true);
     });
@@ -547,29 +566,40 @@ describe('selectIsStakingPromotedSymbol', () => {
     it('promotes a mainnet product the platform shows or manages', () => {
         const state = createState();
 
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'offered')).toBe(true);
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'manageable')).toBe(
-            true,
-        );
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('ada'), 'offered')).toBe(true);
+        expect(
+            selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'offered', DEVICE_KEY),
+        ).toBe(true);
+        expect(
+            selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'manageable', DEVICE_KEY),
+        ).toBe(true);
+        expect(
+            selectIsStakingPromotedSymbol(state, asNetworkSymbol('ada'), 'offered', DEVICE_KEY),
+        ).toBe(true);
     });
 
     it('does not promote a product the platform cannot stake into as manageable', () => {
         expect(
-            selectIsStakingPromotedSymbol(createState(), asNetworkSymbol('ada'), 'manageable'),
+            selectIsStakingPromotedSymbol(
+                createState(),
+                asNetworkSymbol('ada'),
+                'manageable',
+                DEVICE_KEY,
+            ),
         ).toBe(false);
     });
 
     it('never promotes a testnet or a network without a product', () => {
         const state = createState();
 
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'offered')).toBe(
-            false,
-        );
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'manageable')).toBe(
-            false,
-        );
-        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('btc'), 'offered')).toBe(false);
+        expect(
+            selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'offered', DEVICE_KEY),
+        ).toBe(false);
+        expect(
+            selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'manageable', DEVICE_KEY),
+        ).toBe(false);
+        expect(
+            selectIsStakingPromotedSymbol(state, asNetworkSymbol('btc'), 'offered', DEVICE_KEY),
+        ).toBe(false);
     });
 });
 

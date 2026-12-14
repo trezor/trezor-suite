@@ -2,20 +2,22 @@ import { useSelector } from 'react-redux';
 
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectDevicePath,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectSendFormReviewButtonRequestsCount } from '@suite-common/wallet-core';
-import { type NetworkSymbol } from '@trezor/network-module-types';
+import { type Account } from '@suite-common/wallet-types';
 
-export const useYieldReviewActiveStep = (networkSymbol: NetworkSymbol) => {
-    // TODO(device-key): Count the button requests of the device of the reviewed account (callers
-    // have `account`); the selected device need not be the one that signs.
+// The steps follow the button requests of the device of the reviewed account, which signs.
+export const useYieldReviewActiveStep = ({
+    symbol,
+    deviceState,
+}: Pick<Account, 'symbol' | 'deviceState'>) => {
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
         selectSendFormReviewButtonRequestsCount(
             state,
-            selectDevicePath(state, selectSelectedDeviceKey(state)),
-            networkSymbol,
+            selectDevicePath(state, selectDeviceKeyByStaticSessionId(state, deviceState)),
+            symbol,
         ),
     );
 

@@ -4,8 +4,8 @@ import {
     type DeviceRootState,
     selectIsDeviceInViewOnlyMode,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import { Box, Button, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -15,6 +15,8 @@ import { NoAccountSvg } from './NoAccountSvg';
 
 type NoAccountsComponentProps = {
     symbol: NetworkSymbol;
+    /** The device whose account list is empty. */
+    deviceKey: DeviceKey | undefined;
     onActivateAccount: () => void;
 };
 
@@ -40,15 +42,16 @@ const NoAccountDescription = ({
     );
 };
 
-export const NoAccountsComponent = ({ symbol, onActivateAccount }: NoAccountsComponentProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Use the device the trading flow runs on, here and in
-    // `isPortfolioTrackerDevice` below. The selection can change mid-flow.
+export const NoAccountsComponent = ({
+    symbol,
+    deviceKey,
+    onActivateAccount,
+}: NoAccountsComponentProps) => {
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+        selectIsDeviceInViewOnlyMode(state, deviceKey),
     );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
 
     const isActivationAvailable = !isDeviceInViewOnlyMode && !isPortfolioTrackerDevice;

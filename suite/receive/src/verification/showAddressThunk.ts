@@ -7,7 +7,6 @@ import {
     acquireDeviceThunk,
     selectIsDevicePinLocked,
     selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -62,12 +61,10 @@ export const showAddressThunk =
         // makes the device prompt for the PIN. It emits device-change before it resolves, so the
         // status below is already up to date; still locked means the user dismissed the prompt, and
         // acquireDeviceThunk has reported any real failure itself.
-        // TODO(device-key): Pass `device.key` to both PIN-lock checks; the selection can change
-        // while acquireDeviceThunk waits for the PIN, so the second check can read another device.
-        if (selectIsDevicePinLocked(getState(), selectSelectedDeviceKey(getState()))) {
+        if (selectIsDevicePinLocked(getState(), device.key)) {
             await dispatch(acquireDeviceThunk({ requestedDevice: device }));
 
-            if (selectIsDevicePinLocked(getState(), selectSelectedDeviceKey(getState()))) return;
+            if (selectIsDevicePinLocked(getState(), device.key)) return;
         }
 
         const addressDisplayType = selectAddressDisplayType(getState());

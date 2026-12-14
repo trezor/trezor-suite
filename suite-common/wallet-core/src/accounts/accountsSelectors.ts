@@ -1,6 +1,11 @@
 import { A, F, G, pipe } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
+    selectSelectedDevice,
+} from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountType, isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
@@ -139,6 +144,14 @@ export const selectAccountByKey = createMemoizedSelector(
         return accounts.find(account => account.key === accountKey) ?? null;
     },
 );
+
+// The key of the device entry of the wallet that owns the account, for callers that hold an account
+// key and read the device of that account with the selectors that take a device key.
+export const selectDeviceKeyByAccountKey = (
+    state: AccountsRootState & DeviceRootState,
+    accountKey: AccountKey | null | undefined,
+): DeviceKey | undefined =>
+    selectDeviceKeyByStaticSessionId(state, selectAccountByKey(state, accountKey)?.deviceState);
 
 /** Whether the account's network has tokens at all; Bitcoin and the like do not. */
 export const selectAreTokensSupportedByAccount = createMemoizedSelector(

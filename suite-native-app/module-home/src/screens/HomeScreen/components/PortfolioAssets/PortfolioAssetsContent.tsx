@@ -11,6 +11,7 @@ import {
     selectIsHomeAssetTableMenuAvailable,
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
@@ -30,7 +31,7 @@ import {
     type PortfolioAssetListEntry,
     selectPortfolioAssetListEntries,
 } from './portfolioAssetListSelectors';
-import { selectIsAssetListLoading } from '../../homescreenSelectors';
+import { type HomeScreenRootState, selectIsAssetListLoading } from '../../homescreenSelectors';
 
 const getEntryKey = (entry: PortfolioAssetListEntry) => {
     switch (entry.type) {
@@ -64,7 +65,9 @@ export const PortfolioAssetsContent = () => {
     const isFoldable = useSelector((state: AssetTableState) =>
         selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT),
     );
-    const isAssetListLoading = useSelector(selectIsAssetListLoading);
+    const isAssetListLoading = useSelector((state: HomeScreenRootState) =>
+        selectIsAssetListLoading(state, selectSelectedDeviceKey(state)),
+    );
     const hasSmallBalances = useSelector(
         (state: AssetTableState) => selectSmallBalanceSummary(state) !== undefined,
     );

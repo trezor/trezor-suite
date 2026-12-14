@@ -3,13 +3,10 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { selectCurrentFreshAddress } from '@suite-common/receive';
 import { type TokenAddress } from '@suite-common/tokens';
+import { type AccountsRootState, selectDeviceKeyByAccountKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
     AccountDiscoveryFailedBanner,
@@ -68,11 +65,9 @@ export const ReceiveAddressContent = ({
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
-    // TODO(device-key): Use the device of `accountKey` (by its deviceStaticSessionId); device
-    // verification is for that account's address, whichever device is selected.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    // The device of the account verifies its address, whichever device is selected.
+    const isPortfolioTrackerDevice = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectDeviceKeyByAccountKey(state, accountKey)),
     );
     const hasInitializedCurrentFreshAddress = initializedAccountKey === accountKey;
 

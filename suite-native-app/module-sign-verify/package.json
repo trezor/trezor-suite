@@ -12,6 +12,7 @@
     },
     "dependencies": {
         "@react-navigation/native-stack": "7.12.0",
+        "@suite-common/device": "workspace:*",
         "@suite-common/sign-verify": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
         "@suite-native/accounts": "workspace:*",

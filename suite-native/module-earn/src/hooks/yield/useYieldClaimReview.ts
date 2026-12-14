@@ -76,6 +76,7 @@ export const useYieldClaimReview = ({
         useEarnTransactionReview({
             formType: 'yield-claim',
             networkSymbol: account.symbol,
+            deviceStaticSessionId: account.deviceState,
             isSigned: isClaimSigned,
             navigation,
             onPushSuccess,

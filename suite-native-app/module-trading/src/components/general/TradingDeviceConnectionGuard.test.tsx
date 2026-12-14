@@ -34,7 +34,7 @@ describe('TradingDeviceConnectionGuard', () => {
 
     const renderTradingDeviceConnectionGuard = () =>
         renderWithStoreProvider(
-            <TradingDeviceConnectionGuard>
+            <TradingDeviceConnectionGuard deviceKey={undefined}>
                 <Text>CHILDREN</Text>
             </TradingDeviceConnectionGuard>,
             { services: { store } },

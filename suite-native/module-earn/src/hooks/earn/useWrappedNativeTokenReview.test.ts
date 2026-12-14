@@ -3,10 +3,23 @@ import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationInitialState } from '@suite-native/device-authorization';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { type StaticSessionId } from '@trezor/connect';
 
 import { useWrappedNativeTokenReview } from './useWrappedNativeTokenReview';
 
 const mockSignResponse = jest.fn();
+
+// The review requires the device of the wallet of the account to be connected.
+const createConnectedDeviceState = (staticSessionId: StaticSessionId) => {
+    const device = {
+        key: 'device-key',
+        id: 'device-id',
+        state: { staticSessionId },
+        connected: true,
+    };
+
+    return { devices: [device], selectedDevice: device };
+};
 const mockNavigation = { popTo: jest.fn() };
 
 jest.mock('@react-navigation/native', () => ({
@@ -67,7 +80,7 @@ describe.each([
                 services,
                 preloadedState: {
                     deviceAuthorization: deviceAuthorizationInitialState,
-                    device: { selectedDevice: { key: 'device-key', connected: true } },
+                    device: createConnectedDeviceState(account.deviceState),
                 },
             },
         );
@@ -121,7 +134,7 @@ describe('broadcast of a signed review', () => {
                 services,
                 preloadedState: {
                     deviceAuthorization: deviceAuthorizationInitialState,
-                    device: { selectedDevice: { key: 'device-key', connected: true } },
+                    device: createConnectedDeviceState(account.deviceState),
                 },
             },
         );

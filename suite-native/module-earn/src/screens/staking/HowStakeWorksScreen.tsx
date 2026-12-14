@@ -15,6 +15,7 @@ import {
     type AccountsRootState,
     type EarnOnboardingRootState,
     getEarnOpportunityKey,
+    selectAccountByKey,
     selectDeviceAccountsByNetworkSymbol,
     selectIsEarnOnboardingConfirmed,
 } from '@suite-common/wallet-core';
@@ -72,8 +73,11 @@ export const HowStakeWorksScreen = () => {
         (state: StakingRootState) =>
             selectStakeableStakingProductDescriptorBySymbol(state, symbol)?.id ?? null,
     );
+    const deviceStaticSessionId = useSelector(
+        (state: AccountsRootState) => selectAccountByKey(state, resolvedAccountKey)?.deviceState,
+    );
     // Stake is withheld by a switch or the firmware, or left out of the platform's operations.
-    const { operations } = useStakingAccess(stakingProductId);
+    const { operations } = useStakingAccess(stakingProductId, deviceStaticSessionId);
     const isStakingDisabled = !operations.includes('stake');
     const stakingMessageContent = useStakingOperationMessage(stakingProductId, 'stake');
 

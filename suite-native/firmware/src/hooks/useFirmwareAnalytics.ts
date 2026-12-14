@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceUpdateFirmwareVersion,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceUpdateFirmwareVersion } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type FirmwareUpdatePayload,
@@ -30,11 +26,10 @@ export const useFirmwareAnalytics = ({
     targetFirmwareType: FirmwareType;
     navigationLocation?: 'settings' | 'onboarding';
 }) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Use `device?.key`, the source of the other device fields of the payload.
-    // The selection can change during the installation, so the fields could describe two devices.
+    // `device` is the source of the other device fields of the payload, so that all of them
+    // describe one device even when the selection changes during the installation.
     const toFwVersion = useSelector((state: DeviceRootState) =>
-        selectDeviceUpdateFirmwareVersion(state, selectedDeviceKey),
+        selectDeviceUpdateFirmwareVersion(state, device?.key),
     );
     const { analytics } = useServices(injectNativeAnalytics);
     const prepareAnalyticsPayload = useCallback(

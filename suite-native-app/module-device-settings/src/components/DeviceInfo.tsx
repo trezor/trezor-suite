@@ -2,11 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceInitialized,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceInitialized } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { HStack, IconButton, Text, VStack } from '@suite-native/atoms';
 import { DeviceImage } from '@suite-native/device';
@@ -20,6 +17,7 @@ import { type DeviceModelInternal } from '@trezor/device-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type DeviceInfoProps = {
+    deviceKey: DeviceKey | undefined;
     deviceModel: DeviceModelInternal;
     deviceName: string;
 };
@@ -34,14 +32,13 @@ const textStyle = prepareNativeStyle(_utils => ({
     maxWidth: '90%',
 }));
 
-export const DeviceInfo = ({ deviceModel, deviceName }: DeviceInfoProps) => {
+export const DeviceInfo = ({ deviceKey, deviceModel, deviceName }: DeviceInfoProps) => {
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const navigation = useNavigation<NavigationProp>();
     const { applyStyle } = useNativeStyles();
     const { onTextLayout, isMultiline } = useIsMultiline();
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInitialized(state, selectedDeviceKey),
+        selectIsDeviceInitialized(state, deviceKey),
     );
 
     const navigateToDeviceNameStack = () => {

@@ -11,6 +11,7 @@ jest.mock('@suite-native/transaction-management', () => ({
 type Params = Parameters<typeof useEarnReviewAutoStart>[0];
 
 const buildParams = (overrides: Partial<Params> = {}): Params => ({
+    deviceKey: undefined,
     handleSign: jest.fn().mockResolvedValue(true),
     isSigned: false,
     canStart: true,

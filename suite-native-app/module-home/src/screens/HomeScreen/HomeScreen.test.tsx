@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { deviceInitialState } from '@suite-common/device';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { HomeScreen } from './HomeScreen';
@@ -59,6 +60,9 @@ jest.mock('./useShowAutoEjectAlert', () => ({
     useShowAutoEjectAlert: () => undefined,
 }));
 
+const renderHomeScreen = () =>
+    renderWithStoreProvider(<HomeScreen />, { preloadedState: { device: deviceInitialState } });
+
 describe('HomeScreen', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -67,7 +71,7 @@ describe('HomeScreen', () => {
     it('renders the portfolio assets when the portfolio has content', async () => {
         mockSelectHomeScreenState.mockReturnValue('portfolioContent');
 
-        await renderWithStoreProvider(<HomeScreen />);
+        await renderHomeScreen();
 
         expect(mockPortfolioAssetsContent).toHaveBeenCalled();
     });
@@ -75,7 +79,7 @@ describe('HomeScreen', () => {
     it('renders the no networks configured state', async () => {
         mockSelectHomeScreenState.mockReturnValue('noNetworkConfigured');
 
-        await renderWithStoreProvider(<HomeScreen />);
+        await renderHomeScreen();
 
         expect(mockPortfolioAssetsNoNetworksConfigured).toHaveBeenCalled();
     });

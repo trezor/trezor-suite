@@ -15,6 +15,7 @@ import {
     selectIsPortfolioTrackerDevice,
     selectIsUnacquiredDevice,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { startDiscoveryThunk } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
@@ -41,6 +42,7 @@ import { IncompatibleFirmwareModalAppendix } from '../components/IncompatibleFir
 import { UnacquiredDeviceModalAppendix } from '../components/UnacquiredDeviceModalAppendix';
 import { UninitializedDeviceModalAppendix } from '../components/UninitializedDeviceModalAppendix';
 import {
+    type NativeDeviceRootState,
     selectDeviceError,
     selectIsDeviceSetupSupported,
     selectIsFirmwareUpdateRequiredInApp,
@@ -74,19 +76,25 @@ export const useDetectDeviceError = () => {
         selectIsPortfolioTrackerDevice(state, selectedDevice?.key),
     );
     const isNoPhysicalDeviceConnected = useSelector(selectIsNoPhysicalDeviceConnected);
-    const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
+    const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
+        selectShouldFactoryResetBeVisible(state, selectSelectedDeviceKey(state)),
+    );
     const isFirmwareInstallationRunning = useSelector(selectIsFirmwareInstallationRunning);
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
         selectHasDeviceFirmwareInstalled(state, selectedDevice?.key),
     );
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
-    const isDeviceSetupSupported = useSelector(selectIsDeviceSetupSupported);
+    const isDeviceSetupSupported = useSelector((state: NativeDeviceRootState) =>
+        selectIsDeviceSetupSupported(state, selectSelectedDeviceKey(state)),
+    );
     const shouldShowAutoEjectAlert = useSelector(selectShouldShowAutoEjectAlert);
     const isDevicePinLocked = useSelector((state: DeviceRootState) =>
         selectIsDevicePinLocked(state, selectedDevice?.key),
     );
 
-    const isFirmwareUpdateRequired = useSelector(selectIsFirmwareUpdateRequiredInApp);
+    const isFirmwareUpdateRequired = useSelector((state: NativeDeviceRootState) =>
+        selectIsFirmwareUpdateRequiredInApp(state, selectSelectedDeviceKey(state)),
+    );
     const deviceError = useSelector(selectDeviceError);
 
     const handleDisconnect = useCallback(() => {

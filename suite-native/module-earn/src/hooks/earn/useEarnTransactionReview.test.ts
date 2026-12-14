@@ -44,9 +44,12 @@ const rejected = <TPayload>(payload: TPayload | undefined) => ({
 const SIGNED_PAYLOAD = { serializedTx: '0xsigned' };
 const PUSHED_PAYLOAD = { txid: 'test-txid' };
 
+const DEVICE_STATIC_SESSION_ID = 'staticSessionId@device-id:0' as const;
+
 const createParams = (overrides: Record<string, unknown> = {}) => ({
     formType: 'yield-deposit' as const,
     networkSymbol: 'eth',
+    deviceStaticSessionId: DEVICE_STATIC_SESSION_ID,
     isSigned: false,
     navigation: { pop: jest.fn() },
     onPushSuccess: jest.fn(),
@@ -60,14 +63,23 @@ const createParams = (overrides: Record<string, unknown> = {}) => ({
 
 type HookParams = ReturnType<typeof createParams>;
 
-const renderReview = (params: HookParams, { isDeviceConnected = true } = {}) =>
-    renderHookWithStoreProvider((props: HookParams) => useEarnTransactionReview(props), {
+const renderReview = (params: HookParams, { isDeviceConnected = true } = {}) => {
+    // The device of the signing account, found by the wallet the params name.
+    const device = {
+        key: 'device-key',
+        id: 'device-id',
+        state: { staticSessionId: DEVICE_STATIC_SESSION_ID },
+        connected: isDeviceConnected,
+    };
+
+    return renderHookWithStoreProvider((props: HookParams) => useEarnTransactionReview(props), {
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
-            device: { selectedDevice: { key: 'device-key', connected: isDeviceConnected } },
+            device: { devices: [device], selectedDevice: device },
         },
         initialProps: params,
     });
+};
 
 describe('useEarnTransactionReview', () => {
     beforeEach(() => {

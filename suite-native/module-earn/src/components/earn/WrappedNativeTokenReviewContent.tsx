@@ -67,7 +67,7 @@ export const WrappedNativeTokenReviewContent = ({
     });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
-    const activeStep = useYieldReviewActiveStep(account.symbol);
+    const activeStep = useYieldReviewActiveStep(account);
 
     const titleTranslationId = wrappedNativeFlowMessages[flowType].review.title;
     const sendButtonTranslationId = wrappedNativeFlowMessages[flowType].review.submitButton;
@@ -77,6 +77,7 @@ export const WrappedNativeTokenReviewContent = ({
         hasLeftReview,
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
+        deviceStaticSessionId: account.deviceState,
         revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.status === 'idle',
         startReview: review.startReview,

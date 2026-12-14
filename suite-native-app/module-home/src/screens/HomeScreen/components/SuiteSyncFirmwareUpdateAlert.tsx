@@ -2,11 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -16,15 +13,22 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 
-import { selectShouldDisplaySuiteSyncFirmwareUpdateAlert } from '../homescreenSelectors';
+import {
+    type HomeScreenRootState,
+    selectShouldDisplaySuiteSyncFirmwareUpdateAlert,
+} from '../homescreenSelectors';
 
-export const SuiteSyncFirmwareUpdateAlert = () => {
-    const shouldDisplaySuiteSyncFirmwareUpdateAlert = useSelector(
-        selectShouldDisplaySuiteSyncFirmwareUpdateAlert,
+type SuiteSyncFirmwareUpdateAlertProps = {
+    // The wallet the alert is about, named by the caller that decided to show the alert.
+    deviceKey: DeviceKey | undefined;
+};
+
+export const SuiteSyncFirmwareUpdateAlert = ({ deviceKey }: SuiteSyncFirmwareUpdateAlertProps) => {
+    const shouldDisplaySuiteSyncFirmwareUpdateAlert = useSelector((state: HomeScreenRootState) =>
+        selectShouldDisplaySuiteSyncFirmwareUpdateAlert(state, deviceKey),
     );
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();

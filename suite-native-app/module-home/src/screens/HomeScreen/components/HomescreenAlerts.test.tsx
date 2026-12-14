@@ -1,3 +1,4 @@
+import { deviceInitialState } from '@suite-common/device';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { HomescreenAlerts } from './HomescreenAlerts';
@@ -30,6 +31,7 @@ jest.mock('./SuiteSyncFirmwareUpdateAlert', () => ({ SuiteSyncFirmwareUpdateAler
 const renderWithPendingFeatures = (pendingFeedbackFeatures: string[]) =>
     renderWithStoreProvider(<HomescreenAlerts />, {
         preloadedState: {
+            device: deviceInitialState,
             featureFeedback: { pendingFeedbackFeatures },
         },
     });

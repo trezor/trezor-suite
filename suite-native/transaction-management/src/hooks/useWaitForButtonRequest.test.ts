@@ -6,7 +6,6 @@ const mockSelectDeviceButtonRequestsCodes = jest.fn().mockReturnValue([]);
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDeviceKey: () => undefined,
     selectDevicePath: () => undefined,
     selectDeviceButtonRequestsCodes: () => mockSelectDeviceButtonRequestsCodes(),
 }));
@@ -14,7 +13,7 @@ jest.mock('@suite-common/device', () => ({
 describe('useWaitForButtonRequest.ts', () => {
     const renderUseWaitForButtonRequest = (initialCallback: jest.Mock) =>
         renderHookWithStoreProvider(
-            ({ onButtonRequest }) => useWaitForButtonRequest(onButtonRequest),
+            ({ onButtonRequest }) => useWaitForButtonRequest(onButtonRequest, undefined),
             {
                 initialProps: {
                     onButtonRequest: initialCallback,

@@ -1,8 +1,9 @@
 import { Text } from 'react-native';
 
+import { deviceInitialState } from '@suite-common/device';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { ReceiveAddressVerificationSource, ReceiveStackRoutes } from '@suite-native/navigation';
-import { renderWithBasicProvider } from '@suite-native/test-utils';
+import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { ReceiveAddressVerificationStackNavigator } from './ReceiveAddressVerificationStackNavigator';
 
@@ -32,9 +33,11 @@ describe('ReceiveAddressVerificationStackNavigator', () => {
         },
     } as const;
 
+    // The navigator names the device of the account for the guard, so it reads both slices.
     const renderNavigator = () =>
-        renderWithBasicProvider(
+        renderWithStoreProvider(
             <ReceiveAddressVerificationStackNavigator navigation={{} as never} route={route} />,
+            { preloadedState: { device: deviceInitialState, wallet: { accounts: [] } } },
         );
 
     beforeEach(() => {

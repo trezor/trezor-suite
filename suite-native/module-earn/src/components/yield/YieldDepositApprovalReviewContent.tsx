@@ -53,7 +53,7 @@ export const YieldDepositApprovalReviewContent = ({
     const reviewTransaction = useYieldApprovalReviewTransaction({
         accountKey: flowData.account.key,
     });
-    const activeStep = useYieldReviewActiveStep(flowData.account.symbol);
+    const activeStep = useYieldReviewActiveStep(flowData.account);
     const isRevokeReview = transactionType === 'revoke';
 
     const submitButtonTranslationId = isRevokeReview
@@ -92,6 +92,7 @@ export const YieldDepositApprovalReviewContent = ({
         hasLeftReview,
         isSigned: review.isApprovalSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
+        deviceStaticSessionId: flowData.account.deviceState,
         revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.isApprovalReviewReady && !review.isSigningApproval,
         startReview: review.startApprovalReview,

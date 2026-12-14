@@ -9,7 +9,10 @@ import {
 } from '@suite-common/device';
 import { selectHasOnlyEmptyPortfolioTracker } from '@suite-common/wallet-core';
 import { HStack, Text } from '@suite-native/atoms';
-import { selectShouldFactoryResetBeVisible } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectShouldFactoryResetBeVisible,
+} from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
 
 import { BootloaderModeItemContent } from './BootloaderModeItemContent';
@@ -20,7 +23,9 @@ export const DeviceSwitchContent = () => {
     const isAnyDeviceSelected = useSelector(selectIsAnyDeviceSelected);
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const hasOnlyEmptyPortfolioTracker = useSelector(selectHasOnlyEmptyPortfolioTracker);
-    const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
+    const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
+        selectShouldFactoryResetBeVisible(state, selectedDeviceKey),
+    );
     const numberOfDeviceInstances = useSelector((state: DeviceRootState) =>
         selectNumberOfDeviceInstances(state, selectedDeviceKey),
     );

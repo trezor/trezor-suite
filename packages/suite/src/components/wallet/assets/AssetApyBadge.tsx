@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
 import { selectIsStakingPromotedSymbol, useNetworkStakingRate } from '@suite-common/earn-staking';
 import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
@@ -21,7 +22,14 @@ export const AssetApyBadge = (props: AssetApyBadgeProps) => {
     // A row advertises mainnet products only; a stake switched off remotely still has its rate,
     // as the table always showed it.
     const isStakingAdvertised = useSelector(
-        state => !isToken && selectIsStakingPromotedSymbol(state, props.symbol, 'offered'),
+        state =>
+            !isToken &&
+            selectIsStakingPromotedSymbol(
+                state,
+                props.symbol,
+                'offered',
+                selectSelectedDeviceKey(state),
+            ),
     );
 
     const { rate: stakingApy, rateKind } = useNetworkStakingRate({

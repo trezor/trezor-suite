@@ -35,7 +35,7 @@ export const TronFreezeSubmitButton = () => {
     const productId = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
     );
-    const access = useStakingAccess(productId);
+    const access = useStakingAccess(productId, account.deviceState);
 
     const isDeviceLocked = !!device?.connected && !!device?.available && isLocked();
     const isStakeFirmwareOutdated = access.disabled.stake?.kind === 'firmware';

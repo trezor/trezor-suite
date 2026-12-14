@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type FeatureFeedbackRootState,
     selectPendingFeedbackFeatures,
@@ -11,6 +12,7 @@ import { type ExperimentalFeature } from '@suite-native/settings';
 
 import { SuiteSyncKeysAlert } from './SuiteSyncKeysAlert';
 import {
+    type HomeScreenRootState,
     selectShouldDisplaySuiteSyncAlert,
     selectShouldDisplaySuiteSyncFirmwareUpdateAlert,
     selectShouldDisplayUpgradeFirmwareAlert,
@@ -21,11 +23,17 @@ import { SuiteSyncFirmwareUpdateAlert } from './SuiteSyncFirmwareUpdateAlert';
 
 export const HomescreenAlerts = () => {
     const shouldDisplayOutOfQuotaAlert = useSelector(selectShouldDisplayOutOfQuotaAlert);
-    const shouldDisplaySuiteSyncAlert = useSelector(selectShouldDisplaySuiteSyncAlert);
-    const shouldDisplaySuiteSyncFirmwareUpdateAlert = useSelector(
-        selectShouldDisplaySuiteSyncFirmwareUpdateAlert,
+    // Read once, so that the alerts and the wallet the Suite Sync alert acts on are one device.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const shouldDisplaySuiteSyncAlert = useSelector((state: HomeScreenRootState) =>
+        selectShouldDisplaySuiteSyncAlert(state, selectedDeviceKey),
     );
-    const shouldDisplayFirmwareUpdateAlert = useSelector(selectShouldDisplayUpgradeFirmwareAlert);
+    const shouldDisplaySuiteSyncFirmwareUpdateAlert = useSelector((state: HomeScreenRootState) =>
+        selectShouldDisplaySuiteSyncFirmwareUpdateAlert(state, selectedDeviceKey),
+    );
+    const shouldDisplayFirmwareUpdateAlert = useSelector((state: HomeScreenRootState) =>
+        selectShouldDisplayUpgradeFirmwareAlert(state, selectedDeviceKey),
+    );
 
     const pendingFeatureForFeedback = useSelector(
         (state: FeatureFeedbackRootState<ExperimentalFeature>) =>
@@ -35,11 +43,11 @@ export const HomescreenAlerts = () => {
     );
 
     if (shouldDisplaySuiteSyncAlert) {
-        return <SuiteSyncKeysAlert />;
+        return <SuiteSyncKeysAlert deviceKey={selectedDeviceKey} />;
     }
 
     if (shouldDisplaySuiteSyncFirmwareUpdateAlert) {
-        return <SuiteSyncFirmwareUpdateAlert />;
+        return <SuiteSyncFirmwareUpdateAlert deviceKey={selectedDeviceKey} />;
     }
 
     if (shouldDisplayFirmwareUpdateAlert) {

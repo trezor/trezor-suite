@@ -3,15 +3,13 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceRemembered,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceRemembered } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
+    type AccountsRootState,
     type SignTransactionError,
     type SignTransactionTimeoutError,
+    selectDeviceKeyByAccountKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -44,11 +42,9 @@ export const useHandleCommonSignRejection = ({
     tokenContract,
 }: UseHandleCommonSignRejectionArgs) => {
     const navigation = useNavigation<NavigationProps>();
-    // TODO(device-key): Use the device of the signing account (`accountKey`); the selected device
-    // need not be the one that rejected the signing.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const isViewOnlyDevice = useSelector((state: DeviceRootState) =>
-        selectIsDeviceRemembered(state, selectedDeviceKey),
+    // The device of the account signs, so its remembered state picks the disconnect handling.
+    const isViewOnlyDevice = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectIsDeviceRemembered(state, selectDeviceKeyByAccountKey(state, accountKey)),
     );
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedAlert();
 

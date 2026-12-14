@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnectedViaBluetooth,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnectedViaBluetooth } from '@suite-common/device';
 import { type FirmwareUpdateResult, useFirmwareInstallation } from '@suite-common/firmware';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
@@ -39,14 +35,13 @@ export const useFirmware = (params?: { navigationLocation: 'settings' | 'onboard
         navigationLocation: params?.navigationLocation,
     });
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const updatedDeviceKey = firmwareInstallation.originalDevice?.key;
     // When the device is restarted after FW installation via Bluetooth, this flag changes to false
     // for a moment which triggers firmwareUpdate again. => Use ref to prevent this.
-    // TODO(device-key): Use the key of firmwareInstallation.originalDevice, the device being
-    // updated. It prefers firmware.cachedDevice, so it can differ from the selected device.
+    // The flag is that of the device being updated, which need not be the selected one.
     const isDeviceConnectedViaBluetoothRef = useRef(
         useSelector((state: DeviceRootState) =>
-            selectIsDeviceConnectedViaBluetooth(state, selectedDeviceKey),
+            selectIsDeviceConnectedViaBluetooth(state, updatedDeviceKey),
         ),
     );
 

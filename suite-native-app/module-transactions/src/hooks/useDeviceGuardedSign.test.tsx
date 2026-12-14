@@ -29,7 +29,6 @@ jest.mock('@suite-common/device', () => ({
     __esModule: true,
     ...jest.requireActual('@suite-common/device'),
     selectIsDeviceConnectedAndAuthorized: jest.fn(),
-    selectSelectedDeviceKey: () => undefined,
     selectDevicePath: () => undefined,
     selectDeviceButtonRequestsCodes: jest.fn(),
 }));
@@ -48,7 +47,9 @@ const cancelNavigationTarget = {
 } as unknown as NavigateParameters<RootStackParamList>;
 
 const renderGuardedSign = (sign: () => Promise<void>) =>
-    renderHookWithStoreProvider(() => useDeviceGuardedSign({ sign, cancelNavigationTarget }));
+    renderHookWithStoreProvider(() =>
+        useDeviceGuardedSign({ sign, deviceKey: undefined, cancelNavigationTarget }),
+    );
 
 describe('useDeviceGuardedSign', () => {
     beforeEach(() => {

@@ -1,5 +1,9 @@
+import { useSelector } from 'react-redux';
+
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { type DeviceRootState } from '@suite-common/device';
+import { type AccountsRootState, selectDeviceKeyByAccountKey } from '@suite-common/wallet-core';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -23,7 +27,11 @@ export const ReceiveAddressVerificationStackNavigator = ({
         params: { accountKey, addressPath, source },
     },
 }: StackProps<ReceiveStackParamList, ReceiveStackRoutes.ReceiveAddressVerification>) => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    // The device of the account verifies its address, so the guard waits for that device.
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
+    );
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(accountDeviceKey);
 
     if (isDeviceConnectionGuardVisible) {
         return (

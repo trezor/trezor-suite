@@ -38,7 +38,7 @@ const renderStakingAccess = (productId: StakingProductId | null) => {
         services: () => ({ staking: mockStakingServices() }),
     });
 
-    return renderHookWithStoreProvider(() => useStakingAccess(productId), { services });
+    return renderHookWithStoreProvider(() => useStakingAccess(productId, undefined), { services });
 };
 
 describe('useStakingAccess', () => {

@@ -1,6 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { ContinueOnTrezorScreen } from '@suite-native/device';
+import { ContinueOnTrezorScreen, useInitiallySelectedDeviceKey } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -14,7 +14,8 @@ import {
 const JoinReferAFriendStack = createNativeStackNavigator<JoinReferAFriendStackParamList>();
 
 export const JoinReferAFriendStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const deviceKey = useInitiallySelectedDeviceKey();
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(deviceKey);
 
     return (
         <JoinReferAFriendStack.Navigator screenOptions={stackNavigationOptionsConfig}>

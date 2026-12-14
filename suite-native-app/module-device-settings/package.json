@@ -19,6 +19,7 @@
         "@suite-common/device": "workspace:*",
         "@suite-common/device-authenticity": "workspace:*",
         "@suite-common/locale": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite-common/thp": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
         "@suite-native-app/module-check-backup": "workspace:*",

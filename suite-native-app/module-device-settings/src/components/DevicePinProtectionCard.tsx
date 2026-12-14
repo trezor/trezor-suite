@@ -4,9 +4,10 @@ import { useNavigation } from '@react-navigation/native';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceProtectedByPin,
-    selectSelectedDevice,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type BannerInlineProps } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -23,12 +24,16 @@ type NavigationProp = StackNavigationProps<
     DeviceSettingsStackRoutes.DeviceSettings
 >;
 
-export const DevicePinProtectionCard = () => {
+type DevicePinProtectionCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DevicePinProtectionCard = ({ deviceKey }: DevicePinProtectionCardProps) => {
     const navigation = useNavigation<NavigationProp>();
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceProtectedByPin = useSelector((state: DeviceRootState) =>
-        selectIsDeviceProtectedByPin(state, device?.key),
+        selectIsDeviceProtectedByPin(state, deviceKey),
     );
 
     if (!device) {

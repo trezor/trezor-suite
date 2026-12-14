@@ -54,7 +54,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     const device = selectSelectedDevice(getState());
     if (!device) return action;
 
-    const isFirmwareUpdateRequired = selectIsFirmwareUpdateRequiredInApp(getState());
+    const isFirmwareUpdateRequired = selectIsFirmwareUpdateRequiredInApp(getState(), device.key);
     const isAnyNetworkEnabled = selectIsAnyNetworkEnabled(getState());
     const isBitcoinEnabled = selectIsBitcoinEnabled(getState());
 

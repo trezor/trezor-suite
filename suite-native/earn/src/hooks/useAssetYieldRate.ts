@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     getWrappedNativeYieldVaults,
     selectBestEnabledYieldVault,
@@ -102,7 +103,12 @@ export const useAssetYieldRate = ({
             selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id ?? null,
     );
     const isStakingPromoted = useSelector((state: StakingAccessRootState) =>
-        selectIsStakingPromotedSymbol(state, networkSymbol, stakingScope),
+        selectIsStakingPromotedSymbol(
+            state,
+            networkSymbol,
+            stakingScope,
+            selectSelectedDeviceKey(state),
+        ),
     );
     // The switch applies to a product the platform only shows as well, as the legacy hook read it.
     const isStakeDisabled = useSelector((state: StakingAccessRootState) =>

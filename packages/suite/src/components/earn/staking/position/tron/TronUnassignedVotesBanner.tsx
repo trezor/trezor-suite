@@ -26,7 +26,7 @@ export const TronUnassignedVotesBanner = () => {
 
     const tronStakingDetails = getStakingPositionDetails(position, 'tron-staking');
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
     const { message: voteMessageContent } = useStakingOperationSwitch(descriptor.id, 'vote');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 

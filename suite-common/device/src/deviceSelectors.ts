@@ -300,6 +300,29 @@ export const selectDeviceByStaticSessionId = createMemoizedSelector(
         ),
 );
 
+// The key of the device entry of a wallet, for callers that hold an account or a wallet
+// (`account.deviceState`) and read that device with the selectors that take a key.
+export const selectDeviceKeyByStaticSessionId = (
+    state: DeviceRootState,
+    staticSessionId: StaticSessionId | undefined,
+): DeviceKey | undefined =>
+    staticSessionId ? selectDeviceByStaticSessionId(state, staticSessionId)?.key : undefined;
+
+// The key of the device entry at `path`, for callers that follow a Connect call or request, which
+// names its device by path. The wallets of one device share its path: the selected wallet wins,
+// so such a caller reads the same entry as the selection whenever both are one device.
+export const selectDeviceKeyByPath = (
+    state: DeviceRootState,
+    path: DeviceUniquePath | undefined,
+): DeviceKey | undefined => {
+    if (!path) return undefined;
+
+    const selectedDevice = selectSelectedDevice(state);
+    if (selectedDevice?.path === path) return selectedDevice.key;
+
+    return selectDevices(state).find(device => device.path === path)?.key;
+};
+
 export const selectDeviceUnavailableCapabilities = createMemoizedSelector(
     [selectDeviceByKey],
     device => device?.unavailableCapabilities,

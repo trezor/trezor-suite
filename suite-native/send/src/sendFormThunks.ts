@@ -1,12 +1,7 @@
 import { isRejected } from '@reduxjs/toolkit';
 
 import { getTransactionCreatedEventPayload, events as sharedEvents } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    deviceActions,
-    selectDevicePath,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, deviceActions, selectDevicePath } from '@suite-common/device';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
@@ -26,6 +21,7 @@ import {
     enhancePrecomposedTransactionThunk,
     pushSendFormTransactionThunk,
     selectAccountByKey,
+    selectDeviceKeyByAccountKey,
     selectIsMevProtectionEnabled,
     selectSendFormDraftByKey,
     selectSendFormDrafts,
@@ -135,7 +131,7 @@ type CleanupSendFormThunkParams = {
     shouldDeleteDraft?: boolean;
 };
 
-export type CleanupSendFormThunkState = DeviceRootState;
+export type CleanupSendFormThunkState = AccountsRootState & DeviceRootState;
 
 export const cleanupSendFormThunk = createThunk<
     void,
@@ -144,9 +140,12 @@ export const cleanupSendFormThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/cleanupSendFormThunk`,
     ({ accountKey, tokenContract, shouldDeleteDraft = true }, { dispatch, getState }) => {
-        // TODO(device-key): Remove the button requests of the device of the `accountKey` account;
-        // cleanup often runs after an awaited signing or push, when the selection may have changed.
-        const devicePath = selectDevicePath(getState(), selectSelectedDeviceKey(getState()));
+        // The device of the account signed: the cleanup often runs after an awaited signing or
+        // push, when another device may be selected.
+        const devicePath = selectDevicePath(
+            getState(),
+            selectDeviceKeyByAccountKey(getState(), accountKey),
+        );
 
         dispatch(sendFormActions.dispose());
 

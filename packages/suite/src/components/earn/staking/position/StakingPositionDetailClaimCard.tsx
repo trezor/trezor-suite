@@ -40,7 +40,7 @@ export const StakingPositionDetailClaimCard = () => {
     // modal.
     const isTron = descriptor.networkType === 'tron';
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
     const { message: claimMessageContent } = useStakingOperationSwitch(descriptor.id, 'claim');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 

@@ -7,6 +7,7 @@ export * from './hooks/useDeviceCompromisedNotification';
 export * from './hooks/useDetectDeviceError';
 export * from './hooks/useRenderDeviceDangerBanner';
 export * from './hooks/useCoinLabel';
+export * from './hooks/useInitiallySelectedDeviceKey';
 export * from './components/ConnectDeviceAnimation';
 export * from './components/ConnectorImage';
 export * from './components/DeviceImage';

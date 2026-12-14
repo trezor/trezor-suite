@@ -1,17 +1,20 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectSelectedDevice, selectSelectedDeviceKey } from '@suite-common/device';
 import { Box } from '@suite-native/atoms';
 import {
     ContinueOnTrezorScreenContent,
+    type NativeDeviceRootState,
     selectShouldFactoryResetBeVisible,
 } from '@suite-native/device';
 import { Screen, ScreenHeader, useInterceptNativeNavigation } from '@suite-native/navigation';
 import TrezorConnect from '@trezor/connect';
 
 export const WipeDeviceContinueOnTrezorScreen = () => {
-    const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
+    const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
+        selectShouldFactoryResetBeVisible(state, selectSelectedDeviceKey(state)),
+    );
     const device = useSelector(selectSelectedDevice);
 
     const closeAction = useCallback(() => {

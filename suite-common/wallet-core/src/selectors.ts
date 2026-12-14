@@ -1,5 +1,6 @@
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectHasOnlyPortfolioDevice,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
@@ -93,9 +94,10 @@ const getDeviceAccountsPerEnabledNetwork = (
     state: WalletCoreCompoundRootState,
     deviceState: StaticSessionId,
 ): { symbol: NetworkSymbol; accounts: Account[] | undefined }[] => {
-    // TODO(device-key): Use the device behind `deviceState`, which callers pass for discovery; the
-    // selected device can support other networks.
-    const symbols = selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state));
+    const symbols = selectEnabledSupportedNetworks(
+        state,
+        selectDeviceKeyByStaticSessionId(state, deviceState),
+    );
     const knownAccounts = selectAccountsByDeviceState(state, deviceState);
     const discoverableAccounts = knownAccounts.filter(isAccountDiscoverable);
     const symbolMap = arrayToDictionary(discoverableAccounts, acc => acc.symbol, true);
@@ -162,9 +164,7 @@ export const selectShowRediscoverButton = (
 
     if (selectHasRunningDiscovery(state)) return false;
 
-    // TODO(device-key): Use the key of `device`, whose accounts are checked here; the selected
-    // device can support other networks.
-    const symbols = selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state));
+    const symbols = selectEnabledSupportedNetworks(state, device.key);
     const accounts = selectAccountsByDeviceState(state, staticSessionId);
     const discoveredNetworks = new Set(accounts.map(account => account.symbol));
 

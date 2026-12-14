@@ -27,8 +27,8 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 export const WipeDeviceLoadingScreen = () => {
     const navigation = useNavigation<NavigationProps>();
-    // TODO(device-key): Use the wiped device instead of the selection; the wipe changes the
-    // device id and the selection may move, so the bootloader check can read another device.
+    // The selection on purpose: the wipe replaces the device entry (new device id, new key), so
+    // no key kept from before the wipe names the wiped device.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceInBootloader = useSelector((state: DeviceRootState) =>
         selectIsDeviceInBootloader(state, selectedDeviceKey),

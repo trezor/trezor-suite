@@ -7,7 +7,6 @@ import {
     type DeviceRootState,
     selectIsDeviceEntropyCheckSupported,
     selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectIsFirmwareUpdateRequiredInApp } from '@suite-native/device';
 import { ConfirmFirmwareUpdateScreenFooter, FirmwareVersionCard } from '@suite-native/firmware';
@@ -29,15 +28,16 @@ import { useNavigateToNextScreenAfterFirmwareInstallation } from '../hooks/useNa
 const selectCanSkipFirmwareUpdate = (state: DeviceRootState) => {
     // Only an optional update ('outdated') can be skipped. 'required' is a distinct firmware status, not a subset
     // of 'outdated', so firmware which Connect marks as required can never be skipped.
-    if (selectSelectedDevice(state)?.firmware !== 'outdated') return false;
+    const selectedDevice = selectSelectedDevice(state);
+    if (selectedDevice?.firmware !== 'outdated') return false;
 
     // Partially overlaps with the firmware 'required' above but the Mobile app has its own minimal supported FW versions, on top of those required by Connect.
     // Note: Desktop/Web has no app-scoped requirements like that.
-    if (selectIsFirmwareUpdateRequiredInApp(state)) return false;
+    if (selectIsFirmwareUpdateRequiredInApp(state, selectedDevice.key)) return false;
 
     // Wallet creation runs the entropy check, so firmware which doesn't support it has to be updated first.
     // Creation would fail otherwise, see `resetDeviceWithEntropyCheckThunk`.
-    return selectIsDeviceEntropyCheckSupported(state, selectSelectedDeviceKey(state));
+    return selectIsDeviceEntropyCheckSupported(state, selectedDevice.key);
 };
 
 export const ConfirmFirmwareUpdateScreen = ({

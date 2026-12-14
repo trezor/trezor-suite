@@ -26,8 +26,9 @@ export const useJoinReferAFriendProgram = () => {
     const { waitForDevice } = useDeviceReadyEvents();
     const { dispatch } = useServices(injectDispatch);
 
-    // TODO(device-key): Name the device the join was started for and wait for that device; the
-    // selection can change during waitForDevice(), but `deviceId` stays from the render.
+    // The join is for the device selected when it starts. The guard of JoinReferAFriendStack,
+    // which opens right below, waits for the device selected at that moment, so waitForDevice()
+    // resolves for the device this `deviceId` was read from.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceId = useSelector((state: DeviceRootState) =>
         selectDeviceId(state, selectedDeviceKey),

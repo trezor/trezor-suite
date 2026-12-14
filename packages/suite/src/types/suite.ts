@@ -11,9 +11,3 @@ export type ForegroundAppProps = {
 };
 
 export type ToastNotificationVariant = 'success' | 'info' | 'warning' | 'error' | 'transparent';
-
-export enum DisplayMode {
-    CHUNKS = 1,
-    PAGINATED_TEXT,
-    SINGLE_WRAPPED_TEXT,
-}

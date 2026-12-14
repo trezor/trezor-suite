@@ -34,8 +34,8 @@ export const ConnectPopupScreen = () => {
     const navigation = useNavigation();
 
     const { dispatch } = useServices(injectDispatch);
-    // TODO(device-key): Use the device the popup call runs on (`popupCall.devicePath`) for the
-    // validity checks and button requests below; the selection can move to another device.
+    // The validity checks follow the selection on purpose: the popup flows start each call on the
+    // selected device, which the user switches in the device manager of this screen.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
@@ -46,8 +46,13 @@ export const ConnectPopupScreen = () => {
     const validDevice = deviceConnectedAndAuthorized && !isPortfolioTrackerDevice;
     const discoveryActive = useSelector(selectHasRunningDiscovery);
     const popupCall = useSelector(selectConnectPopupCall);
+    // A running call names its device, so its button requests are read from that device even
+    // when the selection moves meanwhile.
     const buttonRequests = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsByPath(state, selectDevicePath(state, selectedDeviceKey)),
+        selectDeviceButtonRequestsByPath(
+            state,
+            popupCall?.devicePath ?? selectDevicePath(state, selectedDeviceKey),
+        ),
     );
     const [addressConfirmation, setAddressConfirmation] = useState<
         (ConnectPopupCall & { state: 'address-confirmation' }) | null

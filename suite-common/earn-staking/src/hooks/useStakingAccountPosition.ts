@@ -6,6 +6,7 @@ import type {
     StakingProductDescriptor,
     StakingProductId,
 } from '@suite-common/earn-staking-common';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
 
 import { useStakingAccess } from './useStakingAccess';
@@ -43,8 +44,11 @@ export const useStakingAccountPosition = (accountKey: AccountKey): StakingAccoun
     const totals = useSelector((state: StakingRootState) =>
         selectStakingAccountTotals(state, accountKey),
     );
+    const deviceStaticSessionId = useSelector(
+        (state: AccountsRootState) => selectAccountByKey(state, accountKey)?.deviceState,
+    );
     const productId = descriptor?.id ?? null;
-    const access = useStakingAccess(productId);
+    const access = useStakingAccess(productId, deviceStaticSessionId);
 
     return { productId, descriptor, position, totals, access };
 };

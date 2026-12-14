@@ -1,5 +1,5 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
+import { type DeviceUniquePath, UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 
 import {
     type DeviceAuthorizationState,
@@ -8,6 +8,8 @@ import {
     deviceAuthorizationReducer,
 } from './deviceAuthorizationSlice';
 import { flowEndingButtonRequests, pinButtonRequestCodes } from './utils';
+
+const DEVICE_PATH = '1' as DeviceUniquePath;
 
 describe('deviceAuthorizationSlice', () => {
     const getDeviceAuthorizationState = (
@@ -38,6 +40,7 @@ describe('deviceAuthorizationSlice', () => {
                 type: UI_REQUESTS.REQUEST_PASSPHRASE,
                 payload: {
                     device: mockSuiteDevice({
+                        path: DEVICE_PATH,
                         state: { staticSessionId: 'testWallet@testDevice:0' },
                     }),
                 },
@@ -45,6 +48,7 @@ describe('deviceAuthorizationSlice', () => {
 
             expect(state).toEqual({
                 deviceAuthorizationStep: DeviceAuthorizationStep.PassphraseRequested,
+                passphraseRequestDevicePath: DEVICE_PATH,
             });
         });
 
@@ -69,12 +73,16 @@ describe('deviceAuthorizationSlice', () => {
             const state = deviceAuthorizationReducer(undefined, {
                 type: UI_REQUESTS.REQUEST_PASSPHRASE,
                 payload: {
-                    device: { ...mockSuiteDevice(), state: { staticSessionId: undefined } },
+                    device: {
+                        ...mockSuiteDevice({ path: DEVICE_PATH }),
+                        state: { staticSessionId: undefined },
+                    },
                 },
             });
 
             expect(state).toEqual({
                 deviceAuthorizationStep: DeviceAuthorizationStep.Idle,
+                passphraseRequestDevicePath: DEVICE_PATH,
             });
         });
     });

@@ -68,6 +68,8 @@ export const OutputsSummary = ({ outputs, account }: OutputsSummaryProps) => {
                     <TransactionReviewOutputElement
                         key={index}
                         account={account}
+                        // No line here is an address, the only value rendered in a device font.
+                        deviceKey={undefined}
                         lines={lines}
                         title={title}
                         state="active"

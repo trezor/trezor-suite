@@ -1,8 +1,12 @@
 import { useCallback } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
+
 import { useAutoStartReview } from './useAutoStartReview';
 
 type UseEarnReviewAutoStartParams = {
+    /** The device that signs, whose button request marks the device review as ready. */
+    deviceKey: DeviceKey | undefined;
     handleSign: () => Promise<boolean>;
     isSigned: boolean;
     canStart: boolean;
@@ -11,6 +15,7 @@ type UseEarnReviewAutoStartParams = {
 };
 
 export const useEarnReviewAutoStart = ({
+    deviceKey,
     handleSign,
     isSigned,
     canStart,
@@ -27,6 +32,7 @@ export const useEarnReviewAutoStart = ({
     );
 
     useAutoStartReview({
+        deviceKey,
         shouldAutoStartReview: canStart && !isSigned,
         startReview: handleSign,
         onDeviceReviewReady,

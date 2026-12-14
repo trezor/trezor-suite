@@ -152,7 +152,8 @@ describe('recomposeAndSignTxThunk', () => {
         deviceFeatures?: Partial<NonNullable<TrezorDevice['features']>>,
     ) => {
         const account = accountBtc as Account;
-        const device = mockSuiteDevice();
+        // The device of the account, as the SLIP-24 support is read from the device that signs.
+        const device = mockSuiteDevice({ state: { staticSessionId: account.deviceState } });
 
         const deviceState: Partial<DeviceReducerState> = {
             selectedDevice: {

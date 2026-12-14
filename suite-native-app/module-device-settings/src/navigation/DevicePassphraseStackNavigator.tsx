@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { ContinueOnTrezorScreen } from '@suite-native/device';
+import { ContinueOnTrezorScreen, useInitiallySelectedDeviceKey } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -19,10 +19,11 @@ import { useTogglePassphrase } from '../hooks/useTogglePassphrase';
 const BackupAndPassphraseStack = createNativeStackNavigator<DevicePassphraseStackParamList>();
 
 export const DevicePassphraseStackNavigator = () => {
-    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
+    const deviceKey = useInitiallySelectedDeviceKey();
+    const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(deviceKey);
     const [isTogglePassphraseStarted, setIsTogglePassphraseStarted] = useState(false);
 
-    const { togglePassphrase } = useTogglePassphrase();
+    const { togglePassphrase } = useTogglePassphrase(deviceKey);
 
     useFocusEffect(
         useCallback(() => {

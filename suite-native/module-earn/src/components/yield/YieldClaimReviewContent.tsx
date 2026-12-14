@@ -42,13 +42,14 @@ export const YieldClaimReviewContent = ({
     const review = useYieldClaimReview({ account, flowKey, onReviewLeave: markReviewLeave });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
-    const activeStep = useYieldReviewActiveStep(account.symbol);
+    const activeStep = useYieldReviewActiveStep(account);
 
     useYieldReviewSheetAutoStart({
         closeSheet,
         hasLeftReview,
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
+        deviceStaticSessionId: account.deviceState,
         revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.status === 'idle',
         startReview: review.startReview,

@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Box, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
@@ -16,7 +17,7 @@ import { useServices } from '@trezor/dependency-injection';
 
 import { PortfolioAssetsSpinner } from './PortfolioAssetsSpinner';
 import { PortfolioAssetsViewOptionsItem } from './PortfolioAssetsViewOptionsItem';
-import { selectIsAssetListLoading } from '../../homescreenSelectors';
+import { type HomeScreenRootState, selectIsAssetListLoading } from '../../homescreenSelectors';
 
 type PortfolioAssetsHiddenTokensOptionProps = {
     hiddenTokenCount: number;
@@ -27,7 +28,9 @@ export const PortfolioAssetsHiddenTokensOption = ({
     hiddenTokenCount,
     onPress,
 }: PortfolioAssetsHiddenTokensOptionProps) => {
-    const isAssetListLoading = useSelector(selectIsAssetListLoading);
+    const isAssetListLoading = useSelector((state: HomeScreenRootState) =>
+        selectIsAssetListLoading(state, selectSelectedDeviceKey(state)),
+    );
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
     const { analytics } = useServices(injectNativeAnalytics);

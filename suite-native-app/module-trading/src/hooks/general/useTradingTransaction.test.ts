@@ -122,6 +122,14 @@ jest.mock('@suite-common/wallet-core', () => ({
 const btc1Account = getBtcAccount({ descriptor: asAccountDescriptor('btc1') });
 const btc2Account = getBtcAccount({ descriptor: asAccountDescriptor('btc2') });
 
+// The device of the trading account: the SLIP-24 support is read from the device that signs.
+const accountDevice = {
+    key: 'device-key',
+    id: 'device-id',
+    state: { staticSessionId: btc1Account.deviceState },
+    features: { major_version: 2, minor_version: 12, patch_version: 5 },
+};
+
 describe('useTradingTransaction', () => {
     const getMockAccounts = () => [btc1Account, btc2Account];
 
@@ -146,16 +154,7 @@ describe('useTradingTransaction', () => {
                 ...(isSlip24Enabled
                     ? {
                           appSettings: { experimentalFeatures: ['slip24' as const] },
-                          device: {
-                              selectedDevice: {
-                                  key: 'device-key',
-                                  features: {
-                                      major_version: 2,
-                                      minor_version: 12,
-                                      patch_version: 5,
-                                  },
-                              },
-                          },
+                          device: { devices: [accountDevice], selectedDevice: accountDevice },
                       }
                     : {}),
             },

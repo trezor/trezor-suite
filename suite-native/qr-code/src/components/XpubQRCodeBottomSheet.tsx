@@ -3,12 +3,13 @@ import { useSelector } from 'react-redux';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceInViewOnlyMode,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import {
     type AccountsRootState,
     selectAccountByKey,
+    selectDeviceKeyByAccountKey,
     showXpubOnDevice,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -69,9 +70,10 @@ export const XpubQRCodeBottomSheet = ({
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
-    // TODO(device-key): Use the device of `account` for the view-only, connected and available
-    // checks and showXpubOnDevice; the selected device can belong to another wallet.
-    const device = useSelector(selectSelectedDevice);
+    // The device of the account shows its XPUB, whichever device is selected.
+    const device = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceByKey(state, selectDeviceKeyByAccountKey(state, accountKey)),
+    );
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
         selectIsDeviceInViewOnlyMode(state, device?.key),
     );

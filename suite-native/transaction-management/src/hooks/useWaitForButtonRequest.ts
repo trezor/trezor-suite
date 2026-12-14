@@ -5,19 +5,18 @@ import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 
-export const useWaitForButtonRequest = (onButtonRequest: () => void) => {
+// `deviceKey` names the device that signs, whose button requests the caller waits for.
+export const useWaitForButtonRequest = (
+    onButtonRequest: () => void,
+    deviceKey: DeviceKey | undefined,
+) => {
     const [waitingForButtonRequests, setWaitingForButtonRequests] = useState(false);
-    // TODO(device-key): Watch the button requests of the signing device, passed by the caller;
-    // the selected device need not be the one that signs.
     const buttonRequestCount = useSelector(
         (state: DeviceRootState) =>
-            selectDeviceButtonRequestsCodes(
-                state,
-                selectDevicePath(state, selectSelectedDeviceKey(state)),
-            ).length,
+            selectDeviceButtonRequestsCodes(state, selectDevicePath(state, deviceKey)).length,
     );
 
     useEffect(() => {

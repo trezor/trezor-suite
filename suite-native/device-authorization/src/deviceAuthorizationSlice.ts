@@ -1,6 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-import { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
+import {
+    type DeviceRootState,
+    selectDeviceKeyByPath,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
+import { type DeviceUniquePath, UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 
 import {
     isFlowEndingButtonRequest,
@@ -24,6 +29,8 @@ export enum DeviceAuthorizationStep {
 export type DeviceAuthorizationState = {
     deviceAuthorizationStep: DeviceAuthorizationStep;
     passphraseRequestId?: string;
+    // The device that asks for the passphrase, which need not be the selected one.
+    passphraseRequestDevicePath?: DeviceUniquePath;
     pinRequestId?: string;
 };
 
@@ -49,6 +56,9 @@ export const deviceAuthorizationSlice = createSlice({
                 state.passphraseRequestId = (
                     action as typeof action & { requestId?: string }
                 ).requestId;
+                state.passphraseRequestDevicePath = isPassphraseRequest(action)
+                    ? action.payload?.device?.path
+                    : undefined;
                 if (isPassphraseRequest(action) && action.payload?.device?.state?.staticSessionId) {
                     state.deviceAuthorizationStep = DeviceAuthorizationStep.PassphraseRequested;
                 } else if (state.deviceAuthorizationStep === DeviceAuthorizationStep.PinRequested) {
@@ -60,6 +70,7 @@ export const deviceAuthorizationSlice = createSlice({
             .addCase(UI_EVENTS.CLOSE_UI_WINDOW, state => {
                 state.deviceAuthorizationStep = DeviceAuthorizationStep.Idle;
                 state.passphraseRequestId = undefined;
+                state.passphraseRequestDevicePath = undefined;
                 state.pinRequestId = undefined;
             })
             .addCase(UI_EVENTS.BUTTON_REQUEST, (state, action) => {
@@ -95,6 +106,14 @@ export const selectDeviceRequestedPin = (state: DeviceAuthorizationRootState) =>
 
 export const selectPassphraseRequestId = (state: DeviceAuthorizationRootState) =>
     state.deviceAuthorization.passphraseRequestId;
+
+// The key of the device that asks for the passphrase. Connect can ask a device that is not
+// selected; with no request pending the passphrase screens work with the selected device.
+export const selectPassphraseRequestDeviceKey = (
+    state: DeviceAuthorizationRootState & DeviceRootState,
+) =>
+    selectDeviceKeyByPath(state, state.deviceAuthorization.passphraseRequestDevicePath) ??
+    selectSelectedDeviceKey(state);
 
 export const selectPinRequestId = (state: DeviceAuthorizationRootState) =>
     state.deviceAuthorization.pinRequestId;

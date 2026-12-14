@@ -29,7 +29,7 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
     const { account, descriptor, position } = useStakingPositionDetail();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    const access = useStakingAccess(descriptor.id);
+    const access = useStakingAccess(descriptor.id, account.deviceState);
     const { message: votingMessageContent } = useStakingOperationSwitch(descriptor.id, 'vote');
 
     const voteDelegation =

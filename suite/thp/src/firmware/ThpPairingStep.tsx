@@ -2,12 +2,9 @@ import { type ReactNode, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
 import { selectThpStep } from '@suite-common/thp';
+import { selectSelectedFirstThpDevice } from '@suite-common/wallet-core';
 import { Column, Image, Modal } from '@trezor/components';
 
 import { ThpCodeEntryStep } from './ThpCodeEntryStep';
@@ -19,11 +16,9 @@ type ThpPairingStepProps = { heading: ReactNode };
 
 // reflection of packages/suite/src/components/onboarding/ThpPairingStep/ThpPairingStep.tsx
 export const ThpPairingStep = ({ heading }: ThpPairingStepProps) => {
-    // TODO(device-key): Check the device being paired (as found by selectSelectedFirstThpDevice);
-    // THP pairing can run on a device that is not selected.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // THP pairing can run on a device that is not selected, so check the device being paired.
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, selectSelectedFirstThpDevice(state)?.key),
     );
     const thpStep = useSelector(selectThpStep);
     const prevStepRef = useRef(thpStep);

@@ -41,7 +41,7 @@ export const TronVoteSubmitButton = () => {
     const productId = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
     );
-    const access = useStakingAccess(productId);
+    const access = useStakingAccess(productId, account.deviceState);
     const isVoteFirmwareOutdated = access.disabled.vote?.kind === 'firmware';
 
     const isFeeReady = fees.composedLevels?.normal?.type === 'final';

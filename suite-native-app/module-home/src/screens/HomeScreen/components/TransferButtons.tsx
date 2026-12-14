@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectHasDeviceAnySendAvailableAccount } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Button, HStack } from '@suite-native/atoms';
@@ -14,7 +15,7 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 
-import { selectAreTransferButtonsEnabled } from '../homescreenSelectors';
+import { type HomeScreenRootState, selectAreTransferButtonsEnabled } from '../homescreenSelectors';
 import { useReceiveNavigation } from '../useReceiveNavigation';
 
 type TransferButtonProps = {
@@ -71,7 +72,9 @@ export const SendButton = ({ isDisabled }: TransferButtonProps) => {
 };
 
 export const TransferButtons = () => {
-    const areTransferButtonsEnabled = useSelector(selectAreTransferButtonsEnabled);
+    const areTransferButtonsEnabled = useSelector((state: HomeScreenRootState) =>
+        selectAreTransferButtonsEnabled(state, selectSelectedDeviceKey(state)),
+    );
 
     // Rendered disabled rather than hidden while loading, so the list below doesn't jump when discovery ends.
     return (

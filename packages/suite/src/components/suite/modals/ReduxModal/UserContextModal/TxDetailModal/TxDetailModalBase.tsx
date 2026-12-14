@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceRemembered, selectSelectedDeviceKey } from '@suite-common/device';
+import { selectDeviceKeyByStaticSessionId, selectIsDeviceRemembered } from '@suite-common/device';
 import { TransactionTokenMetadataProvider } from '@suite-common/token';
 import { type PhishingDetectorId } from '@suite-common/token-definitions';
 import { type Explorer, getNetwork } from '@suite-common/wallet-config';
@@ -15,8 +15,7 @@ import {
     selectTransactionIsMarkedAsNotScam,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import { createAccountKey } from '@suite-common/wallet-types';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, createAccountKey } from '@suite-common/wallet-types';
 import { type PendingEvmNonceStatus } from '@suite-common/wallet-utils';
 import { Banner, Button, Column, Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -82,11 +81,8 @@ export const TxDetailModalBase = ({
     const account = useSelector(state => selectAccountByKey(state, accountKey)) as Account;
     const network = getNetwork(account.symbol);
     const explorer = useSelector(state => selectExplorer(state, account.symbol)) as Explorer;
-    // TODO(device-key): Use the device of `account` (tx.deviceState); the transaction can belong to
-    // a device other than the selected one.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceRemembered = useSelector(state =>
-        selectIsDeviceRemembered(state, selectedDeviceKey),
+        selectIsDeviceRemembered(state, selectDeviceKeyByStaticSessionId(state, tx.deviceState)),
     );
 
     const { isPhishing: isPhishingTransaction, detectorId: phishingDetectorId } = useSelector(

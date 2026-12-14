@@ -6,6 +6,7 @@ import { FlashList } from '@shopify/flash-list';
 
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectIsDeviceInViewOnlyMode,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
@@ -51,11 +52,15 @@ export const AccountList = ({ data, symbol, onAddAccountTap, tradingType }: Acco
     const navigation = useNavigation<NavigationProp>();
     const { applyStyle } = useNativeStyles();
     const { bottom: insetBottom } = useSafeAreaInsets();
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    // TODO(device-key): Use the device the trading flow runs on, which owns the accounts in
-    // `data`. The selection can change mid-flow.
+    // The accounts in `data` belong to one wallet, whose device decides whether an account can be
+    // added. An empty list is the list of the selected device.
+    const deviceKey = useSelector(
+        (state: DeviceRootState) =>
+            selectDeviceKeyByStaticSessionId(state, data[0]?.data[0]?.account.deviceState) ??
+            selectSelectedDeviceKey(state),
+    );
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+        selectIsDeviceInViewOnlyMode(state, deviceKey),
     );
     const selectReceiveAccount = useTradingReceiveAccountSelection(tradingType);
     const closeTradingFlow = useCloseTradingFlow();
@@ -98,7 +103,13 @@ export const AccountList = ({ data, symbol, onAddAccountTap, tradingType }: Acco
     ) : undefined;
 
     if (itemsCount === 0) {
-        return <NoAccountsComponent symbol={symbol} onActivateAccount={onAddAccountTap} />;
+        return (
+            <NoAccountsComponent
+                symbol={symbol}
+                deviceKey={deviceKey}
+                onActivateAccount={onAddAccountTap}
+            />
+        );
     }
 
     return (

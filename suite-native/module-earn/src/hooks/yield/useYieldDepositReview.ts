@@ -80,6 +80,7 @@ export const useYieldDepositReview = ({
         useEarnTransactionReview({
             formType: 'yield-deposit',
             networkSymbol: flowData.account.symbol,
+            deviceStaticSessionId: flowData.account.deviceState,
             isSigned: isDepositSigned,
             navigation,
             onPushSuccess,

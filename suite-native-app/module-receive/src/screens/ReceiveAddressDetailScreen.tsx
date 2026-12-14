@@ -4,8 +4,8 @@ import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { ErrorMessage, ScreenFooterGradient, VStack } from '@suite-native/atoms';
@@ -38,11 +38,12 @@ export const ReceiveAddressDetailScreen = () => {
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
-    // TODO(device-key): Use the device of `deviceStaticSessionId` from the route `accountKey`;
-    // device verification is for that account's address, whichever device is selected.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // The device of the account verifies its address, whichever device is selected.
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(
+            state,
+            selectDeviceKeyByStaticSessionId(state, deviceStaticSessionId),
+        ),
     );
 
     if (hasFirmwareAuthenticityCheckHardFailed) {

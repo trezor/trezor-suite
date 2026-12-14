@@ -4,12 +4,13 @@ import { useNavigation } from '@react-navigation/native';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceModel,
     selectFirmwareReleaseConfig,
     selectIsDeviceBackedUp,
     selectIsFirmwareUpgradable,
-    selectSelectedDevice,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type BannerInlineProps } from '@suite-native/atoms';
 import { selectIsFirmwareUpdateFeatureEnabled } from '@suite-native/firmware';
@@ -30,20 +31,24 @@ type NavigationProps = StackNavigationProps<
     DeviceSettingsStackRoutes.DeviceFirmware
 >;
 
-export const DeviceFirmwareCard = () => {
-    const device = useSelector(selectSelectedDevice);
+type DeviceFirmwareCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceFirmwareCard = ({ deviceKey }: DeviceFirmwareCardProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceModel(state, device?.key),
+        selectDeviceModel(state, deviceKey),
     );
     const deviceReleaseInfo = useSelector((state: DeviceRootState) =>
-        selectFirmwareReleaseConfig(state, device?.key),
+        selectFirmwareReleaseConfig(state, deviceKey),
     );
     const isDeviceBackedUp = useSelector((state: DeviceRootState) =>
-        selectIsDeviceBackedUp(state, device?.key),
+        selectIsDeviceBackedUp(state, deviceKey),
     );
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const isFirmwareUpgradable = useSelector((state: DeviceRootState) =>
-        selectIsFirmwareUpgradable(state, device?.key),
+        selectIsFirmwareUpgradable(state, deviceKey),
     );
     const { showToast } = useToast();
 

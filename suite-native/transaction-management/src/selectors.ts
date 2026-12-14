@@ -2,9 +2,9 @@ import { A, pipe } from '@mobily/ts-belt';
 
 import {
     type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
     selectDevicePath,
     selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import type { TokenAddress } from '@suite-common/tokens';
 import {
@@ -97,11 +97,10 @@ const selectSendReviewButtonRequestsCount = (
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
-    // TODO(device-key): Count the button requests of the device of `account` (via its
-    // deviceState); that device reviews the transaction and need not be the selected one.
+    // The device of the account reviews the transaction, whichever device is selected.
     return selectSendFormReviewButtonRequestsCount(
         state,
-        selectDevicePath(state, selectSelectedDeviceKey(state)),
+        selectDevicePath(state, selectDeviceKeyByStaticSessionId(state, account?.deviceState)),
         account?.symbol,
         decreaseOutputId,
     );

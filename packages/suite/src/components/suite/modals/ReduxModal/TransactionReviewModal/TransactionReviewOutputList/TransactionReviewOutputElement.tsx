@@ -5,6 +5,7 @@ import styled, { css } from 'styled-components';
 import { Address } from '@suite/address';
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -103,9 +104,19 @@ type ValueProps = {
     state: TransactionReviewOutputElementProps['state'];
     token?: TokenInfo;
     isChunked?: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
-const Value = ({ value, type, symbol, token, isFiatVisible, state, isChunked }: ValueProps) => {
+const Value = ({
+    value,
+    type,
+    symbol,
+    token,
+    isFiatVisible,
+    state,
+    isChunked,
+    deviceKey,
+}: ValueProps) => {
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
 
     switch (type) {
@@ -115,10 +126,17 @@ const Value = ({ value, type, symbol, token, isFiatVisible, state, isChunked }: 
                     <Translation id="TR_SEND_ADDRESS_CONFIRMATION_NOTE" />
                 </Note>
             ) : (
-                <Address value={value} isDeviceRendered />
+                <Address value={value} isDeviceRendered deviceKey={deviceKey} />
             );
         case 'safe-address':
-            return <Address value={value} isDeviceRendered isChunked={isChunked} />;
+            return (
+                <Address
+                    value={value}
+                    isDeviceRendered
+                    deviceKey={deviceKey}
+                    isChunked={isChunked}
+                />
+            );
         case 'note':
             return <Text>{value}</Text>;
         case 'data':
@@ -175,6 +193,8 @@ export type TransactionReviewOutputElementProps = {
     title: ReactNode;
     lines: OutputElementLine[];
     account: Pick<Account, 'networkType' | 'symbol' | 'tokens'>;
+    // The device that reviews the transaction, in whose font the addresses are rendered.
+    deviceKey: DeviceKey | undefined;
     state: TransactionReviewOutputState;
     fiatVisible?: boolean;
 };
@@ -184,6 +204,7 @@ export const TransactionReviewOutputElement = ({
     lines,
     fiatVisible = false,
     account,
+    deviceKey,
     state,
 }: TransactionReviewOutputElementProps) => {
     const { symbol } = account;
@@ -215,6 +236,7 @@ export const TransactionReviewOutputElement = ({
                             isFiatVisible={fiatVisible}
                             state={state}
                             isChunked={line.isChunked}
+                            deviceKey={deviceKey}
                         />
                     );
 

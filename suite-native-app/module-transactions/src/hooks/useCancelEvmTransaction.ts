@@ -4,12 +4,14 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { isFulfilled, isRejected } from '@reduxjs/toolkit';
 
+import { type DeviceRootState } from '@suite-common/device';
 import { useMutation } from '@suite-common/react-query';
 import {
     type AccountsRootState,
     type TransactionsRootState,
     composeEthereumCancelTransactionThunk,
     selectAccountByKey,
+    selectDeviceKeyByAccountKey,
     selectIsTransactionPending,
     useEvmNonceInfo,
 } from '@suite-common/wallet-core';
@@ -184,8 +186,12 @@ export const useCancelEvmTransaction = ({
         [accountKey, transaction.txid],
     );
 
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
+    );
     const { isSigning, isWaitingForDevice, requestSign } = useDeviceGuardedSign({
         sign: signAndPush,
+        deviceKey: accountDeviceKey,
         cancelNavigationTarget,
     });
 
