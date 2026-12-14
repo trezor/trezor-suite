@@ -1,15 +1,16 @@
-import React, { useEffect, useEffectEvent } from 'react';
+import React, { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useIsFocused } from '@react-navigation/native';
 
 import {
+    injectBluetoothAlerts,
     selectIsBluetoothDeviceOsUnpairingRequired,
-    useBluetoothAlerts,
 } from '@suite-native/bluetooth';
 import { DeviceManagerScreenHeader } from '@suite-native/device-manager';
 import { Screen } from '@suite-native/navigation';
 import { ScreenPerformanceRoot, useIsHomeScreenReady } from '@suite-native/performance-metrics';
+import { useServices } from '@trezor/dependency-injection';
 import { exhaustive } from '@trezor/type-utils';
 
 import { DiscoveryNotFinished } from './components/DiscoveryNotFinished';
@@ -50,7 +51,7 @@ const HomeScreenContent = ({ homeScreenState }: HomeScreenContentProps) => {
 };
 
 export const HomeScreen = () => {
-    const { showSystemUnpairingAlert } = useBluetoothAlerts();
+    const { bluetoothAlerts } = useServices(injectBluetoothAlerts);
     const isScreenReady = useIsHomeScreenReady();
 
     const homeScreenState = useSelector(selectHomeScreenState);
@@ -61,12 +62,11 @@ export const HomeScreen = () => {
     const isScrollable = !isPortfolioContentVisible;
 
     const isFocused = useIsFocused();
-    const onUnpairingRequired = useEffectEvent(showSystemUnpairingAlert);
     useEffect(() => {
         if (isFocused && isBluetoothDeviceOsUnpairingRequired) {
-            onUnpairingRequired();
+            bluetoothAlerts.showSystemUnpairingAlert();
         }
-    }, [isFocused, isBluetoothDeviceOsUnpairingRequired]);
+    }, [isFocused, isBluetoothDeviceOsUnpairingRequired, bluetoothAlerts]);
 
     useShowAutoEjectAlert();
 

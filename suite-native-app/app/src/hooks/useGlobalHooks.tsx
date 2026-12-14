@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectSelectedDevice } from '@suite-common/device';
@@ -6,7 +7,7 @@ import {
     useRetryFwAuthenticityChecks,
 } from '@suite-common/firmware-authenticity';
 import { useBlockchainConnectionManager } from '@suite-native/blockchain';
-import { useBluetoothAdapter } from '@suite-native/bluetooth';
+import { injectBluetoothAlerts, injectBluetoothService } from '@suite-native/bluetooth';
 import {
     useDetectDeviceError,
     useDeviceCompromisedNotification,
@@ -14,6 +15,7 @@ import {
 } from '@suite-native/device';
 import { useHandleDeviceAuthorization } from '@suite-native/device-authorization';
 import { useConnectPopupNavigation } from '@suite-native-app/module-connect-popup';
+import { useServices } from '@trezor/dependency-injection';
 
 /**
  * @description This hook is used to initialize all the hooks,
@@ -25,7 +27,14 @@ export const useGlobalHooks = () => {
     useBlockchainConnectionManager();
     useConnectPopupNavigation();
 
-    useBluetoothAdapter();
+    const { bluetoothService, bluetoothAlerts } = useServices(
+        injectBluetoothService,
+        injectBluetoothAlerts,
+    );
+    useEffect(
+        () => bluetoothService.start(bluetoothAlerts.showConnectionStatus),
+        [bluetoothService, bluetoothAlerts],
+    );
 
     useDetectDeviceError();
     useHandleDeviceAuthorization();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 
@@ -6,12 +6,11 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import { useAlert } from '@suite-native/alerts';
 import {
-    type PairingStatus,
+    injectBluetoothAlerts,
     injectBluetoothService,
     selectBluetoothAdapterStatus,
     selectHasKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothAlerts,
 } from '@suite-native/bluetooth';
 import { TurnOnAndUnlockDeviceScreenContent } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -31,6 +30,22 @@ type NavigationProps = StackNavigationProps<
     AuthorizeDeviceStackParamList,
     AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice
 >;
+
+const cancelPairing = (navigation: NavigationProps) => {
+    const { routes, index } = navigation.getState();
+    const currentScreen = routes[index]?.name;
+    if (currentScreen === AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice) {
+        // Disabling Bluetooth already closed the empty list.
+        navigation.goBack();
+    } else if (currentScreen === AuthorizeDeviceStackRoutes.ConnectBluetoothDevice) {
+        // Pairing can also open directly from Home without the crossroads.
+        if (index === 1) {
+            navigation.getParent()?.goBack();
+        } else {
+            navigation.pop(2);
+        }
+    }
+};
 
 export const TurnOnAndUnlockDeviceScreen = () => {
     const { showAlert, hideAlert } = useAlert();
@@ -124,29 +139,16 @@ export const TurnOnAndUnlockDeviceScreen = () => {
     }, [nearbyPairableBluetoothDevices, hideAlert, navigation]);
 
     // This screen owns pairing even while the device list is on top of it.
-    const { bluetoothService } = useServices(injectBluetoothService);
-    const { showPairingStatus } = useBluetoothAlerts();
-    const cancelPairing = () => {
-        const { routes, index } = navigation.getState();
-        const currentScreen = routes[index]?.name;
-        if (currentScreen === AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice) {
-            // Disabling Bluetooth already closed the empty list.
-            navigation.goBack();
-        } else if (currentScreen === AuthorizeDeviceStackRoutes.ConnectBluetoothDevice) {
-            // Pairing can also open directly from Home without the crossroads.
-            if (index === 1) {
-                navigation.getParent()?.goBack();
-            } else {
-                navigation.pop(2);
-            }
-        }
-    };
-    const onPairingStatus = useEffectEvent((status: PairingStatus) =>
-        showPairingStatus(status, cancelPairing),
+    const { bluetoothService, bluetoothAlerts } = useServices(
+        injectBluetoothService,
+        injectBluetoothAlerts,
     );
     useEffect(
-        () => bluetoothService.startPairing(status => onPairingStatus(status)),
-        [bluetoothService],
+        () =>
+            bluetoothService.startPairing(status =>
+                bluetoothAlerts.showPairingStatus(status, () => cancelPairing(navigation)),
+            ),
+        [bluetoothService, bluetoothAlerts, navigation],
     );
 
     return (

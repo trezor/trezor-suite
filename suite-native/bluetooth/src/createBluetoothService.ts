@@ -15,7 +15,7 @@ import { type BluetoothPermissionStatus } from './types';
 type Unsubscribe = () => void;
 export type PairingStatus = 'denied' | 'blocked' | 'enabled' | 'disabled' | 'location-disabled';
 type PairingListener = (status: PairingStatus) => void;
-type ConnectionListener = (status: 'pairing-canceled' | 'pairing-error') => void;
+export type ConnectionListener = (status: 'pairing-canceled' | 'pairing-error') => void;
 
 export type BluetoothServiceDeps = DispatchDep & {
     getDiscovery: () => ReturnType<typeof selectBluetoothDiscovery>;
