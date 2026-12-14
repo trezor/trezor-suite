@@ -25,6 +25,7 @@
         "@suite/router": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
+        "@trezor/network-stellar-suite": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/suite": "workspace:*",
         "@trezor/urls": "workspace:*",

@@ -20,13 +20,13 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { YieldBadge } from '#src/components/earn/YieldBadge/YieldBadge';
 import { AssetDetailLink } from '#src/components/suite/AssetDetailLink/AssetDetailLink';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
-import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TokenRowActions } from './TokenRowActions';

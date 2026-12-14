@@ -3,9 +3,9 @@ import type { CryptoId } from 'invity-api';
 import { Translation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { breakpoints } from '@trezor/theme';
 
-import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
 
 import { useTradingStellarActivateToken } from './useTradingStellarActivateToken';
