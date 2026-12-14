@@ -77,6 +77,8 @@ export const OPENCODE_CONFIG: Config = {
         // An unanswered question hangs a headless run.
         question: 'deny',
         skill: 'deny',
+        // Raw debug state can include the mnemonic, PIN and reset entropy.
+        'trezor-emulator_emulator_get_debug_state': 'deny',
     },
     experimental: {
         // Denied tools must not abort the turn.

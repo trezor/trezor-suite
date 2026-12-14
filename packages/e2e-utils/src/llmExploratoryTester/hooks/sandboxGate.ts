@@ -56,7 +56,6 @@ const ALLOWED_TOOLS = new Set([
     'trezor-emulator_emulator_press_no',
     'trezor-emulator_emulator_input',
     'trezor-emulator_emulator_get_features',
-    'trezor-emulator_emulator_get_debug_state',
     'trezor-emulator_emulator_screenshot',
     'trezor-emulator_emulator_ping',
 ]);
