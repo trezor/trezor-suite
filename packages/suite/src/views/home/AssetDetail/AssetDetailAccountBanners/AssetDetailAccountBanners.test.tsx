@@ -75,7 +75,6 @@ type RenderBannersParams = {
     contractAddress?: TokenAddress;
     accounts: Account[];
     isBackendConnected?: boolean;
-    /** Whether the wallet's own connection is up, where the network connects one per wallet. */
     isWalletConnectionUp?: boolean;
 };
 

@@ -250,10 +250,6 @@ export const selectNetworkBlockchainInfo = (
     symbol: NetworkSymbol,
 ): Blockchain => state.wallet.blockchain[symbol] ?? DEFAULT_BLOCKCHAIN;
 
-/**
- * The connection an account is loaded through: the one of its identity where it connects under
- * one, as Ethereum accounts do, else the one the network shares.
- */
 export const getBackendConnection = (blockchain: Blockchain, identity: string | undefined) =>
     (identity === undefined ? undefined : blockchain.identityConnections?.[identity]) ?? blockchain;
 

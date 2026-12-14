@@ -16,11 +16,9 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type BackendConnectionDisconnectedProps = {
     symbol: NetworkSymbol;
-    /** The identity the accounts connect under, as Ethereum accounts do, else the network's shared connection. */
     identity: string | undefined;
 };
 
-/** Shown while the connection to the network's backend is down, with a button to reconnect it. */
 export const BackendConnectionDisconnected = ({
     symbol,
     identity,
