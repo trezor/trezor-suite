@@ -1,7 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 
 import { Translation } from '@suite/intl';
-import { Button, Card, Column, Flex, H3, Paragraph, Row, Text } from '@trezor/components';
+import { Box, Button, Card, Column, Flex, H3, Paragraph, Row, Text } from '@trezor/components';
 import { copyToClipboard } from '@trezor/dom-utils';
 
 import { useContactIdentity } from './useContactIdentity';
@@ -21,19 +21,11 @@ export const IdentityCard = () => {
                 </Paragraph>
 
                 {npub !== undefined ? (
-                    <>
-                        <Text
-                            isMonospaced
-                            typographyStyle="body-sm"
-                            data-testid="@contacts/own-npub"
-                        >
-                            {npub}
-                        </Text>
+                    <Row gap={16} alignItems="center" flexWrap="wrap">
                         {/* Another Suite adds this ID by scanning it, so the ID need not travel between computers as text. */}
                         {/* A white box with a margin, so a camera finds the code on any card colour. */}
                         <div
                             style={{
-                                alignSelf: 'flex-start',
                                 backgroundColor: '#ffffff',
                                 borderRadius: 8,
                                 padding: 16,
@@ -50,7 +42,18 @@ export const IdentityCard = () => {
                                 />
                             </Flex>
                         </div>
-                    </>
+                        {/* The ID as text, for reading it out or comparing it with the Trezor screen. */}
+                        <Box maxWidth={232} padding={12} borderRadius={8} borderWidth={1}>
+                            <Text
+                                isMonospaced
+                                typographyStyle="body-sm"
+                                wordBreak="break-all"
+                                data-testid="@contacts/own-npub"
+                            >
+                                {npub}
+                            </Text>
+                        </Box>
+                    </Row>
                 ) : (
                     <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                         <Translation id="TR_CONTACTS_IDENTITY_MISSING" />
