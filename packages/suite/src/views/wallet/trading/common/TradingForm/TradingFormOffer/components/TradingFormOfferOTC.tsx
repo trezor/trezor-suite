@@ -26,6 +26,7 @@ import {
     isTradingSellContext,
 } from '#src/utils/wallet/trading/tradingTypingUtils';
 
+// TODO: delete with the old sell form, the rebuilt forms use OtcBanner from @suite/trading.
 export const TradingFormOfferOTC = () => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to

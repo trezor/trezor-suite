@@ -17,6 +17,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { BuyContinueButton } from './components/BuyContinueButton';
 import { BuyDetails } from './components/BuyDetails';
+import { BuyOtcBanner } from './components/BuyOtcBanner';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { useBuyFormActions } from './hooks/useBuyFormActions';
@@ -83,6 +84,7 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
                         <Translation id="TR_BUY" />
                     </Button>
                 )}
+                <BuyOtcBanner />
                 <ContextMessage context={Context.getLegal('gateway')} />
             </Column>
         </ReceiveContextProvider>
