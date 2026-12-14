@@ -178,9 +178,6 @@
             "path": "../../suite-common/suite-types"
         },
         {
-            "path": "../../suite-common/test-utils"
-        },
-        {
             "path": "../../suite-common/toast-notifications"
         },
         {

@@ -14972,7 +14972,6 @@ __metadata:
     "@suite-common/suite-sync": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
     "@suite-common/suite-utils": "workspace:*"
-    "@suite-common/test-utils": "workspace:*"
     "@suite-common/toast-notifications": "workspace:*"
     "@suite-common/token": "workspace:*"
     "@suite-common/token-definitions": "workspace:*"
