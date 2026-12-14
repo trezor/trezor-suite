@@ -22,6 +22,7 @@ import { localRulesConfig } from './localRulesConfig.mjs';
 import { reactConfig } from './reactConfig.mjs';
 import { reactQueryConfig } from './reactQueryConfig.mjs';
 import { reportUnusedDisableDirectives } from './ruleSets.mjs';
+import { createSelectedDeviceReadersConfig } from './selectedDeviceConfig.mjs';
 import { restrictedImportsPatterns, typescriptConfig } from './typescriptConfig.mjs';
 /**
  * @typedef {import('eslint').Linter.Config} Config
@@ -30,6 +31,7 @@ import { restrictedImportsPatterns, typescriptConfig } from './typescriptConfig.
 export {
     allowDevDependenciesIn,
     allowTypeOnlyDevDependenciesIn,
+    createSelectedDeviceReadersConfig,
     desktopApiCompositionRootAllowance,
     desktopApiRestrictedImports,
     noCastedObjectHelpersSyntax,
@@ -81,6 +83,7 @@ export const eslint = [
     ...javascriptNodejsConfig,
     ...typescriptConfig,
     ...importConfig,
+    createSelectedDeviceReadersConfig({ paths: selectorRestrictedImports }),
     ...jestConfig,
     ...localRulesConfig,
 

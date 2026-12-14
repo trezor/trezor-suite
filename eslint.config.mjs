@@ -1,29 +1,30 @@
 import {
     allowDevDependenciesIn,
+    createSelectedDeviceReadersConfig,
     desktopApiCompositionRootAllowance,
     desktopApiRestrictedImports,
     eslint,
     selectorRestrictedImports,
 } from '@trezor/eslint';
 
+const restrictedImportsOptions = {
+    paths: [...desktopApiRestrictedImports, ...selectorRestrictedImports],
+    patterns: [
+        {
+            regex: '/libDev/src',
+            message: 'Importing from "*/libDev/src" path is not allowed.',
+        },
+    ],
+};
+
 export default [
     ...eslint,
     {
         rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    paths: [...desktopApiRestrictedImports, ...selectorRestrictedImports],
-                    patterns: [
-                        {
-                            regex: '/libDev/src',
-                            message: 'Importing from "*/libDev/src" path is not allowed.',
-                        },
-                    ],
-                },
-            ],
+            'no-restricted-imports': ['error', restrictedImportsOptions],
         },
     },
+    createSelectedDeviceReadersConfig(restrictedImportsOptions),
     desktopApiCompositionRootAllowance,
     {
         // TARGET: Storybook files anywhere in the project
