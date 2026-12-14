@@ -132,6 +132,14 @@ describe('signCardanoStep', () => {
                 signedOn: 'everstakeMissingDrep',
             },
         ],
+        [
+            'a vote of a key deregistered meanwhile',
+            {
+                payload: { kind: 'vote', drepId: CARDANO_ALWAYS_ABSTAIN_DREP_ID },
+                composedOn: 'everstake',
+                signedOn: 'notDelegated',
+            },
+        ],
     ])('composes %s again before the backend or the device', async (_name, params) => {
         const deps = createDeps();
 

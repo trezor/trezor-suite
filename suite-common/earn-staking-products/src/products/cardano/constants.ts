@@ -1,4 +1,9 @@
-import { type StakingOperation, type StakingProviderId } from '@suite-common/earn-staking-common';
+import {
+    CARDANO_DREP_OPTION_KEY,
+    type StakingOperation,
+    type StakingOptionField,
+    type StakingProviderId,
+} from '@suite-common/earn-staking-common';
 import { CARDANO_EVERSTAKE_STAKING_POOL } from '@suite-common/wallet-constants';
 
 import type { CardanoStakingSubtype } from '../../kits/cardano/types';
@@ -6,6 +11,11 @@ import { EVERSTAKE_CARDANO_DREP_ID, everstakeProvider } from '../../providers/ev
 
 // Copied from wallet-constants; unstaking is immediate on chain, the legacy period is kept.
 export const CARDANO_EPOCH_DAYS = 5;
+
+export const CARDANO_DREP_OPTION_FIELD: StakingOptionField = {
+    key: CARDANO_DREP_OPTION_KEY,
+    kind: 'choice',
+};
 
 // EVE9, the pool a first delegation goes to while no product info is cached, as legacy did.
 export const CARDANO_EVERSTAKE_DEFAULT_POOL_ID = CARDANO_EVERSTAKE_STAKING_POOL.bech32;

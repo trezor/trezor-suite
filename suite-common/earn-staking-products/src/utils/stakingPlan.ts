@@ -24,12 +24,15 @@ export const toStakingStep = <TPayload extends StakingStepPayload>(
     { review = 'app-and-device', awaitConfirmation = false }: ToStakingStepOptions = {},
 ): StakingStep => ({ id: payload.kind, kind: payload.kind, awaitConfirmation, review, payload });
 
-export type StakingPlannerParams = Pick<StakingPlan, 'productId' | 'operation' | 'amount'>;
+export type StakingPlannerParams = Pick<StakingPlan, 'productId' | 'operation' | 'amount'> &
+    Partial<Pick<StakingPlan, 'options'>>;
 
 export type StakingPlanner = {
+    /** The plan's amount is the one asked for unless the product fixes it, as a withdrawal does. */
     plan: (
         steps: readonly StakingStep[],
         targets: readonly StakingPlanTarget[],
+        plannedAmount?: StakingAmount | null,
     ) => Promise<StakingPlan>;
     refuse: (code: string) => Promise<StakingPlan>;
 };
@@ -39,9 +42,10 @@ export const createStakingPlanner = ({
     productId,
     operation,
     amount,
+    options = {},
 }: StakingPlannerParams): StakingPlanner => ({
-    plan: (steps, targets) =>
-        Promise.resolve({ productId, operation, amount, options: {}, steps, targets }),
+    plan: (steps, targets, plannedAmount = amount) =>
+        Promise.resolve({ productId, operation, amount: plannedAmount, options, steps, targets }),
     refuse: code => Promise.reject(new StakingAdapterError(code)),
 });
 

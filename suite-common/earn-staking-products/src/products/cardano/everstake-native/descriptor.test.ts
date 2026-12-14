@@ -28,7 +28,7 @@ describe('createCardanoEverstakeNativeProductDescriptor', () => {
             rateKind: 'apy',
             rewardsKind: 'compounded',
             limits: CARDANO_EVERSTAKE_NATIVE_PRODUCT_LIMITS,
-            options: [],
+            options: [{ key: 'drep', kind: 'choice' }],
             consentKey: 'staking:everstake',
             platforms: {
                 desktop: { access: 'manage' },

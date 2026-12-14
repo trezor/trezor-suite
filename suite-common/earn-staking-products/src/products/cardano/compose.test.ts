@@ -2,7 +2,6 @@ import {
     type ComposeStepParams,
     STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
-    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import {
     mockStakingFeeInfo,
@@ -247,6 +246,33 @@ describe('getCardanoStakingRequest', () => {
         });
     });
 
+    it('votes alone for a vote', () => {
+        expect(
+            getCardanoStakingRequest({
+                account: mockAccount('everstake'),
+                payload: { kind: 'vote', drepId: CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID },
+            }),
+        ).toEqual({
+            certificates: [
+                {
+                    type: PROTO.CardanoCertificateType.VOTE_DELEGATION,
+                    path: STAKING_PATH,
+                    dRep: { type: PROTO.CardanoDRepType.NO_CONFIDENCE },
+                },
+            ],
+            withdrawals: [],
+        });
+    });
+
+    it('refuses a vote for a DRep it cannot decode', () => {
+        expect(() =>
+            getCardanoStakingRequest({
+                account: mockAccount('everstake'),
+                payload: { kind: 'vote', drepId: 'not-a-drep' },
+            }),
+        ).toThrow(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.invalidDrep));
+    });
+
     it('refuses a claim on a key without rewards', () => {
         expect(() =>
             getCardanoStakingRequest({
@@ -291,6 +317,18 @@ describe('composeCardanoStep', () => {
         ]);
     });
 
+    it('shows nothing moving for a vote', async () => {
+        const composed = await compose(
+            'everstake',
+            { kind: 'vote', drepId: CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID },
+            createDeps(toPlan('171969')),
+        );
+
+        expect(composed.outputs).toEqual([
+            { address: mockAccount('everstake').descriptor, amount: '0' },
+        ]);
+    });
+
     it('keeps the plan it composed for the sign and the broadcast', async () => {
         const composed = await compose('notDelegated', delegate);
 
@@ -319,7 +357,7 @@ describe('composeCardanoStep', () => {
 
         await expect(compose('notDelegated', delegate, deps)).resolves.toMatchObject({
             feeLevels: { normal: { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' } },
-            outputs: [{ amount: stakingAmountSchema.parse('0') }],
+            outputs: [],
             unsignedTx: null,
         });
     });

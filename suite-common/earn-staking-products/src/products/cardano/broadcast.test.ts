@@ -119,6 +119,11 @@ describe('broadcastCardanoStep', () => {
         ['a delegation of a registered key', { ...delegate, register: false }, 'stake_delegation'],
         ['a deregistration', { kind: 'deregister' }, 'stake_deregistration'],
         ['a claim', { kind: 'claim' }, 'withdrawal'],
+        [
+            'a vote',
+            { kind: 'vote', drepId: CARDANO_ALWAYS_ABSTAIN_DREP_ID },
+            'governance_delegation',
+        ],
     ] satisfies [string, CardanoStepPayload, string][])(
         'names the placeholder of %s by its subtype',
         async (_name, payload, subtype) => {

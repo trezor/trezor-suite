@@ -26,7 +26,6 @@ import {
     type CardanoUnsignedTx,
     type CardanoWithdrawal,
     cardanoStakingRequestSchema,
-    parseCardanoUnsignedTx,
 } from '../../kits/cardano/types';
 import {
     ZERO_STAKING_AMOUNT,
@@ -94,6 +93,17 @@ export const getCardanoStakingRequest = ({
             });
         case 'claim':
             return { certificates: [], withdrawals: [getRewardWithdrawal(account, stakingPath)] };
+        case 'vote': {
+            const voteDrep = getCardanoVoteDrep(payload.drepId);
+
+            if (voteDrep === null) {
+                throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.invalidDrep);
+            }
+
+            const certificates = getVotingCertificates(stakingPath, voteDrep);
+
+            return cardanoStakingRequestSchema.parse({ certificates, withdrawals: [] });
+        }
         default:
             return exhaustive(payload);
     }
@@ -102,12 +112,14 @@ export const getCardanoStakingRequest = ({
 type GetCardanoOutputAmountParams = {
     account: StakingAccount;
     payload: CardanoStepPayload;
+    request: CardanoStakingRequest;
     plan: CardanoUnsignedTx['plan'];
 };
 
 const getCardanoOutputAmount = ({
     account,
     payload,
+    request,
     plan,
 }: GetCardanoOutputAmountParams): StakingAmount => {
     switch (payload.kind) {
@@ -117,7 +129,11 @@ const getCardanoOutputAmount = ({
                 BigNumber.max(new BigNumber(account.availableBalance).minus(plan.totalSpent), 0),
             );
         case 'claim':
-            return getRewardWithdrawal(account, getStakingPath(account)).amount;
+            return toStakingAmount(
+                request.withdrawals.reduce((sum, { amount }) => sum.plus(amount), new BigNumber(0)),
+            );
+        case 'vote':
+            return ZERO_STAKING_AMOUNT;
         default:
             return exhaustive(payload);
     }
@@ -130,21 +146,12 @@ export const composeCardanoStep = async (
     const payload = parseCardanoStepPayload(step);
     const request = getCardanoStakingRequest({ account, payload });
 
-    const toOutput = (amount: StakingAmount): StakingStepOutput => ({
-        address: account.descriptor,
-        amount,
-    });
+    const getOutputs = (plan: CardanoUnsignedTx['plan']): StakingStepOutput[] => [
+        {
+            address: account.descriptor,
+            amount: getCardanoOutputAmount({ account, payload, request, plan }),
+        },
+    ];
 
-    const composed = await composeCardanoTransaction(
-        { account, request, outputs: [toOutput(ZERO_STAKING_AMOUNT)] },
-        deps,
-    );
-
-    if (composed.unsignedTx === null) {
-        return composed;
-    }
-
-    const { plan } = parseCardanoUnsignedTx(composed.unsignedTx);
-
-    return { ...composed, outputs: [toOutput(getCardanoOutputAmount({ account, payload, plan }))] };
+    return await composeCardanoTransaction({ account, request, getOutputs }, deps);
 };

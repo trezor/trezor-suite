@@ -43,6 +43,8 @@ const isCardanoStakeKeyAsPlanned = ({ account, payload }: IsCardanoStepCurrentPa
         case 'deregister':
         case 'claim':
             return stakingInfo !== null && !isCardanoWithdrawalBlocked(stakingInfo);
+        case 'vote':
+            return stakingInfo !== null;
         default:
             return exhaustive(payload);
     }
