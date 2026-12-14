@@ -1,4 +1,7 @@
-export { selectIsContactsAvailable } from './contactsSelectors';
+export {
+    selectIsContactsAvailable,
+    selectPendingContactAddressRequestCount,
+} from './contactsSelectors';
 export {
     type GetSendFormContactOutputsThunkState,
     getSendFormContactOutputsThunk,

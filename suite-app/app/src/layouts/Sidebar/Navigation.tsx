@@ -2,7 +2,11 @@ import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { ContactsInboxKeeper, selectIsContactsAvailable } from '@suite/contacts';
+import {
+    ContactsInboxKeeper,
+    selectIsContactsAvailable,
+    selectPendingContactAddressRequestCount,
+} from '@suite/contacts';
 import {
     NewContentIndicatorId,
     markNewContentIndicatorAsSeen,
@@ -69,6 +73,7 @@ export const Navigation = ({ children }: NavigationProps) => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAppsEmbeddingAvailable = useSelector(selectIsAppsEmbeddingAvailable);
     const isContactsAvailable = useSelector(selectIsContactsAvailable);
+    const hasPendingContactRequests = useSelector(selectPendingContactAddressRequestCount) > 0;
 
     const hasUnseenNotifications = useSelector(selectHasUnseenTransactionNotifications);
     const isActivityNewContentIndicatorVisible = useSelector(
@@ -225,6 +230,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                               icon: AddressBookIcon,
                               goToRoute: 'contacts-index',
                               routes: ['contacts-index'],
+                              hasIndicator: hasPendingContactRequests,
                               'data-testid': '@suite/menu/contacts',
                           } as NavigationItemProps,
                       ]
@@ -249,6 +255,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                 isRegionRestricted,
                 isAppsEmbeddingAvailable,
                 isContactsAvailable,
+                hasPendingContactRequests,
                 isTradingOpen,
                 handleSwapNavigation,
                 isSwapNewContentIndicatorVisible,

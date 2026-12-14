@@ -14962,6 +14962,22 @@ export const messages = defineMessages({
         id: 'TR_CONTACTS_REQUEST_SEND',
         defaultMessage: 'Send address',
     },
+    TR_CONTACTS_REACHABILITY_TITLE: {
+        id: 'TR_CONTACTS_REACHABILITY_TITLE',
+        defaultMessage: 'Messages from contacts',
+    },
+    TR_CONTACTS_TAB_IDENTITY: {
+        id: 'TR_CONTACTS_TAB_IDENTITY',
+        defaultMessage: 'My identity',
+    },
+    TR_CONTACTS_ASKS_FOR_ADDRESS: {
+        id: 'TR_CONTACTS_ASKS_FOR_ADDRESS',
+        defaultMessage: 'Asks for an address',
+    },
+    TR_CONTACTS_UNKNOWN_REQUESTS_TITLE: {
+        id: 'TR_CONTACTS_UNKNOWN_REQUESTS_TITLE',
+        defaultMessage: 'Requests from people not in your contacts',
+    },
     TR_CONTACTS_REQUEST_SENT: {
         id: 'TR_CONTACTS_REQUEST_SENT',
         defaultMessage: 'Sent {address}.',
