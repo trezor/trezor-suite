@@ -1,5 +1,6 @@
 import {
     type ComposeStepParams,
+    STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
@@ -28,8 +29,8 @@ import {
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { ok } from '@trezor/type-utils';
 
-import { composeCardanoStep, getCardanoPlanInputs } from './compose';
-import { CARDANO_PRODUCT_ERROR_CODES, type CardanoStepPayload } from './types';
+import { composeCardanoStep, getCardanoStakingRequest } from './compose';
+import { type CardanoStepPayload } from './types';
 import type { CardanoKitDeps } from '../../kits/cardano/types';
 
 type CardanoComposeTransaction = TrezorConnectCoreMethods['cardanoComposeTransaction'];
@@ -148,10 +149,10 @@ const compose = (
         deps,
     );
 
-describe('getCardanoPlanInputs', () => {
+describe('getCardanoStakingRequest', () => {
     it('registers, delegates and votes for a first stake', () => {
         expect(
-            getCardanoPlanInputs({ account: mockAccount('notDelegated'), payload: delegate }),
+            getCardanoStakingRequest({ account: mockAccount('notDelegated'), payload: delegate }),
         ).toEqual({
             certificates: [
                 { type: PROTO.CardanoCertificateType.STAKE_REGISTRATION, path: STAKING_PATH },
@@ -172,7 +173,7 @@ describe('getCardanoPlanInputs', () => {
 
     it('delegates alone when the vote is kept', () => {
         expect(
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('externalPool'),
                 payload: { ...delegate, register: false, drepId: null },
             }).certificates.map(({ type }) => type),
@@ -195,7 +196,7 @@ describe('getCardanoPlanInputs', () => {
         ],
     ])('votes for %s', (_name, drepId, dRep) => {
         expect(
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('notDelegated'),
                 payload: { ...delegate, drepId },
             }).certificates.at(-1),
@@ -204,16 +205,16 @@ describe('getCardanoPlanInputs', () => {
 
     it('refuses a DRep id it cannot decode', () => {
         expect(() =>
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('notDelegated'),
                 payload: { ...delegate, drepId: 'not-a-drep' },
             }),
-        ).toThrow(new StakingAdapterError(CARDANO_PRODUCT_ERROR_CODES.invalidDrep));
+        ).toThrow(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.invalidDrep));
     });
 
     it('deregisters and withdraws the rewards the key holds', () => {
         expect(
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('everstake'),
                 payload: { kind: 'deregister' },
             }),
@@ -227,7 +228,7 @@ describe('getCardanoPlanInputs', () => {
 
     it('deregisters without a withdrawal when there are no rewards', () => {
         expect(
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('everstakeNoRewards'),
                 payload: { kind: 'deregister' },
             }).withdrawals,
@@ -236,7 +237,7 @@ describe('getCardanoPlanInputs', () => {
 
     it('withdraws the rewards alone for a claim', () => {
         expect(
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('everstake'),
                 payload: { kind: 'claim' },
             }),
@@ -246,13 +247,40 @@ describe('getCardanoPlanInputs', () => {
         });
     });
 
+    it('votes alone for a vote', () => {
+        expect(
+            getCardanoStakingRequest({
+                account: mockAccount('everstake'),
+                payload: { kind: 'vote', drepId: CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID },
+            }),
+        ).toEqual({
+            certificates: [
+                {
+                    type: PROTO.CardanoCertificateType.VOTE_DELEGATION,
+                    path: STAKING_PATH,
+                    dRep: { type: PROTO.CardanoDRepType.NO_CONFIDENCE },
+                },
+            ],
+            withdrawals: [],
+        });
+    });
+
+    it('refuses a vote for a DRep it cannot decode', () => {
+        expect(() =>
+            getCardanoStakingRequest({
+                account: mockAccount('everstake'),
+                payload: { kind: 'vote', drepId: 'not-a-drep' },
+            }),
+        ).toThrow(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.invalidDrep));
+    });
+
     it('refuses a claim on a key without rewards', () => {
         expect(() =>
-            getCardanoPlanInputs({
+            getCardanoStakingRequest({
                 account: mockAccount('everstakeNoRewards'),
                 payload: { kind: 'claim' },
             }),
-        ).toThrow(new StakingAdapterError(CARDANO_PRODUCT_ERROR_CODES.nothingToClaim));
+        ).toThrow(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nothingToClaim));
     });
 });
 
@@ -287,6 +315,18 @@ describe('composeCardanoStep', () => {
 
         expect(composed.outputs).toEqual([
             { address: mockAccount('everstake').descriptor, amount: '5250000' },
+        ]);
+    });
+
+    it('shows nothing moving for a vote', async () => {
+        const composed = await compose(
+            'everstake',
+            { kind: 'vote', drepId: CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID },
+            createDeps(toPlan('171969')),
+        );
+
+        expect(composed.outputs).toEqual([
+            { address: mockAccount('everstake').descriptor, amount: '0' },
         ]);
     });
 

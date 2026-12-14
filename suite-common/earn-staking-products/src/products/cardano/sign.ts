@@ -9,7 +9,7 @@ import {
 import { exhaustive } from '@trezor/type-utils';
 import { deepEqual } from '@trezor/utils';
 
-import { getCardanoPlanInputs } from './compose';
+import { getCardanoStakingRequest } from './compose';
 import { type CardanoStepPayload, parseCardanoStepPayload } from './types';
 import {
     getParsedCardanoStakingInfo,
@@ -43,6 +43,8 @@ const isCardanoStakeKeyAsPlanned = ({ account, payload }: IsCardanoStepCurrentPa
         case 'deregister':
         case 'claim':
             return stakingInfo !== null && !isCardanoWithdrawalBlocked(stakingInfo);
+        case 'vote':
+            return stakingInfo !== null;
         default:
             return exhaustive(payload);
     }
@@ -55,7 +57,7 @@ const isCardanoRequestCurrent = ({
 }: IsCardanoStepCurrentParams & { composedRequest: CardanoStakingRequest }): boolean => {
     try {
         const rebuilt = cardanoStakingRequestSchema.parse(
-            getCardanoPlanInputs({ account, payload }),
+            getCardanoStakingRequest({ account, payload }),
         );
 
         return deepEqual(rebuilt, composedRequest);

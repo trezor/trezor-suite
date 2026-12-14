@@ -35,6 +35,7 @@ import { fivebinariesProvider } from '../../../providers/fivebinaries';
 import { luganodesProvider } from '../../../providers/luganodes';
 import { CARDANO_EVERSTAKE_DEFAULT_POOL_ID } from '../constants';
 import { CARDANO_EVERSTAKE_NATIVE_MESSAGE_SYSTEM_FEATURES } from '../messageSystemFeatures';
+import { toCardanoDrepOptions } from '../options';
 import {
     type CardanoEverstakeNativeProductDeps,
     createCardanoEverstakeNativeProduct,
@@ -244,7 +245,7 @@ describe('createCardanoEverstakeNativeProduct', () => {
             productInfo: null,
             operation: 'stake',
             amount: null,
-            options: {},
+            options: toCardanoDrepOptions({ kind: 'drep', drepId: CARDANO_ALWAYS_ABSTAIN_DREP_ID }),
         });
         const [step] = plan.steps;
 

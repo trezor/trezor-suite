@@ -19,7 +19,7 @@ import { CARDANO_ALWAYS_ABSTAIN_DREP_ID } from '@trezor/network-cardano-suite-co
 import { ok } from '@trezor/type-utils';
 
 import { broadcastCardanoStep } from './broadcast';
-import { getCardanoPlanInputs } from './compose';
+import { getCardanoStakingRequest } from './compose';
 import type { CardanoStepPayload } from './types';
 import { type CardanoKitBlockchainDep, cardanoUnsignedTxSchema } from '../../kits/cardano/types';
 
@@ -45,7 +45,7 @@ const getPlannedScenario = (payload: CardanoStepPayload): CardanoStakingScenario
 const toComposedStep = (payload: CardanoStepPayload) =>
     mockComposedStakingStep({
         unsignedTx: cardanoUnsignedTxSchema.parse({
-            request: getCardanoPlanInputs({
+            request: getCardanoStakingRequest({
                 account: mockAccount(getPlannedScenario(payload)),
                 payload,
             }),
@@ -119,6 +119,11 @@ describe('broadcastCardanoStep', () => {
         ['a delegation of a registered key', { ...delegate, register: false }, 'stake_delegation'],
         ['a deregistration', { kind: 'deregister' }, 'stake_deregistration'],
         ['a claim', { kind: 'claim' }, 'withdrawal'],
+        [
+            'a vote',
+            { kind: 'vote', drepId: CARDANO_ALWAYS_ABSTAIN_DREP_ID },
+            'governance_delegation',
+        ],
     ] satisfies [string, CardanoStepPayload, string][])(
         'names the placeholder of %s by its subtype',
         async (_name, payload, subtype) => {

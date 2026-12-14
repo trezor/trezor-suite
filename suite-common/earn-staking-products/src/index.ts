@@ -17,6 +17,7 @@ export {
     createCardanoFivebinariesNativeProduct,
     type CreateCardanoFivebinariesNativeProductParams,
 } from './products/cardano/fivebinaries-native/product';
+export { type CardanoDrepOption, toCardanoDrepOptions } from './products/cardano/options';
 export {
     createEthereumEverstakePooledProduct,
     type CreateEthereumEverstakePooledProductParams,

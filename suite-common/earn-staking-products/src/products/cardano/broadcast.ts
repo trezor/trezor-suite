@@ -17,6 +17,8 @@ const getCardanoStakingSubtype = (payload: CardanoStepPayload): CardanoStakingSu
             return 'stake_deregistration';
         case 'claim':
             return 'withdrawal';
+        case 'vote':
+            return 'governance_delegation';
         default:
             return exhaustive(payload);
     }

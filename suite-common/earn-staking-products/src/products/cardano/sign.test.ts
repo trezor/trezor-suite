@@ -16,7 +16,7 @@ import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-inject
 import { CARDANO_ALWAYS_ABSTAIN_DREP_ID } from '@trezor/network-cardano-suite-common';
 import { err } from '@trezor/type-utils';
 
-import { getCardanoPlanInputs } from './compose';
+import { getCardanoStakingRequest } from './compose';
 import { signCardanoStep } from './sign';
 import { type CardanoStepPayload } from './types';
 import { type CardanoKitDeps, cardanoUnsignedTxSchema } from '../../kits/cardano/types';
@@ -39,7 +39,7 @@ const mockAccount = (scenario: CardanoStakingScenario) =>
 const toComposedStep = (scenario: CardanoStakingScenario, payload: CardanoStepPayload) =>
     mockComposedStakingStep({
         unsignedTx: cardanoUnsignedTxSchema.parse({
-            request: getCardanoPlanInputs({ account: mockAccount(scenario), payload }),
+            request: getCardanoStakingRequest({ account: mockAccount(scenario), payload }),
             plan: { fee: '175005', totalSpent: '175005' },
         }),
     });
@@ -129,6 +129,14 @@ describe('signCardanoStep', () => {
                 payload: { ...delegate, register: false, drepId: null },
                 composedOn: 'everstake',
                 signedOn: 'everstakeMissingDrep',
+            },
+        ],
+        [
+            'a vote of a key deregistered meanwhile',
+            {
+                payload: { kind: 'vote', drepId: CARDANO_ALWAYS_ABSTAIN_DREP_ID },
+                composedOn: 'everstake',
+                signedOn: 'notDelegated',
             },
         ],
     ])('composes %s again before the backend or the device', async (_name, params) => {

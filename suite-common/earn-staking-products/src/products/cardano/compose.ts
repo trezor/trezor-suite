@@ -1,6 +1,7 @@
 import {
     type ComposeStepParams,
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     type StakingAccount,
     StakingAdapterError,
     type StakingAmount,
@@ -16,11 +17,7 @@ import {
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
-import {
-    CARDANO_PRODUCT_ERROR_CODES,
-    type CardanoStepPayload,
-    parseCardanoStepPayload,
-} from './types';
+import { type CardanoStepPayload, parseCardanoStepPayload } from './types';
 import { getCardanoVoteDrep, getParsedCardanoStakingInfo } from './utils';
 import { composeCardanoTransaction } from '../../kits/cardano/compose';
 import {
@@ -41,13 +38,13 @@ const getRewardWithdrawal = (account: StakingAccount, stakingPath: string): Card
     const stakingInfo = getParsedCardanoStakingInfo({ account });
 
     if (stakingInfo === null) {
-        throw new StakingAdapterError(CARDANO_PRODUCT_ERROR_CODES.nothingToClaim);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nothingToClaim);
     }
 
     const { rewards, stakeAddress } = stakingInfo;
 
     if (stakeAddress === null || !isPositiveStakingAmount(rewards)) {
-        throw new StakingAdapterError(CARDANO_PRODUCT_ERROR_CODES.nothingToClaim);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nothingToClaim);
     }
 
     return { amount: rewards, path: stakingPath, stakeAddress };
@@ -59,15 +56,15 @@ const hasRewards = (account: StakingAccount): boolean => {
     return stakingInfo !== null && isPositiveStakingAmount(stakingInfo.rewards);
 };
 
-type GetCardanoPlanInputsParams = {
+type GetCardanoStakingRequestParams = {
     account: StakingAccount;
     payload: CardanoStepPayload;
 };
 
-export const getCardanoPlanInputs = ({
+export const getCardanoStakingRequest = ({
     account,
     payload,
-}: GetCardanoPlanInputsParams): CardanoStakingRequest => {
+}: GetCardanoStakingRequestParams): CardanoStakingRequest => {
     const stakingPath = getStakingPath(account);
 
     switch (payload.kind) {
@@ -75,7 +72,7 @@ export const getCardanoPlanInputs = ({
             const voteDrep = payload.drepId === null ? null : getCardanoVoteDrep(payload.drepId);
 
             if (payload.drepId !== null && voteDrep === null) {
-                throw new StakingAdapterError(CARDANO_PRODUCT_ERROR_CODES.invalidDrep);
+                throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.invalidDrep);
             }
 
             return cardanoStakingRequestSchema.parse({
@@ -97,6 +94,17 @@ export const getCardanoPlanInputs = ({
             });
         case 'claim':
             return { certificates: [], withdrawals: [getRewardWithdrawal(account, stakingPath)] };
+        case 'vote': {
+            const voteDrep = getCardanoVoteDrep(payload.drepId);
+
+            if (voteDrep === null) {
+                throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.invalidDrep);
+            }
+
+            const certificates = getVotingCertificates(stakingPath, voteDrep);
+
+            return cardanoStakingRequestSchema.parse({ certificates, withdrawals: [] });
+        }
         default:
             return exhaustive(payload);
     }
@@ -121,6 +129,8 @@ const getCardanoOutputAmount = ({
             );
         case 'claim':
             return getRewardWithdrawal(account, getStakingPath(account)).amount;
+        case 'vote':
+            return ZERO_STAKING_AMOUNT;
         default:
             return exhaustive(payload);
     }
@@ -131,7 +141,7 @@ export const composeCardanoStep = async (
     deps: CardanoKitDeps,
 ): Promise<ComposedStakingStep> => {
     const payload = parseCardanoStepPayload(step);
-    const request = getCardanoPlanInputs({ account, payload });
+    const request = getCardanoStakingRequest({ account, payload });
 
     const toOutput = (amount: StakingAmount): StakingStepOutput => ({
         address: account.descriptor,
