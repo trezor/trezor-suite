@@ -21686,6 +21686,7 @@ __metadata:
     "@noble/hashes": "npm:^2.0.1"
     "@trezor/ward-core": "workspace:*"
     "@types/ws": "npm:^8.18.2"
+    tsx: "npm:^4.21.0"
     ws: "npm:^8.23.0"
   languageName: unknown
   linkType: soft
