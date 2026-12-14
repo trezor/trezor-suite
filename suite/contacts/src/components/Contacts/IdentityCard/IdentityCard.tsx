@@ -21,18 +21,19 @@ export const IdentityCard = () => {
                 </Paragraph>
 
                 {npub !== undefined ? (
-                    <Row gap={16} alignItems="center" flexWrap="wrap">
+                    // The code and the text as two boxes of the same size side by side.
+                    <Row gap={16} alignItems="stretch" flexWrap="wrap">
                         {/* Another Suite adds this ID by scanning it, so the ID need not travel between computers as text. */}
                         {/* A white box with a margin, so a camera finds the code on any card colour. */}
                         <div
                             style={{
                                 backgroundColor: '#ffffff',
                                 borderRadius: 8,
-                                padding: 16,
+                                padding: 12,
                             }}
                         >
                             {/* Fixed colours: the theme's text colour is white in the dark theme. */}
-                            <Flex width={200} height={200} data-testid="@contacts/own-npub/qr">
+                            <Flex width={160} height={160} data-testid="@contacts/own-npub/qr">
                                 <QRCodeSVG
                                     value={npub}
                                     fgColor="#000000"
@@ -43,15 +44,17 @@ export const IdentityCard = () => {
                             </Flex>
                         </div>
                         {/* The ID as text, for reading it out or comparing it with the Trezor screen. */}
-                        <Box maxWidth={232} padding={12} borderRadius={8} borderWidth={1}>
-                            <Text
-                                isMonospaced
-                                typographyStyle="body-sm"
-                                wordBreak="break-all"
-                                data-testid="@contacts/own-npub"
-                            >
-                                {npub}
-                            </Text>
+                        <Box width={184} padding={16} borderRadius={8} borderWidth={1}>
+                            <Column height="100%" justifyContent="center">
+                                <Text
+                                    isMonospaced
+                                    typographyStyle="body-md"
+                                    wordBreak="break-all"
+                                    data-testid="@contacts/own-npub"
+                                >
+                                    {npub}
+                                </Text>
+                            </Column>
                         </Box>
                     </Row>
                 ) : (
