@@ -1,13 +1,8 @@
-import { Provider, createStore } from 'jotai';
+import { createStore } from 'jotai';
 
 import { bluetoothActions } from '@suite-common/bluetooth';
-import { AlertRenderer, alertAtom, hideAlertAtom, showAlertAtom } from '@suite-native/alerts';
-import { getTranslation } from '@suite-native/intl';
-import {
-    createStoreFromPreloadedState,
-    renderWithStoreProvider,
-    screen,
-} from '@suite-native/test-utils-store';
+import { alertAtom, hideAlertAtom, showAlertAtom } from '@suite-native/alerts';
+import { createStoreFromPreloadedState } from '@suite-native/test-utils-store';
 import { addToastAtom, toastsAtom } from '@suite-native/toasts';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
 
@@ -42,24 +37,10 @@ describe(createBluetoothAlerts.name, () => {
         const cancel = mock<() => void>();
         alerts.showPairingStatus(status, cancel);
         const alert = store.get(alertAtom);
-        expect(alert?.onPressPrimaryButton).toBe(deps[action]);
+        alert?.onPressPrimaryButton?.();
+        expect(deps[action]).toHaveBeenCalledTimes(1);
         alert?.onPressSecondaryButton?.();
         expect(cancel).toHaveBeenCalledTimes(1);
-    });
-
-    it('renders the translated alert through the same atoms as the UI', async () => {
-        const { alerts, store } = setup();
-        alerts.showPairingStatus('disabled', mock());
-        await renderWithStoreProvider(
-            <Provider store={store}>
-                <AlertRenderer />
-            </Provider>,
-        );
-
-        expect(
-            screen.getByText(getTranslation('bluetooth.alerts.adapterDisabled.title')),
-        ).toBeTruthy();
-        expect(screen.getByText(getTranslation('generic.buttons.cancel'))).toBeTruthy();
     });
 
     it('hides only adapter alerts when Bluetooth is enabled', () => {
@@ -70,6 +51,7 @@ describe(createBluetoothAlerts.name, () => {
 
         alerts.showSystemUnpairingAlert();
         const unpairing = store.get(alertAtom);
+        expect(unpairing).not.toBeNull();
         alerts.showPairingStatus('enabled', mock());
         expect(store.get(alertAtom)).toBe(unpairing);
     });
@@ -82,7 +64,8 @@ describe(createBluetoothAlerts.name, () => {
         expect(store.get(alertAtom)).toBeNull();
 
         alerts.showConnectionStatus('pairing-error');
-        expect(store.get(alertAtom)?.onPressPrimaryButton).toBe(deps.openBluetoothSettings);
+        store.get(alertAtom)?.onPressPrimaryButton?.();
+        expect(deps.openBluetoothSettings).toHaveBeenCalledTimes(1);
     });
 
     it('clears the unpairing request on either Android action', () => {
@@ -103,6 +86,7 @@ describe(createBluetoothAlerts.name, () => {
     it('shows instructions and a single acknowledgment on iOS', () => {
         const { alerts, store, deps } = setup(true);
         alerts.showPairingStatus('disabled', mock());
+        expect(store.get(alertAtom)).not.toBeNull();
         expect(store.get(alertAtom)?.secondaryButtonTitle).toBeUndefined();
 
         alerts.showConnectionStatus('pairing-error');

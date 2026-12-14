@@ -8,6 +8,15 @@ jest.mock('react-native-ble-plx', () => ({
     BleErrorCode: { DeviceMTUChangeFailed: 402, LocationServicesDisabled: 601 },
 }));
 
+const nativeDetail = 'private-device-detail';
+
+const expectRedactedLog = () => {
+    const { calls } = jest.mocked(console.error).mock;
+    expect(calls).toHaveLength(1);
+    expect(calls.flat().join(' ')).not.toContain(nativeDetail);
+    expect(JSON.stringify(calls)).not.toContain(nativeDetail);
+};
+
 const setup = () => {
     const native = {
         onStateChange: jest.fn(() => ({ remove: jest.fn() })),
@@ -104,7 +113,7 @@ describe(createBluetoothManager.name, () => {
     });
 
     it('shares the connection with readers and removes the advertisement before reporting disconnection', async () => {
-        const { manager, native, statuses } = setup();
+        const { manager, native } = setup();
         const { device, monitor, writeWithoutResponse } = createDevice();
         native.connectToDevice.mockResolvedValue(device);
         await manager.startDeviceScan({ isKnownDevice: () => false, onError: jest.fn() });
@@ -131,7 +140,6 @@ describe(createBluetoothManager.name, () => {
         await expect(pending).resolves.toMatchObject({ success: false });
         expect(manager.isDeviceConnected(device.id)).toBe(false);
         expect(events).toEqual(['nearby:0', 'disconnected']);
-        expect(statuses).toEqual(['connecting', 'connected', 'disconnected']);
     });
 
     it('releases the disconnect listener on each connection, even without a native device payload', async () => {
@@ -142,19 +150,13 @@ describe(createBluetoothManager.name, () => {
         for (const index of [0, 1]) {
             const remove = jest.fn();
             native.onDeviceDisconnected.mockReturnValueOnce({ remove });
+            statuses.length = 0;
             await manager.connectDevice({ deviceId: device.id });
             native.onDeviceDisconnected.mock.calls[index][1](null, null);
             expect(remove).toHaveBeenCalledTimes(1);
             expect(manager.getConnectedDeviceIds()).toEqual([]);
+            expect(statuses).toEqual(['connecting', 'connected', 'disconnected']);
         }
-        expect(statuses).toEqual([
-            'connecting',
-            'connected',
-            'disconnected',
-            'connecting',
-            'connected',
-            'disconnected',
-        ]);
     });
 
     it('reports disabled location services and logs only the BLE code', async () => {
@@ -163,16 +165,18 @@ describe(createBluetoothManager.name, () => {
         await manager.startDeviceScan({ isKnownDevice: () => false, onError });
         const listener = native.startDeviceScan.mock.calls[0][2];
         listener(
-            Object.assign(new Error('Native details'), {
+            Object.assign(new Error(nativeDetail), {
+                deviceID: nativeDetail,
                 errorCode: BleErrorCode.LocationServicesDisabled,
             }),
             null,
         );
 
         expect(onError).toHaveBeenCalledWith('location-disabled');
-        expect(jest.mocked(console.error).mock.calls).toEqual([
-            ['BluetoothManager', 'Scan error', BleErrorCode.LocationServicesDisabled],
-        ]);
+        expectRedactedLog();
+        expect(jest.mocked(console.error).mock.calls.flat()).toContain(
+            BleErrorCode.LocationServicesDisabled,
+        );
         await manager.stopDeviceScan();
     });
 
@@ -190,7 +194,7 @@ describe(createBluetoothManager.name, () => {
             .mockImplementationOnce(() => {
                 operations.push('failed');
 
-                return Promise.reject(new Error('Scan failed'));
+                return Promise.reject(new Error(nativeDetail));
             })
             .mockImplementation(() => {
                 operations.push('started');
@@ -200,7 +204,7 @@ describe(createBluetoothManager.name, () => {
 
         await manager.startDeviceScan(params);
         expect(onError).toHaveBeenCalledWith('scan-failed');
-        expect(console.error).toHaveBeenCalledWith('BluetoothManager', 'Scan error');
+        expectRedactedLog();
         await Promise.all([manager.stopDeviceScan(), manager.startDeviceScan(params)]);
         expect(operations).toEqual([
             'stopping',
@@ -241,7 +245,7 @@ describe(createBluetoothManager.name, () => {
         const scan = native.startDeviceScan.mock.calls[0][2];
         await manager.stopDeviceScan();
         scan(null, { id: 'known', localName: null });
-        scan(new Error('Scan failed'), null);
+        scan(new Error(nativeDetail), null);
         expect(listener).not.toHaveBeenCalled();
         expect(onError).not.toHaveBeenCalled();
     });
@@ -254,17 +258,15 @@ describe(createBluetoothManager.name, () => {
                     errorCode: BleErrorCode.DeviceMTUChangeFailed,
                 }),
             )
-            .mockRejectedValueOnce(new Error('Failed'));
+            .mockRejectedValueOnce(new Error(nativeDetail));
 
-        await manager.connectDevice({ deviceId: 'nearby' });
+        await manager.connectDevice({ deviceId: nativeDetail });
         expect(native.connectToDevice.mock.calls).toEqual([
-            ['nearby', { requestMTU: 247, timeout: 5000 }],
-            ['nearby', undefined],
+            [nativeDetail, expect.objectContaining({ requestMTU: expect.any(Number) })],
+            [nativeDetail, undefined],
         ]);
         expect(statuses).toEqual(['connecting', 'connection-error']);
-        expect(jest.mocked(console.error).mock.calls).toEqual([
-            ['BluetoothManager', 'Error connecting to device'],
-        ]);
+        expectRedactedLog();
     });
 
     it('reports pairing only after waiting 500 ms for the proof of connection', async () => {

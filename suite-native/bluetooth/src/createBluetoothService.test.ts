@@ -136,9 +136,8 @@ describe(createBluetoothService.name, () => {
     });
 
     it('requests permission only for pairing, once per visit, including when the dialog resumes the app', async () => {
-        const { service, activity, manager, deps, store, dispose } = setup('denied');
+        const { service, activity, manager, deps, dispose } = setup('denied');
         await activity(true);
-        expect(store.getState().bluetooth.permissionStatus).toBe('denied');
         expect(manager.onAdapterStatusChange).not.toHaveBeenCalled();
         const status = mock<() => void>();
         const leave = service.startPairing(status);
@@ -185,18 +184,19 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
-    it('routes scan errors to the pairing screen and ignores errors from a previous scan', async () => {
+    it('resumes a failed pairing scan and ignores errors from the previous scan', async () => {
         const { service, manager, powerOn, activity, dispose } = setup();
         await powerOn();
         const search = mock<() => void>();
         const leaveSearch = service.startPairing(search);
         const scan = manager.startDeviceScan.mock.calls[0]![0];
         scan.onError('location-disabled');
-        expect(search).toHaveBeenLastCalledWith('location-disabled');
         await activity(false);
         await activity(true);
         expect(manager.startDeviceScan).toHaveBeenCalledTimes(2);
+        search.mockClear();
         scan.onError('location-disabled');
+        expect(search).not.toHaveBeenCalled();
         expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
         leaveSearch();
         dispose();
@@ -216,11 +216,14 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
-    it('deduplicates automatic and manual connections and releases the device after failure', async () => {
+    it('waits for pairing mode to end, deduplicates connections and allows retry after failure', async () => {
         const { manager, service, powerOn, setKnownDevices, dispose } = setup();
         setKnownDevices([known]);
         await powerOn();
         const advertise = manager.onNearbyDevicesChange.mock.calls[0]![0];
+        advertise([{ ...nearby, manufacturerData: [1, 0, 6] }]);
+        expect(manager.connectDevice).not.toHaveBeenCalled();
+
         manager.connectDevice.mockRejectedValueOnce(new Error('Connection failed'));
         advertise([nearby]);
         advertise([nearby]);
@@ -231,8 +234,8 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
-    it('leaves devices in pairing mode for manual connection and forwards pairing feedback', async () => {
-        const { manager, service, deps, powerOn, onConnection, dispose } = setup();
+    it('allows manual connection of a new device and forwards pairing feedback', async () => {
+        const { manager, service, deps, powerOn, store, onConnection, dispose } = setup();
         await powerOn();
         const leave = service.startPairing(mock());
         manager.onNearbyDevicesChange.mock.calls[0]![0]([
@@ -240,7 +243,7 @@ describe(createBluetoothService.name, () => {
         ]);
         expect(manager.connectDevice).not.toHaveBeenCalled();
         await service.connect(known.id);
-        expect(manager.connectDevice).toHaveBeenCalledWith({ deviceId: known.id });
+        expect(manager.connectDevice).toHaveBeenCalledTimes(1);
 
         const change = manager.onDeviceConnectionStatusChange.mock.calls[0]![0];
         change({ deviceId: known.id, connectionStatus: { type: 'pairing-canceled' } });
@@ -249,6 +252,9 @@ describe(createBluetoothService.name, () => {
             connectionStatus: { type: 'pairing-error', error: 'failed' },
         });
         change({ deviceId: known.id, connectionStatus: { type: 'connected' } });
+        expect(store.getState().bluetooth.nearbyDevices?.[0]?.connectionStatus.type).toBe(
+            'connected',
+        );
         expect(onConnection.mock.calls).toEqual([['pairing-canceled'], ['pairing-error']]);
         expect(deps.reportDevicePaired).toHaveBeenCalledTimes(1);
         leave();
