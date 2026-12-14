@@ -14673,16 +14673,6 @@ export const messages = defineMessages({
         defaultMessage:
             'No contacts yet. Add a contact with their contact ID and the name your Trezor should show when you pay them.',
     },
-    TR_CONTACTS_SUITE_SYNC_OFF: {
-        id: 'TR_CONTACTS_SUITE_SYNC_OFF',
-        defaultMessage:
-            'Contacts are kept in Suite Sync. Turn on Suite Sync as the labeling method to add contacts.',
-    },
-    TR_CONTACTS_EXPERIMENTAL_FEATURES_OFF: {
-        id: 'TR_CONTACTS_EXPERIMENTAL_FEATURES_OFF',
-        defaultMessage:
-            'Contacts kept on your Trezor need experimental features on your Trezor. Until they are on, you cannot add, remove, write again or show a contact on your Trezor, and payments to contacts show the bare address. Turn them on with "Firmware experimental features" in Settings > Debug.',
-    },
     TR_CONTACTS_WRITE_AGAIN: {
         id: 'TR_CONTACTS_WRITE_AGAIN',
         defaultMessage: 'Write again to Trezor',
@@ -14772,7 +14762,7 @@ export const messages = defineMessages({
     TR_CONTACTS_ERROR_EXPERIMENTAL_FEATURES_OFF: {
         id: 'TR_CONTACTS_ERROR_EXPERIMENTAL_FEATURES_OFF',
         defaultMessage:
-            'Your Trezor refused: contacts need experimental features on your Trezor. Turn them on with "Firmware experimental features" in Settings > Debug.',
+            'Your Trezor refused: contacts need experimental features on your Trezor. Turn them on in the setup at the top of the Contacts tab.',
     },
     TR_CONTACTS_ERROR_WARD_FAILED: {
         id: 'TR_CONTACTS_ERROR_WARD_FAILED',
@@ -14900,12 +14890,12 @@ export const messages = defineMessages({
     TR_CONTACTS_ERROR_HOT_KEY_NOT_PUBLISHED: {
         id: 'TR_CONTACTS_ERROR_HOT_KEY_NOT_PUBLISHED',
         defaultMessage:
-            'Publish your messaging key first, so your contact can send the address back.',
+            'Publish your messaging key in the setup at the top of the Contacts tab first, so your contact can send the address back.',
     },
     TR_CONTACTS_ERROR_CONTACT_NOT_REACHABLE: {
         id: 'TR_CONTACTS_ERROR_CONTACT_NOT_REACHABLE',
         defaultMessage:
-            'This contact has not published a messaging key yet. Ask them to open Contacts with their Trezor.',
+            'This contact has not published a messaging key yet. Ask them to publish it in the contacts setup of their Suite.',
     },
     TR_CONTACTS_ERROR_MESSAGE_NOT_DELIVERED: {
         id: 'TR_CONTACTS_ERROR_MESSAGE_NOT_DELIVERED',
@@ -14969,6 +14959,198 @@ export const messages = defineMessages({
     TR_CONTACTS_TAB_IDENTITY: {
         id: 'TR_CONTACTS_TAB_IDENTITY',
         defaultMessage: 'My identity',
+    },
+    TR_CONTACTS_SETUP_TITLE: {
+        id: 'TR_CONTACTS_SETUP_TITLE',
+        defaultMessage: 'Set up contacts',
+    },
+    TR_CONTACTS_SETUP_DESCRIPTION: {
+        id: 'TR_CONTACTS_SETUP_DESCRIPTION',
+        defaultMessage:
+            'To pay contacts by name and let them pay you, finish the steps below. Your Trezor asks you to confirm some of them.',
+    },
+    TR_CONTACTS_SETUP_HIDE: {
+        id: 'TR_CONTACTS_SETUP_HIDE',
+        defaultMessage: 'Hide',
+    },
+    TR_CONTACTS_SETUP_SHOW: {
+        id: 'TR_CONTACTS_SETUP_SHOW',
+        defaultMessage: 'Show setup',
+    },
+    TR_CONTACTS_SETUP_OPTIONAL: {
+        id: 'TR_CONTACTS_SETUP_OPTIONAL',
+        defaultMessage: 'Optional',
+    },
+    TR_CONTACTS_SETUP_COMPLETE: {
+        id: 'TR_CONTACTS_SETUP_COMPLETE',
+        defaultMessage: 'Contacts are set up for this wallet.',
+    },
+    TR_CONTACTS_SETUP_KEY_MISSING_SUMMARY: {
+        id: 'TR_CONTACTS_SETUP_KEY_MISSING_SUMMARY',
+        defaultMessage:
+            'You can add contacts. To exchange addresses with them, publish your messaging key.',
+    },
+    TR_CONTACTS_SETUP_MESSAGING_FAILED_SUMMARY: {
+        id: 'TR_CONTACTS_SETUP_MESSAGING_FAILED_SUMMARY',
+        defaultMessage:
+            'You can add contacts, but Suite could not read your messaging key from your Trezor.',
+    },
+    TR_CONTACTS_SETUP_NEEDS_DEVICE: {
+        id: 'TR_CONTACTS_SETUP_NEEDS_DEVICE',
+        defaultMessage: 'Connect and unlock your Trezor to check the contacts setup.',
+    },
+    TR_CONTACTS_SETUP_CHECKING: {
+        id: 'TR_CONTACTS_SETUP_CHECKING',
+        defaultMessage: 'Checking the contacts setup…',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_TITLE: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_TITLE',
+        defaultMessage: 'Suite Sync',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_DESCRIPTION: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_DESCRIPTION',
+        defaultMessage:
+            "Suite keeps your contacts, and the addresses they send you, in this wallet's Suite Sync.",
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_OFF: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_OFF',
+        defaultMessage:
+            'Off. Turning it on also makes Suite Sync your labeling method, as choosing it in Settings does. The first time, your Trezor asks you to allow it.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_TURN_ON: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_TURN_ON',
+        defaultMessage: 'Turn on Suite Sync',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_KEYS_NEEDED: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_KEYS_NEEDED',
+        defaultMessage: 'On, but not yet for this wallet. Your Trezor may ask you to allow it.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_WALLET_LOADING: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_WALLET_LOADING',
+        defaultMessage:
+            'On. Suite sets it up for this wallet once the wallet has loaded, and your Trezor may ask you to allow it.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_DONE: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_DONE',
+        defaultMessage: 'On for this wallet.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_UNAVAILABLE: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_UNAVAILABLE',
+        defaultMessage: 'Suite Sync is not available right now, so you cannot add contacts.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_UNSUPPORTED: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_UNSUPPORTED',
+        defaultMessage: 'This Trezor cannot use Suite Sync, so it cannot keep contacts.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_FIRMWARE: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_FIRMWARE',
+        defaultMessage: 'Suite Sync needs newer firmware on this Trezor.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_CANCELLED: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_CANCELLED',
+        defaultMessage: 'Cancelled on your Trezor.',
+    },
+    TR_CONTACTS_SETUP_SUITE_SYNC_FAILED: {
+        id: 'TR_CONTACTS_SETUP_SUITE_SYNC_FAILED',
+        defaultMessage: 'Suite Sync did not turn on. Try again.',
+    },
+    TR_CONTACTS_SETUP_EXPERIMENTAL_TITLE: {
+        id: 'TR_CONTACTS_SETUP_EXPERIMENTAL_TITLE',
+        defaultMessage: 'Experimental features on your Trezor',
+    },
+    TR_CONTACTS_SETUP_EXPERIMENTAL_DESCRIPTION: {
+        id: 'TR_CONTACTS_SETUP_EXPERIMENTAL_DESCRIPTION',
+        defaultMessage:
+            "Your Trezor keeps your contacts' names and shows them when you pay, but only with experimental features on. The setting covers every wallet on this Trezor.",
+    },
+    TR_CONTACTS_SETUP_EXPERIMENTAL_OFF: {
+        id: 'TR_CONTACTS_SETUP_EXPERIMENTAL_OFF',
+        defaultMessage:
+            'Off. Until they are on, you cannot add contacts, and payments to contacts show the bare address. Your Trezor asks you to hold to confirm.',
+    },
+    TR_CONTACTS_SETUP_EXPERIMENTAL_TURN_ON: {
+        id: 'TR_CONTACTS_SETUP_EXPERIMENTAL_TURN_ON',
+        defaultMessage: 'Turn on experimental features',
+    },
+    TR_CONTACTS_SETUP_EXPERIMENTAL_DONE: {
+        id: 'TR_CONTACTS_SETUP_EXPERIMENTAL_DONE',
+        defaultMessage: 'On.',
+    },
+    TR_CONTACTS_SETUP_EXPERIMENTAL_UNSUPPORTED: {
+        id: 'TR_CONTACTS_SETUP_EXPERIMENTAL_UNSUPPORTED',
+        defaultMessage: 'This Trezor does not report the setting, so it cannot keep contacts.',
+    },
+    TR_CONTACTS_SETUP_RELAYS_TITLE: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_TITLE',
+        defaultMessage: 'Relays',
+    },
+    TR_CONTACTS_SETUP_RELAYS_DESCRIPTION: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_DESCRIPTION',
+        defaultMessage:
+            'Address requests and replies travel, encrypted, through public nostr relays. You and each contact need at least one relay in common, so keep the default relays unless you agreed on others.',
+    },
+    TR_CONTACTS_SETUP_RELAYS_WAITING: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_WAITING',
+        defaultMessage:
+            'Suite connects to them once it has read your messaging key from your Trezor.',
+    },
+    TR_CONTACTS_SETUP_RELAYS_CHANGE: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_CHANGE',
+        defaultMessage: 'Change relays',
+    },
+    TR_CONTACTS_SETUP_RELAYS_INPUT_LABEL: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_INPUT_LABEL',
+        defaultMessage: 'Relay URLs',
+    },
+    TR_CONTACTS_SETUP_RELAYS_INPUT_HINT: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_INPUT_HINT',
+        defaultMessage:
+            'Up to 3 relays, separated by commas. Use wss://, or ws:// for a relay on this computer.',
+    },
+    TR_CONTACTS_SETUP_RELAYS_INVALID: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_INVALID',
+        defaultMessage: 'Not a relay URL: {url}',
+    },
+    TR_CONTACTS_SETUP_RELAYS_CHANGE_NOTE: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_CHANGE_NOTE',
+        defaultMessage:
+            'If the new relays do not have your messaging key, the next step asks you to publish it again.',
+    },
+    TR_CONTACTS_SETUP_RELAYS_DEFAULT: {
+        id: 'TR_CONTACTS_SETUP_RELAYS_DEFAULT',
+        defaultMessage: 'Use default relays',
+    },
+    TR_CONTACTS_SETUP_KEY_TITLE: {
+        id: 'TR_CONTACTS_SETUP_KEY_TITLE',
+        defaultMessage: 'Messaging key',
+    },
+    TR_CONTACTS_SETUP_KEY_DESCRIPTION: {
+        id: 'TR_CONTACTS_SETUP_KEY_DESCRIPTION',
+        defaultMessage:
+            "Contacts send you address requests, and the addresses you ask for, encrypted to this wallet's messaging key. They find the key only if you publish it, and neither of you can pay the other until both have published.",
+    },
+    TR_CONTACTS_SETUP_KEY_MISSING: {
+        id: 'TR_CONTACTS_SETUP_KEY_MISSING',
+        defaultMessage:
+            'Not published yet. Until it is, you and your contacts cannot exchange addresses.',
+    },
+    TR_CONTACTS_SETUP_KEY_PUBLISH_NOTE: {
+        id: 'TR_CONTACTS_SETUP_KEY_PUBLISH_NOTE',
+        defaultMessage:
+            'Your Trezor shows a nostr event of kind 10777 with the key as its content. Confirming it publishes the key to the relays above, signed with your contact ID. Suite cannot take it back later.',
+    },
+    TR_CONTACTS_SETUP_KEY_NO_RELAY: {
+        id: 'TR_CONTACTS_SETUP_KEY_NO_RELAY',
+        defaultMessage:
+            'No relay is connected yet, so Suite cannot check the key. If this lasts, check your internet connection or change the relays above.',
+    },
+    TR_CONTACTS_SETUP_KEY_CHECKING: {
+        id: 'TR_CONTACTS_SETUP_KEY_CHECKING',
+        defaultMessage: 'Checking whether the relays have your messaging key…',
+    },
+    TR_CONTACTS_SETUP_KEY_FAILED: {
+        id: 'TR_CONTACTS_SETUP_KEY_FAILED',
+        defaultMessage: 'Suite could not read your messaging key from your Trezor.',
     },
     TR_CONTACTS_ASKS_FOR_ADDRESS: {
         id: 'TR_CONTACTS_ASKS_FOR_ADDRESS',

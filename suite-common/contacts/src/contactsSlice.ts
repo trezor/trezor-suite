@@ -2,6 +2,8 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
 import { type StaticSessionId } from '@trezor/connect';
 
+import { type ContactsError } from './contactsErrors';
+
 /**
  * What the Trezor did with the last contact write from this Suite: `written` means it is in the
  * WARD, `queued` that the Trezor holds the change until wardd publishes it.
@@ -33,6 +35,12 @@ export type ContactsWalletState = {
     /** By npub; only this session's writes, the WARD itself is the record. */
     wardStatuses: Record<string, ContactWardStatus>;
     messaging?: ContactsMessagingState;
+    /** Why the inbox did not open the last time it started; cleared when it starts again. */
+    messagingError?: ContactsError;
+    /** Raised by `retryContactsMessaging`, so ContactsInboxKeeper starts the inbox again. */
+    messagingRetryCount?: number;
+    /** Whether the user hid the contacts setup, this session; unset until they hide or show it. */
+    isSetupHidden?: boolean;
     /** One per requester and network; this session only, the relays replay the rest. */
     addressRequests?: ContactAddressRequest[];
 };
@@ -105,6 +113,24 @@ const contactsSlice = createSlice({
         ) => {
             getWallet(state, payload.staticSessionId).messaging = payload.messaging;
         },
+        setMessagingError: (
+            state: ContactsState,
+            { payload }: PayloadAction<WalletPayload & { error: ContactsError | undefined }>,
+        ) => {
+            getWallet(state, payload.staticSessionId).messagingError = payload.error;
+        },
+        retryMessaging: (state: ContactsState, { payload }: PayloadAction<WalletPayload>) => {
+            const wallet = getWallet(state, payload.staticSessionId);
+
+            wallet.messagingError = undefined;
+            wallet.messagingRetryCount = (wallet.messagingRetryCount ?? 0) + 1;
+        },
+        setSetupHidden: (
+            state: ContactsState,
+            { payload }: PayloadAction<WalletPayload & { isHidden: boolean }>,
+        ) => {
+            getWallet(state, payload.staticSessionId).isSetupHidden = payload.isHidden;
+        },
         setMessagingRelayStatus: (
             state: ContactsState,
             { payload }: PayloadAction<WalletPayload & { connectedRelayCount: number }>,
@@ -154,6 +180,11 @@ const contactsSlice = createSlice({
 export const contactsActions = contactsSlice.actions;
 export const contactsReducer = contactsSlice.reducer;
 
+/** Has ContactsInboxKeeper start the wallet's inbox again, after it failed to open. */
+export const retryContactsMessaging = contactsActions.retryMessaging;
+
+export const setContactsSetupHidden = contactsActions.setSetupHidden;
+
 export const selectContactsIdentityNpub = (
     state: ContactsRootState,
     staticSessionId: StaticSessionId,
@@ -178,6 +209,21 @@ export const selectContactsMessaging = (
     state: ContactsRootState,
     staticSessionId: StaticSessionId,
 ) => state.contacts.wallets[staticSessionId]?.messaging;
+
+export const selectContactsMessagingError = (
+    state: ContactsRootState,
+    staticSessionId: StaticSessionId,
+) => state.contacts.wallets[staticSessionId]?.messagingError;
+
+export const selectContactsMessagingRetryCount = (
+    state: ContactsRootState,
+    staticSessionId: StaticSessionId,
+) => state.contacts.wallets[staticSessionId]?.messagingRetryCount ?? 0;
+
+export const selectIsContactsSetupHidden = (
+    state: ContactsRootState,
+    staticSessionId: StaticSessionId,
+) => state.contacts.wallets[staticSessionId]?.isSetupHidden;
 
 const EMPTY_ADDRESS_REQUESTS: ContactAddressRequest[] = [];
 
