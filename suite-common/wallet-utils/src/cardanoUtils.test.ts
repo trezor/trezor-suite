@@ -8,9 +8,7 @@ import { getUnusedChangeAddress } from './accountUtils';
 import {
     formatMaxOutputAmount,
     getCardanoTokenSendMinAdaAmount,
-    getDelegationCertificates,
     getShortFingerprint,
-    getVotingCertificates,
     isCardanoTokenSendAdaInsufficient,
     isCardanoTx,
     transformUserOutputs,
@@ -68,19 +66,6 @@ describe('cardano utils', () => {
                 // @ts-expect-error params are partial
                 formatMaxOutputAmount(f.maxAmount, f.maxOutput, f.account),
             ).toBe(f.result);
-        });
-    });
-
-    fixtures.getDelegationCertificates.forEach(f => {
-        it(`getDelegationCertificates: ${f.description}`, () => {
-            expect(
-                getDelegationCertificates(f.stakingPath, f.poolHex, f.shouldRegister),
-            ).toMatchObject(f.result);
-        });
-    });
-    fixtures.getVotingCertificates.forEach(f => {
-        it(`getVotingCertificates: ${f.description}`, () => {
-            expect(getVotingCertificates(f.stakingPath, f.dRep)).toMatchObject(f.result);
         });
     });
 

@@ -26,6 +26,13 @@ export {
     getProtocolMagic,
     getStakingPath,
 } from './cardanoAddressParameters';
+export { getCardanoPoolIdHex } from './cardanoPool';
+export {
+    type CardanoVoteDrep,
+    getDelegationCertificates,
+    getDeregistrationCertificate,
+    getVotingCertificates,
+} from './cardanoStakingCertificates';
 export {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
