@@ -1,7 +1,10 @@
 import { Translation } from '@suite/intl';
+import { openDeferredModal } from '@suite/modal';
 import { MAX_CONTACT_NAME_LENGTH } from '@suite-common/contacts';
-import { Banner, Column, Input, Modal, Paragraph, Text } from '@trezor/components';
+import { Banner, Button, Column, Input, Modal, Paragraph, Row, Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
 
 import { FirstPassphraseContactNote } from './FirstPassphraseContactNote';
 import { useAddContactForm } from './useAddContactForm';
@@ -15,9 +18,18 @@ export type AddContactModalProps = {
 
 export const AddContactModal = ({ staticSessionId, onClose }: AddContactModalProps) => {
     const form = useAddContactForm({ onAdded: onClose });
+    const { dispatch } = useServices(injectDispatch);
 
     const isConfirming = form.step === 'confirming';
     const isQueued = form.step === 'queued';
+
+    const scanNpub = async () => {
+        const scanned = await dispatch(openDeferredModal({ type: 'qr-reader' }));
+
+        if (typeof scanned === 'string') {
+            form.setNpub(scanned.trim().replace(/^nostr:/i, ''));
+        }
+    };
 
     return (
         <Modal
@@ -64,6 +76,17 @@ export const AddContactModal = ({ staticSessionId, onClose }: AddContactModalPro
                     }
                     data-testid="@contacts/add/npub"
                 />
+                <Row>
+                    <Button
+                        size="small"
+                        priority="secondary"
+                        isDisabled={isConfirming || isQueued}
+                        onClick={scanNpub}
+                        data-testid="@contacts/add/scan-npub"
+                    >
+                        <Translation id="TR_SCAN_QR_CODE" />
+                    </Button>
+                </Row>
                 <Input
                     label={<Translation id="TR_CONTACTS_NAME_LABEL" />}
                     value={form.name}

@@ -1,6 +1,7 @@
 import { Translation } from '@suite/intl';
-import { Button, Card, Column, H3, Paragraph, Row, Text } from '@trezor/components';
+import { Button, Card, Column, Flex, H3, Paragraph, Row, Text } from '@trezor/components';
 import { copyToClipboard } from '@trezor/dom-utils';
+import { QrCode } from '@trezor/product-components';
 
 import { useContactIdentity } from './useContactIdentity';
 import { ContactsErrorMessage } from '../ContactsErrorMessage';
@@ -19,9 +20,29 @@ export const IdentityCard = () => {
                 </Paragraph>
 
                 {npub !== undefined ? (
-                    <Text isMonospaced typographyStyle="body-sm" data-testid="@contacts/own-npub">
-                        {npub}
-                    </Text>
+                    <>
+                        <Text
+                            isMonospaced
+                            typographyStyle="body-sm"
+                            data-testid="@contacts/own-npub"
+                        >
+                            {npub}
+                        </Text>
+                        {/* Another Suite adds this ID by scanning it, so the ID need not travel between computers as text. */}
+                        {/* A white box with a margin, so a camera finds the code on any card colour. */}
+                        <div
+                            style={{
+                                alignSelf: 'flex-start',
+                                backgroundColor: '#ffffff',
+                                borderRadius: 8,
+                                padding: 16,
+                            }}
+                        >
+                            <Flex width={200} height={200} data-testid="@contacts/own-npub/qr">
+                                <QrCode value={npub} />
+                            </Flex>
+                        </div>
+                    </>
                 ) : (
                     <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                         <Translation id="TR_CONTACTS_IDENTITY_MISSING" />
