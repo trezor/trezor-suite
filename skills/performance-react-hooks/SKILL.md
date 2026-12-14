@@ -198,6 +198,12 @@ Restructure instead:
   `useEffectEvent`, keeping only the true reactive triggers in the dependency array. When a trigger
   value is not consumed directly inside the effect body, pass it to the Effect Event or mark it
   explicitly with `void triggerDep;`.
+- **Post-mount value-transition side effects:** use
+  [`useValueChangeEffect`](../../packages/react-utils/src/hooks/useValueChangeEffect.ts) from
+  `@trezor/react-utils` instead of repeating a `previousValueRef` + `useEffect` guard or an untyped
+  `useDidUpdate(cb, deps)`. It compares `Object.is` (or an optional `isEqual`) against the last
+  value inside `useEffect([value])` — safe under `<StrictMode>` remounts — and wraps
+  `onChange(value, previousValue)` in `useEffectEvent` so non-trigger reads stay fresh.
 - **Hooks that cannot call `useEffectEvent`** (such as React Navigation's
   `useFocusEffect(useCallback(...))`, or callbacks passed as values to Reanimated's `runOnJS(...)`):
   sync the latest value into a ref inside `useEffect` (or via
