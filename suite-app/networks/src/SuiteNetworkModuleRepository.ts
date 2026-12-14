@@ -8,6 +8,7 @@ export type SuiteNetworkModuleRepositoryDeps = {
 
 export type SuiteNetworkModuleRepository = {
     get: (symbol: NetworkSymbol) => SuiteNetworkModule;
+    getAll: () => readonly SuiteNetworkModule[];
     getSupportedNetworks: () => readonly NetworkSymbol[];
     isSupportedNetwork: (symbol: string) => symbol is NetworkSymbol;
 };
@@ -36,6 +37,7 @@ export const createSuiteNetworkModuleRepository = (
 
             return networkModule;
         },
+        getAll: () => deps.suiteNetworkModules,
         getSupportedNetworks: () => supportedNetworks,
         isSupportedNetwork: (symbol: string): symbol is NetworkSymbol =>
             isArrayMember(symbol, supportedNetworks),

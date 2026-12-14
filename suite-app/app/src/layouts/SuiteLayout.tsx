@@ -24,6 +24,7 @@ import {
 } from '@trezor/suite';
 
 import { ModalSwitcher } from '../ModalSwitcher/ModalSwitcher';
+import { NetworkHosts } from '../NetworkHosts';
 
 interface SuiteLayoutProps {
     children: ReactNode;
@@ -53,6 +54,7 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
                             <LayoutMetadata />
 
                             <ModalSwitcher />
+                            <NetworkHosts />
                             <SwitchDeviceLayer />
                             <AddPassphraseWalletFlow />
 

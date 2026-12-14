@@ -12,7 +12,12 @@ import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migratio
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
-import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
+import {
+    createGetAssetActivation,
+    createGetNetworkHosts,
+    createGetSignVerify,
+    createSuiteNetworkModuleRepository,
+} from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
 import {
@@ -224,6 +229,8 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         desktopApi: deps.desktopApi,
         networks,
         getSignVerify: createGetSignVerify({ suiteNetworkModuleRepository }),
+        getAssetActivation: createGetAssetActivation({ suiteNetworkModuleRepository }),
+        getNetworkHosts: createGetNetworkHosts({ suiteNetworkModuleRepository }),
         staking,
         queryClient,
         suiteSync,

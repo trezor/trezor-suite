@@ -1,4 +1,13 @@
 export {
+    type AssetActivation,
+    type AssetActivationParams,
+    type AssetActivationResult,
+    type AssetActivationStatus,
+    type GetAssetActivation,
+    type GetAssetActivationDep,
+    injectGetAssetActivation,
+} from './AssetActivation';
+export {
     type GetSignVerify,
     type GetSignVerifyDep,
     type SignVerify,
