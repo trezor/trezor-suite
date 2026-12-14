@@ -26,7 +26,15 @@ test.describe('Remembered device', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optio
     test(
         'google provider',
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ page, device, onboardingPage, settingsPage, metadataPage, walletPage }) => {
+        async ({
+            page,
+            device,
+            onboardingPage,
+            settingsPage,
+            dashboardPage,
+            metadataPage,
+            walletPage,
+        }) => {
             await test.step('Complete onboarding and open BTC account', async () => {
                 await onboardingPage.completeOnboarding();
                 await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
@@ -42,6 +50,7 @@ test.describe('Remembered device', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optio
             });
 
             await test.step('Verify metadata loaded from provider', async () => {
+                await dashboardPage.closeLegacyNotification();
                 await walletPage.openAccount();
                 await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toContainText(
                     'already existing label',
