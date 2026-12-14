@@ -1,22 +1,27 @@
 name: "Resolve Test Matrix"
 description: >
-  Split the worker budget between regular and funded specs. Each queue with
-  selected specs gets at least one worker, including on focused PR runs.
+  Size the regular and funded worker pools. Funded workers are added on top of the
+  regular maximum. Each queue with selected specs gets at least one worker,
+  including on focused PR runs.
 inputs:
   spec-list:
     description: "Comma-separated list of spec files to run, or empty for all tests"
     required: false
     default: ""
-  include-funded:
-    description: "Include workers for specs that require the funded wallet"
+  funded-desktop:
+    description: "Maximum number of desktop workers for specs that require the funded wallet"
     required: false
-    default: "false"
+    default: "0"
+  funded-web:
+    description: "Maximum number of web workers for specs that require the funded wallet"
+    required: false
+    default: "0"
   max-desktop:
-    description: "Maximum number of desktop workers"
+    description: "Maximum number of regular desktop workers"
     required: false
     default: "7"
   max-web:
-    description: "Maximum number of web workers"
+    description: "Maximum number of regular web workers"
     required: false
     default: "5"
 outputs:
@@ -34,22 +39,23 @@ runs:
       shell: bash
       env:
         SPEC_LIST: ${{ inputs.spec-list }}
-        INCLUDE_FUNDED: ${{ inputs.include-funded }}
+        FUNDED_DESKTOP: ${{ inputs.funded-desktop }}
+        FUNDED_WEB: ${{ inputs.funded-web }}
         MAX_DESKTOP: ${{ inputs.max-desktop }}
         MAX_WEB: ${{ inputs.max-web }}
       run: |
-        # Full runs use the configured maximum. Keep the existing ratio of one worker per
-        # three specs on focused runs. One worker covers the funded queue.
+        # Full runs use the configured maximums. Focused runs keep the existing ratio of one
+        # regular worker per three specs and one funded worker per eight funded specs.
         REGULAR_COUNT=""
         FUNDED_COUNT=0
         # Same pattern as suite/e2e/playwright-config/playwright-base.config.ts.
         FUNDED_SPEC='mnemonic_secret|E2E_TEST_(MNEMONIC|PASSPHRASE)'
-        if [[ "$INCLUDE_FUNDED" == "true" ]]; then
+        if (( FUNDED_DESKTOP > 0 || FUNDED_WEB > 0 )); then
           if [[ -z "$SPEC_LIST" ]]; then
-            FUNDED_COUNT=$(grep -rlE --include='*.test.ts' "$FUNDED_SPEC" suite/e2e/tests | wc -l)
+            FUNDED_COUNT=$({ grep -rlE --include='*.test.ts' "$FUNDED_SPEC" suite/e2e/tests || true; } | wc -l)
           else
             FUNDED_COUNT=$(echo "$SPEC_LIST" | tr ',' '\n' | sed '/^$/d; s|^suite/e2e/||; s|^|suite/e2e/|' \
-              | xargs -r grep -slE "$FUNDED_SPEC" | wc -l || true)
+              | { grep '\.test\.ts$' || true; } | { xargs -r -d '\n' grep -slE "$FUNDED_SPEC" || true; } | wc -l)
           fi
         fi
         if [[ -n "$SPEC_LIST" ]]; then
@@ -58,17 +64,16 @@ runs:
         fi
 
         build_matrix() {
-          local max=$1
-          local funded=$(( FUNDED_COUNT > 0 ? 1 : 0 ))
-          local regular=$(( max - funded ))
-          if (( regular < 1 )); then regular=1; fi
+          local regular=$1
+          local funded=$(( (FUNDED_COUNT + 7) / 8 ))
+          if (( funded > $2 )); then funded=$2; fi
           if [[ -n "$REGULAR_COUNT" ]] && (( regular > REGULAR_COUNT )); then regular=$REGULAR_COUNT; fi
           jq -cn --argjson regular "$regular" --argjson funded "$funded" \
             '[range(1; $regular + 1)] + [range(1; $funded + 1) | "funded-\(.)"]'
         }
 
-        DESKTOP_MATRIX=$(build_matrix "$MAX_DESKTOP")
-        WEB_MATRIX=$(build_matrix "$MAX_WEB")
+        DESKTOP_MATRIX=$(build_matrix "$MAX_DESKTOP" "$FUNDED_DESKTOP")
+        WEB_MATRIX=$(build_matrix "$MAX_WEB" "$FUNDED_WEB")
         echo "Desktop matrix: $DESKTOP_MATRIX"
         echo "Web matrix: $WEB_MATRIX"
         echo "matrix-desktop=$DESKTOP_MATRIX" >> "$GITHUB_OUTPUT"

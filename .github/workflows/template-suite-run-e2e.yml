@@ -339,6 +339,10 @@ jobs:
           # Build spec filter args if a spec list was provided
           SPEC_ARGS=""
           PASS_WITH_NO_TESTS=""
+          # The funded queue may have no test for this target, e.g. web specs tagged @desktopOnly.
+          if [[ "$E2E_WALLET_TESTS" == "only" ]]; then
+            PASS_WITH_NO_TESTS="--pass-with-no-tests"
+          fi
           if [[ -n "$SPEC_LIST" ]]; then
             # Strip suite/e2e/ prefix (pwc-p CWD is suite/e2e/ via yarn workspace)
             # then convert comma-separated list to space-separated positional args
@@ -385,7 +389,7 @@ jobs:
             $SPEC_ARGS
 
           if grep -qE "Total: 0 tests" suite/e2e/pwc-discovery.txt; then
-            echo "Discovery selected 0 tests for the focused spec list - skipping orchestration run."
+            echo "Discovery selected 0 tests - skipping orchestration run."
             exit 0
           fi
 

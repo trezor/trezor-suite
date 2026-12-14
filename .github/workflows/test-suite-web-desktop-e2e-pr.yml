@@ -238,7 +238,8 @@ jobs:
         uses: ./.github/actions/resolve-test-matrix
         with:
           spec-list: ${{ steps.resolve.outputs.spec-list }}
-          include-funded: "true"
+          funded-desktop: "2"
+          funded-web: "1"
           max-desktop: "7"
           max-web: "5"
 

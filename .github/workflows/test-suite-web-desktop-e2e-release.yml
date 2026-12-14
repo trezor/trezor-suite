@@ -109,7 +109,8 @@ jobs:
         id: matrix
         uses: ./.github/actions/resolve-test-matrix
         with:
-          include-funded: ${{ inputs.reporterWatchdog != 'true' }}
+          funded-desktop: ${{ inputs.reporterWatchdog != 'true' && '2' || '0' }}
+          funded-web: ${{ inputs.reporterWatchdog != 'true' && '3' || '0' }}
           max-desktop: ${{ steps.mode.outputs.max-desktop }}
           max-web: ${{ steps.mode.outputs.max-web }}
 
