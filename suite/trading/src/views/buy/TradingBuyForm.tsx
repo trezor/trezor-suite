@@ -9,6 +9,7 @@ import {
     openBuyFormThunk,
     selectBuyFormHasQuote,
     selectBuyFormIsFetchingQuotes,
+    useTradingBuyCatalogQuery,
 } from '@suite-common/trading';
 import { Button, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -19,7 +20,8 @@ import { BuyDetails } from './components/BuyDetails';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { useBuyFormActions } from './hooks/useBuyFormActions';
-import { useBuyFormCatalogSelector, useBuyFormSelector } from './hooks/useBuyFormSelector';
+import { useBuyFormAsset } from './hooks/useBuyFormAsset';
+import { useBuyFormSelector } from './hooks/useBuyFormSelector';
 import {
     selectBuyFormIsSubmittable,
     selectBuyFormReceiveAddress,
@@ -36,7 +38,11 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
     const hasQuote = useBuyFormSelector(selectBuyFormHasQuote);
     const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);
     const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
-    const isSubmittable = useBuyFormCatalogSelector(selectBuyFormIsSubmittable);
+    const asset = useBuyFormAsset();
+    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const isSubmittable = useBuyFormSelector(state =>
+        selectBuyFormIsSubmittable(state, asset, buyCatalog?.buyInfo),
+    );
     const tradeServerEnvironment = useBuyFormSelector(selectTradeServerEnvironment);
     const { submit } = useBuyFormActions();
     const { dispatch } = useServices(injectDispatch);

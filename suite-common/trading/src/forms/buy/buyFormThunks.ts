@@ -13,11 +13,6 @@ import {
     selectTradingBuyReceiveAccountKey,
     selectTradingBuyReceiveAddress,
 } from '../../selectors/tradingSelectors';
-import { tradingThunks } from '../../thunks/common';
-import {
-    type LoadInitialDataThunkDeps,
-    type LoadInitialDataThunkState,
-} from '../../thunks/common/loadInitialDataThunk';
 import { isReceiveAddressValid } from '../../utils/exchange/receiveAddressCoherence';
 
 export const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
@@ -67,10 +62,9 @@ export const restoreBuyFormReceiveAddressThunk = createThunk<
     );
 });
 
-export type OpenBuyFormThunkState = RestoreBuyFormReceiveAddressThunkState &
-    LoadInitialDataThunkState;
+export type OpenBuyFormThunkState = RestoreBuyFormReceiveAddressThunkState;
 
-export type OpenBuyFormThunkDeps = RestoreBuyFormReceiveAddressThunkDeps & LoadInitialDataThunkDeps;
+export type OpenBuyFormThunkDeps = RestoreBuyFormReceiveAddressThunkDeps;
 
 export const openBuyFormThunk = createThunk<
     void,
@@ -78,6 +72,5 @@ export const openBuyFormThunk = createThunk<
     { state: OpenBuyFormThunkState; extra: OpenBuyFormThunkDeps }
 >(`${BUY_FORM_THUNK_PREFIX}/open`, (_, { dispatch }) => {
     dispatch(buyFormActions.opened());
-    dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'buy' }));
     dispatch(restoreBuyFormReceiveAddressThunk());
 });
