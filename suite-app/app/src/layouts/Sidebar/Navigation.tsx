@@ -2,7 +2,7 @@ import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { selectIsContactsAvailable } from '@suite/contacts';
+import { ContactsInboxKeeper, selectIsContactsAvailable } from '@suite/contacts';
 import {
     NewContentIndicatorId,
     markNewContentIndicatorAsSeen,
@@ -254,6 +254,7 @@ export const Navigation = ({ children }: NavigationProps) => {
     return (
         <Column alignItems={isSidebarCollapsed ? 'center' : 'stretch'} gap={4} margin={8} as="nav">
             {children ?? null}
+            {isContactsAvailable && <ContactsInboxKeeper />}
             {navItems.map(item => {
                 const Component = item.CustomComponent ? item.CustomComponent : NavigationItem;
 
