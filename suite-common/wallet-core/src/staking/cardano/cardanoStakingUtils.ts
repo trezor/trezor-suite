@@ -1,5 +1,3 @@
-import { bech32 } from '@scure/base';
-
 import { type AdaPools } from '@suite-common/earn-staking-api';
 import { EVERSTAKE_POOLS, FIVE_BINARIES_POOLS } from '@suite-common/wallet-config';
 import {
@@ -16,6 +14,7 @@ import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
     CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
     getCardanoDrepId,
+    getCardanoPoolIdHex,
 } from '@trezor/network-cardano-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -119,12 +118,7 @@ export const isCardanoStakedWithFiveBinaries = (account: Account) => {
     return FIVE_BINARIES_POOLS.includes(accountPoolId);
 };
 
-export const poolBech32ToHex = (poolId: string): string => {
-    const decoded = bech32.decode(poolId as `${string}1${string}`);
-    const bytes = bech32.fromWords(decoded.words);
-
-    return Buffer.from(bytes).toString('hex');
-};
+export const poolBech32ToHex = (poolId: string): string => getCardanoPoolIdHex(poolId);
 
 export const selectBestCardanoPool = (pools?: AdaPools['pools'], currentPoolId?: string | null) => {
     // An account already delegated to an Everstake pool must never be moved to another
