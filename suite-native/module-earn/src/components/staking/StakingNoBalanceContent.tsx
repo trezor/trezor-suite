@@ -10,10 +10,12 @@ import { useFormatters } from '@suite-common/formatters';
 import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
+import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AssetSymbol } from '@suite-native/assets';
 import { Box } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
+import { useServices } from '@trezor/dependency-injection';
 
 import { useEarnNoBalanceActions } from '../../hooks/earn/useEarnNoBalanceActions';
 import { EarnAmountCard } from '../earn/EarnAmountCard';
@@ -25,6 +27,7 @@ type StakingNoBalanceContentProps = {
 };
 
 export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentProps) => {
+    const { analytics } = useServices(injectNativeAnalytics);
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
@@ -41,7 +44,23 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
 
     const { rate } = useNetworkStakingRate({ networkSymbol, accountKey });
 
-    const { handleBuyPress, handleReceivePress } = useEarnNoBalanceActions({ accountKey });
+    const { handleBuyPress, handleReceivePress } = useEarnNoBalanceActions({
+        accountKey,
+        networkSymbol: account?.symbol,
+        onActionPress: action => {
+            if (action === 'buy') {
+                analytics.report({
+                    type: events.tradingNavigateEvent.name,
+                    payload: {
+                        action: 'navigate',
+                        type: 'buy',
+                        from: 'staking-insufficient-balance',
+                        networkSymbol: account?.symbol,
+                    },
+                });
+            }
+        },
+    });
     const { CryptoAmountFormatter } = useFormatters();
 
     if (!account) {

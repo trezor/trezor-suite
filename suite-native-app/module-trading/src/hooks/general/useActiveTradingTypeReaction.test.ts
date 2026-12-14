@@ -1,17 +1,19 @@
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 
-import { type TradingType } from '@suite-common/trading';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { localeReducer } from '@suite-native/intl';
+import { type TradingScreenParams } from '@suite-native/navigation';
 import {
     createLightStore,
     createStaticReducer,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { eth1NormalAccount } from '@suite-native/trading-fixtures';
 import {
     type TradingRootState,
     selectActiveTradingType,
     selectEnabledTradingTypes,
+    tradingActions,
     tradingSlice,
 } from '@suite-native/trading-state';
 import { mockActionType } from '@trezor/redux-utils/mocks';
@@ -20,9 +22,7 @@ import { useActiveTradingTypeReaction } from './useActiveTradingTypeReaction';
 
 type State = TradingRootState;
 
-let mockUseRouteParams: {
-    tradingType?: TradingType;
-};
+let mockUseRouteParams: TradingScreenParams;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
@@ -102,6 +102,23 @@ describe('useActiveTradingTypeReaction', () => {
     });
 
     describe('with trading type specified by navigation params', () => {
+        it('reopens Buy after a manual tab change when another Buy request arrives', async () => {
+            mockUseRouteParams = { tradingType: 'buy' };
+            const store = createLightStore({ reducer });
+            const { rerender } = await renderUseActiveTradingTypeReaction(store);
+
+            store.dispatch(tradingActions.setActiveTradingType('exchange'));
+            expect(selectActiveTradingType(store.getState())).toBe('exchange');
+
+            mockUseRouteParams = {
+                tradingType: 'buy',
+                prefillReceive: { cryptoId: 'ethereum', accountKey: eth1NormalAccount.key },
+            };
+            await rerender({});
+
+            expect(selectActiveTradingType(store.getState())).toBe('buy');
+        });
+
         it('should set buy active when buy is specified', async () => {
             mockUseRouteParams.tradingType = 'buy';
             const store = createLightStore({ reducer });

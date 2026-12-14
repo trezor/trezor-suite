@@ -15,6 +15,7 @@ export const useActiveTradingTypeReaction = () => {
     const { params } = useRoute<RouteProp<AppTabsParamList, AppTabsRoutes.Trading>>();
     const tradingType = params?.tradingType;
 
+    // Manual tab switches only update Redux. A new prefill can request the same route type again.
     useEffect(() => {
         const activeTradingType =
             tradingType && enabledTradingTypes.includes(tradingType)
@@ -26,5 +27,5 @@ export const useActiveTradingTypeReaction = () => {
         return () => {
             dispatch(tradingActions.clearActiveTradingType());
         };
-    }, [enabledTradingTypes, dispatch, tradingType]);
+    }, [enabledTradingTypes, dispatch, tradingType, params?.prefillReceive]);
 };
