@@ -4,11 +4,10 @@ import {
 } from '@trezor/transport-common';
 
 import { BluetoothApi } from './api/BluetoothApi';
-import { type BluetoothManager } from './api/bluetoothManager';
+import { type BluetoothManagerDep } from './api/createBluetoothManager';
 
-type NativeBluetoothTransportParams = ConstructorParameters<typeof AbstractTransport>[0] & {
-    bluetoothManager: BluetoothManager;
-};
+type NativeBluetoothTransportParams = ConstructorParameters<typeof AbstractTransport>[0] &
+    BluetoothManagerDep;
 
 export class NativeBluetoothTransport extends AbstractApiTransport {
     public name = 'NativeBluetoothTransport' as const;

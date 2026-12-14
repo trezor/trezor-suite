@@ -12,7 +12,7 @@ import {
     success,
 } from '@trezor/transport-common';
 
-import { type BluetoothManager } from './bluetoothManager';
+import { type BluetoothManager } from './createBluetoothManager';
 
 /* eslint-disable require-await */
 export class BluetoothApi extends AbstractApi {

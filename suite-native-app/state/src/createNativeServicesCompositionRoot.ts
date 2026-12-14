@@ -52,7 +52,10 @@ import { createSolanaSuiteNativeNetworkModule } from '@trezor/network-solana-sui
 import { createStellarSuiteNativeNetworkModule } from '@trezor/network-stellar-suite-native';
 import { createTronSuiteNativeNetworkModule } from '@trezor/network-tron-suite-native';
 import { BridgeTransport } from '@trezor/transport-common';
-import { BluetoothManager, NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
+import {
+    NativeBluetoothTransport,
+    createBluetoothManager,
+} from '@trezor/transport-native-bluetooth';
 import { NativeUsbTransport } from '@trezor/transport-native-usb';
 
 import { type NativeServices } from './NativeServices';
@@ -159,7 +162,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         initLog(prefix, false);
 
     const logger = createLogger('native-transport');
-    const bluetoothManager = new BluetoothManager();
+    const bluetoothManager = createBluetoothManager();
     const bluetooth = createBluetoothCompositionRoot({
         bluetoothManager,
         analytics,

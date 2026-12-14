@@ -11,7 +11,7 @@ import { addToastAtom } from '@suite-native/toasts';
 import { type GetTrezorConnectDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { type DispatchDep } from '@trezor/redux-utils';
-import { type BluetoothManager } from '@trezor/transport-native-bluetooth';
+import { type BluetoothManagerDep } from '@trezor/transport-native-bluetooth';
 
 import { queryBluetoothPermission } from './bluetoothPermissions';
 import { openBluetoothSettings, openLocationServicesSettings } from './bluetoothSettings';
@@ -26,10 +26,10 @@ import { selectBluetoothDiscovery, selectIsKnownBluetoothDeviceById } from './se
 
 type BluetoothCompositionRootDeps = DispatchDep &
     NativeAnalyticsDep &
+    BluetoothManagerDep &
     GetTrezorConnectDep<'bleUnpair'> & {
         getState: () => NativeBluetoothRootState;
         subscribe: (listener: () => void) => () => void;
-        bluetoothManager: BluetoothManager;
     };
 
 export const createBluetoothCompositionRoot = (
