@@ -18,7 +18,7 @@ import { useTranslate } from '@suite-native/intl';
 import { getAssetLogoUrl } from '@trezor/asset-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { useAsyncMemo } from '@trezor/react-utils';
+import { useResolvedValue } from '@trezor/react-utils';
 import { type NativeStyleObject, prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from './Icon';
@@ -163,7 +163,7 @@ const TokenIconComponent = ({
     const [displayedSource, setDisplayedSource] = useState<string>();
 
     // Native icons resolve synchronously; token logos may need asynchronous address resolution.
-    const resolvedUrls = useAsyncMemo((): (string | number)[] | Promise<(string | number)[]> => {
+    const resolvedUrlsResult = useMemo((): (string | number)[] | Promise<(string | number)[]> => {
         const fallbackIcon = !contractAddress && coinIcon !== undefined ? [coinIcon] : [];
 
         if (!isNetworkSymbol(networkSymbol)) {
@@ -199,6 +199,7 @@ const TokenIconComponent = ({
         getTokenLogoIdentifiers,
         coingeckoId,
     ]);
+    const resolvedUrls = useResolvedValue(resolvedUrlsResult);
 
     const sourceUrls = resolvedUrls ?? [];
     const sourceKey = resolvedUrls ? `${asyncKey}#resolved` : `${asyncKey}#fallback`;

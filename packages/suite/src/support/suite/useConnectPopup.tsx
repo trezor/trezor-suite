@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { selectSuiteLifecycleStatus } from '@suite/suite-lifecycle';
 import {
@@ -88,13 +88,15 @@ export const useConnectPopup = (
     const [pendingHandshake, setPendingHandshake] = useState<string | undefined>();
     const [responseSent, setResponseSent] = useState(false);
 
+    const notifyMessagesConsumed = useEffectEvent(onMessagesConsumed);
+
     // Process incoming messages.
     useEffect(() => {
         if (!popupLink || incomingMessages.length === 0) return;
 
         // @ts-expect-error: indexing with noUncheckedIndexedAccess
         const message: (typeof incomingMessages)[number] = incomingMessages[0];
-        onMessagesConsumed();
+        notifyMessagesConsumed();
 
         // Cancels the call the app names, or all of its calls when it names none. That includes
         // the calls still waiting in the queue.
@@ -160,7 +162,6 @@ export const useConnectPopup = (
         };
 
         processMessage(message);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [incomingMessages, popupLink, dispatch, requestPopupCall]);
 
     // Send POPUP.CORE_LOADED when suite lifecycle becomes ready.

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
@@ -25,7 +25,7 @@ const DEFINITIVE_ERRORS: ERRORS.ErrorCode[] = ['Method_Interrupted', 'Failure_Ac
 export const useCheckBackupOnMount = () => {
     const navigation = useNavigation<NavigationProps>();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    useEffect(() => {
+    const runCheckBackup = useEffectEvent(() => {
         const startCheckBackup = async () => {
             const response = await dispatch(checkBackupThunk()).unwrap();
 
@@ -59,9 +59,11 @@ export const useCheckBackupOnMount = () => {
 
             startCheckBackup(); // In case any other error occurs, retry the check.
         };
-        startCheckBackup();
 
-        // This use effect should be triggered only during the first render
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        startCheckBackup();
+    });
+
+    useEffect(() => {
+        runCheckBackup();
     }, []);
 };

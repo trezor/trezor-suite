@@ -63,11 +63,48 @@ export const useServicesContext = (): Services => {
     return services;
 };
 
+type SelectedServicesCacheEntry = {
+    services: Services;
+    selectors: readonly ServiceSelector<any>[];
+    selected: Record<string, unknown>;
+};
+
+const selectedServicesCache = new WeakMap<object, SelectedServicesCacheEntry>();
+
+const createCacheKey = () => ({});
+
+const selectorsEqual = (
+    prev: readonly ServiceSelector<any>[],
+    next: readonly ServiceSelector<any>[],
+) =>
+    prev.length === next.length &&
+    prev.every((selector, index) => Object.is(selector, next[index]));
+
+const getMemoizedSelectedServices = (
+    cacheKey: object,
+    services: Services,
+    selectors: readonly ServiceSelector<any>[],
+) => {
+    const cached = selectedServicesCache.get(cacheKey);
+    if (
+        cached &&
+        Object.is(cached.services, services) &&
+        selectorsEqual(cached.selectors, selectors)
+    ) {
+        return cached.selected;
+    }
+
+    const selected = selectServices(services, ...selectors);
+    selectedServicesCache.set(cacheKey, { services, selectors, selected });
+
+    return selected;
+};
+
 const useSelectedServices = (selectors: ServiceSelector<any>[]) => {
     const services = useServicesContext();
+    const [cacheKey] = React.useState(createCacheKey);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    return React.useMemo(() => selectServices(services, ...selectors), [services, ...selectors]);
+    return getMemoizedSelectedServices(cacheKey, services, selectors);
 };
 
 export function useServices<

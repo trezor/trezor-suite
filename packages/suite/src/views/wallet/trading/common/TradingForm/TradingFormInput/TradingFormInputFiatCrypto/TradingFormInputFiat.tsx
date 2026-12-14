@@ -18,7 +18,7 @@ import { getDecimalsForBaseCurrency } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode, isFiatBaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { Skeleton } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
-import { useDidUpdate } from '@trezor/react-utils';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -143,11 +143,14 @@ const TradingFormInputFiatContent = ({
         setValue,
     ]);
 
-    useDidUpdate(() => {
-        if (amountLimits || isTradingAmountLimitError(getFieldState(fiatInputName).error?.type)) {
+    useValueChangeEffect(amountLimits, nextAmountLimits => {
+        if (
+            nextAmountLimits ||
+            isTradingAmountLimitError(getFieldState(fiatInputName).error?.type)
+        ) {
             trigger(fiatInputName);
         }
-    }, [amountLimits, fiatInputName, getFieldState, trigger]);
+    });
 
     const isDerivedAmountLoading =
         !!amountInCrypto && !context.isAmountEmpty && context.form.state.isFormLoading;

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -134,12 +134,15 @@ export const usePinAction = ({ type, onSuccess, onError }: PinActionProps) => {
         }
     }, [analytics, type, devicePath, showSuccess, onSuccess, handleError, navigation]);
 
+    const handlePinActionRef = useRef(handlePinAction);
+
+    useEffect(() => {
+        handlePinActionRef.current = handlePinAction;
+    }, [handlePinAction]);
+
     useFocusEffect(
         useCallback(() => {
-            if (!isDeviceConnectionGuardVisible) handlePinAction();
-
-            // handlePinAction is excluded as it depends on device path that could unintentionally trigger the useEffect
-            // eslint-disable-next-line react-hooks/exhaustive-deps
+            if (!isDeviceConnectionGuardVisible) handlePinActionRef.current();
         }, [isDeviceConnectionGuardVisible]),
     );
 };

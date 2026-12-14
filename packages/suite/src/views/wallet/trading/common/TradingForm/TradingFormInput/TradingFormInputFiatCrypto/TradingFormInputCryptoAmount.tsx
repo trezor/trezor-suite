@@ -27,7 +27,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Skeleton } from '@trezor/components';
 import { NumberInput } from '@trezor/product-components';
-import { useDidUpdate } from '@trezor/react-utils';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -230,19 +230,22 @@ const TradingFormInputCryptoAmountContent = ({
         setShowReserveBanner?.(isNetworkReserveError);
     }, [isNetworkReserveError, setShowReserveBanner]);
 
-    useDidUpdate(() => {
-        if (amountLimits || isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)) {
+    useValueChangeEffect(amountLimits, nextAmountLimits => {
+        if (
+            nextAmountLimits ||
+            isTradingAmountLimitError(getFieldState(cryptoInputName).error?.type)
+        ) {
             trigger([cryptoInputName]);
         }
-    }, [amountLimits, cryptoInputName, getFieldState, trigger]);
+    });
 
-    useDidUpdate(() => {
+    useValueChangeEffect(validationAccount.key, () => {
         if (!getValues(TRADING_FORM_AMOUNT_IN_CRYPTO)) {
             return;
         }
 
         trigger([cryptoInputName]);
-    }, [cryptoInputName, getValues, trigger, validationAccount.key]);
+    });
 
     const isDerivedAmountLoading =
         !amountInCrypto && !context.isAmountEmpty && context.form.state.isFormLoading;

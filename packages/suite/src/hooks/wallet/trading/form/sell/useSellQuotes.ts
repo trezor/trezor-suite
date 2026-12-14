@@ -20,7 +20,7 @@ import {
 } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
-import { useDidUpdate } from '@trezor/react-utils';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import {
@@ -110,9 +110,10 @@ export const useSellQuotes = ({
         isRequestContextAvailable: !!network,
     });
 
-    useDidUpdate(() => {
+    const sendCryptoKey = `${sendCryptoSelect?.accountKey ?? ''}:${sendCryptoSelect?.id ?? ''}`;
+    useValueChangeEffect(sendCryptoKey, () => {
         refreshQuotes();
-    }, [sendCryptoSelect?.accountKey, sendCryptoSelect?.id, refreshQuotes]);
+    });
 
     useEffect(() => {
         if (!network) {

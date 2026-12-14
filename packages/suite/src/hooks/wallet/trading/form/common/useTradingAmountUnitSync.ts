@@ -12,7 +12,7 @@ import {
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
-import { useDidUpdate } from '@trezor/react-utils';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type TradingAllFormProps } from '#src/types/trading/tradingForm';
@@ -37,14 +37,14 @@ export const useTradingAmountUnitSync = <T extends TradingAllFormProps>({
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(networkSymbol);
     const cryptoInputValue = useWatch({ control, name: cryptoInputName });
 
-    useDidUpdate(() => {
+    useValueChangeEffect(shouldSendInSats, nextShouldSendInSats => {
         const amount = new BigNumber(cryptoInputValue ?? '');
 
         if (amount.isNaN()) {
             return;
         }
 
-        const convertedAmount = shouldSendInSats
+        const convertedAmount = nextShouldSendInSats
             ? unitsToSubunits({ value: asAmountUnit(amount), symbol: bitcoinSymbol })
             : subunitsToUnits({ value: asAmountSubunit(amount), symbol: bitcoinSymbol });
 
@@ -52,5 +52,5 @@ export const useTradingAmountUnitSync = <T extends TradingAllFormProps>({
             shouldValidate: true,
             shouldDirty: true,
         });
-    }, [shouldSendInSats]);
+    });
 };

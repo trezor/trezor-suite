@@ -3,8 +3,8 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useEffectEvent,
     useMemo,
-    useRef,
     useState,
 } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -23,7 +23,7 @@ import {
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
-import { useDidUpdate } from '@trezor/react-utils';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { throwError } from '@trezor/utils';
 
@@ -99,11 +99,7 @@ const getStateFromProps = (
 export const useSendForm = (props: UseSendFormProps): SendContextValues => {
     // React Compiler: compiling this hook breaks `changeFee: BTC fee changes` and
     // `changeFee: XRP fee changes` in useSendForm.test.tsx, measured under a babel lane running the
-    // compiler at the production scope. It has been skipped all along, but only as a side effect of
-    // the two `react-hooks/exhaustive-deps` suppressions below being in the compiler's
-    // `DEFAULT_ESLINT_SUPPRESSIONS` -- so tidying those away would have silently shipped the break.
-    // This says it out loud instead. Remove once `composeDraft` is stable enough to appear in those
-    // dependency arrays.
+    // compiler at the production scope. Tracked under #33281.
     'use no memo';
 
     const { selectedAccount, localCurrency, online, metadataEnabled } = props;
@@ -116,9 +112,6 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
     );
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
-
-    // private variables, used inside sendForm hook
-    const draft = useRef<FormState | undefined>(undefined);
 
     const { dispatch } = useServices(injectDispatch);
 
@@ -384,6 +377,19 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
         protocolNetworkSymbol,
     ]);
 
+    // Protocol changes are handled above and must not reload a saved draft after the URI is cleared.
+    const shouldSkipInitialDraft = useEffectEvent(() =>
+        Boolean(
+            protocol.sendForm.shouldFill &&
+            protocol.sendForm.scheme &&
+            protocol.sendForm.address &&
+            selectedAccount.network.symbol === protocolNetworkSymbol,
+        ),
+    );
+    const composeInitialDraft = useEffectEvent((storedState: FormState) => {
+        composeDraft(storedState);
+    });
+
     // load draft from reducer and reset current form values, this should be only called once on mount
     useEffect(() => {
         const loadDraftValues = async () => {
@@ -393,23 +399,13 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
             reset(values, { keepDefaultValues: !!storedState });
 
             if (storedState) {
-                draft.current = storedState;
-                composeDraft(storedState);
+                composeInitialDraft(storedState);
             }
         };
-        const shouldFillFromProtocol =
-            protocol.sendForm.shouldFill &&
-            protocol.sendForm.scheme &&
-            protocol.sendForm.address &&
-            selectedAccount.network.symbol === protocolNetworkSymbol;
 
-        if (!shouldFillFromProtocol) {
+        if (!shouldSkipInitialDraft()) {
             loadDraftValues();
         }
-
-        // composeDraft is excluded because its reference changes with each feeInfo update.
-        // Protocol changes are handled above and must not reload a saved draft after the URI is cleared.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dispatch, getLoadedValues, reset]);
 
     // register custom form fields (without HTMLElement)
@@ -417,15 +413,6 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
         register('setMaxOutputId', { shouldUnregister: true });
         register('options', { shouldUnregister: true });
     }, [register]);
-
-    // handle draft change
-    useEffect(() => {
-        if (!draft.current) return;
-        composeDraft(draft.current);
-        draft.current = undefined;
-        // composeDraft is excluded because its reference changes with each feeInfo update.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [draft]);
 
     // update composedLevels when feeInfo changes
     useEffect(() => {
@@ -443,10 +430,10 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
         setDraftSaveRequest(false);
     }, [dispatch, draftSaveRequest, setDraftSaveRequest, getValues, formState.errors]);
 
-    useDidUpdate(() => {
+    useValueChangeEffect(shouldSendInSats, nextShouldSendInSats => {
         const { outputs } = getValues();
 
-        const conversionToUse = shouldSendInSats
+        const conversionToUse = nextShouldSendInSats
             ? convertAmountUnitsToSubunits
             : convertAmountSubunitsToUnits;
 
@@ -459,7 +446,7 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
         });
 
         composeRequest();
-    }, [shouldSendInSats]);
+    });
 
     return {
         ...state,

@@ -1,14 +1,13 @@
 export { type DebounceOptions, useDebounce } from './hooks/useDebounce';
 export { useDebouncedValue } from './hooks/useDebouncedValue';
-export { useDidUpdate } from './hooks/useDidUpdate';
-export { useAsyncMemo } from './hooks/useAsyncMemo';
-export { useKeyPress } from './hooks/useKeyPress';
+export { useResolvedValue } from './hooks/useResolvedValue';
 export { useOnce } from './hooks/useOnce';
 export { useOnClickOutside } from './hooks/useOnClickOutside';
 export { useWindowFocus } from './hooks/useWindowFocus';
 export { useClickCooldown } from './hooks/useClickCooldown';
 export { useAsyncClickHandler } from './hooks/useAsyncClickHandler';
 export { usePreviousDefined } from './hooks/usePreviousDefined';
+export { useValueChangeEffect } from './hooks/useValueChangeEffect';
 export { useTextareaCursorPosition } from './hooks/useTextareaCursorPosition';
 export * from './hooks/timer';
 export * from './hooks/useCurrentRef';

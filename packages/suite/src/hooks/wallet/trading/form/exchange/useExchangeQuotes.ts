@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
@@ -25,7 +25,7 @@ import { type Network } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { useDidUpdate } from '@trezor/react-utils';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -127,16 +127,12 @@ export const useExchangeQuotes = ({
         isRequestContextAvailable: !!network,
     });
 
-    useDidUpdate(() => {
+    const sendCryptoKey = `${sendCryptoSelect?.accountKey ?? ''}:${sendCryptoSelect?.id ?? ''}`;
+    useValueChangeEffect(sendCryptoKey, () => {
         refreshQuotes();
-    }, [sendCryptoSelect?.accountKey, sendCryptoSelect?.id, refreshQuotes]);
+    });
 
-    const previousReceiveIdentityKey = useRef(receiveIdentityKey);
-    useEffect(() => {
-        if (receiveIdentityKey === previousReceiveIdentityKey.current) {
-            return;
-        }
-        previousReceiveIdentityKey.current = receiveIdentityKey;
+    useValueChangeEffect(receiveIdentityKey, () => {
         dispatch(tradingExchangeActions.saveSelectedQuote(undefined));
 
         if (
@@ -154,17 +150,7 @@ export const useExchangeQuotes = ({
         }
 
         refreshQuotes();
-    }, [
-        receiveIdentityKey,
-        receiveAddress,
-        receiveCryptoSelect?.id,
-        receiveAccountKey,
-        receiveAccountSymbol,
-        addressValidator,
-        dispatch,
-        refreshQuotes,
-        abortActiveRequest,
-    ]);
+    });
 
     const exchangeType = useWatch({ control: methods.control, name: TRADING_EXCHANGE_FORM });
     const provider = useWatch({ control: methods.control, name: TRADING_FORM_PROVIDER_SELECT });

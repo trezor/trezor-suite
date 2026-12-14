@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -20,21 +20,23 @@ export const DeviceTutorialScreen = ({
     navigation,
 }: StackProps<DeviceOnboardingStackParamList, DeviceOnboardingStackRoutes.DeviceTutorial>) => {
     const device = useSelector(selectSelectedDevice);
+    const deviceRef = useRef(device);
     useInterceptNativeNavigation();
+
+    useEffect(() => {
+        deviceRef.current = device;
+    }, [device]);
 
     useFocusEffect(
         useCallback(() => {
             const showTutorial = async () => {
                 await requestPrioritizedDeviceAccess(() =>
-                    TrezorConnect.showDeviceTutorial({ device }),
+                    TrezorConnect.showDeviceTutorial({ device: deviceRef.current }),
                 );
                 navigation.replace(DeviceOnboardingStackRoutes.CreateOrRecoverCrossroads);
             };
             showTutorial();
-
-            // This use effect should be triggered only during the first render
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, []),
+        }, [navigation]),
     );
 
     const handleSkipTutorial = () => {
