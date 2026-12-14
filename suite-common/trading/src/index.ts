@@ -53,7 +53,7 @@ export {
 export * from './forms/buy/buyFormSelectors';
 export { openBuyFormThunk } from './forms/buy/buyFormThunks';
 export * from './forms/buy/createBuyFormReceiveSelectors';
-export { type BuyFormBuyInfo, getBuyFormAsset } from './forms/buy/buyFormCatalogs';
+export { getBuyFormAsset } from './forms/buy/buyFormCatalogs';
 export {
     type BuyQuotesListenerDeps as TradingBuyQuotesListenerDeps,
     prepareBuyQuotesListenerMiddleware as prepareTradingBuyQuotesListenerMiddleware,
