@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenMetadata,
     TokenMetadataProvider,
@@ -38,6 +39,7 @@ const rankedTokenDefinitionsToTokenMetadataSources = (
 };
 
 type ReceiveTokenMetadataProviderProps = {
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
 };
 
@@ -45,8 +47,12 @@ type ReceiveTokenMetadataProviderProps = {
  * Provides the tokens Receive lists, so a token the user does not hold has a name and symbol.
  * It never downloads them itself: it exposes what the Receive list loaded, converted once per load.
  */
-export const ReceiveTokenMetadataProvider = ({ children }: ReceiveTokenMetadataProviderProps) => {
+export const ReceiveTokenMetadataProvider = ({
+    deviceKey,
+    children,
+}: ReceiveTokenMetadataProviderProps) => {
     const { data: sources } = useRankedTokenDefinitions({
+        deviceKey,
         isFetchEnabled: false,
         select: rankedTokenDefinitionsToTokenMetadataSources,
     });

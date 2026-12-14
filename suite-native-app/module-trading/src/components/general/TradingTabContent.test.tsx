@@ -42,7 +42,7 @@ jest.mock('@react-navigation/native', () => ({
 
 describe('TradingTabContent', () => {
     const renderTradingTabContent = (isBlacklisted: boolean = false) =>
-        renderWithTradingProvider(<TradingTabContent />, {
+        renderWithTradingProvider(<TradingTabContent deviceKey={undefined} />, {
             services: {
                 ...services,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },

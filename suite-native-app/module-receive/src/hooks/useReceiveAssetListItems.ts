@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { type GlobalReceiveAssetListItem, useGlobalReceiveAssets } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useTranslate } from '@suite-native/intl';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
@@ -24,11 +25,13 @@ const listItemGroup = (label: string, items: GlobalReceiveAssetListItem[]): List
 };
 
 type UseReceiveAssetListItemsParams = {
+    deviceKey: DeviceKey | undefined;
     searchValue: string;
     filteredNetworks: NetworkSymbol[];
 };
 
 export const useReceiveAssetListItems = ({
+    deviceKey,
     searchValue,
     filteredNetworks,
 }: UseReceiveAssetListItemsParams) => {
@@ -39,6 +42,7 @@ export const useReceiveAssetListItems = ({
     const [otherAssetsLimit, setOtherAssetsLimit] = useState(OTHER_ASSETS_PAGE_SIZE);
 
     const { myAssets, otherAssets, hasMoreOtherAssets } = useGlobalReceiveAssets({
+        deviceKey,
         search: searchValue,
         networkSymbols: filteredNetworks,
         otherAssetsLimit,

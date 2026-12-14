@@ -3,11 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useBottomSheetModal as useBottomSheetModalContext } from '@gorhom/bottom-sheet';
 
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useBottomSheetModal } from '@suite-native/atoms';
 import { throwError } from '@trezor/utils';
 
@@ -23,13 +20,16 @@ const EarnPortfolioTrackerGuardContext =
     createContext<EarnPortfolioTrackerGuardContextValue | null>(null);
 
 type EarnPortfolioTrackerGuardProps = {
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
 };
 
-export const EarnPortfolioTrackerGuard = ({ children }: EarnPortfolioTrackerGuardProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+export const EarnPortfolioTrackerGuard = ({
+    deviceKey,
+    children,
+}: EarnPortfolioTrackerGuardProps) => {
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const {
         bottomSheetRef: portfolioTrackerSheetRef,

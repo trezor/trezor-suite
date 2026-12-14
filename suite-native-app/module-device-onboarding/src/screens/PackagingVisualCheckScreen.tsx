@@ -6,6 +6,7 @@ import {
     selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { HAS_BRANDED_PLASTIC_WRAP_PACKAGING } from '@suite-common/device-authenticity';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AnalyticsNativeEvents, events, injectNativeAnalytics } from '@suite-native/analytics';
 import { CardStepper, type CardStepperMap, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -29,6 +30,7 @@ type CardStepperStep = NonNullable<CardStepperMap<DeviceSuspicionCause>[number]>
 const getPackagingVisualCheckSteps = (
     analytics: Analytics<AnalyticsNativeEvents>,
     hasBrandedPlasticWrap: boolean,
+    deviceKey: DeviceKey | undefined,
 ): CardStepperStep[] => [
     {
         header: (
@@ -85,7 +87,7 @@ const getPackagingVisualCheckSteps = (
     },
     {
         header: <Translation id="moduleDeviceOnboarding.securityCheckScreen.securitySeal.header" />,
-        description: <SecuritySealDescription />,
+        description: <SecuritySealDescription deviceKey={deviceKey} />,
         icon: 'trezorBody',
         secondaryButtonParameter: 'securitySeal',
     },
@@ -149,6 +151,7 @@ export const PackagingVisualCheckScreen = ({
                         getPackagingVisualCheckSteps(
                             analytics,
                             HAS_BRANDED_PLASTIC_WRAP_PACKAGING[deviceModel],
+                            selectedDeviceKey,
                         ),
                     )}
                 />

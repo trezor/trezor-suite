@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AssetTransactionList } from '@suite-native/assets';
 import {
     type AssetsStackParamList,
@@ -15,14 +18,15 @@ import { AssetDetailScreenHeader } from '../components/AssetDetailScreenHeader';
 export const AssetDetailScreen = () => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     return (
         <AssetDetailAccountsBottomSheetProvider>
             <Screen
-                header={<AssetDetailScreenHeader />}
+                header={<AssetDetailScreenHeader deviceKey={selectedDeviceKey} />}
                 isScrollable={false}
                 noHorizontalPadding
-                footer={<AssetDetailActions />}
+                footer={<AssetDetailActions deviceKey={selectedDeviceKey} />}
             >
                 <AssetTransactionList
                     networkSymbol={networkSymbol}

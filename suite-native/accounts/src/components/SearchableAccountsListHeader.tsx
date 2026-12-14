@@ -7,6 +7,7 @@ import {
     withTiming,
 } from 'react-native-reanimated';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedView, Box, HStack, IconButton, Text } from '@suite-native/atoms';
 import { type AddCoinFlowType, type CloseActionType, GoBackIcon } from '@suite-native/navigation';
 import { SEARCH_INPUT_ANIMATION_DURATION, SearchForm } from '@suite-native/search';
@@ -16,6 +17,7 @@ import { AddAccountButton } from './AddAccountsButton';
 import { type NetworkFilter, NetworkFilterButton } from './NetworkFilterButton';
 
 export type SearchableAccountsListHeaderProps = {
+    deviceKey: DeviceKey | undefined;
     title: ReactNode;
     onSearchInputChange: (value: string) => void;
     isSearchActive: boolean;
@@ -47,6 +49,7 @@ const searchFormContainerStyle = prepareNativeStyle<{ noPaddingTop: boolean }>(
 );
 
 export const SearchableAccountsListHeader = ({
+    deviceKey,
     title,
     onSearchInputChange,
     isSearchActive,
@@ -140,6 +143,7 @@ export const SearchableAccountsListHeader = ({
                             {!hideNetworkFilter && <NetworkFilterButton filter={networkFilter} />}
                             {flowType && (
                                 <AddAccountButton
+                                    deviceKey={deviceKey}
                                     flowType={flowType}
                                     onPress={onAddAccount}
                                     testID="@myAssets/addAccountButton"

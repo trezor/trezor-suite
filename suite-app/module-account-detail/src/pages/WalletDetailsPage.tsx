@@ -60,7 +60,7 @@ const DetailsRow = ({ title, description, learnMoreUrl, children }: DetailsRowPr
 export const WalletDetailsPage = () => {
     const { device, isLocked } = useDevice();
     const selectedAccount = useSelector(selectFullSelectedAccount);
-    const { isReceiveDisabled, ReceiveDisabledWrapper } = useReceiveDisabled();
+    const { isReceiveDisabled, ReceiveDisabledWrapper } = useReceiveDisabled(device?.key);
 
     const { dispatch } = useServices(injectDispatch);
 

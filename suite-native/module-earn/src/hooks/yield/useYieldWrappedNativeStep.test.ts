@@ -1,3 +1,4 @@
+import { deviceInitialState } from '@suite-common/device';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -68,6 +69,7 @@ describe('wrapped-native Yield flow exit analytics', () => {
             const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
             await renderHookWithStoreProvider(useYieldWrappedNativeStep, {
                 services,
+                preloadedState: { device: deviceInitialState },
                 wrapper: YieldFlowExitAnalyticsProvider,
                 initialProps: {
                     account: flowData.account,

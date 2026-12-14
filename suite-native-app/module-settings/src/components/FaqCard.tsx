@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     AccordionItemList,
     AccordionItemText,
@@ -274,8 +275,12 @@ const getIosFaqItems = (coinLabel: string) => [
     },
 ];
 
-export const FaqCard = () => {
-    const coinLabel = useCoinLabel();
+type FaqCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FaqCard = ({ deviceKey }: FaqCardProps) => {
+    const coinLabel = useCoinLabel(deviceKey);
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
 
     const items = useMemo(() => {

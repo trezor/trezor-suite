@@ -5,8 +5,8 @@ import {
     type DeviceRootState,
     selectIsAnyDeviceSelected,
     selectNumberOfDeviceInstances,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasOnlyEmptyPortfolioTracker } from '@suite-common/wallet-core';
 import { HStack, Text } from '@suite-native/atoms';
 import {
@@ -19,15 +19,18 @@ import { BootloaderModeItemContent } from './BootloaderModeItemContent';
 import { DeviceItemContent } from './DeviceItem/DeviceItemContent';
 import { DeviceItemIcon } from './DeviceItem/DeviceItemIcon';
 
-export const DeviceSwitchContent = () => {
+type DeviceSwitchContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceSwitchContent = ({ deviceKey }: DeviceSwitchContentProps) => {
     const isAnyDeviceSelected = useSelector(selectIsAnyDeviceSelected);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const hasOnlyEmptyPortfolioTracker = useSelector(selectHasOnlyEmptyPortfolioTracker);
     const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
-        selectShouldFactoryResetBeVisible(state, selectedDeviceKey),
+        selectShouldFactoryResetBeVisible(state, deviceKey),
     );
     const numberOfDeviceInstances = useSelector((state: DeviceRootState) =>
-        selectNumberOfDeviceInstances(state, selectedDeviceKey),
+        selectNumberOfDeviceInstances(state, deviceKey),
     );
 
     // Portfolio tracker device is not selected until Connect is initialized.
@@ -43,7 +46,7 @@ export const DeviceSwitchContent = () => {
     }
 
     if (shouldFactoryResetBeVisible) {
-        return <BootloaderModeItemContent />;
+        return <BootloaderModeItemContent deviceKey={deviceKey} />;
     }
 
     return (

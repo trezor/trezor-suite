@@ -94,6 +94,7 @@ const renderNavigation = async (device: TrezorDevice = modelOne) => {
     const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
 
     const view = await renderHookWithStoreProvider(useStakingPromoNavigation, {
+        initialProps: device.key,
         services,
         preloadedState: {
             device: { selectedDevice: device, devices: [device] },

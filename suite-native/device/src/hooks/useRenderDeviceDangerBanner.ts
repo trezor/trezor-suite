@@ -8,12 +8,12 @@ import {
     type DeviceRootState,
     selectIsDeviceBackupRequired,
     selectIsDeviceBackupUnfinished,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     getIsSkippedRevisionCheckError,
     revisionCheckErrorScenarios,
 } from '@suite-common/firmware-authenticity';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     AppTabsRoutes,
     HomeStackRoutes,
@@ -45,19 +45,18 @@ const getShouldSkipRevisionCheckError = (
     );
 };
 
-export const useRenderDeviceDangerBanner = () => {
+export const useRenderDeviceDangerBanner = (deviceKey: DeviceKey | undefined) => {
     const setBannerVariant = useSetAtom(deviceDangerBannerAtom);
     const navigation = useNavigation();
     const lastRoute = useLastRouteName();
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
     const revisionCheckError = useSelector(selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled);
     const isSkippedRevisionCheckError = getShouldSkipRevisionCheckError(revisionCheckError);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceBackupUnfinished = useSelector((state: DeviceRootState) =>
-        selectIsDeviceBackupUnfinished(state, selectedDeviceKey),
+        selectIsDeviceBackupUnfinished(state, deviceKey),
     );
     const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
-        selectIsDeviceBackupRequired(state, selectedDeviceKey),
+        selectIsDeviceBackupRequired(state, deviceKey),
     );
 
     const isBannerExtended = useNavigationRouteMatch([

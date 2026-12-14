@@ -3,11 +3,8 @@ import { Controller, useController } from 'react-hook-form';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import {
-    selectDeviceName,
-    selectSelectedDeviceKey,
-    selectSelectedDeviceLabelOrName,
-} from '@suite-common/device';
+import { selectDeviceName, selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Input, Tooltip } from '@trezor/components';
 import { SCREEN_QUERY } from '@trezor/components/src/config/variables';
 
@@ -26,19 +23,20 @@ const Container = styled.form<{ $isVertical?: boolean }>`
 `;
 
 type ChangeDeviceLabelProps = {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
     isVertical?: boolean;
     onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
 export const ChangeDeviceLabelForm = ({
+    deviceKey,
     isDeviceLocked,
     isVertical,
     onClick,
 }: ChangeDeviceLabelProps) => {
     const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceName = useSelector(state => selectDeviceName(state, selectedDeviceKey));
+    const deviceName = useSelector(state => selectDeviceName(state, deviceKey));
 
     const { field, fieldState } = useController({
         name: 'deviceLabel',

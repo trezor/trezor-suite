@@ -112,7 +112,7 @@ export const PortfolioCard = memo(() => {
             );
         }
     } else if (isDeviceEmpty) {
-        body = <EmptyWallet />;
+        body = <EmptyWallet deviceKey={device?.key} />;
     } else if (hasNetworkWithEnabledGraph) {
         body = <DashboardGraph accounts={accounts} />;
     }

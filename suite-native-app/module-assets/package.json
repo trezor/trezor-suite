@@ -24,6 +24,7 @@
         "@suite-common/earn-staking": "workspace:*",
         "@suite-common/formatters": "workspace:*",
         "@suite-common/receive": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite-common/token-definitions": "workspace:*",
         "@suite-common/tokens": "workspace:*",
         "@suite-common/wallet-config": "workspace:*",

@@ -1,6 +1,7 @@
 import { Text } from 'react-native';
 
-import { renderWithBasicProvider } from '@suite-native/test-utils';
+import { deviceInitialState } from '@suite-common/device';
+import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { DeviceManager } from './DeviceManager';
 import { useDeviceManager } from '../hooks/useDeviceManager';
@@ -18,7 +19,10 @@ jest.mock('../hooks/useDeviceManager');
 const mockUseDeviceManager = jest.mocked(useDeviceManager);
 
 describe('DeviceManager', () => {
-    const renderDeviceManager = () => renderWithBasicProvider(<DeviceManager />);
+    const renderDeviceManager = () =>
+        renderWithStoreProvider(<DeviceManager />, {
+            preloadedState: { device: deviceInitialState },
+        });
 
     it('renders DeviceManagerContent when the device manager is visible', async () => {
         mockUseDeviceManager.mockReturnValue({

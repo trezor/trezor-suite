@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { deviceInitialState } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -57,6 +58,7 @@ const selectAccount = (hasAnyKnownTokens: boolean) => {
 const renderScreen = () =>
     renderWithStoreProvider(<SendAccountsScreen />, {
         services: { analytics: mockNativeAnalytics() },
+        preloadedState: { device: deviceInitialState },
     });
 
 describe('SendAccountsScreen', () => {

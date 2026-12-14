@@ -1,10 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
     type EarnListRootState,
@@ -30,10 +27,13 @@ import { YieldPositionsBottomSheet } from './YieldPositionsBottomSheet';
 import { YieldPositionsIcons } from './YieldPositionsIcons';
 import { yieldPositionsToTokenMetadataSources } from '../../utils/yield/yieldPositionsToTokenMetadataSources';
 
-export const YieldPositionsCard = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+type YieldPositionsCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldPositionsCard = ({ deviceKey }: YieldPositionsCardProps) => {
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
 
     const { yieldOpportunities } = useYieldOpportunities();

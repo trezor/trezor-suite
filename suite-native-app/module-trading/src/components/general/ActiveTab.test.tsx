@@ -18,7 +18,7 @@ jest.mock('@suite-native/trading-state', () => ({
 
 describe('ActiveTab', () => {
     const renderActiveTab = (overrides: PreloadedStatePartial<TradingTestPreloadedState>) =>
-        renderWithTradingProvider(<ActiveTab />, { overrides });
+        renderWithTradingProvider(<ActiveTab deviceKey={undefined} />, { overrides });
 
     it.each<[TradingTypeWithConcierge, string]>([
         ['buy', 'Buy disabled'],

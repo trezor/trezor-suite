@@ -200,6 +200,7 @@ describe(useYieldTableData.name, () => {
         const { result } = renderHookWithStoreProvider(
             () =>
                 useYieldTableData({
+                    deviceKey: undefined,
                     availableVaults: [
                         wethVault,
                         { ...wethVault, id: 'unknown-network', network: 'gnosis' },
@@ -239,6 +240,7 @@ describe(useYieldTableData.name, () => {
         const { result } = renderHookWithStoreProvider(
             () =>
                 useYieldTableData({
+                    deviceKey: undefined,
                     availableVaults: [wethVault],
                     visibleAccounts: [emptyAccount, nativeOnlyAccount],
                     visibleAccountSymbols: new Set<NetworkSymbol>([ethSymbol]),

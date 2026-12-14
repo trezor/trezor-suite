@@ -1,10 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceModel,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceModel } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     BottomSheetModal,
@@ -37,7 +34,11 @@ const securitySealUrlMap = {
     T3W1: HELP_CENTER_PACKAGING_T3W1_URL,
 } as const satisfies Record<SetupSupportingDeviceModel, Url>;
 
-export const SecuritySealDescription = () => {
+type SecuritySealDescriptionProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const SecuritySealDescription = ({ deviceKey }: SecuritySealDescriptionProps) => {
     const openLink = useOpenLink();
     const { analytics } = useServices(injectNativeAnalytics);
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
@@ -52,9 +53,8 @@ export const SecuritySealDescription = () => {
         });
     };
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceModel(state, selectedDeviceKey),
+        selectDeviceModel(state, deviceKey),
     ) as SetupSupportingDeviceModel;
 
     const knowledgeBaseLink = securitySealUrlMap[deviceModel];
@@ -85,7 +85,7 @@ export const SecuritySealDescription = () => {
                 <BottomSheetModal ref={bottomSheetRef}>
                     <VStack spacing="sp32" justifyContent="flex-end">
                         <VStack spacing="sp24">
-                            <SecuritySealImages />
+                            <SecuritySealImages deviceKey={deviceKey} />
                             <VStack spacing="sp32">
                                 <VStack>
                                     <VStack spacing="sp16">

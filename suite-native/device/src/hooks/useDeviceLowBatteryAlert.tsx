@@ -5,15 +5,14 @@ import {
     DEVICE_LOW_BATTERY_PERCENTAGE_THRESHOLD,
     type DeviceRootState,
     selectIsDeviceConnectedViaBluetoothLowOnBattery,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 
-export const useDeviceLowBatteryAlert = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+export const useDeviceLowBatteryAlert = (deviceKey: DeviceKey | undefined) => {
     const isDeviceConnectedViaBluetoothLowOnBattery = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedViaBluetoothLowOnBattery(state, selectedDeviceKey),
+        selectIsDeviceConnectedViaBluetoothLowOnBattery(state, deviceKey),
     );
     const { showAlert } = useAlert();
 

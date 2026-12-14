@@ -63,7 +63,7 @@ export const PinScreen = () => {
             {deviceModel === DeviceModelInternal.T1B1 ? (
                 <PinOnKeypad variant="current" onSuccess={onSuccess} />
             ) : (
-                <PinOnDevice deviceModel={deviceModel} />
+                <PinOnDevice deviceKey={selectedDeviceKey} deviceModel={deviceModel} />
             )}
         </ConnectDeviceScreenView>
     );

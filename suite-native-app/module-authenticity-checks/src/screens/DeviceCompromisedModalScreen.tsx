@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type RootStackParamList, type RootStackRoutes } from '@suite-native/navigation';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -22,6 +25,7 @@ export const DeviceCompromisedModalScreen = () => {
     const route = useRoute<RouteProp<RootStackParamList, RootStackRoutes.DeviceCompromisedModal>>();
     const { failedCheck } = route.params;
     const { handleClose } = useCloseDeviceCompromisedScreen();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     if (!failedCheck) {
         console.error('DeviceCompromisedModalScreen requires failedCheck param to be passed');
@@ -32,9 +36,9 @@ export const DeviceCompromisedModalScreen = () => {
 
     switch (failedCheck) {
         case 'device-id':
-            return <DeviceIdCheckFailModalContent />;
+            return <DeviceIdCheckFailModalContent deviceKey={selectedDeviceKey} />;
         case 'device-invariability':
-            return <DeviceInvariabilityCheckFailModalContent />;
+            return <DeviceInvariabilityCheckFailModalContent deviceKey={selectedDeviceKey} />;
         case 'device-authenticity':
             return <DeviceAuthenticityCheckFailModalContent />;
         case 'entropy':
@@ -42,7 +46,7 @@ export const DeviceCompromisedModalScreen = () => {
         case 'entropy-discovery':
             return <DiscoveryEntropyCheckFailModalContent />;
         case 'firmware-authenticity':
-            return <FirmwareAuthenticityCheckFailModalContent />;
+            return <FirmwareAuthenticityCheckFailModalContent deviceKey={selectedDeviceKey} />;
         default:
             return exhaustive(failedCheck);
     }

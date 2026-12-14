@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountsListWithFilter, type OnSelectAccount } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Translation } from '@suite-native/intl';
@@ -26,6 +29,7 @@ export const SendAccountsScreen = () => {
     const navigation = useNavigation<NavigationProps>();
     const { params } = useRoute<RouteProp<SendStackParamList, SendStackRoutes.SendAccounts>>();
     const asset = params?.asset;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const handleSelectAccount: OnSelectAccount = ({ account, hasAnyKnownTokens }) => {
         analytics.report({
@@ -59,6 +63,7 @@ export const SendAccountsScreen = () => {
     return (
         <Screen isScrollable={false} noHorizontalPadding noBottomPadding hasBottomInset={false}>
             <AccountsListWithFilter
+                deviceKey={selectedDeviceKey}
                 title={<Translation id="moduleSend.accountsList.title" />}
                 onSelectAccount={handleSelectAccount}
                 networksFilter={asset ? [asset.networkSymbol] : undefined}

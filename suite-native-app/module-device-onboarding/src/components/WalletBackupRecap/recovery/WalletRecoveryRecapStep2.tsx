@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { HoldToConfirmButton } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { SwipeableWalkthroughStep } from '@suite-native/swipeable-walkthrough';
@@ -9,10 +10,15 @@ import {
 import { useOnWalletRecapFinishedNavigation } from '../../../hooks/useOnWalletRecapFinishedNavigation';
 import { WalletRecapStepContent } from '../../WalletBackupRecap/WalletRecapStepContent';
 
+type WalletRecoveryRecapStep2Props = WalletBackupTutorialNumberedStepProps & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const WalletRecoveryRecapStep2 = ({
     currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => {
-    const { onWalletRecapFinishedNavigation } = useOnWalletRecapFinishedNavigation();
+    deviceKey,
+}: WalletRecoveryRecapStep2Props) => {
+    const { onWalletRecapFinishedNavigation } = useOnWalletRecapFinishedNavigation(deviceKey);
 
     return (
         <SwipeableWalkthroughStep

@@ -1,7 +1,9 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useRefreshStakingProductInfo } from '@suite-common/earn-staking';
 import { Column } from '@trezor/components';
 
 import { useMessageSystemEarnDashboard } from '#src/hooks/suite/useMessageSystemEarnDashboard';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnDashboardDisabledSection } from './common/EarnDashboardDisabledSection';
 import { EarnDashboardHeader } from './common/EarnDashboardHeader/EarnDashboardHeader';
@@ -12,6 +14,7 @@ import { EarnYieldTable } from './yield/EarnYieldTable';
 export const EarnDashboard = () => {
     useRefreshStakingProductInfo();
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const stakingDashboard = useMessageSystemEarnDashboard('staking');
     const yieldDashboard = useMessageSystemEarnDashboard('yield');
 
@@ -33,7 +36,7 @@ export const EarnDashboard = () => {
             {yieldDashboard.isDisabled ? (
                 <EarnDashboardDisabledSection type="yield" />
             ) : (
-                <EarnYieldTable onReady={onYieldReady} />
+                <EarnYieldTable deviceKey={selectedDeviceKey} onReady={onYieldReady} />
             )}
         </Column>
     );

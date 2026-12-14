@@ -2,13 +2,18 @@ import { useSelector } from 'react-redux';
 
 import { useNetInfo } from '@react-native-community/netinfo';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { DeviceOffline, NotAvailableInCountry } from '@suite-native/trading-atoms';
 import { selectIsTradingBlacklisted } from '@suite-native/trading-state';
 
 import { ActiveTab } from './ActiveTab';
 import { useGeolocationCountryCode } from '../../hooks/general/useGeolocationCountryCode';
 
-export const TradingTabContent = () => {
+type TradingTabContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingTabContent = ({ deviceKey }: TradingTabContentProps) => {
     const { isInternetReachable } = useNetInfo();
     const isTradingBlacklisted = useSelector(selectIsTradingBlacklisted);
     useGeolocationCountryCode();
@@ -21,5 +26,5 @@ export const TradingTabContent = () => {
         return <DeviceOffline />;
     }
 
-    return <ActiveTab />;
+    return <ActiveTab deviceKey={deviceKey} />;
 };

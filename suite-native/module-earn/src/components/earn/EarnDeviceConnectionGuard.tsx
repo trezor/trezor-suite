@@ -3,23 +3,23 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { DeviceConnectionGuardScreen } from '@suite-native/device-authorization';
 
 type EarnDeviceConnectionGuardProps = {
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
 };
 
-export const EarnDeviceConnectionGuard = ({ children }: EarnDeviceConnectionGuardProps) => {
+export const EarnDeviceConnectionGuard = ({
+    deviceKey,
+    children,
+}: EarnDeviceConnectionGuardProps) => {
     const navigation = useNavigation();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
 
     if (!isDeviceConnected) {

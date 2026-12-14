@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AssetSymbol } from '@suite-native/assets';
 import { BottomSheetModal, type BottomSheetModalRef, VStack } from '@suite-native/atoms';
 import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native/navigation';
@@ -20,6 +21,7 @@ import { AssetSettingsWrapAssetAction } from './AssetSettingsWrapAssetAction';
 
 type AssetSettingsBottomSheetProps = {
     ref: BottomSheetModalRef;
+    deviceKey: DeviceKey | undefined;
     onOpenAccounts: () => void;
     onOpenSignVerifyAccounts: () => void;
     onOpenWrappedNativeAccounts: () => void;
@@ -29,6 +31,7 @@ type AssetSettingsBottomSheetProps = {
 
 export const AssetSettingsBottomSheet = ({
     ref,
+    deviceKey,
     onOpenAccounts,
     onOpenSignVerifyAccounts,
     onOpenWrappedNativeAccounts,
@@ -74,18 +77,24 @@ export const AssetSettingsBottomSheet = ({
                     onOpenAccounts={onOpenAccounts}
                 />
                 <AssetSettingsSignVerifyAction
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onOpenSignVerifyAccounts={onOpenSignVerifyAccounts}
                     onClose={onClose}
                 />
                 <AssetSettingsWrapAssetAction
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onOpenAccountsList={onOpenWrappedNativeAccounts}
                     onClose={onClose}
                 />
-                <AssetSettingsWalletConnectAction networkSymbol={networkSymbol} onClose={onClose} />
+                <AssetSettingsWalletConnectAction
+                    deviceKey={deviceKey}
+                    networkSymbol={networkSymbol}
+                    onClose={onClose}
+                />
                 <AssetSettingsHideTokenAction
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}

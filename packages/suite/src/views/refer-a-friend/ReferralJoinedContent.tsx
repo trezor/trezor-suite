@@ -7,6 +7,7 @@ import {
     getReferralRewardsSummary,
     selectReferralAccountState,
 } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -18,6 +19,7 @@ import { ReferralRewardsKeyMissing } from './ReferralRewardsKeyMissing';
 import { useReferralActions } from './useReferralActions';
 
 type ReferralJoinedContentProps = {
+    deviceKey: DeviceKey | undefined;
     deviceId: string;
     shareUrl: string;
     program: ReferralProgram;
@@ -25,6 +27,7 @@ type ReferralJoinedContentProps = {
 };
 
 export const ReferralJoinedContent = ({
+    deviceKey,
     deviceId,
     shareUrl,
     program,
@@ -34,7 +37,7 @@ export const ReferralJoinedContent = ({
 
     const { dispatch } = useServices(injectDispatch);
     const { formatNumber, formatDate } = useIntl();
-    const { deriveKey } = useReferralActions();
+    const { deriveKey } = useReferralActions(deviceKey);
 
     const { account, vouchers } = accountState;
     const { redemptionLimit } = program;
@@ -78,6 +81,7 @@ export const ReferralJoinedContent = ({
             )}
             {accountState.status === 'keyMissing' && (
                 <ReferralRewardsKeyMissing
+                    deviceKey={deviceKey}
                     isDerivingKey={accountState.pendingAction === 'deriveKey'}
                     onDeriveKey={deriveKey}
                 />

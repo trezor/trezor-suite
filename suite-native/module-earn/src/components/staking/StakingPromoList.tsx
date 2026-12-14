@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     BottomSheetModal,
@@ -36,7 +37,11 @@ const StakingPromoListHeader = () => (
     </HStack>
 );
 
-export const StakingPromoList = () => {
+type StakingPromoListProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const StakingPromoList = ({ deviceKey }: StakingPromoListProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const { isDisabled } = useMessageSystemEarnDashboard('staking');
 
@@ -57,7 +62,7 @@ export const StakingPromoList = () => {
         chosenAccounts,
         pendingEnableSymbol,
         onPromoItemPress,
-    } = useStakingPromoNavigation();
+    } = useStakingPromoNavigation(deviceKey);
 
     const onItemPress = useCallback(
         (symbol: NetworkSymbol) => {

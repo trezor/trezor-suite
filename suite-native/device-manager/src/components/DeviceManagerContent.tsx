@@ -14,9 +14,8 @@ import {
     selectIsDeviceInitialized,
     selectIsDeviceProtectedByPassphrase,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox, AnimatedScrollView, Box, VStack } from '@suite-native/atoms';
@@ -62,31 +61,34 @@ const DEVICE_LIST_ANIMATION_DURATION = 200;
 
 type NavigationProp = TabNavigationProp<AppTabsParamList, AppTabsRoutes.HomeStack>;
 
-export const DeviceManagerContent = () => {
+type DeviceManagerContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceManagerContent = ({ deviceKey }: DeviceManagerContentProps) => {
     const { applyStyle } = useNativeStyles();
     const [isChangeDeviceRequested, setIsChangeDeviceRequested] = useState(false);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const unselectedDevices = useSelector(selectInstacelessUnselectedDevices);
     const isPassphraseEnabledOnDevice = useSelector((state: DeviceRootState) =>
-        selectIsDeviceProtectedByPassphrase(state, selectedDeviceKey),
+        selectIsDeviceProtectedByPassphrase(state, deviceKey),
     );
     const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
-        selectShouldFactoryResetBeVisible(state, selectedDeviceKey),
+        selectShouldFactoryResetBeVisible(state, deviceKey),
     );
 
     const hasRunningDiscovery = useSelector(selectHasRunningDiscovery);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInitialized(state, selectedDeviceKey),
+        selectIsDeviceInitialized(state, deviceKey),
     );
     const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
-        selectDeviceStaticSessionId(state, selectedDeviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
 
     const navigation = useNavigation<NavigationProp>();
@@ -143,7 +145,7 @@ export const DeviceManagerContent = () => {
     return (
         <DeviceManagerModal
             hasContent={isDeviceListVisible || isWalletListVisible}
-            footer={<ConnectButton onSelectDevice={handleSelectDevice} />}
+            footer={<ConnectButton deviceKey={deviceKey} onSelectDevice={handleSelectDevice} />}
             customSwitchRightView={
                 !isPortfolioTrackerDevice && (
                     <DevicesToggleButton

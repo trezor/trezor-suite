@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card, Column } from '@trezor/components';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -11,10 +12,11 @@ import { EmptyWalletSkeleton } from '../dashboard/PortfolioCard/EmptyWalletSkele
 const EMPTY_STATE_MIN_HEIGHT = 329;
 
 type HomeAssetEmptyStateProps = {
+    deviceKey: DeviceKey | undefined;
     kind: HomeAssetEmptyStateKind;
 };
 
-export const HomeAssetEmptyState = ({ kind }: HomeAssetEmptyStateProps) => {
+export const HomeAssetEmptyState = ({ deviceKey, kind }: HomeAssetEmptyStateProps) => {
     const getContent = (): ReactNode => {
         switch (kind) {
             case 'noNetworkEnabled':
@@ -27,7 +29,7 @@ export const HomeAssetEmptyState = ({ kind }: HomeAssetEmptyStateProps) => {
             case 'loading':
                 return <EmptyWalletSkeleton />;
             case 'emptyWallet':
-                return <EmptyWallet />;
+                return <EmptyWallet deviceKey={deviceKey} />;
             default:
                 return exhaustive(kind);
         }

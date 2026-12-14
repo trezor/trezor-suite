@@ -34,7 +34,7 @@ export const BackupAndPassphraseScreen = () => {
         >
             <VStack spacing="sp16">
                 {isCheckBackupAvailable && <CheckBackupCard />}
-                <PassphraseCard />
+                <PassphraseCard deviceKey={selectedDeviceKey} />
             </VStack>
         </Screen>
     );

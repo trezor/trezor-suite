@@ -3,14 +3,12 @@ import {
     selectFirmwareRevisionCheckErrorIfEnabled,
 } from '@suite/authenticity-checks';
 import { Translation, type TranslationKey } from '@suite/intl';
-import {
-    selectSelectedDeviceKey,
-    selectWasFwHashCheckOtherErrorLastTime,
-} from '@suite-common/device';
+import { selectWasFwHashCheckOtherErrorLastTime } from '@suite-common/device';
 import {
     type SkippedHashCheckError,
     type SkippedRevisionCheckError,
 } from '@suite-common/firmware-authenticity';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner } from '@trezor/components';
 import { type FirmwareHashCheckError, type FirmwareRevisionCheckError } from '@trezor/connect';
 import { TREZOR_SUPPORT_FW_REVISION_CHECK_FAILED_URL } from '@trezor/urls';
@@ -36,12 +34,11 @@ const hashCheckMessages: Record<
     'takes-too-long': 'TR_DEVICE_FIRMWARE_HASH_TAKES_TOO_LONG',
 };
 
-const useAuthenticityCheckMessage = (): TranslationKey | null => {
+const useAuthenticityCheckMessage = (deviceKey: DeviceKey | undefined): TranslationKey | null => {
     const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
     const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const wasHashCheckOtherErrorLastTime = useSelector(state =>
-        selectWasFwHashCheckOtherErrorLastTime(state, selectedDeviceKey),
+        selectWasFwHashCheckOtherErrorLastTime(state, deviceKey),
     );
 
     if (firmwareRevisionError !== null) {
@@ -60,22 +57,27 @@ const useAuthenticityCheckMessage = (): TranslationKey | null => {
 };
 
 const urlWithChatBox = `${TREZOR_SUPPORT_FW_REVISION_CHECK_FAILED_URL}#open-chat`;
-export const FirmwareAuthenticityCheckBanner = () => {
+type FirmwareAuthenticityCheckBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FirmwareAuthenticityCheckBanner = ({
+    deviceKey,
+}: FirmwareAuthenticityCheckBannerProps) => {
     const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
     const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
     const wasOffline = firmwareRevisionError === 'cannot-perform-check-offline';
     const isHashCheckOtherError =
         firmwareRevisionError === null && firmwareHashError === 'other-error';
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const wasHashCheckOtherErrorLastTime = useSelector(state =>
-        selectWasFwHashCheckOtherErrorLastTime(state, selectedDeviceKey),
+        selectWasFwHashCheckOtherErrorLastTime(state, deviceKey),
     );
     const isFirstHashCheckOtherError = isHashCheckOtherError && !wasHashCheckOtherErrorLastTime;
 
     const useWarningVariant = isFirstHashCheckOtherError;
     const hideBannerButtons = wasOffline || isFirstHashCheckOtherError;
 
-    const message = useAuthenticityCheckMessage();
+    const message = useAuthenticityCheckMessage(deviceKey);
     if (message === null) return null;
 
     return (

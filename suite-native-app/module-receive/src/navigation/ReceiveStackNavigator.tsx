@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { ReceiveTokenMetadataProvider } from '@suite-common/receive';
 import {
     type ReceiveStackParamList,
@@ -53,8 +56,12 @@ const ReceiveStackScreens = () => (
     </ReceiveStack.Navigator>
 );
 
-export const ReceiveStackNavigator = () => (
-    <ReceiveTokenMetadataProvider>
-        <ReceiveStackScreens />
-    </ReceiveTokenMetadataProvider>
-);
+export const ReceiveStackNavigator = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
+    return (
+        <ReceiveTokenMetadataProvider deviceKey={selectedDeviceKey}>
+            <ReceiveStackScreens />
+        </ReceiveTokenMetadataProvider>
+    );
+};

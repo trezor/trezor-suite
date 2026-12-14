@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import { LinearTransition } from 'react-native-reanimated';
+import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox } from '@suite-native/atoms';
 import { CoinEnablingForm } from '@suite-native/coin-enabling';
@@ -12,6 +14,7 @@ import { useServices } from '@trezor/dependency-injection';
 
 export const SettingsNetworksScreen = () => {
     const { analytics } = useServices(injectNativeAnalytics);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const reportSearchAnalytics = useCallback(
         () =>
@@ -31,7 +34,7 @@ export const SettingsNetworksScreen = () => {
     return (
         <Screen header={header}>
             <AnimatedBox layout={LinearTransition} flex={1}>
-                <CoinEnablingForm searchQuery={searchQuery} />
+                <CoinEnablingForm deviceKey={selectedDeviceKey} searchQuery={searchQuery} />
             </AnimatedBox>
         </Screen>
     );

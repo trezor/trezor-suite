@@ -3,6 +3,7 @@ import { Pressable } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, HStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -10,6 +11,10 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { SCREEN_HEADER_HEIGHT } from '../constants';
 import { DeviceSwitchContent } from './DeviceSwitchContent';
 import { useDeviceManager } from '../hooks/useDeviceManager';
+
+type DeviceSwitchProps = {
+    deviceKey: DeviceKey | undefined;
+};
 
 type SwitchStyleProps = { isDeviceManagerVisible: boolean };
 
@@ -40,7 +45,7 @@ const switchWrapperStyle = prepareNativeStyle(_ => ({
     zIndex: 10,
 }));
 
-export const DeviceSwitch = () => {
+export const DeviceSwitch = ({ deviceKey }: DeviceSwitchProps) => {
     const navigation = useNavigation();
     const { applyStyle } = useNativeStyles();
 
@@ -63,7 +68,7 @@ export const DeviceSwitch = () => {
         >
             <HStack justifyContent="space-between" alignItems="center" spacing="sp16">
                 <Box style={applyStyle(switchStyle, { isDeviceManagerVisible })}>
-                    <DeviceSwitchContent />
+                    <DeviceSwitchContent deviceKey={deviceKey} />
                     <Icon name="caretUpDown" color="contentPrimary" />
                 </Box>
             </HStack>

@@ -134,6 +134,7 @@ export const BackupTypeStep = () => {
         >
             {canChoseBackupType && (
                 <SelectBackupType
+                    deviceKey={device?.key}
                     selected={backupType}
                     onOpen={() => updateAnalytics({ wasSelectTypeOpened: true })}
                     onSelect={setBackupType}

@@ -44,7 +44,7 @@ jest.mock('@react-navigation/native', () => ({
 
 describe('ExchangeTab', () => {
     const renderExchangeTab = () =>
-        renderWithTradingProvider(<ExchangeTab />, {
+        renderWithTradingProvider(<ExchangeTab deviceKey={undefined} />, {
             services: {
                 ...services,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },

@@ -1,11 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import {
-    type DeviceRootState,
-    selectDeviceInternalModel,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceInternalModel } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { ArrowsClockwiseIcon, TrezorBodyIcon } from '@trezor/icons';
 
 import { TroubleshootingTips } from '#src/components/suite/troubleshooting/TroubleshootingTips';
@@ -15,10 +12,13 @@ import { type TroubleshootingTipsItem } from '../troubleshooting/Troubleshooting
 import { UpdateGoToSettingsDescription } from '../troubleshooting/tips/UpdateGoToSettingsDescription';
 
 /* User connected the device in bootloader mode, but in order to continue it needs to be in normal mode */
-export const DeviceBootloader = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+type DeviceBootloaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceBootloader = ({ deviceKey }: DeviceBootloaderProps) => {
     const deviceModelInternal = useSelector((state: DeviceRootState) =>
-        selectDeviceInternalModel(state, selectedDeviceKey),
+        selectDeviceInternalModel(state, deviceKey),
     );
 
     const tipDescription = getHowToGetFromBootloaderInstructionsMap({ deviceModelInternal });

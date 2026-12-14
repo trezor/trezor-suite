@@ -1,20 +1,20 @@
 import { useMemo } from 'react';
 import { useThrottle } from 'react-use';
 
-import { selectDeviceStaticSessionId, selectSelectedDeviceKey } from '@suite-common/device';
+import { selectDeviceStaticSessionId } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectAccountsWithSuiteSyncLabel,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAllAccountsToList } from '@suite-common/wallet-core';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export function useAccountsOptions() {
+export function useAccountsOptions(deviceKey: DeviceKey | undefined) {
     const baseAccounts = useSelector(selectAllAccountsToList);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceStaticSessionId = useSelector(state =>
-        selectDeviceStaticSessionId(state, selectedDeviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>

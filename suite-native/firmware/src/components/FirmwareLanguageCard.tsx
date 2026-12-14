@@ -5,15 +5,16 @@ import {
     type DeviceRootState,
     selectDeviceLanguage,
     selectIsDeviceLanguageConfigurable,
-    selectSelectedDeviceKey,
     selectSupportedDeviceLanguages,
 } from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Badge, Card, HStack, Select, Text, VStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
 type FirmwareLanguageCardProps = {
+    deviceKey: DeviceKey | undefined;
     onChange: (language: Locale) => void;
 };
 
@@ -21,16 +22,15 @@ const BetaBadge = () => (
     <Badge label={<Translation id="firmware.languageCard.betaBadge" />} intent="info" />
 );
 
-export const FirmwareLanguageCard = ({ onChange }: FirmwareLanguageCardProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+export const FirmwareLanguageCard = ({ deviceKey, onChange }: FirmwareLanguageCardProps) => {
     const isDeviceLanguageConfigurable = useSelector((state: DeviceRootState) =>
-        selectIsDeviceLanguageConfigurable(state, selectedDeviceKey),
+        selectIsDeviceLanguageConfigurable(state, deviceKey),
     );
     const supportedDeviceLanguages = useSelector((state: DeviceRootState) =>
-        selectSupportedDeviceLanguages(state, selectedDeviceKey),
+        selectSupportedDeviceLanguages(state, deviceKey),
     );
     const deviceLanguage = useSelector((state: DeviceRootState) =>
-        selectDeviceLanguage(state, selectedDeviceKey),
+        selectDeviceLanguage(state, deviceKey),
     );
 
     const deviceLanguageItems = useMemo(

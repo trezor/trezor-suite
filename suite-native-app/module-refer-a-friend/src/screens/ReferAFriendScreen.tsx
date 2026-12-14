@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectActiveReferralAccount,
     selectReferralProgramData,
@@ -14,7 +15,8 @@ import {
 } from '@suite-native/refer-a-friend';
 
 export const ReferAFriendScreen = () => {
-    const { isReferAFriendFeatureAvailable } = useReferAFriend();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isReferAFriendFeatureAvailable } = useReferAFriend(selectedDeviceKey);
 
     const programData = useSelector(selectReferralProgramData);
     const activeReferralAccount = useSelector(selectActiveReferralAccount);
@@ -28,12 +30,16 @@ export const ReferAFriendScreen = () => {
         <Screen header={<ScreenHeader title={<Translation id="referAFriend.title" />} />}>
             {activeReferralAccount ? (
                 <ReferAFriendContentActive
+                    deviceKey={selectedDeviceKey}
                     programData={programData}
                     activeReferralAccount={activeReferralAccount}
                     referralRewards={referralRewards}
                 />
             ) : (
-                <ReferAFriendContentInactive programData={programData} />
+                <ReferAFriendContentInactive
+                    deviceKey={selectedDeviceKey}
+                    programData={programData}
+                />
             )}
         </Screen>
     );

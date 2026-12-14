@@ -5,6 +5,7 @@ import {
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type EarnListRootState,
     selectYieldClaimListItems,
@@ -24,7 +25,11 @@ import { YieldPositionsCard } from '../yield/YieldPositionsCard';
 
 const EMPTY_ARRAY = returnStableArrayIfEmpty<never>([]);
 
-export const EarnScreenHeader = () => {
+type EarnScreenHeaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EarnScreenHeader = ({ deviceKey }: EarnScreenHeaderProps) => {
     const { isDisabled: isStakingDisabled } = useMessageSystemEarnDashboard('staking');
     const { isDisabled: isYieldDisabled } = useMessageSystemEarnDashboard('yield');
 
@@ -79,7 +84,7 @@ export const EarnScreenHeader = () => {
             <VStack spacing="sp12">
                 <EarnBalanceCard />
                 <StakingPositionsCard />
-                <YieldPositionsCard />
+                <YieldPositionsCard deviceKey={deviceKey} />
             </VStack>
         </VStack>
     );

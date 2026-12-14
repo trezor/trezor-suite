@@ -101,7 +101,7 @@ export const DeviceFirmwareScreen = ({
             }
         >
             <VStack spacing="sp16">
-                <FirmwareVersionCard isUpdateRequired={false}>
+                <FirmwareVersionCard deviceKey={selectedDeviceKey} isUpdateRequired={false}>
                     {isFirmwareUpgradable && (
                         <Button
                             onPress={handleConfirmButtonPress}
@@ -115,7 +115,10 @@ export const DeviceFirmwareScreen = ({
                         </Button>
                     )}
                 </FirmwareVersionCard>
-                <FirmwareLanguageCard onChange={changeFirmwareLanguage} />
+                <FirmwareLanguageCard
+                    deviceKey={selectedDeviceKey}
+                    onChange={changeFirmwareLanguage}
+                />
             </VStack>
             <ConfirmBottomSheet
                 ref={bottomSheetRef}

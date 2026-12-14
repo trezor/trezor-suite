@@ -8,8 +8,8 @@ import {
     type DeviceRootState,
     selectDeviceId,
     selectDeviceUpdateFirmwareVersion,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
@@ -25,15 +25,16 @@ type CloseStateItem = {
 };
 const closeStateAtom = atom<CloseStateItem[]>([]);
 
-export const FirmwareUpdateAlert = () => {
+type FirmwareUpdateAlertProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FirmwareUpdateAlert = ({ deviceKey }: FirmwareUpdateAlertProps) => {
     const { translate } = useTranslate();
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const updateFirmwareVersion = useSelector((state: DeviceRootState) =>
-        selectDeviceUpdateFirmwareVersion(state, selectedDeviceKey),
+        selectDeviceUpdateFirmwareVersion(state, deviceKey),
     );
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
     const setCloseState = useSetAtom(closeStateAtom);

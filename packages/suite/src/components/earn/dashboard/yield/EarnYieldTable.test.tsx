@@ -31,18 +31,16 @@ const mockRewardsQueryState: ReturnType<typeof useGetMerklRewards> = {
 
 const renderYieldTable = (accounts: Account[]) => {
     const [account] = accounts;
+    const selectedDevice = account
+        ? mockSuiteDevice({ state: { staticSessionId: account.deviceState } })
+        : undefined;
     const { services } = createTestCompositionRoot<
         WithServices<DesktopAnalyticsDep>,
         MockSuiteState
     >({
         preloadedState: {
             ...mockInitialAppState,
-            device: {
-                ...mockInitialAppState.device,
-                selectedDevice: account
-                    ? mockSuiteDevice({ state: { staticSessionId: account.deviceState } })
-                    : undefined,
-            },
+            device: { ...mockInitialAppState.device, selectedDevice },
             wallet: { ...mockInitialAppState.wallet, accounts },
         },
         services: () => ({ analytics: mockDesktopAnalytics() }),
@@ -52,7 +50,7 @@ const renderYieldTable = (accounts: Account[]) => {
     render(
         <Provider store={services.store}>
             <ServicesProvider services={services}>
-                <EarnYieldTable onReady={onReady} />
+                <EarnYieldTable deviceKey={selectedDevice?.key} onReady={onReady} />
             </ServicesProvider>
         </Provider>,
     );

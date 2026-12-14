@@ -4,6 +4,7 @@ import {
     type ReferralProgramData,
     type ReferralRewards,
 } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import {
     BannerFull,
@@ -26,6 +27,7 @@ import { HowItWorksCollapsibleCard } from './HowItWorksCollapsibleCard';
 import { RewardsCard } from './RewardsCard';
 
 type ReferAFriendContentActiveProps = {
+    deviceKey: DeviceKey | undefined;
     programData: ReferralProgramData;
     activeReferralAccount: ActiveReferralAccount;
     referralRewards: ReferralRewards;
@@ -41,6 +43,7 @@ const surfaceWrapperStyle = prepareNativeStyle(({ borders, colors }) => ({
 }));
 
 export const ReferAFriendContentActive = ({
+    deviceKey,
     programData,
     activeReferralAccount,
     referralRewards,
@@ -115,7 +118,7 @@ export const ReferAFriendContentActive = ({
                 <RewardsCard programData={programData} rewards={referralRewards} />
             </VStack>
             <HowItWorksCollapsibleCard programData={programData} isProgramActive />
-            <FaqCollapsibleCard programData={programData} isProgramActive />
+            <FaqCollapsibleCard deviceKey={deviceKey} programData={programData} isProgramActive />
         </VStack>
     );
 };

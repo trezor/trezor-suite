@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountsListWithFilter, type OnSelectAccount } from '@suite-native/accounts';
 import { DeviceManagerScreenHeader } from '@suite-native/device-manager';
 import { AccountsRediscoveryNeededWarning } from '@suite-native/discovery';
@@ -22,6 +24,7 @@ type ScreenNavigationProps = StackToStackCompositeScreenProps<
 
 export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => {
     const isScreenReady = useIsAccountsScreenReady();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const networksFilter = useMemo(
         () => route.params?.networksFilter ?? [],
@@ -41,6 +44,7 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
                 noBottomPadding
             >
                 <AccountsListWithFilter
+                    deviceKey={selectedDeviceKey}
                     title={
                         <Translation id="moduleAccountManagement.accountsScreen.accountsTitle" />
                     }

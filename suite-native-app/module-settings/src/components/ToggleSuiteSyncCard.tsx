@@ -2,13 +2,10 @@ import { useContext } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    selectDeviceStaticSessionId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceStaticSessionId } from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { injectTurnOffSuiteSync, injectTurnOnSuiteSync } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { injectNativeAnalytics, events as nativeEvents } from '@suite-native/analytics';
 import { TouchableSwitchRow } from '@suite-native/atoms';
@@ -17,7 +14,11 @@ import { StorageContext } from '@suite-native/storage';
 import { useShowSuiteSyncEnabledToast, useSuiteSyncErrorHandler } from '@suite-native/suite-sync';
 import { useServices } from '@trezor/dependency-injection';
 
-export const ToggleSuiteSyncCard = () => {
+type ToggleSuiteSyncCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ToggleSuiteSyncCard = ({ deviceKey }: ToggleSuiteSyncCardProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const storageContext = useContext(StorageContext);
     const { showAlert } = useAlert();
@@ -30,9 +31,8 @@ export const ToggleSuiteSyncCard = () => {
 
     const { handleSuiteSyncError } = useSuiteSyncErrorHandler();
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
-        selectDeviceStaticSessionId(state, selectedDeviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
 
     const showSuiteSyncDisableConfirmationAlert = () => {

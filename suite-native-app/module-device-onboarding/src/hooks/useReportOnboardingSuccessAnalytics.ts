@@ -9,23 +9,22 @@ import {
     selectDeviceModel,
     selectIsDeviceBackupRequired,
     selectIsDeviceProtectedByPin,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
 
 import { onboardingAnalyticsAtom } from '../../atoms';
 
-export const useReportOnboardingSuccessAnalytics = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+export const useReportOnboardingSuccessAnalytics = (deviceKey: DeviceKey | undefined) => {
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceModel(state, selectedDeviceKey),
+        selectDeviceModel(state, deviceKey),
     );
     const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
-        selectIsDeviceBackupRequired(state, selectedDeviceKey),
+        selectIsDeviceBackupRequired(state, deviceKey),
     );
     const isDeviceProtectedByPin = useSelector((state: DeviceRootState) =>
-        selectIsDeviceProtectedByPin(state, selectedDeviceKey),
+        selectIsDeviceProtectedByPin(state, deviceKey),
     );
     const onboardingAnalytics = useAtomValue(onboardingAnalyticsAtom);
     const { analytics } = useServices(injectNativeAnalytics);

@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Translation } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
 import { TREZOR_SUPPORT_FW_REVISION_CHECK_FAILED_MOBILE_URL } from '@trezor/urls';
@@ -6,8 +7,14 @@ import { CloseButton } from './CloseButton';
 import { DeviceCompromisedModalContent } from './DeviceCompromisedModalContent';
 import { useCloseFirmwareChecksFailScreen } from './useCloseFirmwareChecksFailScreen';
 
-export const DeviceIdCheckFailModalContent = () => {
-    const { canClose, handleClose } = useCloseFirmwareChecksFailScreen();
+type DeviceIdCheckFailModalContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceIdCheckFailModalContent = ({
+    deviceKey,
+}: DeviceIdCheckFailModalContentProps) => {
+    const { canClose, handleClose } = useCloseFirmwareChecksFailScreen(deviceKey);
 
     return (
         <DeviceCompromisedModalContent

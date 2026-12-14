@@ -7,11 +7,8 @@ import {
     selectWalletAssetKey,
     selectWalletAssetSignVerifyAccounts,
 } from '@suite-common/assets';
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Translation } from '@suite-native/intl';
 import {
@@ -32,6 +29,7 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 >;
 
 type AssetSettingsSignVerifyActionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
     onOpenSignVerifyAccounts: () => void;
@@ -39,6 +37,7 @@ type AssetSettingsSignVerifyActionProps = {
 };
 
 export const AssetSettingsSignVerifyAction = ({
+    deviceKey,
     networkSymbol,
     tokenContract,
     onOpenSignVerifyAccounts,
@@ -50,9 +49,8 @@ export const AssetSettingsSignVerifyAction = ({
     const signVerifyAccounts = useSelector((state: AssetTableState) =>
         selectWalletAssetSignVerifyAccounts(state, assetKey),
     );
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const navigation = useNavigation<NavigationProps>();
 

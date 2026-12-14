@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { isDevelopOrDebugEnv } from '@suite-native/config';
 import { BootloaderModeScreen } from '@suite-native/device-bootloader-mode';
 import {
@@ -72,6 +73,7 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootStackNavigator = () => {
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const shouldDisplayTradingResidenceOnboarding = useSelector(
         selectShouldDisplayTradingResidenceOnboarding,
     );
@@ -155,7 +157,9 @@ export const RootStackNavigator = () => {
             />
             <RootStack.Group
                 screenLayout={({ children }) => (
-                    <EarnDeviceConnectionGuard>{children}</EarnDeviceConnectionGuard>
+                    <EarnDeviceConnectionGuard deviceKey={selectedDeviceKey}>
+                        {children}
+                    </EarnDeviceConnectionGuard>
                 )}
             >
                 <RootStack.Screen

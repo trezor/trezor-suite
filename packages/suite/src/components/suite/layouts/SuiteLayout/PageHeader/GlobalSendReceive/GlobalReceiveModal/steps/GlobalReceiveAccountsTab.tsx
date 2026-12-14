@@ -43,7 +43,7 @@ export const GlobalReceiveAccountsTab = ({
 }: GlobalReceiveAccountsTabProps) => {
     const { device } = useDevice();
     const { isDiscoveryRunning } = useDiscovery();
-    const accountsOptions = useAccountsOptions();
+    const accountsOptions = useAccountsOptions(device?.key);
     const accountOptions = useFilterAccounts(accountsOptions);
     const isAddAccountDisabled = isDiscoveryRunning || !device?.connected || !device?.available;
 

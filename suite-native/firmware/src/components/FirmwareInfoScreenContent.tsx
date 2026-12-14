@@ -1,18 +1,18 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectHasDeviceFirmwareInstalled,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectHasDeviceFirmwareInstalled } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { IconList, IconListTextItem, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
-export const FirmwareInfoScreenContent = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+type FirmwareInfoScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FirmwareInfoScreenContent = ({ deviceKey }: FirmwareInfoScreenContentProps) => {
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
-        selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
+        selectHasDeviceFirmwareInstalled(state, deviceKey),
     );
 
     const item1TranslationId = hasDeviceFirmwareInstalled

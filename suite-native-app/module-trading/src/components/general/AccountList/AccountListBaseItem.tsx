@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState, selectDeviceKeyByStaticSessionId } from '@suite-common/device';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { useCoinLabel } from '@suite-native/device';
@@ -79,7 +80,10 @@ export const AccountListBaseItem = ({
 }: AccountListBaseItemProps) => {
     const { applyStyle } = useNativeStyles();
     const { translate } = useTranslate();
-    const coinLabel = useCoinLabel();
+    const accountDeviceKey = useSelector((state: DeviceRootState) =>
+        selectDeviceKeyByStaticSessionId(state, account.deviceState),
+    );
+    const coinLabel = useCoinLabel(accountDeviceKey);
 
     const cryptoValue = isAddressDetail ? (address?.balance ?? '0') : account.availableBalance;
 

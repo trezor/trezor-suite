@@ -8,10 +8,10 @@ import {
     type DeviceRootState,
     selectDeviceModel,
     selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { HAS_BRANDED_PLASTIC_WRAP_PACKAGING } from '@suite-common/device-authenticity';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column, H3, Icon, Note, Paragraph, Text, TextButton, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { DeviceModelInternal, models } from '@trezor/device-utils';
@@ -135,12 +135,13 @@ const getNoFirmwareConfirmationItems = (isBelowTablet: boolean, hasBrandedPlasti
     ] as const satisfies SecurityConfirmationItem[];
 
 type CommonUILayoutProps = {
+    deviceKey: DeviceKey | undefined;
     onPrimaryButtonClick: () => void;
     PrimaryButtonWrapper: FC<PropsWithChildren>;
     dataTestId: string;
 };
 
-type BaseLayoutWithFlowProps = CommonUILayoutProps & {
+type BaseLayoutWithFlowProps = Omit<CommonUILayoutProps, 'deviceKey'> & {
     heading: ReactNode;
     description?: ReactNode;
     secondaryButtonLabel: ReactNode;
@@ -288,14 +289,14 @@ const BaseLayoutWithFlow = ({
  * UI Layout with soft wording to routinely check a fresh device.
  */
 const UILayoutWithoutFirmware = ({
+    deviceKey,
     onPrimaryButtonClick,
     PrimaryButtonWrapper,
     dataTestId,
 }: CommonUILayoutProps) => {
     const { isBelowTablet } = useLayoutSize();
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel =
-        useSelector((state: DeviceRootState) => selectDeviceModel(state, selectedDeviceKey)) ??
+        useSelector((state: DeviceRootState) => selectDeviceModel(state, deviceKey)) ??
         DeviceModelInternal.UNKNOWN;
 
     return (
@@ -377,6 +378,7 @@ const UninitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckPr
     return (
         <UILayoutComponent
             key={device?.path}
+            deviceKey={device?.key}
             onPrimaryButtonClick={handleSetupButtonClick}
             PrimaryButtonWrapper={TakesManyMinutesTooltip}
             dataTestId="@onboarding/device-check/setup-button"
@@ -400,6 +402,7 @@ const InitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProp
     return (
         <UILayoutWithFirmware
             key={device?.path}
+            deviceKey={device?.key}
             onPrimaryButtonClick={handleContinueButtonClick}
             PrimaryButtonWrapper={({ children }: PropsWithChildren) => children}
             dataTestId="@onboarding/complete-onboarding"

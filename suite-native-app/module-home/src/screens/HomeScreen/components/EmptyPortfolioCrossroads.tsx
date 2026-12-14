@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     AnimatedVStack,
@@ -59,12 +60,16 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const EmptyPortfolioCrossroads = () => {
+type EmptyPortfolioCrossroadsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EmptyPortfolioCrossroads = ({ deviceKey }: EmptyPortfolioCrossroadsProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<NavigationProps>();
     const { applyStyle } = useNativeStyles();
 
-    const { onConnectDevicePress } = useConnectDeviceHandler();
+    const { onConnectDevicePress } = useConnectDeviceHandler(deviceKey);
     const isGetTrezorBannerClosed = useSelector(selectIsGetTrezorBannerClosed);
     const areGetTrezorPromoBannersDisabled = useSelector(selectAreGetTrezorPromoBannersDisabled);
 

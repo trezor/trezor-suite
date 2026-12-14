@@ -64,6 +64,7 @@ const renderNavigation = async (
     };
     const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
     const hook = await renderHookWithStoreProvider(useYieldPromoNavigation, {
+        initialProps: selectedDevice.key,
         services,
         preloadedState,
     });

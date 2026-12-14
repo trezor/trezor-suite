@@ -194,7 +194,7 @@ export const SettingsDevicePage = () => {
                 title={<Translation id="TR_PASSPHRASE" />}
                 icon={PasswordIcon}
             >
-                <Passphrase isDeviceLocked={isDeviceLocked} />
+                <Passphrase deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
             </SettingsSection>
 
             <SettingsSection
@@ -234,7 +234,7 @@ export const SettingsDevicePage = () => {
                     title={<Translation id="TR_PERSONALIZATION" />}
                     icon={PaletteIcon}
                 >
-                    <DeviceLabel isDeviceLocked={isDeviceLocked} />
+                    <DeviceLabel deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
                     <Homescreen isDeviceLocked={isDeviceLocked} />
                     <DisplayRotation isDeviceLocked={isDeviceLocked} />
                     <Brightness isDeviceLocked={isDeviceLocked} />
@@ -279,7 +279,9 @@ export const SettingsDevicePage = () => {
                 icon={GhostIcon}
             >
                 <WipeDevice isDeviceLocked={isDeviceLocked} />
-                {isNormalMode && <WipeCode isDeviceLocked={isDeviceLocked} />}
+                {isNormalMode && (
+                    <WipeCode deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                )}
                 <CustomFirmware />
             </SettingsSection>
         </SettingsLayout>

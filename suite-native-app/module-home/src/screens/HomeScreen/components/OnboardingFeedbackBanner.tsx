@@ -2,11 +2,8 @@ import { StyleSheet } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    selectDeviceInternalModel,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceInternalModel } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Box, Button, HStack, IconButton, Image, Text, VStack } from '@suite-native/atoms';
 import { setIsOnboardingFeedbackBannerEnabled } from '@suite-native/banners';
@@ -31,13 +28,16 @@ const overlayStyle = prepareNativeStyle(() => ({
     opacity: 0.1,
 }));
 
-export const OnboardingFeedbackBanner = () => {
+type OnboardingFeedbackBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const OnboardingFeedbackBanner = ({ deviceKey }: OnboardingFeedbackBannerProps) => {
     const { applyStyle } = useNativeStyles();
     const openLink = useOpenLink();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceInternalModel(state, selectedDeviceKey),
+        selectDeviceInternalModel(state, deviceKey),
     );
 
     const handleBannerAction = (action: 'open' | 'close') => {

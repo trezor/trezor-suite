@@ -41,7 +41,7 @@ jest.mock('../concierge/ConciergeAlert', () => ({
 
 describe('SellTab', () => {
     const renderSellTab = async (overrides: Record<string, unknown> = {}) => {
-        const result = await renderWithTradingProvider(<SellTab />, {
+        const result = await renderWithTradingProvider(<SellTab deviceKey={undefined} />, {
             overrides,
             services: {
                 ...services,

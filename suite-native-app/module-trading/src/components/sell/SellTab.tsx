@@ -1,20 +1,20 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { PortfolioTrackerInfo } from '@suite-native/trading-atoms';
 import { selectIsTradingSellEnabled } from '@suite-native/trading-state';
 
 import { SellTabContent } from './SellTabContent';
 import { TradingTypeDisabled } from '../general/Error/TradingTypeDisabled';
 
-const SellTabEnabled = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+type SellTabProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+const SellTabEnabled = ({ deviceKey }: SellTabProps) => {
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
 
     if (isPortfolioTrackerDevice) {
@@ -24,12 +24,12 @@ const SellTabEnabled = () => {
     return <SellTabContent />;
 };
 
-export const SellTab = () => {
+export const SellTab = ({ deviceKey }: SellTabProps) => {
     const isSellEnabled = useSelector(selectIsTradingSellEnabled);
 
     if (!isSellEnabled) {
         return <TradingTypeDisabled tradingType="sell" />;
     }
 
-    return <SellTabEnabled />;
+    return <SellTabEnabled deviceKey={deviceKey} />;
 };

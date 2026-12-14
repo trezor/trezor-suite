@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { changeCoinVisibilityThunk, selectEnabledNetworks } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -20,10 +21,11 @@ import { coinEnablingFormValidationSchema } from '../coinEnablingSchema';
 import { DiscoveryCoinsFilter } from './DiscoveryCoinsFilter';
 
 type CoinEnablingFormProps = {
+    deviceKey: DeviceKey | undefined;
     searchQuery: string;
 };
 
-export const CoinEnablingForm = ({ searchQuery }: CoinEnablingFormProps) => {
+export const CoinEnablingForm = ({ deviceKey, searchQuery }: CoinEnablingFormProps) => {
     const allNetworkSymbols = useSelector(selectSupportedNetworkSymbols);
 
     const enabledNetworks = useSelector(selectEnabledNetworks);
@@ -81,6 +83,7 @@ export const CoinEnablingForm = ({ searchQuery }: CoinEnablingFormProps) => {
     return (
         <Form form={form}>
             <DiscoveryCoinsFilter
+                deviceKey={deviceKey}
                 searchQuery={searchQuery}
                 onDisablingLastCoin={showLastNetworkAlert}
             />

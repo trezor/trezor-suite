@@ -72,7 +72,10 @@ export const ContinueOnTrezorScreenContent = ({
                     size="large"
                     maxHeight={windowHeight * DEVICE_IMAGE_MAX_HEIGHT_RATIO}
                 />
-                <ConnectorImage maxHeight={windowHeight * CONNECTOR_IMAGE_MAX_HEIGHT_RATIO} />
+                <ConnectorImage
+                    deviceKey={selectedDeviceKey}
+                    maxHeight={windowHeight * CONNECTOR_IMAGE_MAX_HEIGHT_RATIO}
+                />
             </Box>
         </VStack>
     );

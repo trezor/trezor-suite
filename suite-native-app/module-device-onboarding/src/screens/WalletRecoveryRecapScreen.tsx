@@ -1,5 +1,7 @@
 import { useSharedValue } from 'react-native-reanimated';
+import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Screen } from '@suite-native/navigation';
 import {
     SwipeableWalkthrough,
@@ -16,6 +18,7 @@ import { useExitAlert } from '../hooks/useExitAlert';
 
 export const WalletRecoveryRecapScreen = () => {
     const currentStepIndex = useSharedValue(0);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { handleExitButtonPress } = useExitAlert();
 
     return (
@@ -35,7 +38,10 @@ export const WalletRecoveryRecapScreen = () => {
                 totalSteps={WALLET_RECOVERY_RECAP_STEPS}
             >
                 <WalletRecoveryRecapStep1 currentStepIndex={currentStepIndex} />
-                <WalletRecoveryRecapStep2 currentStepIndex={currentStepIndex} />
+                <WalletRecoveryRecapStep2
+                    currentStepIndex={currentStepIndex}
+                    deviceKey={selectedDeviceKey}
+                />
             </SwipeableWalkthrough>
         </Screen>
     );

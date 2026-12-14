@@ -1,12 +1,9 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectHasBitcoinOnlyFirmware,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingAssetOption, selectTradeableAssetBalances } from '@suite-common/trading';
 import { getMainnets } from '@suite-common/wallet-config';
 import {
@@ -28,6 +25,7 @@ import {
 export type GlobalReceiveAssetCatalogStatus = 'loading' | 'ready' | 'error';
 
 export type UseGlobalReceiveAssetsParams = {
+    deviceKey: DeviceKey | undefined;
     search: string;
     networkSymbols: NetworkSymbol[];
     otherAssetsLimit?: number;
@@ -53,16 +51,16 @@ const getCatalogStatus = (isReady: boolean, hasError: boolean): GlobalReceiveAss
  * Device support is applied locally, never included in the request or cache key.
  */
 export const useGlobalReceiveAssets = ({
+    deviceKey,
     search,
     networkSymbols,
     otherAssetsLimit,
 }: UseGlobalReceiveAssetsParams): UseGlobalReceiveAssetsReturn => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
-        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+        selectHasBitcoinOnlyFirmware(state, deviceKey),
     );
     const supportedNetworkSymbols = useSelector((state: DeviceRootState & NetworksRootState) =>
-        selectDeviceSupportedNetworks(state, selectedDeviceKey),
+        selectDeviceSupportedNetworks(state, deviceKey),
     );
     const balances = useSelector(selectTradeableAssetBalances);
     const accounts = useSelector(selectAllAccountsToList);
@@ -73,6 +71,7 @@ export const useGlobalReceiveAssets = ({
         isFetching,
         refetch,
     } = useRankedTokenDefinitions({
+        deviceKey,
         isFetchEnabled: true,
     });
 

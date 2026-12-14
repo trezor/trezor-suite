@@ -3,6 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TradingTokenMetadataProvider } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { VStack } from '@suite-native/atoms';
@@ -25,7 +27,11 @@ import { TradingTabContent } from '../components/general/TradingTabContent';
 import { TRADING_CONTENT_LAYOUT_TRANSITION } from '../constants';
 import { useActiveTradingTypeReaction } from '../hooks/general/useActiveTradingTypeReaction';
 
-const TradingScreenContent = () => {
+type TradingScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+const TradingScreenContent = ({ deviceKey }: TradingScreenContentProps) => {
     const tradeToBeOpened = useSelector(selectTradeToBeOpened);
     const hasActiveTradingType = useSelector(selectHasActiveTradingType);
     const navigation = useNavigation<NavigationProps>();
@@ -53,7 +59,7 @@ const TradingScreenContent = () => {
             <TradingEnvironmentWarning />
             <Header />
             <VStack spacing="sp16" paddingHorizontal="sp16" flex={1}>
-                <TradingTabContent />
+                <TradingTabContent deviceKey={deviceKey} />
                 <HistoryButton />
                 <Footer />
             </VStack>
@@ -63,6 +69,7 @@ const TradingScreenContent = () => {
 
 export const TradingScreen = () => {
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     if (!isTradingEnabled) {
         return null;
@@ -75,7 +82,7 @@ export const TradingScreen = () => {
             header={<TradingScreenHeader />}
             contentLayoutTransition={TRADING_CONTENT_LAYOUT_TRANSITION}
         >
-            <TradingScreenContent />
+            <TradingScreenContent deviceKey={selectedDeviceKey} />
             <LegalGatewayContextMessage marginVertical="sp16" marginHorizontal="sp16" />
         </Screen>
     );

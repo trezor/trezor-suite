@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { SectionItem } from '@trezor/product-components';
 
 import { ChangeDeviceLabelForm } from '#src/components/suite/ChangeDeviceLabelForm';
@@ -10,10 +11,11 @@ import { MAX_LABEL_LENGTH } from '#src/constants/suite/device';
 import { useChangeDeviceLabel } from '#src/hooks/suite/useChangeDeviceLabel';
 
 type DeviceLabelProps = {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 };
 
-export const DeviceLabel = ({ isDeviceLocked }: DeviceLabelProps) => {
+export const DeviceLabel = ({ deviceKey, isDeviceLocked }: DeviceLabelProps) => {
     const { form, handleSubmit } = useChangeDeviceLabel();
 
     const onSubmit = useCallback(
@@ -43,6 +45,7 @@ export const DeviceLabel = ({ isDeviceLocked }: DeviceLabelProps) => {
                     actions={
                         <Form form={form} formState={formState}>
                             <ChangeDeviceLabelForm
+                                deviceKey={deviceKey}
                                 isVertical
                                 isDeviceLocked={isDeviceLocked}
                                 onClick={onSubmit}

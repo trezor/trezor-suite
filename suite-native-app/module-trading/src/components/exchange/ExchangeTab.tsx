@@ -4,21 +4,24 @@ import {
     type DeviceRootState,
     selectHasBitcoinOnlyFirmware,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { BtcOnlyFirmwareInfo, PortfolioTrackerInfo } from '@suite-native/trading-atoms';
 import { selectIsTradingExchangeEnabled } from '@suite-native/trading-state';
 
 import { ExchangeTabContent } from './ExchangeTabContent';
 import { TradingTypeDisabled } from '../general/Error/TradingTypeDisabled';
 
-const ExchangeTabEnabled = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+type ExchangeTabProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+const ExchangeTabEnabled = ({ deviceKey }: ExchangeTabProps) => {
     const hasBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
-        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+        selectHasBitcoinOnlyFirmware(state, deviceKey),
     );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
 
     if (isPortfolioTrackerDevice) {
@@ -32,12 +35,12 @@ const ExchangeTabEnabled = () => {
     return <ExchangeTabContent />;
 };
 
-export const ExchangeTab = () => {
+export const ExchangeTab = ({ deviceKey }: ExchangeTabProps) => {
     const isExchangeEnabled = useSelector(selectIsTradingExchangeEnabled);
 
     if (!isExchangeEnabled) {
         return <TradingTypeDisabled tradingType="exchange" />;
     }
 
-    return <ExchangeTabEnabled />;
+    return <ExchangeTabEnabled deviceKey={deviceKey} />;
 };

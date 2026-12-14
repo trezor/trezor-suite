@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { events as commonEvents } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { changeCoinVisibilityThunk } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -42,6 +43,7 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 export const CoinEnablingInitScreen = () => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const navigation = useNavigation<NavigationProps>();
     useInterceptNativeNavigation();
 
@@ -96,7 +98,7 @@ export const CoinEnablingInitScreen = () => {
         >
             <AnimatedBox layout={LinearTransition} flex={1}>
                 <Form form={form}>
-                    <DiscoveryCoinsFilter searchQuery={searchQuery} />
+                    <DiscoveryCoinsFilter deviceKey={selectedDeviceKey} searchQuery={searchQuery} />
                 </Form>
             </AnimatedBox>
         </Screen>

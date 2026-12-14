@@ -61,7 +61,6 @@ jest.mock('@suite-native/accounts', () => ({
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectIsPortfolioTrackerDevice: jest.fn(),
-    selectSelectedDeviceKey: () => undefined,
 }));
 
 jest.mock('@suite-native/device', () => ({
@@ -90,7 +89,9 @@ describe('AssetDetailActions', () => {
     });
 
     it('opens receive with the selected asset prefiltered', async () => {
-        const { getByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { getByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         fireEvent.press(getByTestId('@assets/asset-detail/receive-button'));
 
@@ -106,7 +107,9 @@ describe('AssetDetailActions', () => {
     it('opens the receive address directly when the asset has one account', async () => {
         mockAssetAccounts.mockReturnValue([mockAccount]);
 
-        const { getByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { getByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         fireEvent.press(getByTestId('@assets/asset-detail/receive-button'));
 
@@ -126,7 +129,9 @@ describe('AssetDetailActions', () => {
             getAccountRow(mockSecondAccount.key),
         ]);
 
-        const { getByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { getByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         fireEvent.press(getByTestId('@assets/asset-detail/send-button'));
 
@@ -141,7 +146,9 @@ describe('AssetDetailActions', () => {
     it('opens send outputs directly when the asset has one account', async () => {
         mockSendableAccountRows.mockReturnValue([getAccountRow(mockAccountKey)]);
 
-        const { getByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { getByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         fireEvent.press(getByTestId('@assets/asset-detail/send-button'));
 
@@ -155,7 +162,9 @@ describe('AssetDetailActions', () => {
     });
 
     it('offers no send button when there are no sendable accounts', async () => {
-        const { queryByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { queryByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         expect(queryByTestId('@assets/asset-detail/send-button')).toBeNull();
         expect(queryByTestId('@assets/asset-detail/receive-button')).not.toBeNull();
@@ -165,7 +174,9 @@ describe('AssetDetailActions', () => {
         mockSendableAccountRows.mockReturnValue([getAccountRow(mockAccountKey)]);
         mockIsPortfolioTrackerDevice.mockReturnValue(true);
 
-        const { queryByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { queryByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         expect(queryByTestId('@assets/asset-detail/send-button')).toBeNull();
         expect(queryByTestId('@assets/asset-detail/receive-button')).not.toBeNull();
@@ -175,7 +186,9 @@ describe('AssetDetailActions', () => {
         mockSendableAccountRows.mockReturnValue([getAccountRow(mockAccountKey)]);
         mockHasFirmwareAuthenticityCheckHardFailed.mockReturnValue(true);
 
-        const { queryByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { queryByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         expect(queryByTestId('@assets/asset-detail/receive-button')).toBeNull();
         expect(queryByTestId('@assets/asset-detail/send-button')).not.toBeNull();
@@ -184,7 +197,9 @@ describe('AssetDetailActions', () => {
     it('renders nothing once neither action is left to offer', async () => {
         mockHasFirmwareAuthenticityCheckHardFailed.mockReturnValue(true);
 
-        const { queryByTestId } = await renderWithStoreProvider(<AssetDetailActions />);
+        const { queryByTestId } = await renderWithStoreProvider(
+            <AssetDetailActions deviceKey={undefined} />,
+        );
 
         expect(queryByTestId('@assets/asset-detail/receive-button')).toBeNull();
         expect(queryByTestId('@assets/asset-detail/send-button')).toBeNull();

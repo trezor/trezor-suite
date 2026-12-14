@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AddCoinFlowType, type CloseActionType } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -15,6 +16,7 @@ import { SearchableAccountsListHeader } from './SearchableAccountsListHeader';
 const EMPTY_NETWORKS_FILTER: NetworkSymbol[] = [];
 
 type AccountsListWithFilterProps = {
+    deviceKey: DeviceKey | undefined;
     onSelectAccount: OnSelectAccount;
     title: ReactNode;
     flowType?: AddCoinFlowType;
@@ -30,6 +32,7 @@ type AccountsListWithFilterProps = {
 };
 
 export const AccountsListWithFilter = ({
+    deviceKey,
     onSelectAccount,
     title,
     flowType,
@@ -88,6 +91,7 @@ export const AccountsListWithFilter = ({
     return (
         <>
             <SearchableAccountsListHeader
+                deviceKey={deviceKey}
                 title={title}
                 onSearchInputChange={setSearchValue}
                 isSearchActive={isSearchActive}
@@ -108,7 +112,10 @@ export const AccountsListWithFilter = ({
                 tokenContract={tokenContract}
                 ListHeaderComponent={<>{children}</>}
                 ListEmptyComponent={
-                    <AccountsListEmptyPlaceholder isFilterEmpty={!searchValue.length} />
+                    <AccountsListEmptyPlaceholder
+                        deviceKey={deviceKey}
+                        isFilterEmpty={!searchValue.length}
+                    />
                 }
                 ListFooterComponent={
                     hideNetworkFilter ? undefined : (

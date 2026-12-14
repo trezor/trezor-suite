@@ -11,8 +11,8 @@ import {
     selectIsAnyPhysicalDeviceConnectedViaUsb,
     selectIsDeviceAuthorized,
     selectIsDeviceThpLocked,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     AuthorizeDeviceStackRoutes,
     type HomeStackParamList,
@@ -30,16 +30,15 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const useConnectDeviceHandler = () => {
+export const useConnectDeviceHandler = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceAuthorized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceAuthorized(state, selectedDeviceKey),
+        selectIsDeviceAuthorized(state, deviceKey),
     );
     const isDeviceThpLocked = useSelector((state: DeviceRootState) =>
-        selectIsDeviceThpLocked(state, selectedDeviceKey),
+        selectIsDeviceThpLocked(state, deviceKey),
     );
     const isAnyPhysicalDeviceConnectedViaUsb = useSelector(
         selectIsAnyPhysicalDeviceConnectedViaUsb,

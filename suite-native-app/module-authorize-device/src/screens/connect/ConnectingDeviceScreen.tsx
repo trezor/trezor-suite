@@ -1,5 +1,7 @@
 import { ActivityIndicator } from 'react-native';
+import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Box, Text, VStack, resetLetterSpacingOnAndroidStyle } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
@@ -16,7 +18,8 @@ const screenStyle = prepareNativeStyle(() => ({
 }));
 
 export const ConnectingDeviceScreen = () => {
-    useOnDeviceReadyNavigation();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    useOnDeviceReadyNavigation(selectedDeviceKey);
     useInterceptNativeNavigation();
 
     const { applyStyle } = useNativeStyles();

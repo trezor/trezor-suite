@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type EarnListRootState,
     type YieldPromoListItem as YieldPromoListItemType,
@@ -44,7 +45,11 @@ const YieldPromoListHeader = () => (
     </HStack>
 );
 
-export const YieldPromoList = () => {
+type YieldPromoListProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldPromoList = ({ deviceKey }: YieldPromoListProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const { isDisabled } = useMessageSystemEarnDashboard('yield');
 
@@ -73,7 +78,7 @@ export const YieldPromoList = () => {
         chosenAccounts,
         pendingEnableSymbol,
         onPromoItemPress,
-    } = useYieldPromoNavigation();
+    } = useYieldPromoNavigation(deviceKey);
 
     const onItemPress = useCallback(
         (item: YieldPromoListItemType) => {

@@ -7,6 +7,7 @@ import {
     selectIsReferralWalletDescriptorAvailable,
     selectReferralProgramData,
 } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { Box, Button, Card, Text, VStack } from '@suite-native/atoms';
@@ -45,12 +46,16 @@ const voucherCardStyle = prepareNativeStyle(
     }),
 );
 
-export const ReferAFriendCard = () => {
+type ReferAFriendCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ReferAFriendCard = ({ deviceKey }: ReferAFriendCardProps) => {
     const navigation = useNavigation<NavigationProps>();
     const { applyStyle, utils } = useNativeStyles();
     const { showAlert } = useAlert();
 
-    const { isReferAFriendFeatureAvailable } = useReferAFriend();
+    const { isReferAFriendFeatureAvailable } = useReferAFriend(deviceKey);
 
     const programData = useSelector(selectReferralProgramData);
     const isReferralWalletDescriptorAvailable = useSelector(

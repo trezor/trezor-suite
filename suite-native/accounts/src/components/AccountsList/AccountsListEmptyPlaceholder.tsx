@@ -2,11 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useRoute } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, PictogramTitleHeader, type PictogramTitleHeaderProps } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { ReceiveStackRoutes } from '@suite-native/navigation';
@@ -15,6 +12,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 const PLACEHOLDER_HEIGHT = 380;
 
 type AccountsListEmptyPlaceholderProps = {
+    deviceKey: DeviceKey | undefined;
     isFilterEmpty?: boolean;
 };
 
@@ -25,6 +23,7 @@ const titleVariant = prepareNativeStyle(_ => ({
 }));
 
 export const AccountsListEmptyPlaceholder = ({
+    deviceKey,
     isFilterEmpty,
 }: AccountsListEmptyPlaceholderProps) => {
     const { applyStyle } = useNativeStyles();
@@ -34,9 +33,8 @@ export const AccountsListEmptyPlaceholder = ({
         route.name === ReceiveStackRoutes.ReceiveAccounts ||
         route.name === ReceiveStackRoutes.ReceiveAddress;
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
 
     const pictogramTitleHeaderProps: Omit<PictogramTitleHeaderProps, 'variant'> = (() => {

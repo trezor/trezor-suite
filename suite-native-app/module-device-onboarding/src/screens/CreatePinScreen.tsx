@@ -29,7 +29,7 @@ export const CreatePinScreen = () => {
     );
     const { height: windowHeight } = useWindowDimensions();
 
-    const reportOnboardingSuccessAnalytics = useReportOnboardingSuccessAnalytics();
+    const reportOnboardingSuccessAnalytics = useReportOnboardingSuccessAnalytics(selectedDeviceKey);
 
     const { showAlert } = useAlert();
     const { onDeviceOnboardingFinishedNavigation } = useOnDeviceOnboardingFinishedNavigation();
@@ -97,7 +97,10 @@ export const CreatePinScreen = () => {
                         deviceModel={deviceModel || DeviceModelInternal.UNKNOWN}
                         maxHeight={windowHeight * DEVICE_IMAGE_MAX_HEIGHT_RATIO}
                     />
-                    <ConnectorImage maxHeight={windowHeight * CONNECTOR_IMAGE_MAX_HEIGHT_RATIO} />
+                    <ConnectorImage
+                        deviceKey={selectedDeviceKey}
+                        maxHeight={windowHeight * CONNECTOR_IMAGE_MAX_HEIGHT_RATIO}
+                    />
                 </Box>
             </VStack>
         </Screen>

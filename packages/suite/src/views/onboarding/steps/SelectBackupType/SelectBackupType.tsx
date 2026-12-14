@@ -15,8 +15,8 @@ import {
 import styled from 'styled-components';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectDeviceDefaultBackupType, selectSelectedDeviceKey } from '@suite-common/device';
-import { type BackupType } from '@suite-common/suite-types';
+import { selectDeviceDefaultBackupType } from '@suite-common/device';
+import { type BackupType, type DeviceKey } from '@suite-common/suite-types';
 import { Banner, Text } from '@trezor/components';
 
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
@@ -59,6 +59,7 @@ const BackupWarning = ({ id }: BackupWarningProps) => (
 );
 
 type SelectBackupTypeProps = {
+    deviceKey: DeviceKey | undefined;
     isDisabled: boolean;
     selected: BackupType;
     onSelect: (value: BackupType) => void;
@@ -67,6 +68,7 @@ type SelectBackupTypeProps = {
 };
 
 export const SelectBackupType = ({
+    deviceKey,
     selected,
     onSelect,
     isDisabled,
@@ -74,9 +76,8 @@ export const SelectBackupType = ({
     onOpen,
 }: SelectBackupTypeProps) => {
     const [isOpen, setIsOpen] = useState(false);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceDefaultBackupType = useSelector(state =>
-        selectDeviceDefaultBackupType(state, selectedDeviceKey),
+        selectDeviceDefaultBackupType(state, deviceKey),
     );
     const { isBelowTablet } = useLayoutSize();
 

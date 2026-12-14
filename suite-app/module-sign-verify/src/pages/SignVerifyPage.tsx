@@ -44,7 +44,7 @@ export const SignVerifyPage = () => {
         <WalletLayout title={title} isSubpage account={selectedAccount}>
             <WalletSubpageHeading title={title} />
 
-            {readyDevice === undefined && <ConnectDeviceGenericPromo />}
+            {readyDevice === undefined && <ConnectDeviceGenericPromo deviceKey={device?.key} />}
             <Card>
                 <SignVerifyTabs
                     page={activePage}

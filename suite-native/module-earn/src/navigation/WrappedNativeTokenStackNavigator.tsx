@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type WrappedNativeTokenStackParamList,
     WrappedNativeTokenStackRoutes,
@@ -19,6 +22,7 @@ const WrappedNativeTokenStack = createNativeStackNavigator<WrappedNativeTokenSta
 
 export const WrappedNativeTokenStackNavigator = () => {
     useDisableIOSGesture();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     return (
         <WrappedNativeTokenStack.Navigator screenOptions={stackNavigationOptionsConfig}>
@@ -44,7 +48,9 @@ export const WrappedNativeTokenStackNavigator = () => {
             />
             <WrappedNativeTokenStack.Group
                 screenLayout={({ children }) => (
-                    <EarnDeviceConnectionGuard>{children}</EarnDeviceConnectionGuard>
+                    <EarnDeviceConnectionGuard deviceKey={selectedDeviceKey}>
+                        {children}
+                    </EarnDeviceConnectionGuard>
                 )}
             >
                 <WrappedNativeTokenStack.Screen

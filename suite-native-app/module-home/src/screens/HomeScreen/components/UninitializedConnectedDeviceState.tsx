@@ -6,8 +6,8 @@ import {
     type DeviceRootState,
     selectDeviceModel,
     selectIsDeviceInitialized,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Button, Card, CenteredTitleHeader, VStack } from '@suite-native/atoms';
 import { ConfirmOnTrezorAnimation } from '@suite-native/confirm-on-trezor';
 import { Translation } from '@suite-native/intl';
@@ -35,17 +35,22 @@ const buttonStyle = prepareNativeStyle(_ => ({
     width: '100%',
 }));
 
-export const UninitializedConnectedDeviceState = () => {
+type UninitializedConnectedDeviceStateProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const UninitializedConnectedDeviceState = ({
+    deviceKey,
+}: UninitializedConnectedDeviceStateProps) => {
     const { applyStyle } = useNativeStyles();
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceModel(state, selectedDeviceKey),
+        selectDeviceModel(state, deviceKey),
     );
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInitialized(state, selectedDeviceKey),
+        selectIsDeviceInitialized(state, deviceKey),
     );
 
     const navigateToDeviceOnboarding = () => {

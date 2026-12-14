@@ -5,6 +5,7 @@ import {
     type ReferralProgramData,
     selectDoesReferralExistOnlyForOtherWallets,
 } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { BannerFull, Box, Button, Text, TextButton, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -18,6 +19,7 @@ import { VoucherCard } from './VoucherCard';
 import { useJoinReferAFriendProgram } from '../hooks/useJoinReferAFriendProgram';
 
 type ReferAFriendContentInactiveProps = {
+    deviceKey: DeviceKey | undefined;
     programData: ReferralProgramData;
 };
 
@@ -38,7 +40,10 @@ const TermsLink = ({ href, label }: TermsLinkProps) => (
     />
 );
 
-export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContentInactiveProps) => {
+export const ReferAFriendContentInactive = ({
+    deviceKey,
+    programData,
+}: ReferAFriendContentInactiveProps) => {
     const { applyStyle } = useNativeStyles();
     const { showAlert } = useAlert();
 
@@ -46,7 +51,7 @@ export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContent
         selectDoesReferralExistOnlyForOtherWallets,
     );
 
-    const joinReferAFriendProgram = useJoinReferAFriendProgram();
+    const joinReferAFriendProgram = useJoinReferAFriendProgram(deviceKey);
 
     const showTheyGetAlert = () => {
         showAlert({
@@ -132,7 +137,7 @@ export const ReferAFriendContentInactive = ({ programData }: ReferAFriendContent
                 />
             )}
             <HowItWorksCollapsibleCard programData={programData} />
-            <FaqCollapsibleCard programData={programData} />
+            <FaqCollapsibleCard deviceKey={deviceKey} programData={programData} />
         </VStack>
     );
 };

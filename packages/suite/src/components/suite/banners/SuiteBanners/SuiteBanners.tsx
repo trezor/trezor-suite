@@ -93,7 +93,7 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
 
     // firmware hash & revision check (performed when connecting a device), either of them may fail
     if (firmwareRevisionError || firmwareHashError) {
-        banner = <FirmwareAuthenticityCheckBanner />;
+        banner = <FirmwareAuthenticityCheckBanner deviceKey={device?.key} />;
         priority = 91;
     } else if (isDeviceBackupUnfinished) {
         banner = <FailedBackup />;

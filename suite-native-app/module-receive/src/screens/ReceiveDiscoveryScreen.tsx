@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectDiscoveryForSelectedDevice } from '@suite-common/wallet-core';
 import { CenteredTitleHeader, Spinner, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -20,7 +21,11 @@ export const ReceiveDiscoveryScreen = ({
 }: StackProps<ReceiveStackParamList, ReceiveStackRoutes.ReceiveDiscovery>) => {
     const { asset } = route.params;
 
-    const { navigateToReceiveScreen } = useReceiveNavigation({ isReplaceRequired: true });
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { navigateToReceiveScreen } = useReceiveNavigation({
+        deviceKey: selectedDeviceKey,
+        isReplaceRequired: true,
+    });
     const { status } = useSelector(selectDiscoveryForSelectedDevice) ?? {};
 
     const loadingState = useMemo(() => {

@@ -30,7 +30,7 @@ export const useGlobalHooks = () => {
     useDetectDeviceError();
     useHandleDeviceAuthorization();
     useReportDeviceCompromised({ device });
-    useRenderDeviceDangerBanner();
+    useRenderDeviceDangerBanner(device?.key);
     useDeviceCompromisedNotification();
     useRetryFwAuthenticityChecks();
 };

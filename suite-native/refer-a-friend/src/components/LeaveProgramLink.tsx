@@ -1,12 +1,9 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
 import { leaveReferralProgramThunk } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -15,17 +12,15 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 type LeaveProgramLinkProps = {
+    deviceKey: DeviceKey | undefined;
     label: ReactNode;
 };
 
-export const LeaveProgramLink = ({ label }: LeaveProgramLinkProps) => {
+export const LeaveProgramLink = ({ deviceKey, label }: LeaveProgramLinkProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { showAlert } = useAlert();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
 
     const leaveProgram = () => {
         if (deviceId) {

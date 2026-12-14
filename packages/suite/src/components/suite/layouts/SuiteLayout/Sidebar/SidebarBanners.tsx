@@ -14,6 +14,7 @@ import {
     SuiteSyncPromoBanner,
     selectShouldShowSuiteSyncPromoBanner,
 } from '@suite/metadata-migration';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box } from '@trezor/components';
 import { zIndices } from '@trezor/theme';
 
@@ -24,7 +25,11 @@ import {
     selectShouldShowNoDeviceEshopSidebarBanner,
 } from './NoDeviceEshopSidebarBanner';
 
-export const SidebarBanners = () => {
+type SidebarBannersProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const SidebarBanners = ({ deviceKey }: SidebarBannersProps) => {
     const [isUpdateBannerVisible, setIsUpdateBannerVisible] = useState(true);
     const [isSuiteSyncPromoBannerVisible, setIsSuiteSyncPromoBannerVisible] = useState(true);
 
@@ -40,7 +45,10 @@ export const SidebarBanners = () => {
 
         if (shouldShowSuiteSyncPromoBanner && isSuiteSyncPromoBannerVisible) {
             return (
-                <SuiteSyncPromoBanner onDismiss={() => setIsSuiteSyncPromoBannerVisible(false)} />
+                <SuiteSyncPromoBanner
+                    deviceKey={deviceKey}
+                    onDismiss={() => setIsSuiteSyncPromoBannerVisible(false)}
+                />
             );
         }
 

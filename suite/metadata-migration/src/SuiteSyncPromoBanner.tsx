@@ -11,12 +11,12 @@ import {
     type DeviceRootState,
     selectDeviceStaticSessionId,
     selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type WithSuiteSyncAndDeviceState,
     selectSuiteSyncInteraction,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { ArrowsClockwiseIcon } from '@trezor/icons';
 import { SidebarBanner } from '@trezor/product-components';
 
@@ -37,15 +37,15 @@ export const selectShouldShowSuiteSyncPromoBanner = (state: SuiteSyncPromoBanner
 };
 
 type SuiteSyncPromoBannerProps = {
+    deviceKey: DeviceKey | undefined;
     onDismiss: () => void;
 };
 
-export const SuiteSyncPromoBanner = ({ onDismiss }: SuiteSyncPromoBannerProps) => {
+export const SuiteSyncPromoBanner = ({ deviceKey, onDismiss }: SuiteSyncPromoBannerProps) => {
     const [isTurnOnSuiteSyncModalVisible, setIsTurnOnSuiteSyncModalVisible] = useState(false);
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
-        selectDeviceStaticSessionId(state, selectedDeviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
 
     const handleTurnOn = () => setIsTurnOnSuiteSyncModalVisible(true);

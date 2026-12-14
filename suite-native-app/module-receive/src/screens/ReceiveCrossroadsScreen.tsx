@@ -42,7 +42,6 @@ type Tab = 'assets' | 'accounts';
 
 export const ReceiveCrossroadsScreen = () => {
     const { analytics } = useServices(injectDispatch, injectNativeAnalytics);
-    const { navigateToReceiveScreen, navigateToReceiveAddressScreen } = useReceiveNavigation();
     const { translate } = useTranslate();
     const debounce = useDebounce();
 
@@ -50,6 +49,9 @@ export const ReceiveCrossroadsScreen = () => {
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { navigateToReceiveScreen, navigateToReceiveAddressScreen } = useReceiveNavigation({
+        deviceKey: selectedDeviceKey,
+    });
     const hasBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
         selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
     );
@@ -67,6 +69,7 @@ export const ReceiveCrossroadsScreen = () => {
     );
 
     const { items, loadMoreOtherAssets, resetOtherAssetsLimit } = useReceiveAssetListItems({
+        deviceKey: selectedDeviceKey,
         searchValue,
         filteredNetworks,
     });
@@ -142,7 +145,11 @@ export const ReceiveCrossroadsScreen = () => {
                     closeActionType="close"
                     rightIcon={
                         activeTab === 'accounts' && (
-                            <AddAccountButton flowType="receive" onPress={handleAddAccount} />
+                            <AddAccountButton
+                                deviceKey={selectedDeviceKey}
+                                flowType="receive"
+                                onPress={handleAddAccount}
+                            />
                         )
                     }
                 />

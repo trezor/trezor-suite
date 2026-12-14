@@ -3,7 +3,8 @@ import { FreeFocusInside } from 'react-focus-lock';
 
 import { AnimatePresence, motion } from 'framer-motion';
 
-import { type ActiveView } from '@suite-common/suite-types';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type ActiveView, type DeviceKey } from '@suite-common/suite-types';
 import { Box, Modal, ResizableBox, variables } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { useOnce } from '@trezor/react-utils';
@@ -25,7 +26,7 @@ import { GuideCategory } from './GuideCategory';
 import { GuideShortcuts } from './GuideShortcuts';
 import { SupportFeedbackSelection } from './SupportFeedbackSelection';
 
-const getGuideContent = (activeView: ActiveView) => {
+const getGuideContent = (activeView: ActiveView, deviceKey: DeviceKey | undefined) => {
     switch (activeView) {
         case 'GUIDE_ARTICLE':
             return <GuideArticle />;
@@ -40,7 +41,7 @@ const getGuideContent = (activeView: ActiveView) => {
         case 'GUIDE_DEFAULT':
             return <Guide />;
         case 'KEYBOARD_SHORTCUTS':
-            return <GuideShortcuts />;
+            return <GuideShortcuts deviceKey={deviceKey} />;
         default:
             exhaustive(activeView);
     }
@@ -48,6 +49,7 @@ const getGuideContent = (activeView: ActiveView) => {
 
 export const GuideRouter = () => {
     const activeView = useSelector(selectGuideView);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const storedWidth = useSelector(selectGuideWidth);
     const { isGuideOpen, closeGuide, isGuideOnTop } = useGuide();
     const { contentWidth } = useResponsiveContext();
@@ -125,7 +127,7 @@ export const GuideRouter = () => {
                 zIndex={zIndices.guide}
             >
                 <Box height="100dvh" maxWidth="100vw" overflow="hidden auto">
-                    {activeView && getGuideContent(activeView)}
+                    {activeView && getGuideContent(activeView, selectedDeviceKey)}
                 </Box>
             </ResizableBox>
         </motion.div>

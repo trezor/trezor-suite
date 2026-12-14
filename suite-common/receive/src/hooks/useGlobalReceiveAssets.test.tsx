@@ -67,7 +67,7 @@ const definitions: RankedTokenStructure = [
     },
 ];
 
-const initialFilters: UseGlobalReceiveAssetsParams = {
+const initialFilters: Omit<UseGlobalReceiveAssetsParams, 'deviceKey'> = {
     search: '',
     networkSymbols: [],
 };
@@ -76,9 +76,10 @@ const renderAssets = (
     firmwareType = FirmwareType.Universal,
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) => {
+    const selectedDevice = mockSuiteDevice({ firmwareType });
     const { services } = createTestCompositionRoot<void, TestRootState>({
         preloadedState: {
-            device: { devices: [], selectedDevice: mockSuiteDevice({ firmwareType }) },
+            device: { devices: [], selectedDevice },
             networks: Object.fromEntries(getMainnets().map(network => [network.symbol, network])),
             wallet: {
                 accounts: [],
@@ -89,13 +90,13 @@ const renderAssets = (
     });
     const rendered = renderHookWithStoreProvider(useGlobalReceiveAssets, {
         services,
-        initialProps: initialFilters,
+        initialProps: { ...initialFilters, deviceKey: selectedDevice.key },
         wrapper: ({ children }: PropsWithChildren) => (
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         ),
     });
 
-    return { ...rendered, queryClient, services };
+    return { ...rendered, queryClient, services, deviceKey: selectedDevice.key };
 };
 
 describe('useGlobalReceiveAssets', () => {
@@ -122,14 +123,12 @@ describe('useGlobalReceiveAssets', () => {
             formattedBalance: '0',
             tokens: [mockAccountToken({ contract, balance: '0', totalSent: '1' })],
         });
+        const selectedDevice = mockSuiteDevice({
+            state: { staticSessionId: usedAccount.deviceState },
+        });
         const { services } = createTestCompositionRoot<void, TestRootState>({
             preloadedState: {
-                device: {
-                    devices: [],
-                    selectedDevice: mockSuiteDevice({
-                        state: { staticSessionId: usedAccount.deviceState },
-                    }),
-                },
+                device: { devices: [], selectedDevice },
                 networks: Object.fromEntries(
                     getMainnets().map(network => [network.symbol, network]),
                 ),
@@ -159,7 +158,7 @@ describe('useGlobalReceiveAssets', () => {
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const { result, unmount } = renderHookWithStoreProvider(useGlobalReceiveAssets, {
             services,
-            initialProps: initialFilters,
+            initialProps: { ...initialFilters, deviceKey: selectedDevice.key },
             wrapper: ({ children }: PropsWithChildren) => (
                 <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
             ),
@@ -196,7 +195,7 @@ describe('useGlobalReceiveAssets', () => {
     });
 
     it('returns filtered sections without rebuilding the index or reloading the catalogue', async () => {
-        const { result, rerender, unmount, queryClient } = renderAssets();
+        const { result, rerender, unmount, queryClient, deviceKey } = renderAssets();
         await waitFor(() => expect(result.current.catalogStatus).toBe('ready'));
 
         const { assets, myAssets, otherAssets, networks } = result.current;
@@ -206,29 +205,29 @@ describe('useGlobalReceiveAssets', () => {
         expect(myAssets).toEqual([]);
         expect(otherAssets.map(({ asset }) => asset)).toEqual(assets);
 
-        rerender(initialFilters);
+        rerender({ ...initialFilters, deviceKey });
         expect(result.current.myAssets).toBe(myAssets);
         expect(result.current.otherAssets).toBe(otherAssets);
 
-        rerender({ search: 'WrÁppéd', networkSymbols: [] });
+        rerender({ deviceKey, search: 'WrÁppéd', networkSymbols: [] });
         expect(result.current.otherAssets).toEqual([
             expect.objectContaining({ asset: expect.objectContaining({ name: 'Wrapped SOL' }) }),
         ]);
 
-        rerender({ search: 'wsol', networkSymbols: [asNetworkSymbol('eth')] });
+        rerender({ deviceKey, search: 'wsol', networkSymbols: [asNetworkSymbol('eth')] });
         expect(result.current.otherAssets).toEqual([]);
 
-        rerender({ search: '', networkSymbols: [asNetworkSymbol('sol')] });
+        rerender({ deviceKey, search: '', networkSymbols: [asNetworkSymbol('sol')] });
         expect(result.current.otherAssets.map(({ asset }) => asset.displaySymbol)).toEqual([
             'SOL',
             'WSOL',
         ]);
 
-        rerender({ search: 'no matching asset', networkSymbols: [] });
+        rerender({ deviceKey, search: 'no matching asset', networkSymbols: [] });
         expect(result.current.myAssets).toEqual([]);
         expect(result.current.otherAssets).toEqual([]);
 
-        rerender(initialFilters);
+        rerender({ ...initialFilters, deviceKey });
         expect(result.current.otherAssets.map(({ asset }) => asset)).toEqual(assets);
         expect(result.current.assets).toBe(assets);
         expect(result.current.networks).toBe(networks);
@@ -241,7 +240,7 @@ describe('useGlobalReceiveAssets', () => {
     });
 
     it('rebuilds the search index when the catalogue changes', async () => {
-        const { result, rerender, unmount, queryClient } = renderAssets();
+        const { result, rerender, unmount, queryClient, deviceKey } = renderAssets();
         await waitFor(() => expect(result.current.catalogStatus).toBe('ready'));
         const { assets } = result.current;
         const indexBuildCount = jest.mocked(
@@ -266,7 +265,7 @@ describe('useGlobalReceiveAssets', () => {
         expect(globalReceiveAssetUtils.buildGlobalReceiveAssetSearchIndex).toHaveBeenCalledTimes(
             indexBuildCount + 1,
         );
-        rerender({ search: 'newtokenmint', networkSymbols: [] });
+        rerender({ deviceKey, search: 'newtokenmint', networkSymbols: [] });
         expect(result.current.otherAssets).toEqual([
             expect.objectContaining({ asset: expect.objectContaining({ name: 'New Token' }) }),
         ]);

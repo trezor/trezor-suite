@@ -1,16 +1,13 @@
 import { useSelector } from 'react-redux';
 
 import { useTranslation } from '@suite/intl';
-import {
-    type DeviceRootState,
-    selectDeviceId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
 import {
     deriveReferralKeyThunk,
     joinReferralProgramThunk,
     leaveReferralProgramThunk,
 } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -20,11 +17,8 @@ type ReferralActionThunk =
     | typeof deriveReferralKeyThunk
     | typeof leaveReferralProgramThunk;
 
-export const useReferralActions = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+export const useReferralActions = (deviceKey: DeviceKey | undefined) => {
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
 
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();

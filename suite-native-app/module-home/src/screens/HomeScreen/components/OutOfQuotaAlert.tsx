@@ -1,27 +1,25 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
 import { noQuotaLeftWarningDismissed } from '@suite-common/suite-sync-quota-manager';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { SUITE_MOBILE_SUPPORT_URL, useOpenLink } from '@suite-native/link';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const OutOfQuotaAlert = () => {
+type OutOfQuotaAlertProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const OutOfQuotaAlert = ({ deviceKey }: OutOfQuotaAlertProps) => {
     const { dispatch } = useServices(injectDispatch);
     const openLink = useOpenLink();
     const { translate } = useTranslate();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
 
     if (!deviceId) return null;
 

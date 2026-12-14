@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 
+import { type DeviceRootState, selectDeviceKeyByStaticSessionId } from '@suite-common/device';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type ComposeYieldWrapErrorReason,
@@ -61,6 +63,9 @@ export const useYieldWrappedNativeStep = ({
     vault,
 }: UseYieldWrappedNativeStepParams) => {
     const { dispatch } = useServices(injectDispatch);
+    const accountDeviceKey = useSelector((state: DeviceRootState) =>
+        selectDeviceKeyByStaticSessionId(state, account?.deviceState),
+    );
     const isFocused = useIsFocused();
     const navigation = useNavigation();
     const navigateToInitialScreen = useNavigateToInitialScreen();
@@ -159,6 +164,7 @@ export const useYieldWrappedNativeStep = ({
     );
 
     const simulation = useWrappedNativeTxSimulation({
+        deviceKey: accountDeviceKey,
         amountValue,
         isDisabled,
         onConfirm: handleSimulationConfirmed,

@@ -8,8 +8,8 @@ import {
     selectDeviceUpdateFirmwareVersion,
     selectHasBitcoinOnlyFirmware,
     selectIsFirmwareUpgradable,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     Box,
     Card,
@@ -28,6 +28,7 @@ import { FirmwareChangelogButton } from './FirmwareChangelogButton';
 import { FirmwareInfoBox } from './FirmwareInfoBox';
 
 type FirmwareVersionCardProps = {
+    deviceKey: DeviceKey | undefined;
     isUpdateRequired: boolean;
     children?: ReactNode;
 };
@@ -53,21 +54,24 @@ const firmwareArrowStyle = prepareNativeStyle(utils => {
     };
 });
 
-export const FirmwareVersionCard = ({ isUpdateRequired, children }: FirmwareVersionCardProps) => {
+export const FirmwareVersionCard = ({
+    deviceKey,
+    isUpdateRequired,
+    children,
+}: FirmwareVersionCardProps) => {
     const { applyStyle } = useNativeStyles();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isFirmwareUpgradable = useSelector((state: DeviceRootState) =>
-        selectIsFirmwareUpgradable(state, selectedDeviceKey),
+        selectIsFirmwareUpgradable(state, deviceKey),
     );
     const firmwareVersion = useSelector((state: DeviceRootState) =>
-        selectDeviceFirmwareVersionArray(state, selectedDeviceKey),
+        selectDeviceFirmwareVersionArray(state, deviceKey),
     );
     const updateFirmwareVersion = useSelector((state: DeviceRootState) =>
-        selectDeviceUpdateFirmwareVersion(state, selectedDeviceKey),
+        selectDeviceUpdateFirmwareVersion(state, deviceKey),
     );
     const isBtcOnly = useSelector((state: DeviceRootState) =>
-        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+        selectHasBitcoinOnlyFirmware(state, deviceKey),
     );
 
     const inlineAlertTextProps: InlineAlertTextProps = (() => {
@@ -120,7 +124,7 @@ export const FirmwareVersionCard = ({ isUpdateRequired, children }: FirmwareVers
                             type={firmwareType}
                             paddingTop="sp24"
                         >
-                            <FirmwareChangelogButton />
+                            <FirmwareChangelogButton deviceKey={deviceKey} />
                             <Box style={applyStyle(firmwareArrowStyle)}>
                                 <Icon name="arrowDown" color="contentBrand" size="mediumLarge" />
                             </Box>

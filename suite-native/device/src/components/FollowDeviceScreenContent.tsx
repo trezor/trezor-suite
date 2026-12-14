@@ -1,11 +1,8 @@
 import { useWindowDimensions } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceModelWithFlagshipFallback,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceModelWithFlagshipFallback } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Text, VStack } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 
@@ -14,17 +11,18 @@ import { DeviceImage } from './DeviceImage';
 const DEVICE_IMAGE_MAX_HEIGHT_RATIO = 0.42;
 
 type FollowDeviceScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
     titleTxKey: TxKeyPath;
     isTxSigned?: boolean;
 };
 
 export const FollowDeviceScreenContent = ({
+    deviceKey,
     titleTxKey,
     isTxSigned = false,
 }: FollowDeviceScreenContentProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceModelWithFlagshipFallback(state, selectedDeviceKey),
+        selectDeviceModelWithFlagshipFallback(state, deviceKey),
     );
     const { height: windowHeight } = useWindowDimensions();
 

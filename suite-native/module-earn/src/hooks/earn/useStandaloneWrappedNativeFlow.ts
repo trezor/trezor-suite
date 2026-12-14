@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 
+import { type DeviceRootState, selectDeviceKeyByStaticSessionId } from '@suite-common/device';
 import { type WrappedNativeFlowType, useEvmPendingTxStatus } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -44,6 +46,9 @@ export const useStandaloneWrappedNativeFlow = ({
 }: UseStandaloneWrappedNativeFlowParams) => {
     const navigation = useNavigation<NavigationProps>();
     const isFocused = useIsFocused();
+    const accountDeviceKey = useSelector((state: DeviceRootState) =>
+        selectDeviceKeyByStaticSessionId(state, account?.deviceState),
+    );
 
     const [hasFlowFailed, setHasFlowFailed] = useState(false);
 
@@ -130,6 +135,7 @@ export const useStandaloneWrappedNativeFlow = ({
         preparedTx,
         simulationBottomSheetRef,
     } = useWrappedNativeTxSimulation({
+        deviceKey: accountDeviceKey,
         amountValue,
         isDisabled,
         onConfirm: handleSimulationConfirmed,

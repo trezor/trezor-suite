@@ -110,7 +110,7 @@ const renderListItem = (asset?: TradingAssetOption) => {
     return renderWithProviders(
         { ...services, networks: { networkIcon } },
         <QueryClientProvider client={queryClient}>
-            <ReceiveTokenMetadataProvider>
+            <ReceiveTokenMetadataProvider deviceKey={state.device?.selectedDevice?.key}>
                 <GlobalReceiveAccountListItem
                     account={ethAccount}
                     asset={asset}

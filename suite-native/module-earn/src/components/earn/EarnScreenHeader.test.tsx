@@ -136,10 +136,13 @@ describe('EarnScreenHeader', () => {
 
     it('reports a ready dashboard even when no positions or rewards render the header', async () => {
         const services = createServices();
-        const { toJSON } = await renderWithStoreProvider(<EarnScreenHeader />, {
-            preloadedState: createPreloadedState({ hasPositions: false }),
-            services,
-        });
+        const { toJSON } = await renderWithStoreProvider(
+            <EarnScreenHeader deviceKey={selectedDevice.key} />,
+            {
+                preloadedState: createPreloadedState({ hasPositions: false }),
+                services,
+            },
+        );
 
         expect(toJSON()).toBeNull();
         expect(services.analytics.report).toHaveBeenCalledTimes(1);
@@ -158,10 +161,13 @@ describe('EarnScreenHeader', () => {
 
     it('counts the staking positions of the device and shows the banner of an outdated provider', async () => {
         const services = createServices();
-        const { getByTestId } = await renderWithStoreProvider(<EarnScreenHeader />, {
-            preloadedState: createPreloadedState({ hasPositions: true }),
-            services,
-        });
+        const { getByTestId } = await renderWithStoreProvider(
+            <EarnScreenHeader deviceKey={selectedDevice.key} />,
+            {
+                preloadedState: createPreloadedState({ hasPositions: true }),
+                services,
+            },
+        );
 
         expect(getByTestId('@staking/cardano-not-earning-banner')).toBeTruthy();
         expect(services.analytics.report).toHaveBeenCalledWith({
@@ -187,7 +193,7 @@ describe('EarnScreenHeader', () => {
         });
         const services = createServices();
 
-        await renderWithStoreProvider(<EarnScreenHeader />, {
+        await renderWithStoreProvider(<EarnScreenHeader deviceKey={selectedDevice.key} />, {
             preloadedState: createPreloadedState({ hasPositions: false }),
             services,
         });
@@ -217,7 +223,7 @@ describe('EarnScreenHeader', () => {
         });
         const services = createServices();
 
-        await renderWithStoreProvider(<EarnScreenHeader />, {
+        await renderWithStoreProvider(<EarnScreenHeader deviceKey={selectedDevice.key} />, {
             preloadedState: createPreloadedState({ hasPositions: false }),
             services,
         });
@@ -235,7 +241,7 @@ describe('EarnScreenHeader', () => {
         });
         const services = createServices();
 
-        await renderWithStoreProvider(<EarnScreenHeader />, {
+        await renderWithStoreProvider(<EarnScreenHeader deviceKey={selectedDevice.key} />, {
             preloadedState: createPreloadedState({ hasPositions: false }),
             services,
         });

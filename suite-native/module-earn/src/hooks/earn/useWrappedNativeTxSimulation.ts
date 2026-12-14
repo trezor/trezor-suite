@@ -1,17 +1,15 @@
 import { useCallback, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectIsWrappedNativeFlowSupported } from '@suite-common/wallet-core';
 import { useBottomSheetModal } from '@suite-native/atoms';
 
 import { type PreparedWrappedNativeTokenAction } from './useWrappedNativeTokenFees';
 
 type UseWrappedNativeTxSimulationParams = {
+    deviceKey: DeviceKey | undefined;
     amountValue: string | undefined;
     isDisabled: boolean;
     preparedAction: PreparedWrappedNativeTokenAction | null;
@@ -27,6 +25,7 @@ type UseWrappedNativeTxSimulationParams = {
  * store and navigate differently.
  */
 export const useWrappedNativeTxSimulation = ({
+    deviceKey,
     amountValue,
     isDisabled,
     preparedAction,
@@ -43,9 +42,8 @@ export const useWrappedNativeTxSimulation = ({
         openModal: openSimulationBottomSheet,
     } = useBottomSheetModal();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const isFirmwareSupported = useSelector(selectIsWrappedNativeFlowSupported);
 

@@ -3,15 +3,13 @@ import { useSelector } from 'react-redux';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Card, Column, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
 type ReferralRewardsKeyMissingProps = {
+    deviceKey: DeviceKey | undefined;
     isDerivingKey: boolean;
     onDeriveKey: () => void;
 };
@@ -20,12 +18,12 @@ type ReferralRewardsKeyMissingProps = {
  * UI To show when the link is stored, but the key is not (web, Linux without a keyring), so it needs a Trezor device to show the rewards.
  */
 export const ReferralRewardsKeyMissing = ({
+    deviceKey,
     isDerivingKey,
     onDeriveKey,
 }: ReferralRewardsKeyMissingProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const { analytics } = useServices(injectDesktopAnalytics);
 

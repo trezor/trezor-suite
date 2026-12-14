@@ -7,7 +7,6 @@ import {
     type DeviceRootState,
     selectDeviceByKey,
     selectIsDeviceInViewOnlyMode,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type StakingAccessRootState,
@@ -15,6 +14,7 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakingProductAccess,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -45,12 +45,11 @@ import {
 
 type NavigationProp = StackNavigationProps<RootStackParamList, RootStackRoutes.StakingManagement>;
 
-export const useStakingPromoNavigation = () => {
+export const useStakingPromoNavigation = (deviceKey: DeviceKey | undefined) => {
     const store = useStore<AccountsRootState & StakingAccessRootState>();
     const navigation = useNavigation<NavigationProp>();
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+        selectIsDeviceInViewOnlyMode(state, deviceKey),
     );
     const { showAlert, hideAlert } = useAlert();
     const { translate } = useTranslate();
@@ -213,7 +212,7 @@ export const useStakingPromoNavigation = () => {
             const state = store.getState();
             // The key from the render, so that the press reads the device `isDeviceInViewOnlyMode`
             // is about.
-            const device = selectDeviceByKey(state, selectedDeviceKey);
+            const device = selectDeviceByKey(state, deviceKey);
             const isNetworkSupported = selectSupportedNetworkByDevice(device, [symbol]).includes(
                 symbol,
             );
@@ -230,8 +229,7 @@ export const useStakingPromoNavigation = () => {
                 access:
                     descriptor === null
                         ? null
-                        : selectStakingProductAccess(state, descriptor.id, selectedDeviceKey)
-                              .access,
+                        : selectStakingProductAccess(state, descriptor.id, deviceKey).access,
                 accounts: selectVisibleDeviceAccounts(state),
                 isAccountStakingActive: account => selectIsStakingAccountActive(state, account.key),
                 isDeviceInViewOnlyMode,
@@ -286,7 +284,7 @@ export const useStakingPromoNavigation = () => {
         },
         [
             store,
-            selectedDeviceKey,
+            deviceKey,
             isDeviceInViewOnlyMode,
             navigateByAccountState,
             navigation.navigate,

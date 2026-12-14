@@ -6,8 +6,8 @@ import {
     type DeviceRootState,
     selectIsDeviceInViewOnlyMode,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { IconButton } from '@suite-native/atoms';
 import {
@@ -22,23 +22,28 @@ import {
 import { useAccountAlerts } from '../hooks/useAccountAlerts';
 
 type AddAccountButtonProps = {
+    deviceKey: DeviceKey | undefined;
     flowType: AddCoinFlowType;
     onPress?: () => void;
     testID?: string;
 };
 
-export const AddAccountButton = ({ flowType, onPress, testID }: AddAccountButtonProps) => {
+export const AddAccountButton = ({
+    deviceKey,
+    flowType,
+    onPress,
+    testID,
+}: AddAccountButtonProps) => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AccountsImport>>();
 
     const hasDeviceDiscovery = useSelector(selectHasRunningDiscovery);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isSelectedDevicePortfolioTracker = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+        selectIsDeviceInViewOnlyMode(state, deviceKey),
     );
 
     const navigateToImportScreen = () => {

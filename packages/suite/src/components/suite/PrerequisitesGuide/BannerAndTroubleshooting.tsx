@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box } from '@trezor/components';
 
 import { type PrerequisiteType } from '#src/utils/suite/prerequisites';
@@ -20,10 +21,11 @@ import { MultiShareBackupInProgress } from './MultiShareBackupInProgress';
 import { NoTransport } from './NoTransport';
 
 type BannerAndTroubleshootingProps = {
+    deviceKey: DeviceKey | undefined;
     prerequisite: PrerequisiteType | null;
 };
 
-const getComponent = (prerequisite: PrerequisiteType | null) => {
+const getComponent = ({ deviceKey, prerequisite }: BannerAndTroubleshootingProps) => {
     switch (prerequisite) {
         case 'no-transport':
             return <NoTransport />;
@@ -49,7 +51,7 @@ const getComponent = (prerequisite: PrerequisiteType | null) => {
         case 'device-initialize':
             return <DeviceInitialize />;
         case 'device-bootloader':
-            return <DeviceBootloader />;
+            return <DeviceBootloader deviceKey={deviceKey} />;
         case 'firmware-missing':
             return <DeviceNoFirmware />;
         case 'firmware-corrupted':
@@ -63,8 +65,11 @@ const getComponent = (prerequisite: PrerequisiteType | null) => {
     }
 };
 
-export const BannerAndTroubleshooting = ({ prerequisite }: BannerAndTroubleshootingProps) => {
-    const tipComponent = getComponent(prerequisite);
+export const BannerAndTroubleshooting = ({
+    deviceKey,
+    prerequisite,
+}: BannerAndTroubleshootingProps) => {
+    const tipComponent = getComponent({ deviceKey, prerequisite });
 
     return <Box margin={{ top: 24 }}>{tipComponent}</Box>;
 };

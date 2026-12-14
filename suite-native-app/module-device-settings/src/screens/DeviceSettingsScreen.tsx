@@ -23,12 +23,12 @@ import { WipeDeviceCard } from '../components/WipeDeviceCard';
 import { useDeviceChangedCheck } from '../hooks/useDeviceChangedCheck';
 
 export const DeviceSettingsScreen = () => {
-    useDeviceChangedCheck();
-
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
     // Read once and passed down, so that the screen and its cards show one device.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    useDeviceChangedCheck(selectedDeviceKey);
+
     const deviceModel = useSelector((state: DeviceRootState) =>
         selectDeviceModel(state, selectedDeviceKey),
     );

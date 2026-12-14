@@ -82,7 +82,7 @@ export const ReferAFriendPage = () => {
     const leaveModal = useModal();
     const { dispatch } = useServices(injectDispatch);
     const { formatNumber } = useIntl();
-    const { join, leave } = useReferralActions();
+    const { join, leave } = useReferralActions(device?.key);
 
     const isDeviceConnected = !!device?.connected;
     const shareUrl = walletRecord?.shareUrl ?? null;
@@ -288,6 +288,7 @@ export const ReferAFriendPage = () => {
         >
             {isJoined && deviceId !== undefined ? (
                 <ReferralJoinedContent
+                    deviceKey={device?.key}
                     deviceId={deviceId}
                     shareUrl={shareUrl}
                     program={program.data}

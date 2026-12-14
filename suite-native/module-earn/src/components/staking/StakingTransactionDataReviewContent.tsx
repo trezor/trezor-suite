@@ -256,6 +256,7 @@ export const StakingTransactionDataReviewContent = ({
             >
                 <VStack flex={1} justifyContent="center" spacing="sp24">
                     <FollowDeviceScreenContent
+                        deviceKey={accountDeviceKey}
                         titleTxKey="earn.unstakeTransactionDataReviewScreen.followDeviceInstructions"
                         isTxSigned={isTransactionAlreadySigned}
                     />

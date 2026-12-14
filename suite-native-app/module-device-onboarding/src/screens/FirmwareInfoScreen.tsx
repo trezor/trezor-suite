@@ -34,7 +34,7 @@ export const FirmwareInfoScreen = () => {
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
         selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
     );
-    const { showLowBatteryAlertIfNecessary } = useDeviceLowBatteryAlert();
+    const { showLowBatteryAlertIfNecessary } = useDeviceLowBatteryAlert(selectedDeviceKey);
     const { handleExitButtonPress } = useExitAlert();
 
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
@@ -59,12 +59,13 @@ export const FirmwareInfoScreen = () => {
             screenHeaderSubtitle={<Translation id="firmware.firmwareInfoScreen.subtitle" />}
             footer={
                 <FirmwareInfoScreenFooter
+                    deviceKey={selectedDeviceKey}
                     onUpdateConfirmation={handleUpdateConfirmation}
                     onCancel={handleExitButtonPress}
                 />
             }
         >
-            <FirmwareInfoScreenContent />
+            <FirmwareInfoScreenContent deviceKey={selectedDeviceKey} />
         </DeviceOnboardingScreenWithExitButton>
     );
 };

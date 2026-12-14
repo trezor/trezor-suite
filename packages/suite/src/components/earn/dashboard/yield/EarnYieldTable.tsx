@@ -18,6 +18,7 @@ import {
     useAllYieldOpportunities,
 } from '@suite-common/earn-stablecoin-api';
 import { Context } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { NORMAL_ACCOUNT_TYPE } from '@suite-common/wallet-config';
 import { selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
 import { Button, Card, Column, Table } from '@trezor/components';
@@ -44,10 +45,11 @@ import { useYieldTableData } from './hooks/useYieldTableData';
 const emptyVaults: YieldDtoV2[] = [];
 
 type EarnYieldTableProps = {
+    deviceKey: DeviceKey | undefined;
     onReady: (payload: YieldDashboardReadyPayload) => void;
 };
 
-export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
+export const EarnYieldTable = ({ deviceKey, onReady }: EarnYieldTableProps) => {
     const { isBelowLaptop } = useLayoutSize();
     const isCardLayout = isBelowLaptop;
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
@@ -77,6 +79,7 @@ export const EarnYieldTable = ({ onReady }: EarnYieldTableProps) => {
         hasAnyRewardsData,
         availableVaultCount,
     } = useYieldTableData({
+        deviceKey,
         availableVaults: availableVaults ?? emptyVaults,
         visibleAccounts,
         visibleAccountSymbols,

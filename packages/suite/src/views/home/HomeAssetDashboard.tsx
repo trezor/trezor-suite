@@ -1,6 +1,7 @@
 import { memo } from 'react';
 
 import { Nfts } from '@suite/nfts';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectAllAccountsToList,
     selectDiscoveryForSelectedDevice,
@@ -27,6 +28,7 @@ export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
     const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -36,7 +38,7 @@ export const HomeAssetDashboard = memo(() => {
     );
 
     if (emptyStateKind !== undefined) {
-        return <HomeAssetEmptyState kind={emptyStateKind} />;
+        return <HomeAssetEmptyState deviceKey={selectedDeviceKey} kind={emptyStateKind} />;
     }
 
     return (

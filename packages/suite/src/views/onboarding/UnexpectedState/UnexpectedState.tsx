@@ -53,7 +53,7 @@ export const UnexpectedState = ({ children }: UnexpectedStateProps) => {
         isInitializedBeforeWalletSetup ||
         (activeStep?.prerequisites?.includes('device-different') && isDeviceDifferent)
     ) {
-        return <DeviceDifferentStep />;
+        return <DeviceDifferentStep deviceKey={device?.key} />;
     }
 
     // otherwise handle common prerequisite which are determined and passed as prop from Preloader component

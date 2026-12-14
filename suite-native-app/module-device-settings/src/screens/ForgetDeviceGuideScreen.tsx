@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { CardStepper, type CardStepperMap, Text } from '@suite-native/atoms';
 import { useBluetoothSettings } from '@suite-native/bluetooth';
 import { Translation } from '@suite-native/intl';
@@ -44,7 +47,8 @@ const createStepToContentMap = (openBluetoothSettings: () => void) =>
 
 export const ForgetDeviceGuideScreen = () => {
     const { openBluetoothSettings } = useBluetoothSettings();
-    const { forgetDeviceAndHandleNavigation } = useForgetDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { forgetDeviceAndHandleNavigation } = useForgetDevice(selectedDeviceKey);
 
     return (
         <Screen

@@ -7,8 +7,8 @@ import {
     type DeviceRootState,
     selectDeviceId,
     selectIsDeviceConnected,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     AppTabsRoutes,
     type DeviceSettingsStackParamList,
@@ -28,13 +28,10 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 // When user accesses device settings in remember mode and tries to modify the device,
 // he will be prompted to connect Trezor. This hook prevents usage of incorrect device.
-export const useDeviceChangedCheck = () => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+export const useDeviceChangedCheck = (deviceKey: DeviceKey | undefined) => {
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const navigation = useNavigation<NavigationProps>();
     const initialDeviceIdRef = useRef<string | null>(null);

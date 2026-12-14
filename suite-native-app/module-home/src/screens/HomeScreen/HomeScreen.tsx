@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     selectIsBluetoothDeviceOsUnpairingRequired,
     useBluetoothAlerts,
@@ -26,25 +27,26 @@ import { useShowAutoEjectAlert } from './useShowAutoEjectAlert';
 
 type HomeScreenContentProps = {
     homeScreenState: HomeScreenState;
+    deviceKey: DeviceKey | undefined;
 };
 
-const HomeScreenContent = ({ homeScreenState }: HomeScreenContentProps) => {
+const HomeScreenContent = ({ homeScreenState, deviceKey }: HomeScreenContentProps) => {
     switch (homeScreenState) {
         case 'emptyPortfolioCrossroads':
-            return <EmptyPortfolioCrossroads />;
+            return <EmptyPortfolioCrossroads deviceKey={deviceKey} />;
         case 'emptyPortfolioTracker':
             return <EmptyPortfolioTrackerState />;
         case 'uninitializedDevice':
         case 'deviceChecksRequired':
-            return <UninitializedConnectedDeviceState />;
+            return <UninitializedConnectedDeviceState deviceKey={deviceKey} />;
         case 'firmwareUpdateRequired':
             return <FirmwareUpdateRequiredDeviceState />;
         case 'noNetworkConfigured':
-            return <PortfolioAssetsNoNetworksConfigured />;
+            return <PortfolioAssetsNoNetworksConfigured deviceKey={deviceKey} />;
         case 'discoveryNotFinished':
             return <DiscoveryNotFinished />;
         case 'portfolioContent':
-            return <PortfolioAssetsContent />;
+            return <PortfolioAssetsContent deviceKey={deviceKey} />;
         default:
             return exhaustive(homeScreenState);
     }
@@ -54,8 +56,9 @@ export const HomeScreen = () => {
     const { showSystemUnpairingAlert } = useBluetoothAlerts();
     const isScreenReady = useIsHomeScreenReady();
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const homeScreenState = useSelector((state: HomeScreenRootState) =>
-        selectHomeScreenState(state, selectSelectedDeviceKey(state)),
+        selectHomeScreenState(state, selectedDeviceKey),
     );
     const isBluetoothDeviceOsUnpairingRequired = useSelector(
         selectIsBluetoothDeviceOsUnpairingRequired,
@@ -81,7 +84,10 @@ export const HomeScreen = () => {
                 noHorizontalPadding={isPortfolioContentVisible}
                 noBottomPadding={!isScrollable}
             >
-                <HomeScreenContent homeScreenState={homeScreenState} />
+                <HomeScreenContent
+                    homeScreenState={homeScreenState}
+                    deviceKey={selectedDeviceKey}
+                />
             </Screen>
         </ScreenPerformanceRoot>
     );

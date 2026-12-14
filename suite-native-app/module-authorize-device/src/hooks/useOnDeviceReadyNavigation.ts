@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectIsAnyNetworkEnabled } from '@suite-common/wallet-core';
 import {
     type NativeDeviceRootState,
@@ -31,16 +31,15 @@ type NavigationProp = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const useOnDeviceReadyNavigation = () => {
+export const useOnDeviceReadyNavigation = (deviceKey: DeviceKey | undefined) => {
     const [isTimeoutFinished, setIsTimeoutFinished] = useState(false);
     const navigation = useNavigation<NavigationProp>();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceReadyToUseAndAuthorized = useSelector((state: NativeDeviceRootState) =>
-        selectIsDeviceReadyToUseAndAuthorized(state, selectedDeviceKey),
+        selectIsDeviceReadyToUseAndAuthorized(state, deviceKey),
     );
     const isDeviceFirmwareUpdateRequiredAndAvailable = useSelector((state: NativeDeviceRootState) =>
-        selectIsDeviceFirmwareUpdateRequiredAndAvailable(state, selectedDeviceKey),
+        selectIsDeviceFirmwareUpdateRequiredAndAvailable(state, deviceKey),
     );
     const deviceEnabledDiscoveryNetworkSymbols = useSelector(
         selectDeviceEnabledDiscoveryNetworkSymbols,

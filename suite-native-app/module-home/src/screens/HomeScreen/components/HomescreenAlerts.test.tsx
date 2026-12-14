@@ -29,7 +29,7 @@ jest.mock('./OutOfQuotaAlert', () => ({ OutOfQuotaAlert: () => null }));
 jest.mock('./SuiteSyncFirmwareUpdateAlert', () => ({ SuiteSyncFirmwareUpdateAlert: () => null }));
 
 const renderWithPendingFeatures = (pendingFeedbackFeatures: string[]) =>
-    renderWithStoreProvider(<HomescreenAlerts />, {
+    renderWithStoreProvider(<HomescreenAlerts deviceKey={undefined} />, {
         preloadedState: {
             device: deviceInitialState,
             featureFeedback: { pendingFeedbackFeatures },

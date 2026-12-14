@@ -1,5 +1,7 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Screen } from '@suite-native/navigation';
 import { ThpCodeEntryScreenContent } from '@suite-native/thp';
 
@@ -9,8 +11,9 @@ import { useThpScreenDismissal } from '../../hooks/useThpScreenDismissal';
 
 export const ThpCodeEntryScreen = () => {
     const { initiateThpConnection } = useInitiateThpConnection();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
-    useThpScreenDismissal();
+    useThpScreenDismissal(selectedDeviceKey);
 
     return (
         <Screen header={<ThpScreenHeader />}>

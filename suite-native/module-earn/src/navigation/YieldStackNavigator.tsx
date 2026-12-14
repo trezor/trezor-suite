@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type YieldStackParamList,
     YieldStackRoutes,
@@ -33,6 +36,7 @@ const YieldStack = createNativeStackNavigator<YieldStackParamList>();
 
 export const YieldStackNavigator = () => {
     useDisableIOSGesture();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     return (
         <YieldFlowExitAnalyticsProvider>
@@ -107,7 +111,9 @@ export const YieldStackNavigator = () => {
                 />
                 <YieldStack.Group
                     screenLayout={({ children }) => (
-                        <EarnDeviceConnectionGuard>{children}</EarnDeviceConnectionGuard>
+                        <EarnDeviceConnectionGuard deviceKey={selectedDeviceKey}>
+                            {children}
+                        </EarnDeviceConnectionGuard>
                     )}
                 >
                     <YieldStack.Screen

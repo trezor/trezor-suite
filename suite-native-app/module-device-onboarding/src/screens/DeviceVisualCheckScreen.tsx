@@ -45,7 +45,7 @@ const DeviceVisualCheckScreenContent = ({ deviceModel }: DeviceVisualCheckScreen
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
         selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
     );
-    const coinLabel = useCoinLabel();
+    const coinLabel = useCoinLabel(selectedDeviceKey);
 
     return (
         <VStack spacing="sp32">

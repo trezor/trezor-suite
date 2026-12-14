@@ -1,12 +1,9 @@
 import { memo, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnected,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnected } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Network, getNetwork } from '@suite-common/wallet-config';
 import { Text, VStack } from '@suite-native/atoms';
 import { type DiscoveryRootState, selectDiscoveryNetworkGroups } from '@suite-native/discovery';
@@ -31,6 +28,7 @@ type NetworkGroupProps = {
 };
 
 type DiscoveryCoinsFilterProps = {
+    deviceKey: DeviceKey | undefined;
     searchQuery: string;
     onDisablingLastCoin?: () => void;
 };
@@ -58,6 +56,7 @@ const NetworkGroup = ({ networks, handleToggle, showTestnetsLabel }: NetworkGrou
 const MemoizedNetworkGroup = memo(NetworkGroup);
 
 export const DiscoveryCoinsFilter = ({
+    deviceKey,
     searchQuery,
     onDisablingLastCoin,
 }: DiscoveryCoinsFilterProps) => {
@@ -73,9 +72,8 @@ export const DiscoveryCoinsFilter = ({
         unsupportedMainnets.length > 0 ||
         unsupportedTestnets.length > 0;
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const { showToast } = useToast();
 

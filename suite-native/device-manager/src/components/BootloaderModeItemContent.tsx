@@ -1,11 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceModel,
-    selectDeviceName,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceModel, selectDeviceName } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, HStack, Text } from '@suite-native/atoms';
 import { useNativeStyles } from '@trezor/styles-native';
 
@@ -18,16 +14,17 @@ import {
 import { DeviceItemIcon } from './DeviceItem/DeviceItemIcon';
 import { headerStyle } from './DeviceItem/SimpleDeviceItemContent';
 
-export const BootloaderModeItemContent = () => {
+type BootloaderModeItemContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const BootloaderModeItemContent = ({ deviceKey }: BootloaderModeItemContentProps) => {
     const { applyStyle } = useNativeStyles();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
-        selectDeviceModel(state, selectedDeviceKey),
+        selectDeviceModel(state, deviceKey),
     );
-    const deviceName = useSelector((state: DeviceRootState) =>
-        selectDeviceName(state, selectedDeviceKey),
-    );
+    const deviceName = useSelector((state: DeviceRootState) => selectDeviceName(state, deviceKey));
 
     if (!deviceModel) return null;
 

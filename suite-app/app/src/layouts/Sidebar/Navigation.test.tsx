@@ -123,7 +123,7 @@ const renderNavigation = ({
     renderWithProviders(
         root.services,
         <>
-            <Navigation />
+            <Navigation deviceKey={devices[0]?.key} />
             <BottomNavigation />
         </>,
     );

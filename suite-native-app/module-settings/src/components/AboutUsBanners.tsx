@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card, HStack, IconButton, Text, TitledSection, VStack } from '@suite-native/atoms';
 import { useCoinLabel } from '@suite-native/device';
 import { Icon } from '@suite-native/icons';
@@ -23,10 +24,14 @@ const trezorDescriptionTextStyle = prepareNativeStyle(_ => ({
     lineHeight: 32,
 }));
 
-export const AboutUsBanners = () => {
+type AboutUsBannersProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AboutUsBanners = ({ deviceKey }: AboutUsBannersProps) => {
     const openLink = useOpenLink();
     const { applyStyle } = useNativeStyles();
-    const coinLabel = useCoinLabel();
+    const coinLabel = useCoinLabel(deviceKey);
 
     return (
         <TitledSection title={<Translation id="moduleSettings.aboutUs.title" />}>

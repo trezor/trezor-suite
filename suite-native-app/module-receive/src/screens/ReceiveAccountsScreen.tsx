@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountsList } from '@suite-native/accounts';
 import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
 import {
@@ -18,7 +19,10 @@ export const ReceiveAccountsScreen = ({
 }: StackProps<ReceiveStackParamList, ReceiveStackRoutes.ReceiveAccounts>) => {
     const { asset, closeActionType } = route.params;
 
-    const { navigateToReceiveAddressScreen } = useReceiveNavigation();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { navigateToReceiveAddressScreen } = useReceiveNavigation({
+        deviceKey: selectedDeviceKey,
+    });
 
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,

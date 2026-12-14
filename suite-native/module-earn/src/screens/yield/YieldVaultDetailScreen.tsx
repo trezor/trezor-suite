@@ -2,8 +2,13 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { type DeviceRootState } from '@suite-common/device';
 import { useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectDeviceKeyByAccountKey,
+} from '@suite-common/wallet-core';
 import { type RootStackParamList, type RootStackRoutes, Screen } from '@suite-native/navigation';
 import { type TokensRootState, selectAccountTokenInfo } from '@suite-native/tokens';
 
@@ -19,6 +24,9 @@ export const YieldVaultDetailScreen = () => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
+    );
 
     const yieldToken = useSelector((state: TokensRootState) =>
         selectAccountTokenInfo(state, accountKey, tokenContract),
@@ -29,7 +37,7 @@ export const YieldVaultDetailScreen = () => {
     if (!account || !yieldToken) return null;
 
     return (
-        <EarnPortfolioTrackerGuard>
+        <EarnPortfolioTrackerGuard deviceKey={accountDeviceKey}>
             <Screen
                 header={
                     <YieldVaultDetailScreenHeader account={account} tokenContract={tokenContract} />

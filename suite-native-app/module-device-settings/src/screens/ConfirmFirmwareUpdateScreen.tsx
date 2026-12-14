@@ -1,7 +1,9 @@
 import React, { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useDeviceLowBatteryAlert } from '@suite-native/device';
 import { FirmwareInfoScreenContent, FirmwareInfoScreenFooter } from '@suite-native/firmware';
 import { Translation } from '@suite-native/intl';
@@ -22,7 +24,8 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 export const ConfirmFirmwareUpdateScreen = () => {
     const navigation = useNavigation<NavigationProps>();
-    const { showLowBatteryAlertIfNecessary } = useDeviceLowBatteryAlert();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { showLowBatteryAlertIfNecessary } = useDeviceLowBatteryAlert(selectedDeviceKey);
 
     const handleUpdateConfirmation = useCallback(() => {
         if (showLowBatteryAlertIfNecessary()) {
@@ -47,12 +50,13 @@ export const ConfirmFirmwareUpdateScreen = () => {
             }
             footer={
                 <FirmwareInfoScreenFooter
+                    deviceKey={selectedDeviceKey}
                     onUpdateConfirmation={handleUpdateConfirmation}
                     onCancel={handleCancel}
                 />
             }
         >
-            <FirmwareInfoScreenContent />
+            <FirmwareInfoScreenContent deviceKey={selectedDeviceKey} />
         </Screen>
     );
 };

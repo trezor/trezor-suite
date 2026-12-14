@@ -23,7 +23,6 @@ jest.mock('@suite-common/assets', () => ({
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectIsPortfolioTrackerDevice: jest.fn(),
-    selectSelectedDeviceKey: () => undefined,
 }));
 
 const ETH = asNetworkSymbol('eth');
@@ -47,6 +46,7 @@ const renderAction = async () => {
 
     await renderWithStoreProvider(
         <AssetSettingsSignVerifyAction
+            deviceKey={undefined}
             networkSymbol={ETH}
             onOpenSignVerifyAccounts={onOpenSignVerifyAccounts}
             onClose={onClose}

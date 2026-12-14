@@ -11,7 +11,7 @@ import {
     selectIsHomeAssetTableMenuAvailable,
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
@@ -55,7 +55,11 @@ type RenderEntryParams = {
     index: number;
 };
 
-export const PortfolioAssetsContent = () => {
+type PortfolioAssetsContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PortfolioAssetsContent = ({ deviceKey }: PortfolioAssetsContentProps) => {
     const [isListExpanded, setIsListExpanded] = useState(false);
     // Capping a list no longer than the limit leaves it whole, so no foldability check is needed.
     const rowLimit = isListExpanded ? undefined : ASSET_TABLE_ROW_LIMIT;
@@ -66,7 +70,7 @@ export const PortfolioAssetsContent = () => {
         selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT),
     );
     const isAssetListLoading = useSelector((state: HomeScreenRootState) =>
-        selectIsAssetListLoading(state, selectSelectedDeviceKey(state)),
+        selectIsAssetListLoading(state, deviceKey),
     );
     const hasSmallBalances = useSelector(
         (state: AssetTableState) => selectSmallBalanceSummary(state) !== undefined,
@@ -143,6 +147,7 @@ export const PortfolioAssetsContent = () => {
                 onScroll={handleScroll}
                 ListHeaderComponent={
                     <PortfolioAssetsListHeader
+                        deviceKey={deviceKey}
                         isNewBannerVisible={!isListEmpty}
                         onViewOptionsPress={openModal}
                     />
@@ -150,6 +155,7 @@ export const PortfolioAssetsContent = () => {
                 ListEmptyComponent={isEmptyStateVisible ? emptyState : null}
                 ListFooterComponent={
                     <PortfolioAssetsListFooter
+                        deviceKey={deviceKey}
                         isListExpanded={isListExpanded}
                         isListEmpty={isListEmpty}
                         isFoldable={isFoldable}

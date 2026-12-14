@@ -7,8 +7,8 @@ import {
     selectDeviceId,
     selectIsDeviceConnected,
     selectIsDeviceConnectedViaBluetooth,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { forgetDeviceThunk } from '@suite-common/wallet-core';
 import {
     type NativeBluetoothRootState,
@@ -36,7 +36,7 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const useForgetDevice = () => {
+export const useForgetDevice = (deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation<NavigationProps>();
     const { dispatch } = useServices(injectDispatch);
 
@@ -47,19 +47,16 @@ export const useForgetDevice = () => {
 
     // One device for the flags below and for every forgetDeviceThunk call: the thunk gets its id,
     // so it cannot forget another device that is selected by the time it runs.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
     const isDeviceConnectedViaBluetooth = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedViaBluetooth(state, selectedDeviceKey),
+        selectIsDeviceConnectedViaBluetooth(state, deviceKey),
     );
     const isKnownBluetoothDevice = useSelector(
         (state: NativeBluetoothRootState & DeviceRootState) =>
-            selectIsKnownBluetoothDevice(state, selectedDeviceKey),
+            selectIsKnownBluetoothDevice(state, deviceKey),
     );
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDeviceKey),
+        selectIsDeviceConnected(state, deviceKey),
     );
 
     const forgetDeviceAndHandleNavigation = async () => {

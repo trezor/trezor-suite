@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isWalletConnectSupportedNetwork } from '@suite-common/walletconnect';
 import { type NativeDeviceRootState, selectIsAppConnectionAvailable } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -24,17 +24,19 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 >;
 
 type AssetSettingsWalletConnectActionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     onClose: () => void;
 };
 
 export const AssetSettingsWalletConnectAction = ({
+    deviceKey,
     networkSymbol,
     onClose,
 }: AssetSettingsWalletConnectActionProps) => {
     const navigation = useNavigation<NavigationProps>();
     const isAppConnectionAvailable = useSelector((state: NativeDeviceRootState) =>
-        selectIsAppConnectionAvailable(state, selectSelectedDeviceKey(state)),
+        selectIsAppConnectionAvailable(state, deviceKey),
     );
 
     if (!isWalletConnectSupportedNetwork(networkSymbol) || !isAppConnectionAvailable) {

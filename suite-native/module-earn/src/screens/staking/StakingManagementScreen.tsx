@@ -3,12 +3,14 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { type DeviceRootState } from '@suite-common/device';
 import { useRefreshStakingProductInfo } from '@suite-common/earn-staking';
 import { getNetworkType } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     fetchAllTransactionsForAccountThunk,
     selectAccountByKey,
+    selectDeviceKeyByAccountKey,
 } from '@suite-common/wallet-core';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { type RootStackParamList, type RootStackRoutes, Screen } from '@suite-native/navigation';
@@ -30,6 +32,9 @@ export const StakingManagementScreen = () => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    const accountDeviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, accountKey),
+    );
 
     // Solana shows a rewards list, other networks keep the transaction history.
     const isSolanaStaking = getNetworkType(networkSymbol) === 'solana';
@@ -48,7 +53,7 @@ export const StakingManagementScreen = () => {
     );
 
     return (
-        <EarnPortfolioTrackerGuard>
+        <EarnPortfolioTrackerGuard deviceKey={accountDeviceKey}>
             <Screen
                 header={<StakingManagementScreenHeader />}
                 noHorizontalPadding

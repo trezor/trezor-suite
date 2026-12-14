@@ -109,6 +109,7 @@ export const GlobalReceiveModal = ({
     });
 
     const { myAssets, otherAssets, networks, catalogStatus, retry } = useGlobalReceiveAssets({
+        deviceKey: selectedDeviceKey,
         search,
         networkSymbols: networkSymbol ? [networkSymbol] : [],
     });
@@ -234,6 +235,7 @@ export const GlobalReceiveModal = ({
             case 'search':
                 return (
                     <GlobalReceiveSearchStep
+                        deviceKey={selectedDeviceKey}
                         activeTab={activeTab}
                         accountNetworks={enabledNetworks}
                         myAssets={myAssets}
@@ -287,5 +289,9 @@ export const GlobalReceiveModal = ({
         );
     }
 
-    return <ReceiveTokenMetadataProvider>{renderReceiveModal()}</ReceiveTokenMetadataProvider>;
+    return (
+        <ReceiveTokenMetadataProvider deviceKey={selectedDeviceKey}>
+            {renderReceiveModal()}
+        </ReceiveTokenMetadataProvider>
+    );
 };

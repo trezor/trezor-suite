@@ -82,7 +82,7 @@ export const PrerequisitesGuide = ({ showDeviceImage = true }: PrerequisitesGuid
                 </Column>
             </TopAnimation>
             <BottomAnimation>
-                <BannerAndTroubleshooting prerequisite={prerequisite} />
+                <BannerAndTroubleshooting deviceKey={device?.key} prerequisite={prerequisite} />
             </BottomAnimation>
         </>
     );

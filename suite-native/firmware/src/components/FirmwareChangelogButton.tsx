@@ -1,9 +1,14 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TextButton, useBottomSheetModal } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
 import { FirmwareChangelog } from './FirmwareChangelog';
 
-export const FirmwareChangelogButton = () => {
+type FirmwareChangelogButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FirmwareChangelogButton = ({ deviceKey }: FirmwareChangelogButtonProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
     return (
@@ -18,7 +23,7 @@ export const FirmwareChangelogButton = () => {
             >
                 <Translation id="firmware.changelog.button" />
             </TextButton>
-            <FirmwareChangelog ref={bottomSheetRef} onClose={closeModal} />
+            <FirmwareChangelog deviceKey={deviceKey} ref={bottomSheetRef} onClose={closeModal} />
         </>
     );
 };

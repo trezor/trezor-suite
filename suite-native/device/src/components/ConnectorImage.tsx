@@ -1,10 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceConnectedViaBluetooth,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceConnectedViaBluetooth } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Image } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -16,15 +13,15 @@ const imageStyle = prepareNativeStyle<{ maxHeight?: number }>((_, { maxHeight })
 }));
 
 export type ConnectorImageProps = {
+    deviceKey: DeviceKey | undefined;
     maxHeight?: number;
 };
 
-export const ConnectorImage = ({ maxHeight }: ConnectorImageProps) => {
+export const ConnectorImage = ({ deviceKey, maxHeight }: ConnectorImageProps) => {
     const { applyStyle } = useNativeStyles();
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnectedViaBluetooth = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedViaBluetooth(state, selectedDeviceKey),
+        selectIsDeviceConnectedViaBluetooth(state, deviceKey),
     );
 
     if (!isDeviceConnectedViaBluetooth) {

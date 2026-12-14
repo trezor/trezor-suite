@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, VStack } from '@suite-native/atoms';
 import { ReferAFriendCard } from '@suite-native/refer-a-friend';
 
@@ -6,6 +7,7 @@ import { PortfolioAssetsLoadingSkeleton } from './PortfolioAssetsLoadingSkeleton
 import { PortfolioAssetsShowMore } from './PortfolioAssetsShowMore';
 
 type PortfolioAssetsListFooterProps = {
+    deviceKey: DeviceKey | undefined;
     isListExpanded: boolean;
     isListEmpty: boolean;
     isFoldable: boolean;
@@ -14,6 +16,7 @@ type PortfolioAssetsListFooterProps = {
 };
 
 export const PortfolioAssetsListFooter = ({
+    deviceKey,
     isListExpanded,
     isListEmpty,
     isFoldable,
@@ -28,6 +31,6 @@ export const PortfolioAssetsListFooter = ({
             <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
         </Box>
         {!isListEmpty && <PortfolioAssetsFeedback />}
-        <ReferAFriendCard />
+        <ReferAFriendCard deviceKey={deviceKey} />
     </VStack>
 );

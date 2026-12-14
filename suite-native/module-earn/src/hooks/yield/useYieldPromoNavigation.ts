@@ -4,11 +4,8 @@ import { useSelector, useStore } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    selectIsDeviceInViewOnlyMode,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceInViewOnlyMode } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type YieldPromoListItem,
@@ -36,13 +33,12 @@ import { useEarnPortfolioTrackerGuard } from '../../components/earn/EarnPortfoli
 
 type NavigationProp = StackNavigationProps<RootStackParamList, RootStackRoutes.YieldNavigator>;
 
-export const useYieldPromoNavigation = () => {
+export const useYieldPromoNavigation = (deviceKey: DeviceKey | undefined) => {
     const store = useStore<AccountsRootState & DeviceRootState>();
     const navigation = useNavigation<NavigationProp>();
     const { analytics } = useServices(injectNativeAnalytics);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+        selectIsDeviceInViewOnlyMode(state, deviceKey),
     );
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
     const { isPortfolioTrackerDevice, openPortfolioTrackerSheet } = useEarnPortfolioTrackerGuard();

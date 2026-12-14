@@ -1,5 +1,6 @@
 import { useWindowDimensions } from 'react-native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Text } from '@suite-native/atoms';
 import { ConnectorImage } from '@suite-native/device';
 import { DevicePinImage } from '@suite-native/device-authorization';
@@ -17,10 +18,11 @@ const wrapperStyle = prepareNativeStyle(utils => ({
 }));
 
 type PinOnDeviceProps = {
+    deviceKey: DeviceKey | undefined;
     deviceModel: DeviceModelInternal;
 };
 
-export const PinOnDevice = ({ deviceModel }: PinOnDeviceProps) => {
+export const PinOnDevice = ({ deviceKey, deviceModel }: PinOnDeviceProps) => {
     const { applyStyle } = useNativeStyles();
     const { height: windowHeight } = useWindowDimensions();
 
@@ -34,7 +36,10 @@ export const PinOnDevice = ({ deviceModel }: PinOnDeviceProps) => {
                     deviceModel={deviceModel}
                     maxHeight={windowHeight * DEVICE_IMAGE_MAX_HEIGHT_RATIO}
                 />
-                <ConnectorImage maxHeight={windowHeight * CONNECTOR_IMAGE_MAX_HEIGHT_RATIO} />
+                <ConnectorImage
+                    deviceKey={deviceKey}
+                    maxHeight={windowHeight * CONNECTOR_IMAGE_MAX_HEIGHT_RATIO}
+                />
             </Box>
         </Box>
     );

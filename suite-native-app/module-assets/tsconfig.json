@@ -21,6 +21,9 @@
         },
         { "path": "../../suite-common/receive" },
         {
+            "path": "../../suite-common/suite-types"
+        },
+        {
             "path": "../../suite-common/token-definitions"
         },
         { "path": "../../suite-common/tokens" },

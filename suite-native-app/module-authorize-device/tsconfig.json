@@ -9,6 +9,9 @@
             "path": "../../suite-common/bluetooth"
         },
         { "path": "../../suite-common/device" },
+        {
+            "path": "../../suite-common/suite-types"
+        },
         { "path": "../../suite-common/thp" },
         {
             "path": "../../suite-common/wallet-core"

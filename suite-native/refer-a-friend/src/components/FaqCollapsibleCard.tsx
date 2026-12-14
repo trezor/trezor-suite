@@ -1,15 +1,21 @@
 import { type ReferralProgramData } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AccordionItemText, AccordionList, CollapsibleCard } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
 import { LeaveProgramLink } from './LeaveProgramLink';
 
 type FaqCollapsibleCardProps = {
+    deviceKey: DeviceKey | undefined;
     programData: ReferralProgramData;
     isProgramActive?: boolean;
 };
 
-export const FaqCollapsibleCard = ({ programData, isProgramActive }: FaqCollapsibleCardProps) => (
+export const FaqCollapsibleCard = ({
+    deviceKey,
+    programData,
+    isProgramActive,
+}: FaqCollapsibleCardProps) => (
     <CollapsibleCard
         title={<Translation id="referAFriend.faq.title" />}
         isCollapsed={isProgramActive}
@@ -121,7 +127,10 @@ export const FaqCollapsibleCard = ({ programData, isProgramActive }: FaqCollapsi
                                           id="referAFriend.faq.howToLeave.answer"
                                           values={{
                                               leaveProgram: chunks => (
-                                                  <LeaveProgramLink label={chunks} />
+                                                  <LeaveProgramLink
+                                                      deviceKey={deviceKey}
+                                                      label={chunks}
+                                                  />
                                               ),
                                           }}
                                       />

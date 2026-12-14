@@ -50,6 +50,7 @@ export const RecoveryStep = () => {
         if (deviceModelInternal === DeviceModelInternal.T1B1) {
             return (
                 <RecoveryStepBox
+                    deviceKey={device.key}
                     heading={
                         <Column gap={8} alignItems="center" justifyContent="center">
                             <Badge intent="neutral" size="medium">
@@ -86,6 +87,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
+                deviceKey={device.key}
                 heading={
                     <Column gap={8} alignItems="center" justifyContent="center">
                         <Badge intent="neutral" size="medium">
@@ -124,6 +126,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
+                deviceKey={device.key}
                 heading={
                     <Column gap={8} alignItems="center" justifyContent="center">
                         <Badge intent="neutral" size="medium">
@@ -158,6 +161,7 @@ export const RecoveryStep = () => {
         // On T1B1 we show confirm bubble only while we wait for confirmation that users wants to start the process
         return (
             <RecoveryStepBox
+                deviceKey={device.key}
                 heading={
                     <Column gap={8} alignItems="center" justifyContent="center">
                         <Badge intent="neutral" size="medium">
@@ -196,6 +200,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
+                deviceKey={device.key}
                 heading={
                     <Column gap={8} alignItems="center" justifyContent="center">
                         <Badge intent="neutral" size="medium">
@@ -230,6 +235,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
+                deviceKey={device.key}
                 heading={
                     <Column gap={8} alignItems="center" justifyContent="center">
                         <Badge intent="neutral" size="medium">
@@ -252,6 +258,7 @@ export const RecoveryStep = () => {
     if (status === 'finished' && error) {
         return (
             <RecoveryStepBox
+                deviceKey={device.key}
                 heading={
                     <Column gap={8} alignItems="center" justifyContent="center">
                         <Badge intent="neutral" size="medium">

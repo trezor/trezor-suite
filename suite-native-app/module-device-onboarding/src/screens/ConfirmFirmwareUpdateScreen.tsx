@@ -7,6 +7,7 @@ import {
     type DeviceRootState,
     selectIsDeviceEntropyCheckSupported,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectIsFirmwareUpdateRequiredInApp } from '@suite-native/device';
 import { ConfirmFirmwareUpdateScreenFooter, FirmwareVersionCard } from '@suite-native/firmware';
@@ -47,6 +48,7 @@ export const ConfirmFirmwareUpdateScreen = ({
     DeviceOnboardingStackRoutes.ConfirmFirmwareUpdate
 >) => {
     const canSkipFirmwareUpdate = useSelector(selectCanSkipFirmwareUpdate);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
 
@@ -75,7 +77,10 @@ export const ConfirmFirmwareUpdateScreen = ({
                 />
             }
         >
-            <FirmwareVersionCard isUpdateRequired={!canSkipFirmwareUpdate} />
+            <FirmwareVersionCard
+                deviceKey={selectedDeviceKey}
+                isUpdateRequired={!canSkipFirmwareUpdate}
+            />
         </DeviceOnboardingScreenWithExitButton>
     );
 };

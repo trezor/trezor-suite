@@ -40,6 +40,7 @@ describe('AccountsListWithFilter', () => {
     it('hands the selected token down to the list it filters', async () => {
         await renderWithBasicProvider(
             <AccountsListWithFilter
+                deviceKey={undefined}
                 title="Send"
                 onSelectAccount={jest.fn()}
                 networkFilterType="send"
@@ -55,6 +56,7 @@ describe('AccountsListWithFilter', () => {
     it('leaves the token out when the flow has not picked one', async () => {
         await renderWithBasicProvider(
             <AccountsListWithFilter
+                deviceKey={undefined}
                 title="Send"
                 onSelectAccount={jest.fn()}
                 networkFilterType="send"

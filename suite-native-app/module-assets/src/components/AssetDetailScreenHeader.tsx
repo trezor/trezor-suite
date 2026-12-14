@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { IconButton, useBottomSheetModal } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
@@ -9,7 +10,11 @@ import { AssetDetailSignVerifyBottomSheet } from './AssetDetailSignVerifyBottomS
 import { AssetDetailWrapAssetBottomSheet } from './AssetDetailWrapAssetBottomSheet';
 import { AssetSettingsBottomSheet } from './AssetSettingsBottomSheet';
 
-export const AssetDetailScreenHeader = () => {
+type AssetDetailScreenHeaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailScreenHeader = ({ deviceKey }: AssetDetailScreenHeaderProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const {
         bottomSheetRef: signVerifyBottomSheetRef,
@@ -50,6 +55,7 @@ export const AssetDetailScreenHeader = () => {
             />
             <AssetSettingsBottomSheet
                 ref={bottomSheetRef}
+                deviceKey={deviceKey}
                 onOpenAccounts={openAccountsModal}
                 onOpenSignVerifyAccounts={openSignVerifyModal}
                 onOpenWrappedNativeAccounts={openWrapAssetModal}

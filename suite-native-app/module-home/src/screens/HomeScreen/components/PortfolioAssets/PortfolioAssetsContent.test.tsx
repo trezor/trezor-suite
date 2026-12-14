@@ -6,6 +6,7 @@ import { PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type WalletAssetKey,
@@ -80,7 +81,7 @@ const LOADING_SKELETON = '@home/portfolio-assets/loading-skeleton';
 const SHOW_MORE = '@home/portfolio-assets/show-more';
 const SHOW_MORE_LOADING = '@home/portfolio-assets/show-more/loading';
 const DEVICE_PATH = 'devicePath';
-const DEVICE_KEY = 'deviceKey';
+const DEVICE_KEY = 'deviceKey' as DeviceKey;
 const REFER_A_FRIEND_BUTTON = getTranslation('referAFriend.title');
 
 const walletSettingsReducer = prepareWalletSettingsReducer({
@@ -201,7 +202,7 @@ const createStore = ({
 };
 
 const renderPortfolioAssetsContent = async (params: CreateStoreParams) =>
-    await renderWithStoreProvider(<PortfolioAssetsContent />, {
+    await renderWithStoreProvider(<PortfolioAssetsContent deviceKey={DEVICE_KEY} />, {
         services: { store: createStore(params), analytics: mockNativeAnalytics(jest.fn()) },
     });
 

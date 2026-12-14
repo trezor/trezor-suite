@@ -127,6 +127,7 @@ export function GlobalSendModal({
                 <>
                     <Box padding={{ horizontal: 16 }}>
                         <AssetSearchWithNetworkFilter
+                            deviceKey={device?.key}
                             placeholder="TR_SEND_SEARCH"
                             listRef={listRef}
                             modal="send"

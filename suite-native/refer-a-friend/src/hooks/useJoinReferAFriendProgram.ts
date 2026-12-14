@@ -2,12 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectDeviceId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
 import { joinReferralProgramThunk } from '@suite-common/refer-a-friend';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useDeviceReadyEvents } from '@suite-native/device-authorization';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import {
@@ -21,18 +18,15 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
-export const useJoinReferAFriendProgram = () => {
+export const useJoinReferAFriendProgram = (deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation<NavigationProps>();
     const { waitForDevice } = useDeviceReadyEvents();
     const { dispatch } = useServices(injectDispatch);
 
-    // The join is for the device selected when it starts. The guard of JoinReferAFriendStack,
-    // which opens right below, waits for the device selected at that moment, so waitForDevice()
-    // resolves for the device this `deviceId` was read from.
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
-    const deviceId = useSelector((state: DeviceRootState) =>
-        selectDeviceId(state, selectedDeviceKey),
-    );
+    // The caller passes the device selected when the join starts. The guard of
+    // JoinReferAFriendStack, which opens right below, waits for the device selected at that
+    // moment, so waitForDevice() resolves for the device this `deviceId` was read from.
+    const deviceId = useSelector((state: DeviceRootState) => selectDeviceId(state, deviceKey));
 
     return async () => {
         if (!deviceId) {

@@ -7,11 +7,8 @@ import {
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -42,6 +39,7 @@ export const getWrapAssetFlow = (tokenContract?: TokenAddress): WrappedNativeFlo
     tokenContract === undefined ? 'wrap' : 'unwrap';
 
 type AssetSettingsWrapAssetActionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
     onOpenAccountsList: () => void;
@@ -49,6 +47,7 @@ type AssetSettingsWrapAssetActionProps = {
 };
 
 export const AssetSettingsWrapAssetAction = ({
+    deviceKey,
     networkSymbol,
     tokenContract,
     onOpenAccountsList,
@@ -61,9 +60,8 @@ export const AssetSettingsWrapAssetAction = ({
     const holdingAccountKeys = useSelector((state: AssetTableState) =>
         selectWalletAssetHoldingAccountKeys(state, assetKey),
     );
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const isDevUtilsEnabled = useAtomValue(isDevUtilsEnabledAtom);
     const { isDisabled, content, variant } = useMessageSystemWrappedNative(flow);

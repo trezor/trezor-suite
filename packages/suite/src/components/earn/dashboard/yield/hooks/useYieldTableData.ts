@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenDtoV2, type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenInfoBranded, toTokenSymbol } from '@suite-common/tokens';
 import { getNetworkByYieldXyzId, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
@@ -134,12 +134,14 @@ const toNetworkTokenSortKey = (opportunity: YieldAccountOpportunity) =>
     };
 
 type UseYieldTableDataProps = {
+    deviceKey: DeviceKey | undefined;
     availableVaults: YieldDtoV2[];
     visibleAccounts: Account[];
     visibleAccountSymbols: Set<NetworkSymbol>;
 };
 
 export const useYieldTableData = ({
+    deviceKey,
     availableVaults,
     visibleAccounts,
     visibleAccountSymbols,
@@ -221,9 +223,8 @@ export const useYieldTableData = ({
         ];
     }, [availableVaults, allNetworkSymbols, visibleAccountSymbols, visibleAccounts]);
 
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceSupportedNetworkSymbols = useSelector(state =>
-        selectDeviceSupportedNetworks(state, selectedDeviceKey),
+        selectDeviceSupportedNetworks(state, deviceKey),
     );
     const yieldInactiveVaultOpportunities = useMemo<YieldInactiveVaultOpportunity[]>(() => {
         const opportunities = availableVaults.flatMap(vault => {

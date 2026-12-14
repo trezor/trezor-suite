@@ -7,15 +7,12 @@ import {
     type ReceiveEntryInteractionAction,
     events as sharedEvents,
 } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    selectHasBitcoinOnlyFirmware,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import {
     type GlobalReceiveAssetCatalogStatus,
     type GlobalReceiveAssetSections,
 } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Link, SubTabs } from '@trezor/components';
@@ -34,6 +31,7 @@ import { GlobalReceiveAccountsTab } from './GlobalReceiveAccountsTab';
 import { GlobalReceiveAssetsTab } from './GlobalReceiveAssetsTab';
 
 type GlobalReceiveSearchStepProps = Omit<GlobalReceiveAssetSections, 'hasMoreOtherAssets'> & {
+    deviceKey: DeviceKey | undefined;
     activeTab: GlobalReceiveTab;
     assetNetworks: readonly NetworkSymbol[];
     accountNetworks: readonly NetworkSymbol[];
@@ -48,6 +46,7 @@ type GlobalReceiveSearchStepProps = Omit<GlobalReceiveAssetSections, 'hasMoreOth
 };
 
 export const GlobalReceiveSearchStep = ({
+    deviceKey,
     activeTab,
     myAssets,
     otherAssets,
@@ -62,9 +61,8 @@ export const GlobalReceiveSearchStep = ({
     onRetry,
     onTabChange,
 }: GlobalReceiveSearchStepProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
-        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+        selectHasBitcoinOnlyFirmware(state, deviceKey),
     );
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
@@ -135,6 +133,7 @@ export const GlobalReceiveSearchStep = ({
             <Column gap={8}>
                 <Column gap={16} padding={{ horizontal: 16 }}>
                     <AssetSearchWithNetworkFilter
+                        deviceKey={deviceKey}
                         placeholder={
                             activeTab === 'assets'
                                 ? 'TR_GLOBAL_RECEIVE_SEARCH_ASSETS'

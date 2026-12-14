@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Button, IconList, IconListTextItem, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
@@ -5,7 +8,8 @@ import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
 import { useForgetDevice } from '../hooks/useForgetDevice';
 
 export const ForgetDeviceScreen = () => {
-    const { isKnownBluetoothDevice, forgetDevice } = useForgetDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isKnownBluetoothDevice, forgetDevice } = useForgetDevice(selectedDeviceKey);
 
     return (
         <Screen

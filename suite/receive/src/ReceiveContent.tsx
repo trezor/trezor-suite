@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     getNetwork,
     getNetworkDisplaySymbol,
     getNetworkFeatures,
 } from '@suite-common/wallet-config';
+import { type AccountsRootState, selectDeviceKeyByAccountKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Banner, Column, H2, Icon, Row, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -27,7 +30,10 @@ export type ReceiveContentProps = {
 
 export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveContentProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { isReceiveDisabled, receiveDisabledTooltipContent } = useReceiveDisabled();
+    const deviceKey = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectDeviceKeyByAccountKey(state, account.key),
+    );
+    const { isReceiveDisabled, receiveDisabledTooltipContent } = useReceiveDisabled(deviceKey);
 
     // Copying an address is the entry point to verification, so the cards report the copied path
     // here and the prompt offers to verify that exact address.

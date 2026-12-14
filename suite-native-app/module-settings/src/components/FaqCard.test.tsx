@@ -22,7 +22,7 @@ const defaultPreloadedState = {
 
 describe('FaqCard', () => {
     const renderFaqCard = (preloadedState = {}) =>
-        renderWithStoreProvider(<FaqCard />, {
+        renderWithStoreProvider(<FaqCard deviceKey={undefined} />, {
             preloadedState: { ...defaultPreloadedState, ...preloadedState },
         });
 

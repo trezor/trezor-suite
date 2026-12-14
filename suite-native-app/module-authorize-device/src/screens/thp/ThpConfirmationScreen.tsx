@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectThpAutoconnectStep, selectThpStep } from '@suite-common/thp';
 import { ContinueOnTrezorScreenContent } from '@suite-native/device';
 import {
@@ -26,9 +27,10 @@ export const ThpConfirmationScreen = ({
 
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     useInterceptNativeNavigation();
-    useThpScreenDismissal();
+    useThpScreenDismissal(selectedDeviceKey);
 
     useFocusEffect(
         useCallback(() => {

@@ -7,12 +7,9 @@ import {
     selectWalletAssetAccounts,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { buildGlobalReceiveAssetOption } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type NativeAccountsWithNetworksRootState,
     selectFilteredDeviceAccountListRows,
@@ -36,7 +33,11 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const AssetDetailActions = () => {
+type AssetDetailActionsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailActions = ({ deviceKey }: AssetDetailActionsProps) => {
     const navigation = useNavigation<NavigationProps>();
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
@@ -49,9 +50,8 @@ export const AssetDetailActions = () => {
     const sendableAccountRows = useSelector((state: NativeAccountsWithNetworksRootState) =>
         selectFilteredDeviceAccountListRows(state, '', true, [networkSymbol], tokenContract),
     );
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
-        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+        selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,

@@ -7,9 +7,9 @@ import {
     type DeviceRootState,
     selectDeviceStaticSessionId,
     selectIsDeviceInViewOnlyMode,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import type { TradingAssetOption } from '@suite-common/trading';
 import { changeCoinVisibilityThunk, selectAccounts } from '@suite-common/wallet-core';
@@ -33,14 +33,16 @@ import { injectDispatch } from '@trezor/redux-utils';
 type NavigationProps = StackNavigationProps<ReceiveStackParamList, ReceiveStackRoutes>;
 
 type UseReceiveNavigationParams = {
+    deviceKey: DeviceKey | undefined;
     isReplaceRequired?: boolean;
     closeActionType?: CloseActionType;
 };
 
 export const useReceiveNavigation = ({
+    deviceKey,
     isReplaceRequired = false,
     closeActionType = 'back',
-}: UseReceiveNavigationParams = {}) => {
+}: UseReceiveNavigationParams) => {
     const { dispatch, analytics } = useServices(injectDispatch, injectNativeAnalytics);
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
 
@@ -49,12 +51,11 @@ export const useReceiveNavigation = ({
 
     const accounts = useSelector(selectAccounts);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
+        selectIsDeviceInViewOnlyMode(state, deviceKey),
     );
     const deviceStaticSessionId = useSelector((state: DeviceRootState) =>
-        selectDeviceStaticSessionId(state, selectedDeviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
     const areDebugOnlyNetworksEnabled = useSelector((state: FeatureFlagsRootState) =>
         selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),

@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Button, Card, CenteredTitleHeader, VStack } from '@suite-native/atoms';
 import { selectIsOnboardingFeedbackBannerEnabled } from '@suite-native/banners';
 import { Translation } from '@suite-native/intl';
@@ -17,7 +18,11 @@ import { AddAssetsSvg } from '../../../assets/AddAssetsSvg';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
-export const NoNetworksConfigured = () => {
+type NoNetworksConfiguredProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const NoNetworksConfigured = ({ deviceKey }: NoNetworksConfiguredProps) => {
     const navigation = useNavigation<NavigationProps>();
     const isOnboardingFeedbackBannerEnabled = useSelector(selectIsOnboardingFeedbackBannerEnabled);
 
@@ -49,7 +54,9 @@ export const NoNetworksConfigured = () => {
                     </Button>
                 </VStack>
             </Card>
-            {isOnboardingFeedbackBannerEnabled && <OnboardingFeedbackBanner />}
+            {isOnboardingFeedbackBannerEnabled && (
+                <OnboardingFeedbackBanner deviceKey={deviceKey} />
+            )}
         </VStack>
     );
 };
