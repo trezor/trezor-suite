@@ -5,6 +5,7 @@ import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
+import { type BuyFormCatalogs } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormCanUseExternalAddress,
@@ -26,8 +27,8 @@ export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
     selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
     selectBuyFormReceiveAccount: (state: TState) => Account | null;
     selectBuyFormReceiveAddress: (state: TState) => string | undefined;
-    selectBuyFormIsReceiveAddressMissing: (state: TState) => boolean;
-    selectBuyFormIsSubmittable: (state: TState) => boolean;
+    selectBuyFormIsReceiveAddressMissing: (state: TState, catalogs: BuyFormCatalogs) => boolean;
+    selectBuyFormIsSubmittable: (state: TState, catalogs: BuyFormCatalogs) => boolean;
     submitBuyFormThunk: SubmitBuyFormThunk<TState>;
 };
 
@@ -85,11 +86,11 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
             getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
     );
 
-    const selectBuyFormIsReceiveAddressMissing = (state: TState) =>
-        selectBuyFormIsQuoteReady(state) && !selectBuyFormReceiveAddress(state);
+    const selectBuyFormIsReceiveAddressMissing = (state: TState, catalogs: BuyFormCatalogs) =>
+        selectBuyFormIsQuoteReady(state, catalogs) && !selectBuyFormReceiveAddress(state);
 
-    const selectBuyFormIsSubmittable = (state: TState) =>
-        selectBuyFormIsQuoteReady(state) && !!selectBuyFormReceiveAddress(state);
+    const selectBuyFormIsSubmittable = (state: TState, catalogs: BuyFormCatalogs) =>
+        selectBuyFormIsQuoteReady(state, catalogs) && !!selectBuyFormReceiveAddress(state);
 
     return {
         selectBuyFormReceiveAccounts,

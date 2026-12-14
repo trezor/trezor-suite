@@ -15,13 +15,13 @@ import { getDecimalsForBaseCurrency, getFiatRateKey } from '@suite-common/wallet
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { type BuyFormCatalogs } from './buyFormCatalogs';
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
 import { type BuyFormRootState } from './buyFormSlice';
 import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../../constants';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingBuyAmountLimits,
-    selectTradingBuyInfo,
     selectTradingCoins,
     selectTradingInfo,
     selectTradingSelectedPaymentMethodByType,
@@ -87,14 +87,20 @@ export const selectBuyFormFiatCurrency = (state: BuyFormSelectorState) =>
     selectBuyForm(state).fiatCurrency ??
     getSupportedFiatCurrencyWithFallback(selectBaseCurrency(state));
 
-export const selectBuyFormCountry = (state: BuyFormSelectorState) =>
+export const selectBuyFormCountry = (
+    state: BuyFormSelectorState,
+    { buyCatalog }: BuyFormCatalogs,
+) =>
     selectBuyForm(state).country ??
-    getDefaultCountry(toTradingCountryCode(selectTradingBuyInfo(state)?.buyInfo.country)).value;
+    getDefaultCountry(toTradingCountryCode(buyCatalog?.buyInfo.country)).value;
 
-export const selectBuyFormCountrySubdivision = (state: BuyFormSelectorState) => {
+export const selectBuyFormCountrySubdivision = (
+    state: BuyFormSelectorState,
+    { buyCatalog }: BuyFormCatalogs,
+) => {
     const { country, countrySubdivision } = selectBuyForm(state);
 
-    return country ? countrySubdivision : selectTradingBuyInfo(state)?.buyInfo.subdivision;
+    return country ? countrySubdivision : buyCatalog?.buyInfo.subdivision;
 };
 
 export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) =>
@@ -280,15 +286,24 @@ export const selectBuyFormAmountError = (
     state: BuyFormSelectorState,
 ): TradingAmountError | undefined => selectBuyFormValidation(state).errors.amount;
 
-const selectBuyFormIsQuotesRequestAllowed = (state: BuyFormSelectorState) =>
+const selectBuyFormIsQuotesRequestAllowed = (
+    state: BuyFormSelectorState,
+    catalogs: BuyFormCatalogs,
+) =>
     selectBuyFormIsOpen(state) &&
     parseFloat(selectBuyFormAmount(state)) > 0 &&
     !selectBuyFormAmountError(state) &&
     !!selectBuyFormAsset(state) &&
-    !isCountrySubdivisionEmpty(selectBuyFormCountry(state), selectBuyFormCountrySubdivision(state));
+    !isCountrySubdivisionEmpty(
+        selectBuyFormCountry(state, catalogs),
+        selectBuyFormCountrySubdivision(state, catalogs),
+    );
 
-export const selectBuyFormQuotesRequestKey = (state: BuyFormSelectorState) => {
-    if (!selectBuyFormIsQuotesRequestAllowed(state)) {
+export const selectBuyFormQuotesRequestKey = (
+    state: BuyFormSelectorState,
+    catalogs: BuyFormCatalogs,
+) => {
+    if (!selectBuyFormIsQuotesRequestAllowed(state, catalogs)) {
         return undefined;
     }
 
@@ -297,19 +312,22 @@ export const selectBuyFormQuotesRequestKey = (state: BuyFormSelectorState) => {
         selectBuyFormAmountInCrypto(state),
         selectBuyFormFiatCurrency(state),
         selectBuyFormCryptoId(state),
-        selectBuyFormCountry(state),
-        selectBuyFormCountrySubdivision(state),
+        selectBuyFormCountry(state, catalogs),
+        selectBuyFormCountrySubdivision(state, catalogs),
     ].join('|');
 };
 
-export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
+export const selectBuyFormQuotesRequest = (
+    state: BuyFormSelectorState,
+    catalogs: BuyFormCatalogs,
+) => {
     const asset = selectBuyFormAsset(state);
 
-    if (!asset || !selectBuyFormIsQuotesRequestAllowed(state)) {
+    if (!asset || !selectBuyFormIsQuotesRequestAllowed(state, catalogs)) {
         return undefined;
     }
 
-    const country = selectBuyFormCountry(state);
+    const country = selectBuyFormCountry(state, catalogs);
     const formValues: TradingBuyFormProps = {
         fiatInput: selectBuyFormFiatAmount(state) || undefined,
         cryptoInput: selectBuyFormCryptoAmount(state) || undefined,
@@ -318,7 +336,7 @@ export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
         cryptoSelect: asset,
         countrySelect: getDefaultCountry(country),
         countrySubdivisionSelect: getDefaultCountrySubdivision(
-            selectBuyFormCountrySubdivision(state),
+            selectBuyFormCountrySubdivision(state, catalogs),
             country,
         ),
     };
@@ -329,7 +347,7 @@ export const selectBuyFormQuotesRequest = (state: BuyFormSelectorState) => {
 
 export const selectBuyFormHasQuote = (state: BuyFormSelectorState) => !!selectBuyFormQuote(state);
 
-export const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState) =>
-    selectBuyFormIsQuotesRequestAllowed(state) &&
+export const selectBuyFormIsQuoteReady = (state: BuyFormSelectorState, catalogs: BuyFormCatalogs) =>
+    selectBuyFormIsQuotesRequestAllowed(state, catalogs) &&
     !selectBuyFormIsFetchingQuotes(state) &&
     selectBuyFormHasQuote(state);

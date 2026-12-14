@@ -9,6 +9,7 @@ import {
     selectBuyFormReceiveExtraField,
 } from './buyFormSelectors';
 import { type SubmitBuyFormThunkDeps, createSubmitBuyFormThunk } from './createSubmitBuyFormThunk';
+import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 
 jest.mock('./buyFormSelectors', () => ({
@@ -29,7 +30,9 @@ const runSubmit = async (isSubmittable: boolean) => {
     const dispatch = jest.fn();
     const getState = jest.fn<BuyFormSelectorState, []>();
 
-    await createSubmitBuyFormThunk(deps)()(dispatch, getState, {});
+    await createSubmitBuyFormThunk(deps)()(dispatch, getState, {
+        services: { queryClient: mockTradingQueryClient() },
+    });
 
     return dispatch;
 };

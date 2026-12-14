@@ -4,7 +4,10 @@ import { metadataMiddleware } from '@suite/metadata';
 import { routerMiddleware } from '@suite/router';
 import { tradingMiddleware } from '@suite/trading';
 import { logsMiddleware } from '@suite-common/logger';
-import { tradingBuyQuotesListenerMiddleware } from '@suite-common/trading';
+import {
+    type TradingBuyQuotesListenerDeps,
+    prepareTradingBuyQuotesListenerMiddleware,
+} from '@suite-common/trading';
 import { preparePushNotificationMiddleware } from '@suite-common/wallet-core';
 import {
     type PrepareAnalyticsMiddlewareDeps,
@@ -20,7 +23,9 @@ import {
     sentryMiddleware as sentry,
 } from '@trezor/suite';
 
-export type GetSuiteMiddlewareDeps = PrepareSuiteMiddlewareDeps & PrepareAnalyticsMiddlewareDeps;
+export type GetSuiteMiddlewareDeps = PrepareSuiteMiddlewareDeps &
+    PrepareAnalyticsMiddlewareDeps &
+    TradingBuyQuotesListenerDeps;
 
 export const getSuiteMiddleware = (
     getExtra: () => GetSuiteMiddlewareDeps | null,
@@ -38,6 +43,6 @@ export const getSuiteMiddleware = (
     protocol,
     routerMiddleware(getExtra),
     tradingMiddleware(getExtra),
-    tradingBuyQuotesListenerMiddleware.middleware,
+    prepareTradingBuyQuotesListenerMiddleware(getExtra),
     sentry,
 ];

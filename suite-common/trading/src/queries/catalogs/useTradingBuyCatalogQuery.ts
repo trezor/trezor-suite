@@ -90,7 +90,7 @@ export const getTradingBuyCatalogQueryOptions = () =>
 /**
  * The buy catalog in the cache, for code outside React such as thunks.
  */
-const getCachedTradingBuyCatalog = (queryClient: QueryClient) =>
+export const getCachedTradingBuyCatalog = (queryClient: QueryClient) =>
     queryClient.getQueryData(getTradingBuyCatalogQueryOptions().queryKey);
 
 export const getCachedTradingBuyProvider = (queryClient: QueryClient, name: string | undefined) =>

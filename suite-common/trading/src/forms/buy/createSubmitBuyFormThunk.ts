@@ -1,6 +1,8 @@
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { type BuyFormCatalogs, getCachedBuyFormCatalogs } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormQuote,
@@ -10,22 +12,26 @@ import { BUY_FORM_THUNK_PREFIX } from './buyFormThunks';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 
 export type SubmitBuyFormThunkDeps<TState extends BuyFormSelectorState> = {
-    selectBuyFormIsSubmittable: (state: TState) => boolean;
+    selectBuyFormIsSubmittable: (state: TState, catalogs: BuyFormCatalogs) => boolean;
     selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
     selectBuyFormReceiveAddress: (state: TState) => string | undefined;
 };
 
+export type SubmitBuyFormThunkExtra = WithServices<QueryClientDep>;
+
 export type SubmitBuyFormThunk<TState extends BuyFormSelectorState> = ReturnType<
-    typeof createThunk<void, void, { state: TState }>
+    typeof createThunk<void, void, { state: TState; extra: SubmitBuyFormThunkExtra }>
 >;
 
 export const createSubmitBuyFormThunk = <TState extends BuyFormSelectorState>(
     deps: SubmitBuyFormThunkDeps<TState>,
 ): SubmitBuyFormThunk<TState> =>
-    createThunk<void, void, { state: TState }>(
+    createThunk<void, void, { state: TState; extra: SubmitBuyFormThunkExtra }>(
         `${BUY_FORM_THUNK_PREFIX}/submit`,
-        (_, { dispatch, getState }) => {
-            if (!deps.selectBuyFormIsSubmittable(getState())) {
+        (_, { dispatch, getState, extra }) => {
+            const catalogs = getCachedBuyFormCatalogs(extra.services.queryClient);
+
+            if (!deps.selectBuyFormIsSubmittable(getState(), catalogs)) {
                 return;
             }
 
