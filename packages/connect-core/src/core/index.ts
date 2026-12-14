@@ -101,6 +101,17 @@ const selectDevice = ({ deviceList }: CoreContext, methodCallDevice?: DeviceIden
     return device;
 };
 
+// Selects the device of a call. When it can't select a device, answers the call with the error.
+const takeDevice = (context: CoreContext, responseID: string, identity?: DeviceIdentity) => {
+    try {
+        return selectDevice(context, identity);
+    } catch (error) {
+        // TODO: this should not be returned here before user agrees on "read" perms...
+        context.sendCoreMessage(createResponseMessage(responseID, false, { error }));
+        throw error;
+    }
+};
+
 const getDeviceIdentity = (device: Device) => ({
     path: device.getUniquePath(),
     state: device.getState(),
@@ -239,16 +250,7 @@ const onCallDevice = async (
     const responseID = message.id;
 
     // find device
-    let tempDevice: Device | undefined;
-    try {
-        tempDevice = selectDevice(context, message.payload.device);
-    } catch (error) {
-        // TODO: this should not be returned here before user agrees on "read" perms...
-        sendCoreMessage(createResponseMessage(responseID, false, { error }));
-        throw error;
-    }
-
-    const device = tempDevice;
+    const device = takeDevice(context, responseID, message.payload.device);
 
     method.setDevice(device);
 
@@ -365,45 +367,40 @@ const onCallDevice = async (
  * the process. Due to this it can't be handled just like regular methods using onCall function. In
  * onCall, disconnecting device means that call immediately returns error.
  */
-const onFirmwareUpdate = (context: CoreContext, message: CoreCallMessage<'firmwareUpdate'>) => {
+const onFirmwareUpdate = async (
+    context: CoreContext,
+    message: CoreCallMessage<'firmwareUpdate'>,
+) => {
     const { deviceList, uiPromises, logger, signal, sendCoreMessage } = context;
 
+    const device = takeDevice(context, message.id, { path: message.payload.device?.path });
+    // Connected, as the update has its device. Narrows the type of the list.
     assertDeviceListConnected(deviceList);
+    // The device gets a new path with every reboot. The update ends on the only device of its kind,
+    // as it finds the device after each reboot, and answers with it like device calls answer with
+    // the device they ran on.
+    const answer = (success: boolean, payload: unknown) => {
+        const endDevice = deviceList.getOnlyDevice(device.descriptor.apiType) ?? device;
+        sendCoreMessage(
+            createResponseMessage(message.id, success, payload, getDeviceIdentity(endDevice)),
+        );
+    };
 
-    const sendCoreMessageWithCallId = createSendCoreMessageWithCallId(
-        sendCoreMessage,
-        message.payload.callId,
-    );
-    const registerEvents = registerDeviceEvents(context);
-    // The device gets a new path with every reboot. Respond with the last one whose
-    // events reached the host, like device calls respond with the device they ran on.
-    let lastDevice: Device | undefined;
-    const getLastDeviceIdentity = () => (lastDevice ? getDeviceIdentity(lastDevice) : undefined);
-
-    return onCallFirmwareUpdate({
+    return await onCallFirmwareUpdate({
+        device,
         params: message.payload,
         context: {
             deviceList,
-            postMessage: sendCoreMessageWithCallId,
-            selectDevice: path => selectDevice(context, { path }),
+            postMessage: createSendCoreMessageWithCallId(sendCoreMessage, message.payload.callId),
             log: logger,
             abortSignal: signal,
-            registerEvents: device => {
-                lastDevice = device;
-                registerEvents(device);
-            },
+            registerEvents: registerDeviceEvents(context),
             uiPromises,
         },
     })
-        .then(payload => {
-            sendCoreMessage(
-                createResponseMessage(message.id, true, payload, getLastDeviceIdentity()),
-            );
-        })
+        .then(payload => answer(true, payload))
         .catch(error => {
-            sendCoreMessage(
-                createResponseMessage(message.id, false, { error }, getLastDeviceIdentity()),
-            );
+            answer(false, { error });
             throw error;
         });
 };
