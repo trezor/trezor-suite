@@ -144,6 +144,8 @@ export const cleanupSendFormThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/cleanupSendFormThunk`,
     ({ accountKey, tokenContract, shouldDeleteDraft = true }, { dispatch, getState }) => {
+        // TODO(device-key): Remove the button requests of the device of the `accountKey` account;
+        // cleanup often runs after an awaited signing or push, when the selection may have changed.
         const devicePath = selectDevicePath(getState(), selectSelectedDeviceKey(getState()));
 
         dispatch(sendFormActions.dispose());

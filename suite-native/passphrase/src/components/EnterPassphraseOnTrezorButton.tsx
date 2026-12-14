@@ -15,6 +15,8 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const EnterPassphraseOnTrezorButton = () => {
+    // TODO(device-key): Use the device that sent the passphrase request for the model and
+    // submitPassphraseThunk; Connect can request a passphrase from a device that is not selected.
     const device = useSelector(selectSelectedDevice);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const deviceModel = useSelector((state: DeviceRootState) =>

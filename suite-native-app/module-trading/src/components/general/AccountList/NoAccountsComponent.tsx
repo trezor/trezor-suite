@@ -42,6 +42,8 @@ const NoAccountDescription = ({
 
 export const NoAccountsComponent = ({ symbol, onActivateAccount }: NoAccountsComponentProps) => {
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Use the device the trading flow runs on, here and in
+    // `isPortfolioTrackerDevice` below. The selection can change mid-flow.
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
         selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
     );

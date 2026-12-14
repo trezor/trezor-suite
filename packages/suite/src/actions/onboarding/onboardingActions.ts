@@ -187,6 +187,8 @@ const goToSuiteThunk =
         // For Bitcoin-only firmware, pre-activate BTC so the user lands on a populated dashboard
         // instead of the empty "activate assets" state. Only do this on initial setup, when no
         // networks have been explicitly enabled yet, to avoid overriding user's previous choices.
+        // TODO(device-key): Use the `device` captured at the start of this thunk; the selection can
+        // change during the dispatches above.
         const isBitcoinOnlyFirmware = selectHasBitcoinOnlyFirmware(
             getState(),
             selectSelectedDeviceKey(getState()),

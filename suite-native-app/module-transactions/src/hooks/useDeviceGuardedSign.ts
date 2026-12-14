@@ -39,6 +39,8 @@ export const useDeviceGuardedSign = ({
 }: UseDeviceGuardedSignParams) => {
     const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Let the caller pass the signing account's device key and use it here and
+    // in `buttonRequestCodes` below. The selection can change while a sign is pending.
     const isDeviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
     );

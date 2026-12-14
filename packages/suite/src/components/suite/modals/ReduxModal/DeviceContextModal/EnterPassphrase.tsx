@@ -40,6 +40,8 @@ export const EnterPassphrase = ({
     onSubmit,
 }: EnterPassphraseProps) => {
     const [value, setValue] = useState('');
+    // TODO(device-key): Use the `device` prop, which the rest of this modal uses; the passphrase
+    // flow can run on a device other than the selected one.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector(state => selectDeviceModel(state, selectedDeviceKey));
     const discovery = useSelector(state => selectDiscoveryByDevicePath(state, device.path));

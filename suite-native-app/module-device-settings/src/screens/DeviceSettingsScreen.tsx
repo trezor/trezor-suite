@@ -27,6 +27,9 @@ export const DeviceSettingsScreen = () => {
 
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
+    // TODO(device-key): Pass this key to DeviceInfo and the cards (DeviceFirmwareCard,
+    // DevicePinProtectionCard, BackupAndPassphraseCard), which read the selection again on
+    // their own and can show another device than this screen.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
         selectDeviceModel(state, selectedDeviceKey),

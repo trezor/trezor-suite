@@ -38,6 +38,8 @@ export const ReceiveAddressDetailScreen = () => {
     const hasFirmwareAuthenticityCheckHardFailed = useSelector(
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
+    // TODO(device-key): Use the device of `deviceStaticSessionId` from the route `accountKey`;
+    // device verification is for that account's address, whichever device is selected.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, selectedDeviceKey),

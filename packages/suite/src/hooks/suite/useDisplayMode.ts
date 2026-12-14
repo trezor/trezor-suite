@@ -18,6 +18,8 @@ type UseDisplayModeProps = {
 
 export const useDisplayMode = ({ type, stakeType }: UseDisplayModeProps) => {
     const account = useSelector(selectSelectedAccount);
+    // TODO(device-key): Use the device of `account`; chunkify is a capability of the device that
+    // displays the address, which need not be the selected one.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const unavailableCapabilities = useSelector(state =>
         selectDeviceUnavailableCapabilities(state, selectedDeviceKey),

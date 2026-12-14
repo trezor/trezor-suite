@@ -53,6 +53,9 @@ export const PassphraseForm = ({
 
     const { applyStyle } = useNativeStyles();
 
+    // TODO(device-key): Use the device that sent the passphrase request for the entry capability,
+    // max length and submitPassphraseThunk; Connect can request a passphrase from a device that
+    // is not selected.
     const device = useSelector(selectSelectedDevice);
     const requestId = useSelector(selectPassphraseRequestId);
     const hasDevicePassphraseEntryCapability = useSelector((state: DeviceRootState) =>

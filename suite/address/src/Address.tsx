@@ -95,6 +95,8 @@ export const Address = ({
     onCopy,
 }: AddressProps) => {
     const { dispatch } = useServices(injectDispatch);
+    // TODO(device-key): Take the device that shows the address from the caller (the device of the
+    // verified or signing account); the selected device can be another model, with another font.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModelInternal =
         useSelector((state: DeviceRootState) =>

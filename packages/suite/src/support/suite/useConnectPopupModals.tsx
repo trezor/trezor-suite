@@ -57,6 +57,8 @@ export const useConnectPopupModals = () => {
     const deviceWindowType = useSelector(selectDeviceContextWindowType);
     const activeRoute = useSelector(selectRouteName);
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
+    // TODO(device-key): Use `popupCall.devicePath`, the device the Verify call runs on; the
+    // selection can change while the call is pending.
     const lastButtonRequestCode = useSelector(
         state =>
             selectDeviceButtonRequestsByPath(

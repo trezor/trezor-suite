@@ -16,6 +16,8 @@ export const useDeviceConnectionGuard = () => {
     const { emitDeviceReadyEvent } = useDeviceReadyEvents();
 
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Take the key of the device the guarded flow targets from the caller, so
+    // the guard does not depend on which device is selected at mount.
     const [wasDeviceInitiallyConnected] = useState(
         useSelector((state: DeviceRootState) => selectIsDeviceConnected(state, selectedDeviceKey)),
     );

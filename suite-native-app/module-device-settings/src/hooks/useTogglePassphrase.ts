@@ -14,6 +14,8 @@ export const useTogglePassphrase = () => {
     const navigation = useNavigation();
     const { showToast } = useToast();
 
+    // TODO(device-key): Use the device the settings stack was opened for, so the toggle cannot
+    // reach a device selected after the screen opened.
     const device = useSelector(selectSelectedDevice);
     const isPassphraseEnabled = useSelector((state: DeviceRootState) =>
         selectIsDeviceProtectedByPassphrase(state, device?.key),

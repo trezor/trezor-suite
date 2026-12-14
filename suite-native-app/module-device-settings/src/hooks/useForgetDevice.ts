@@ -40,6 +40,8 @@ export const useForgetDevice = () => {
 
     const { unpairBluetoothDevice } = useBluetoothDevice();
 
+    // TODO(device-key): Use one device for both connection flags below and pass its id to each
+    // forgetDeviceThunk call, which otherwise forgets whatever is selected when it runs.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnectedViaBluetooth = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnectedViaBluetooth(state, selectedDeviceKey),

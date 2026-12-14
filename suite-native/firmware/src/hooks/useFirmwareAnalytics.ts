@@ -31,6 +31,8 @@ export const useFirmwareAnalytics = ({
     navigationLocation?: 'settings' | 'onboarding';
 }) => {
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Use `device?.key`, the source of the other device fields of the payload.
+    // The selection can change during the installation, so the fields could describe two devices.
     const toFwVersion = useSelector((state: DeviceRootState) =>
         selectDeviceUpdateFirmwareVersion(state, selectedDeviceKey),
     );

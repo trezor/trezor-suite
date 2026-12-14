@@ -18,6 +18,8 @@ import { useCloseDeviceCompromisedScreen } from './useCloseDeviceCompromisedScre
  */
 export const useCloseFirmwareChecksFailScreen = () => {
     const { dispatch } = useServices(injectDispatch);
+    // TODO(device-key): Use the device whose firmware check failed, captured when the screen
+    // opens; the selection can change while the screen is open and dismiss another device's check.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceId = useSelector((state: DeviceRootState) =>
         selectDeviceId(state, selectedDeviceKey),

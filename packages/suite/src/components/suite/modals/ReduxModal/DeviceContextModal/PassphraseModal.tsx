@@ -86,6 +86,8 @@ export const PassphraseModal = ({ device }: PassphraseModalProps) => {
         [device, confirmEmptyPassphrase, dispatch, discovery, onPassphraseConfirm, requestId],
     );
 
+    // TODO(device-key): Use the `device` prop, which discovery, submit and cancel already use; the
+    // add-wallet flow can run on a device other than the selected one.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const offerPassphraseOnDevice = useSelector(state =>
         selectHasDevicePassphraseEntryCapability(state, selectedDeviceKey),

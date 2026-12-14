@@ -33,6 +33,8 @@ type NavigationProp = StackToStackCompositeNavigationProps<
 export const SuiteSyncKeysAlert = () => {
     const { ensureWalletSuiteSyncOn } = useServices(injectEnsureWalletSuiteSyncOn);
 
+    // TODO(device-key): Name the wallet this alert is about and read `isDeviceConnected` and
+    // `deviceStaticSessionId` from it, so allowSuiteSyncForWallet does not follow the selection.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, selectedDeviceKey),

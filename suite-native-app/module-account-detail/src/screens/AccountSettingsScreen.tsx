@@ -69,6 +69,8 @@ export const AccountSettingsScreen = ({
 >) => {
     const { accountKey } = route.params;
 
+    // TODO(device-key): Use the device of `account` (account.deviceState); the Remove coin button
+    // concerns that device, which need not be the selected one.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, selectedDeviceKey),

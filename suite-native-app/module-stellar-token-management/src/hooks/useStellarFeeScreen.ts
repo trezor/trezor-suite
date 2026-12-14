@@ -97,6 +97,8 @@ export const useStellarFeeScreen = ({
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     // Device button request for confirm on Trezor
+    // TODO(device-key): Use the device of `account` here and in `isDeviceConnectedAndAuthorized`
+    // below, as that device signs. The selection can change while a sign is pending.
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
         selectDeviceButtonRequestsCodes(state, selectDevicePath(state, selectedDeviceKey)),
     );

@@ -53,6 +53,8 @@ export const usePinAction = ({ type, onSuccess, onError }: PinActionProps) => {
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
 
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Use the device the PIN flow started with. The selection can change before
+    // the focus effect or a retry calls changePin.
     const devicePath = useSelector((state: DeviceRootState) =>
         selectDevicePath(state, selectedDeviceKey),
     );

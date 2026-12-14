@@ -54,6 +54,8 @@ export const DevicePinProtectionStackNavigator = () => {
 
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard();
 
+    // TODO(device-key): Read the button requests of the device usePinAction runs changePin on,
+    // not of the device selected at read time, which can change during the PIN flow.
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
         selectDeviceButtonRequestsCodes(
             state,

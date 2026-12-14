@@ -34,6 +34,8 @@ export const ConnectPopupScreen = () => {
     const navigation = useNavigation();
 
     const { dispatch } = useServices(injectDispatch);
+    // TODO(device-key): Use the device the popup call runs on (`popupCall.devicePath`) for the
+    // validity checks and button requests below; the selection can move to another device.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),

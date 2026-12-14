@@ -82,6 +82,8 @@ export const TxDetailModalBase = ({
     const account = useSelector(state => selectAccountByKey(state, accountKey)) as Account;
     const network = getNetwork(account.symbol);
     const explorer = useSelector(state => selectExplorer(state, account.symbol)) as Explorer;
+    // TODO(device-key): Use the device of `account` (tx.deviceState); the transaction can belong to
+    // a device other than the selected one.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceRemembered = useSelector(state =>
         selectIsDeviceRemembered(state, selectedDeviceKey),

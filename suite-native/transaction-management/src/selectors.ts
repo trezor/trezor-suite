@@ -97,6 +97,8 @@ const selectSendReviewButtonRequestsCount = (
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
+    // TODO(device-key): Count the button requests of the device of `account` (via its
+    // deviceState); that device reviews the transaction and need not be the selected one.
     return selectSendFormReviewButtonRequestsCount(
         state,
         selectDevicePath(state, selectSelectedDeviceKey(state)),

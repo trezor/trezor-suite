@@ -39,6 +39,8 @@ export const AssetSettingsDeactivateTokenAction = ({
     const tokenInfo = useSelector((state: AssetsRootState) =>
         selectAssetTokenInfo(state, networkSymbol, tokenContract),
     );
+    // TODO(device-key): Use the device of the candidate `accounts`, which signs the deactivation
+    // for `onlyAccount` or the account picked later, not the selected device.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, selectedDeviceKey),

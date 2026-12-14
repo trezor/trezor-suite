@@ -62,6 +62,8 @@ export const showAddressThunk =
         // makes the device prompt for the PIN. It emits device-change before it resolves, so the
         // status below is already up to date; still locked means the user dismissed the prompt, and
         // acquireDeviceThunk has reported any real failure itself.
+        // TODO(device-key): Pass `device.key` to both PIN-lock checks; the selection can change
+        // while acquireDeviceThunk waits for the PIN, so the second check can read another device.
         if (selectIsDevicePinLocked(getState(), selectSelectedDeviceKey(getState()))) {
             await dispatch(acquireDeviceThunk({ requestedDevice: device }));
 

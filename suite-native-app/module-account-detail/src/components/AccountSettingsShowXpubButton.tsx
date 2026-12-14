@@ -40,6 +40,8 @@ export const AccountSettingsShowXpubButton = ({ accountKey }: { accountKey: Acco
         selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
     );
 
+    // TODO(device-key): Use the device of `account` (account.deviceState) for the backup check and
+    // the `!device` guard in showXpub; the selected device can be another one.
     const device = useSelector(selectSelectedDevice);
     const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
         selectIsDeviceBackupRequired(state, device?.key),

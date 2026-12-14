@@ -97,6 +97,8 @@ export const TransactionReviewOutputList = ({
         outputs.filter(({ type }) => ['address', 'opreturn'].includes(type)).length > 1;
     const isFirstOutputAddress = outputs[0]?.type === 'address';
 
+    // TODO(device-key): Take the path of the device of `account` (account.deviceState); the button
+    // requests come from the signing device, and the selection can change during signing.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const devicePath = useSelector((state: DeviceRootState) =>
         selectDevicePath(state, selectedDeviceKey),

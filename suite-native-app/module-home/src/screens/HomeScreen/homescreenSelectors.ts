@@ -49,6 +49,8 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
 
 export const selectShouldDisplayUpgradeFirmwareAlert = createMemoizedSelector(
     [
+        // TODO(device-key): Take a `deviceKey` parameter for these reads instead of the selection,
+        // so the caller names the device the alert is shown for.
         (state: DeviceRootState) =>
             selectIsFirmwareUpgradable(state, selectSelectedDeviceKey(state)),
         (state: DeviceRootState) =>
@@ -80,6 +82,8 @@ export const selectShouldDisplayUpgradeFirmwareAlert = createMemoizedSelector(
 
 export const selectShouldDisplaySuiteSyncAlert = createMemoizedSelector(
     [
+        // TODO(device-key): Take a `deviceKey` parameter for these reads instead of the selection,
+        // so the caller names the device the alert is shown for.
         (state: WithSuiteSyncState & DeviceRootState) =>
             selectHasDeviceSuiteSyncError(
                 state,
@@ -98,6 +102,8 @@ export const selectShouldDisplaySuiteSyncAlert = createMemoizedSelector(
 
 export const selectShouldDisplaySuiteSyncFirmwareUpdateAlert = createMemoizedSelector(
     [
+        // TODO(device-key): Take a `deviceKey` parameter for this read instead of the selection,
+        // so the caller names the device the alert is shown for.
         (state: WithSuiteSyncState & DeviceRootState & MessageSystemRootState) =>
             selectSuiteSyncInteraction(
                 state,
@@ -110,14 +116,20 @@ export const selectShouldDisplaySuiteSyncFirmwareUpdateAlert = createMemoizedSel
 export const selectAreTransferButtonsEnabled = (
     state: DeviceRootState & DiscoveryRootState,
 ): boolean =>
+    // TODO(device-key): Take a `deviceKey` parameter instead of reading the selection, so the
+    // caller names the device whose transfer buttons it enables.
     selectIsDeviceAuthorized(state, selectSelectedDeviceKey(state)) &&
     !selectHasRunningDiscovery(state);
 
 export const selectIsAssetListLoading = (state: DeviceRootState & DiscoveryRootState): boolean =>
     selectHasRunningDiscovery(state) ||
+    // TODO(device-key): Take a `deviceKey` parameter instead of reading the selection, so the
+    // caller names the device whose assets are listed.
     !selectIsDeviceAuthorized(state, selectSelectedDeviceKey(state));
 
 export const selectHomeScreenState = (state: NativeDeviceRootState): HomeScreenState => {
+    // TODO(device-key): Take a `deviceKey` parameter instead of reading the selection (also for
+    // `selectSelectedDevice` below), so the caller names the device the home screen shows.
     const selectedDeviceKey = selectSelectedDeviceKey(state);
     const isDeviceConnected = selectIsDeviceConnected(state, selectedDeviceKey);
     const isDeviceUnlocked = selectIsDeviceUnlocked(state, selectedDeviceKey);

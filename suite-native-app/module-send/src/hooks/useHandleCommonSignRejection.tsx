@@ -44,6 +44,8 @@ export const useHandleCommonSignRejection = ({
     tokenContract,
 }: UseHandleCommonSignRejectionArgs) => {
     const navigation = useNavigation<NavigationProps>();
+    // TODO(device-key): Use the device of the signing account (`accountKey`); the selected device
+    // need not be the one that rejected the signing.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isViewOnlyDevice = useSelector((state: DeviceRootState) =>
         selectIsDeviceRemembered(state, selectedDeviceKey),

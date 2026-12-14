@@ -211,6 +211,8 @@ export const useStakingPromoNavigation = () => {
     const onPromoItemPress = useCallback(
         (symbol: NetworkSymbol) => {
             const state = store.getState();
+            // TODO(device-key): Use one device key here and for `isDeviceInViewOnlyMode`: this
+            // reads the selection at press time, that one at render time.
             const device = selectSelectedDevice(state);
             const isNetworkSupported = selectSupportedNetworkByDevice(device, [symbol]).includes(
                 symbol,

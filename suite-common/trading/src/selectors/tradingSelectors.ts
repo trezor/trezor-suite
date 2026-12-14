@@ -1366,6 +1366,8 @@ export const selectTradingVerifiedAddress = (state: TradingRootState) =>
 
 export const selectTradingIsSlip24Allowed = createMemoizedDeviceSelector(
     [
+        // TODO(device-key): Use the device of `account` here and in the firmware version input
+        // below; the account can belong to a device other than the selected one.
         (state: DeviceRootState) =>
             selectDeviceUnavailableCapabilities(state, selectSelectedDeviceKey(state)),
         (state: DeviceRootState) =>
@@ -1396,6 +1398,8 @@ export const selectTradingIsSlip24SellAllowed = (
     account: Account | undefined | null,
     isSlip24Active: boolean,
 ) => {
+    // TODO(device-key): Use the device of `account`; the account can belong to a device other than
+    // the selected one.
     const firmwareVersion = selectDeviceFirmwareVersion(state, selectSelectedDeviceKey(state));
 
     return (

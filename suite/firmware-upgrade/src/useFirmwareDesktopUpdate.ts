@@ -20,6 +20,8 @@ const PERCENTAGE_THRESHOLD_SLOW_INSTALLATION = 20;
 export const useFirmwareDesktopUpdate = () => {
     const [showLowBatteryModal, setShowLowBatteryModal] = useState(false);
     const firmware = useSelector(selectFirmware);
+    // TODO(device-key): Check `originalDevice` from useFirmwareInstallation, the device being
+    // updated; it is cached when the installation starts and can differ from the selection.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnectedViaBluetoothLowOnBattery = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnectedViaBluetoothLowOnBattery(state, selectedDeviceKey),

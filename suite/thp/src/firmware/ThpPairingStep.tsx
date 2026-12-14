@@ -19,6 +19,8 @@ type ThpPairingStepProps = { heading: ReactNode };
 
 // reflection of packages/suite/src/components/onboarding/ThpPairingStep/ThpPairingStep.tsx
 export const ThpPairingStep = ({ heading }: ThpPairingStepProps) => {
+    // TODO(device-key): Check the device being paired (as found by selectSelectedFirstThpDevice);
+    // THP pairing can run on a device that is not selected.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, selectedDeviceKey),

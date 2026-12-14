@@ -18,6 +18,8 @@ export const TradingDeviceConnectionGuard = ({ children }: TradingDeviceConnecti
     const closeTradingFlow = useCloseTradingFlow();
 
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Check the device the trading flow started with. The selection can change
+    // mid-flow.
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, selectedDeviceKey),
     );

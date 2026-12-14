@@ -10,6 +10,8 @@ import {
 
 export const useWaitForButtonRequest = (onButtonRequest: () => void) => {
     const [waitingForButtonRequests, setWaitingForButtonRequests] = useState(false);
+    // TODO(device-key): Watch the button requests of the signing device, passed by the caller;
+    // the selected device need not be the one that signs.
     const buttonRequestCount = useSelector(
         (state: DeviceRootState) =>
             selectDeviceButtonRequestsCodes(

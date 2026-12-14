@@ -47,6 +47,8 @@ export const SuiteSyncBanner = ({ deviceStaticSessionId }: SuiteSyncBannerProps)
     const isUnsupportedDeviceBannerDismissed = useSelector(
         selectIsUnsupportedDeviceBannerDismissed,
     );
+    // TODO(device-key): Check the device of the `deviceStaticSessionId` prop; the banner belongs
+    // to that wallet, which need not be the selected one.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, selectedDeviceKey),

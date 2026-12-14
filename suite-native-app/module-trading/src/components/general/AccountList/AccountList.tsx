@@ -52,6 +52,8 @@ export const AccountList = ({ data, symbol, onAddAccountTap, tradingType }: Acco
     const { applyStyle } = useNativeStyles();
     const { bottom: insetBottom } = useSafeAreaInsets();
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Use the device the trading flow runs on, which owns the accounts in
+    // `data`. The selection can change mid-flow.
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
         selectIsDeviceInViewOnlyMode(state, selectedDeviceKey),
     );

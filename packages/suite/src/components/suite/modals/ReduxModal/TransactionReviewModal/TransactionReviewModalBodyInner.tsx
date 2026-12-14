@@ -138,6 +138,8 @@ export const TransactionReviewModalBodyInner = ({
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
+    // TODO(device-key): Take the path of the device of `account` (account.deviceState); the button
+    // requests come from the signing device, and the selection can change during signing.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const devicePath = useSelector((state: DeviceRootState) =>
         selectDevicePath(state, selectedDeviceKey),

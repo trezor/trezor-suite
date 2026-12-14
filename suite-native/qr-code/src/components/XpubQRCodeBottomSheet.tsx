@@ -69,6 +69,8 @@ export const XpubQRCodeBottomSheet = ({
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    // TODO(device-key): Use the device of `account` for the view-only, connected and available
+    // checks and showXpubOnDevice; the selected device can belong to another wallet.
     const device = useSelector(selectSelectedDevice);
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
         selectIsDeviceInViewOnlyMode(state, device?.key),

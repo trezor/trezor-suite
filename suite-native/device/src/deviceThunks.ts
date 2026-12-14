@@ -65,6 +65,8 @@ export const createAndBackupWalletThunk = createThunk<
 >(
     `${NATIVE_DEVICE_MODULE_PREFIX}/createAndBackupWalletThunk`,
     async ({ walletBackupType }, { getState, dispatch, fulfillWithValue, rejectWithValue }) => {
+        // TODO(device-key): Take the device being set up, or its key, as a thunk argument instead
+        // of the selection, which need not be the device the flow started with.
         const device = selectSelectedDevice(getState());
         const devicePath = selectDevicePath(getState(), device?.key);
         const isDeviceInitialized = selectIsDeviceInitialized(getState(), device?.key);
@@ -130,6 +132,8 @@ export const recoverWalletThunk = createThunk<
     void,
     { state: RecoverWalletThunkState }
 >(`${NATIVE_DEVICE_MODULE_PREFIX}/recoverWalletThunk`, async (_, { getState, dispatch }) => {
+    // TODO(device-key): Take the device being recovered, or its key, as a thunk argument instead
+    // of the selection, which need not be the device the flow started with.
     const device = selectSelectedDevice(getState());
     const devicePath = selectDevicePath(getState(), device?.key);
 

@@ -475,6 +475,8 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         selectDestinationTagFromDraft(state, accountKey, tokenContract),
     );
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Use the device of `accountKey`, which signs, so that its remembered state
+    // picks the disconnect handling. The selection can change during the awaited signing.
     const isViewOnlyDevice = useSelector((state: DeviceRootState) =>
         selectIsDeviceRemembered(state, selectedDeviceKey),
     );

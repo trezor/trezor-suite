@@ -453,6 +453,8 @@ export const selectCoinjoinSessionBlockerByAccountKey = (
     if (!selectIsTorEnabled(state)) {
         return 'TOR_DISABLED';
     }
+    // TODO(device-key): Check the device of the `accountKey` account; restoring paused sessions
+    // evaluates this for every coinjoin account, not only for accounts of the selected device.
     if (
         !['connected', 'firmware-recommended'].includes(
             selectDeviceStatus(state, selectSelectedDeviceKey(state)) ?? '',

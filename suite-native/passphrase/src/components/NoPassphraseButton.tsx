@@ -12,6 +12,8 @@ import { useNavigateToInitialScreen } from '@suite-native/navigation';
 import TrezorConnect, { UI_RESPONSE } from '@trezor/connect';
 
 export const NoPassphraseButton = () => {
+    // TODO(device-key): Use the device that sent the passphrase request; Connect can request a
+    // passphrase from a device that is not selected.
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const deviceModel = useSelector((state: DeviceRootState) =>
         selectDeviceInternalModel(state, selectedDeviceKey),

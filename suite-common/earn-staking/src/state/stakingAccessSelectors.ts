@@ -138,6 +138,8 @@ export const selectStakingProductAccess = createWeakMapSelector(
         selectProductDescriptorParam,
         selectStakingPlatform,
         selectMessageSystem,
+        // TODO(device-key): Take the key of the device of the caller's account as a parameter; an
+        // operation on an account of another device is gated by the selected device's firmware.
         (state: DeviceRootState) =>
             selectDeviceFirmwareVersionArray(state, selectSelectedDeviceKey(state)),
     ],

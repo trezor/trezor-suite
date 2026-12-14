@@ -42,6 +42,8 @@ export const useFirmware = (params?: { navigationLocation: 'settings' | 'onboard
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     // When the device is restarted after FW installation via Bluetooth, this flag changes to false
     // for a moment which triggers firmwareUpdate again. => Use ref to prevent this.
+    // TODO(device-key): Use the key of firmwareInstallation.originalDevice, the device being
+    // updated. It prefers firmware.cachedDevice, so it can differ from the selected device.
     const isDeviceConnectedViaBluetoothRef = useRef(
         useSelector((state: DeviceRootState) =>
             selectIsDeviceConnectedViaBluetooth(state, selectedDeviceKey),
