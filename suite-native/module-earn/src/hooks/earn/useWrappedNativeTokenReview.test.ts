@@ -67,7 +67,7 @@ describe.each([
                 services,
                 preloadedState: {
                     deviceAuthorization: deviceAuthorizationInitialState,
-                    device: { selectedDevice: { connected: true } },
+                    device: { selectedDevice: { key: 'device-key', connected: true } },
                 },
             },
         );
@@ -121,7 +121,7 @@ describe('broadcast of a signed review', () => {
                 services,
                 preloadedState: {
                     deviceAuthorization: deviceAuthorizationInitialState,
-                    device: { selectedDevice: { connected: true } },
+                    device: { selectedDevice: { key: 'device-key', connected: true } },
                 },
             },
         );

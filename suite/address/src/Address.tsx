@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import styled, { type RuleSet, css } from 'styled-components';
 
-import { selectDeviceInternalModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceInternalModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { AddressFormatter, clearAddressPrefix } from '@suite-common/formatters';
 import { selectAddressDisplayType } from '@suite-common/wallet-core';
 import { IconButton, Row, Text, type TextProps, Tooltip } from '@trezor/components';
@@ -91,7 +95,13 @@ export const Address = ({
     onCopy,
 }: AddressProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const deviceModelInternal = useSelector(selectDeviceInternalModel) || DEFAULT_FLAGSHIP_MODEL;
+    // TODO(device-key): Take the device that shows the address from the caller (the device of the
+    // verified or signing account); the selected device can be another model, with another font.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModelInternal =
+        useSelector((state: DeviceRootState) =>
+            selectDeviceInternalModel(state, selectedDeviceKey),
+        ) || DEFAULT_FLAGSHIP_MODEL;
     const isChunkedSettings = useSelector(selectAddressDisplayType);
     const isAddressChunked = isChunked ?? isChunkedSettings === 'chunked';
 

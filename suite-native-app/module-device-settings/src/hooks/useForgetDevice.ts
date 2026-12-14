@@ -2,7 +2,12 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceConnected, selectIsDeviceConnectedViaBluetooth } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectIsDeviceConnectedViaBluetooth,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { forgetDeviceThunk } from '@suite-common/wallet-core';
 import { selectIsKnownBluetoothDevice, useBluetoothDevice } from '@suite-native/bluetooth';
 import { useTranslate } from '@suite-native/intl';
@@ -35,9 +40,16 @@ export const useForgetDevice = () => {
 
     const { unpairBluetoothDevice } = useBluetoothDevice();
 
-    const isDeviceConnectedViaBluetooth = useSelector(selectIsDeviceConnectedViaBluetooth);
+    // TODO(device-key): Use one device for both connection flags below and pass its id to each
+    // forgetDeviceThunk call, which otherwise forgets whatever is selected when it runs.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnectedViaBluetooth = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnectedViaBluetooth(state, selectedDeviceKey),
+    );
     const isKnownBluetoothDevice = useSelector(selectIsKnownBluetoothDevice);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
 
     const forgetDeviceAndHandleNavigation = async () => {
         if (isDeviceConnected) {

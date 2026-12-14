@@ -9,6 +9,7 @@ import {
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -93,15 +94,19 @@ export const useStellarFeeScreen = ({
         selectAccountByKey(state, accountKey),
     );
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
     // Device button request for confirm on Trezor
+    // TODO(device-key): Use the device of `account` here and in `isDeviceConnectedAndAuthorized`
+    // below, as that device signs. The selection can change while a sign is pending.
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state, selectDevicePath(state)),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state, selectedDeviceKey)),
     );
     const hasButtonRequest = buttonRequestCodes.length > 0;
 
     // Check if device is connected and authorized
     const isDeviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedAndAuthorized(state),
+        selectIsDeviceConnectedAndAuthorized(state, selectedDeviceKey),
     );
 
     // Ref to track if we have a pending sign operation after device connection

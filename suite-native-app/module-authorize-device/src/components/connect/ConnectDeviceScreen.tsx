@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { selectIsDeviceAuthorized } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceAuthorized,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { ConnectDeviceScreenHeader } from '@suite-native/device-authorization';
 import { type CloseActionType, Screen, useNavigateToInitialScreen } from '@suite-native/navigation';
 import TrezorConnect, { DEVICE } from '@trezor/connect';
@@ -15,7 +19,10 @@ type ConnectDeviceScreenProps = {
 
 export const ConnectDeviceScreen = ({ closeActionType, children }: ConnectDeviceScreenProps) => {
     const navigateToInitialScreen = useNavigateToInitialScreen();
-    const isDeviceAuthorized = useSelector(selectIsDeviceAuthorized);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceAuthorized = useSelector((state: DeviceRootState) =>
+        selectIsDeviceAuthorized(state, selectedDeviceKey),
+    );
 
     const onDeviceConnect = useCallback(() => {
         // By waiting for authorized device (meaning that discovery is already running),

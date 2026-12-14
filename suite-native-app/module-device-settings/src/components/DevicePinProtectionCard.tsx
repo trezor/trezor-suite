@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceProtectedByPin, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceProtectedByPin,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type BannerInlineProps } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -23,7 +27,9 @@ export const DevicePinProtectionCard = () => {
     const navigation = useNavigation<NavigationProp>();
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const device = useSelector(selectSelectedDevice);
-    const isDeviceProtectedByPin = useSelector(selectIsDeviceProtectedByPin);
+    const isDeviceProtectedByPin = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPin(state, device?.key),
+    );
 
     if (!device) {
         return;

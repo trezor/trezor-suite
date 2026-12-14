@@ -1,6 +1,6 @@
 import { A, pipe } from '@mobily/ts-belt';
 
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
@@ -67,7 +67,8 @@ const filterUnavailableNetworks = (
 
 export const selectDiscoverySupportedNetworks = createMemoizedSelector(
     [
-        selectDeviceSupportedNetworks,
+        (state: DeviceRootState & NetworksRootState) =>
+            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
         selectAreTestnetsEnabled,
         state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
         state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreExperimentalOnlyNetworksEnabled),
@@ -130,7 +131,8 @@ export const selectTokenDefinitionsEnabledNetworks = createMemoizedSelector(
 
 export const selectDiscoveryNetworkGroups = createMemoizedSelector(
     [
-        selectDeviceSupportedNetworks,
+        (state: DeviceRootState & NetworksRootState) =>
+            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
         state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
         state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreExperimentalOnlyNetworksEnabled),
         selectAreTestnetsEnabled,

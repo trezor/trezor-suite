@@ -2,7 +2,11 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { shouldDisplayExportImportBip329Labels } from '@suite-common/bip329';
-import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -65,7 +69,12 @@ export const AccountSettingsScreen = ({
 >) => {
     const { accountKey } = route.params;
 
-    const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
+    // TODO(device-key): Use the device of `account` (account.deviceState); the Remove coin button
+    // concerns that device, which need not be the selected one.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
+        selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
+    );
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),

@@ -69,6 +69,7 @@ describe('useExchangeFlow', () => {
                 ...(withDevice && {
                     device: {
                         selectedDevice: {
+                            key: 'device-key',
                             path: 'device-path',
                             instance: 1,
                             state: {

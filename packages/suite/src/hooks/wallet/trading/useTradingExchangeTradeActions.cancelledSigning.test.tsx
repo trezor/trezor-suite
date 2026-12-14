@@ -148,6 +148,7 @@ const preloadedState = {
     device: {
         devices: [],
         selectedDevice: {
+            key: 'device-key',
             connected: true,
             unavailableCapabilities: {},
             features: { major_version: 2, minor_version: 8, patch_version: 11 },

@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Button, Card, Column, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
@@ -19,7 +23,10 @@ export const ReferralRewardsKeyMissing = ({
     isDerivingKey,
     onDeriveKey,
 }: ReferralRewardsKeyMissingProps) => {
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const { analytics } = useServices(injectDesktopAnalytics);
 
     const loadRewards = () => {

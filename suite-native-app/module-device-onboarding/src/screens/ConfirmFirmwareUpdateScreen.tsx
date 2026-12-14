@@ -7,6 +7,7 @@ import {
     type DeviceRootState,
     selectIsDeviceEntropyCheckSupported,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectIsFirmwareUpdateRequiredInApp } from '@suite-native/device';
 import { ConfirmFirmwareUpdateScreenFooter, FirmwareVersionCard } from '@suite-native/firmware';
@@ -36,7 +37,7 @@ const selectCanSkipFirmwareUpdate = (state: DeviceRootState) => {
 
     // Wallet creation runs the entropy check, so firmware which doesn't support it has to be updated first.
     // Creation would fail otherwise, see `resetDeviceWithEntropyCheckThunk`.
-    return selectIsDeviceEntropyCheckSupported(state);
+    return selectIsDeviceEntropyCheckSupported(state, selectSelectedDeviceKey(state));
 };
 
 export const ConfirmFirmwareUpdateScreen = ({

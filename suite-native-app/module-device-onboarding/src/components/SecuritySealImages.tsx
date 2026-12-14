@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { BannerInline, Box, HStack, Image, VStack } from '@suite-native/atoms';
 import { type SetupSupportingDeviceModel } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -33,7 +37,10 @@ const duoImageStyle = prepareNativeStyle(() => ({
 
 export const SecuritySealImages = () => {
     const { applyStyle } = useNativeStyles();
-    const deviceModel = useSelector(selectDeviceModel) as SetupSupportingDeviceModel;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    ) as SetupSupportingDeviceModel;
 
     const images = securitySealImagesMap[deviceModel];
 

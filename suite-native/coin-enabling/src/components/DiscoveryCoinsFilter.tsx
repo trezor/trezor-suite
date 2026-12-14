@@ -1,7 +1,11 @@
 import { memo, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type Network, getNetwork } from '@suite-common/wallet-config';
 import { Text, VStack } from '@suite-native/atoms';
@@ -69,7 +73,10 @@ export const DiscoveryCoinsFilter = ({
         unsupportedMainnets.length > 0 ||
         unsupportedTestnets.length > 0;
 
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const { showToast } = useToast();
 
     const { getValues, setValue } = useFormContext<CoinEnablingFormValues>();

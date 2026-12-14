@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceConnectedViaBluetoothLowOnBattery } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnectedViaBluetoothLowOnBattery,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type FirmwareUpdateProps,
     selectFirmware,
@@ -16,8 +20,11 @@ const PERCENTAGE_THRESHOLD_SLOW_INSTALLATION = 20;
 export const useFirmwareDesktopUpdate = () => {
     const [showLowBatteryModal, setShowLowBatteryModal] = useState(false);
     const firmware = useSelector(selectFirmware);
-    const isDeviceConnectedViaBluetoothLowOnBattery = useSelector(
-        selectIsDeviceConnectedViaBluetoothLowOnBattery,
+    // TODO(device-key): Check `originalDevice` from useFirmwareInstallation, the device being
+    // updated; it is cached when the installation starts and can differ from the selection.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceConnectedViaBluetoothLowOnBattery = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnectedViaBluetoothLowOnBattery(state, selectedDeviceKey),
     );
 
     const { firmwareUpdate, originalDevice, reconnectEvent, pinRequested, ...rest } =

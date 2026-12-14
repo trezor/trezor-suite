@@ -2,7 +2,11 @@ import { type SelectedAccountRootState, selectSelectedAccount } from '@suite/acc
 import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type SuiteLifecycleRootState, selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { type TorRootState, selectIsTorEnabled } from '@suite/tor';
-import { type DeviceRootState, selectDeviceStatus } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceStatus,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -449,7 +453,13 @@ export const selectCoinjoinSessionBlockerByAccountKey = (
     if (!selectIsTorEnabled(state)) {
         return 'TOR_DISABLED';
     }
-    if (!['connected', 'firmware-recommended'].includes(selectDeviceStatus(state) ?? '')) {
+    // TODO(device-key): Check the device of the `accountKey` account; restoring paused sessions
+    // evaluates this for every coinjoin account, not only for accounts of the selected device.
+    if (
+        !['connected', 'firmware-recommended'].includes(
+            selectDeviceStatus(state, selectSelectedDeviceKey(state)) ?? '',
+        )
+    ) {
         return 'DEVICE_DISCONNECTED';
     }
     const account = selectAccountByKey(state, accountKey);

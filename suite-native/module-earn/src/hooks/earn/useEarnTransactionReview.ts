@@ -1,7 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceConnected } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceConnected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 
 import { useHandleEarnReviewError } from './useHandleEarnReviewError';
@@ -80,7 +84,12 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
     const { showReviewAlert } = useShowPushTransactionFailedDuringReviewAlert(formType);
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedDuringEarnReviewAlert();
     const handleReviewError = useHandleEarnReviewError(formType, navigation);
-    const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    // TODO(device-key): Let the caller pass the signing account's device key. The selection can
+    // change while the review of that account's transaction is open.
+    const isDeviceConnected = useSelector((state: DeviceRootState) =>
+        selectIsDeviceConnected(state, selectedDeviceKey),
+    );
     const [actionStatus, setActionStatus] = useState<YieldReviewActionStatus>('idle');
     const isPushingRef = useRef(false);
 

@@ -347,7 +347,7 @@ describe('commonSelectors', () => {
                     ...appSettingsInitialState,
                     experimentalFeatures: isExperimentalFeatureEnabled ? ['slip24'] : [],
                 },
-                device: { selectedDevice: { features } },
+                device: { selectedDevice: { key: 'device-key', features } },
                 wallet: { trading: tradingInitialState },
             }) as any;
 
@@ -659,7 +659,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['btc'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
                 featureFlags: featureFlagsInitialState,
@@ -699,7 +704,12 @@ describe('commonSelectors', () => {
                     accounts: [zeroBalanceAccount],
                     settings: { localCurrency: 'usd', enabledNetworks: ['btc'] },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
                 featureFlags: featureFlagsInitialState,
@@ -750,7 +760,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {
                     eth: {
                         coin: {
@@ -811,7 +826,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {
                     eth: {
                         coin: {
@@ -867,7 +887,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {
                     eth: {
                         coin: {
@@ -921,7 +946,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {}, // No token definitions
                 fiat: { rates: {}, current: 'usd' },
             } as any;
@@ -956,7 +986,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['btc'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
             } as any;
@@ -989,7 +1024,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['btc'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
             } as any;
@@ -1018,7 +1058,12 @@ describe('commonSelectors', () => {
                 networks,
                 featureFlags: featureFlagsInitialState,
                 wallet: getWalletState({ tradeType: 'exchange', deviceState: testDeviceState }),
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
             } as any;
@@ -1061,7 +1106,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['regtest', 'btc'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {},
                 fiat: { rates: {}, current: 'usd' },
                 featureFlags: featureFlagsInitialState,
@@ -1107,7 +1157,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {
                     eth: {
                         coin: {
@@ -1184,7 +1239,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {
                     eth: {
                         coin: {
@@ -1250,7 +1310,12 @@ describe('commonSelectors', () => {
                     settings: { localCurrency: 'usd', enabledNetworks: ['eth'] },
                     transactions: { transactions: {} },
                 },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
+                device: {
+                    selectedDevice: {
+                        key: 'device-key',
+                        state: { staticSessionId: testDeviceState },
+                    },
+                },
                 tokenDefinitions: {
                     eth: {
                         coin: {
@@ -1322,6 +1387,7 @@ describe('commonSelectors', () => {
                 device: {
                     ...deviceInitialState,
                     selectedDevice: {
+                        key: 'device-key',
                         state: { staticSessionId: 'device1@test:123' },
                     } as TrezorDevice,
                 },
@@ -1432,6 +1498,7 @@ describe('commonSelectors', () => {
             device: {
                 ...deviceInitialState,
                 selectedDevice: {
+                    key: 'device-key',
                     state: {
                         staticSessionId:
                             'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@448CCE89D32A733A1632F345:0',

@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { HAS_BRANDED_PLASTIC_WRAP_PACKAGING } from '@suite-common/device-authenticity';
 import { type AnalyticsNativeEvents, events, injectNativeAnalytics } from '@suite-native/analytics';
 import { CardStepper, type CardStepperMap, VStack } from '@suite-native/atoms';
@@ -101,7 +105,10 @@ export const PackagingVisualCheckScreen = ({
     DeviceOnboardingStackRoutes.PackagingVisualCheck
 >) => {
     const { analytics } = useServices(injectNativeAnalytics);
-    const deviceModel = useSelector(selectDeviceModel) ?? DeviceModelInternal.UNKNOWN;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel =
+        useSelector((state: DeviceRootState) => selectDeviceModel(state, selectedDeviceKey)) ??
+        DeviceModelInternal.UNKNOWN;
 
     const handleFinishStepper = () => {
         navigation.navigate(DeviceOnboardingStackRoutes.FirmwareInfo);

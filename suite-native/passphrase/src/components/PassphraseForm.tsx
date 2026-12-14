@@ -4,6 +4,7 @@ import { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
 import {
+    type DeviceRootState,
     getPassphraseMaxLength,
     selectHasDevicePassphraseEntryCapability,
     selectSelectedDevice,
@@ -52,10 +53,13 @@ export const PassphraseForm = ({
 
     const { applyStyle } = useNativeStyles();
 
+    // TODO(device-key): Use the device that sent the passphrase request for the entry capability,
+    // max length and submitPassphraseThunk; Connect can request a passphrase from a device that
+    // is not selected.
     const device = useSelector(selectSelectedDevice);
     const requestId = useSelector(selectPassphraseRequestId);
-    const hasDevicePassphraseEntryCapability = useSelector(
-        selectHasDevicePassphraseEntryCapability,
+    const hasDevicePassphraseEntryCapability = useSelector((state: DeviceRootState) =>
+        selectHasDevicePassphraseEntryCapability(state, device?.key),
     );
 
     const passphraseMaxLength = getPassphraseMaxLength(device);

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useThrottle } from 'react-use';
 
-import { selectDeviceStaticSessionId } from '@suite-common/device';
+import { selectDeviceStaticSessionId, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectAccountsWithSuiteSyncLabel,
@@ -12,7 +12,10 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 export function useAccountsOptions() {
     const baseAccounts = useSelector(selectAllAccountsToList);
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceStaticSessionId = useSelector(state =>
+        selectDeviceStaticSessionId(state, selectedDeviceKey),
+    );
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>
         selectAccountsWithSuiteSyncLabel(state, baseAccounts, deviceStaticSessionId),

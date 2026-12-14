@@ -4,7 +4,12 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
 
-import { selectIsDeviceBackupRequired, selectIsDeviceBackupUnfinished } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceBackupRequired,
+    selectIsDeviceBackupUnfinished,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     getIsSkippedRevisionCheckError,
     revisionCheckErrorScenarios,
@@ -47,8 +52,13 @@ export const useRenderDeviceDangerBanner = () => {
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
     const revisionCheckError = useSelector(selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled);
     const isSkippedRevisionCheckError = getShouldSkipRevisionCheckError(revisionCheckError);
-    const isDeviceBackupUnfinished = useSelector(selectIsDeviceBackupUnfinished);
-    const isDeviceBackupRequired = useSelector(selectIsDeviceBackupRequired);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceBackupUnfinished = useSelector((state: DeviceRootState) =>
+        selectIsDeviceBackupUnfinished(state, selectedDeviceKey),
+    );
+    const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
+        selectIsDeviceBackupRequired(state, selectedDeviceKey),
+    );
 
     const isBannerExtended = useNavigationRouteMatch([
         HomeStackRoutes.Home,

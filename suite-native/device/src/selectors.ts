@@ -19,6 +19,7 @@ import {
     selectIsPortfolioTrackerDevice,
     selectIsUnacquiredDevice,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type StakingRootState,
@@ -88,9 +89,15 @@ export type NativeDeviceRootState = DeviceRootState &
 const createMemoizedSelector = createWeakMapSelector.withTypes<NativeDeviceRootState>();
 
 export const selectIsFirmwareUpdateRequiredInApp = (state: DeviceRootState) => {
-    const deviceFwVersion = selectDeviceFirmwareVersionArray(state);
-    const deviceModel = selectDeviceModel(state);
-    const isFirmwareUpdateRequiredByConnect = selectIsFirmwareUpdateRequired(state);
+    // TODO(device-key): Take a `deviceKey` parameter, so callers working with a device other than
+    // the selected one (an account's or a flow's) get that device's result.
+    const selectedDeviceKey = selectSelectedDeviceKey(state);
+    const deviceFwVersion = selectDeviceFirmwareVersionArray(state, selectedDeviceKey);
+    const deviceModel = selectDeviceModel(state, selectedDeviceKey);
+    const isFirmwareUpdateRequiredByConnect = selectIsFirmwareUpdateRequired(
+        state,
+        selectedDeviceKey,
+    );
     const isFirmwareVersionSupportedByApp = getIsFirmwareVersionSupportedByApp(
         deviceFwVersion,
         deviceModel,
@@ -103,9 +110,12 @@ export const selectIsFirmwareUpdateRequiredInApp = (state: DeviceRootState) => {
 export const selectIsDeviceReadyToUse = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
 ) => {
-    const isUnacquiredDevice = selectIsUnacquiredDevice(state);
+    // TODO(device-key): Take a `deviceKey` parameter, also for selectIsFirmwareUpdateRequiredInApp
+    // below, so callers can check a device other than the selected one.
+    const selectedDeviceKey = selectSelectedDeviceKey(state);
+    const isUnacquiredDevice = selectIsUnacquiredDevice(state, selectedDeviceKey);
     const isFirmwareUpdateRequired = selectIsFirmwareUpdateRequiredInApp(state);
-    const isDeviceUninitialized = selectIsConnectedDeviceUninitialized(state);
+    const isDeviceUninitialized = selectIsConnectedDeviceUninitialized(state, selectedDeviceKey);
 
     return !isUnacquiredDevice && !isDeviceUninitialized && !isFirmwareUpdateRequired;
 };
@@ -114,7 +124,12 @@ export const selectIsDeviceReadyToUseAndAuthorized = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
 ) => {
     const isDeviceReadyToUse = selectIsDeviceReadyToUse(state);
-    const isDeviceConnectedAndAuthorized = selectIsDeviceConnectedAndAuthorized(state);
+    // TODO(device-key): Take a `deviceKey` parameter and use it here and in
+    // selectIsDeviceReadyToUse above, so callers can check a device other than the selected one.
+    const isDeviceConnectedAndAuthorized = selectIsDeviceConnectedAndAuthorized(
+        state,
+        selectSelectedDeviceKey(state),
+    );
     const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state);
 
     return isDeviceReadyToUse && isDeviceConnectedAndAuthorized && !isDiscoveredDeviceAccountless;
@@ -122,10 +137,20 @@ export const selectIsDeviceReadyToUseAndAuthorized = (
 
 export const selectIsAppConnectionAvailable = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
-) => !selectIsPortfolioTrackerDevice(state) && selectIsDeviceReadyToUseAndAuthorized(state);
+) =>
+    // TODO(device-key): Take a `deviceKey` parameter for both checks, so callers can check a
+    // device other than the selected one.
+    !selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)) &&
+    selectIsDeviceReadyToUseAndAuthorized(state);
 
 export const selectIsDeviceConnectedAndThpUnlocked = createMemoizedSelector(
-    [selectIsDeviceConnected, selectIsDeviceThpLocked, selectThpAutoconnectStep],
+    [
+        // TODO(device-key): Take a `deviceKey` parameter for this and the THP-lock input, so
+        // useDeviceConnectionGuard can check the device its flow targets, not the selected one.
+        (state: DeviceRootState) => selectIsDeviceConnected(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) => selectIsDeviceThpLocked(state, selectSelectedDeviceKey(state)),
+        selectThpAutoconnectStep,
+    ],
     (isDeviceConnected, isDeviceThpLocked, thpAutoconnectStep) =>
         isDeviceConnected && !isDeviceThpLocked && thpAutoconnectStep === null,
 );
@@ -183,7 +208,9 @@ export const selectDeviceTotalFiatBalanceByDeviceState = createMemoizedSelector(
 );
 
 export const selectHasNoDeviceWithEmptyPassphrase = createMemoizedSelector(
-    [selectDeviceInstances],
+    // TODO(device-key): Take a `deviceKey` parameter, so callers can check a device other than
+    // the selected one.
+    [(state: DeviceRootState) => selectDeviceInstances(state, selectSelectedDeviceKey(state))],
     deviceInstances => A.isEmpty(deviceInstances.filter(d => d.useEmptyPassphrase)),
 );
 
@@ -295,18 +322,29 @@ export const selectIsDeviceAuthenticityCheckFailed = createMemoizedSelector(
 );
 
 export const selectIsDeviceSetupSupported = createMemoizedSelector(
-    [selectDeviceModel],
+    // TODO(device-key): Take a `deviceKey` parameter, so callers can check a device other than
+    // the selected one.
+    [(state: DeviceRootState) => selectDeviceModel(state, selectSelectedDeviceKey(state))],
     model => isNotNullOrUndefined(model) && getIsDeviceSetupSupported(model),
 );
 
 export const selectIsDeviceFirmwareUpdateRequiredAndAvailable = (state: NativeDeviceRootState) =>
-    selectIsDeviceConnected(state) &&
+    // TODO(device-key): Take a `deviceKey` parameter for all four checks, so callers can check a
+    // device other than the selected one.
+    selectIsDeviceConnected(state, selectSelectedDeviceKey(state)) &&
     selectIsDeviceSetupSupported(state) &&
-    selectIsDeviceInitialized(state) &&
+    selectIsDeviceInitialized(state, selectSelectedDeviceKey(state)) &&
     selectIsFirmwareUpdateRequiredInApp(state);
 
 export const selectShouldFactoryResetBeVisible = createMemoizedSelector(
-    [selectIsDeviceInBootloader, selectHasDeviceFirmwareInstalled],
+    [
+        // TODO(device-key): Take a `deviceKey` parameter for both inputs, so callers can check a
+        // device other than the selected one.
+        (state: DeviceRootState) =>
+            selectIsDeviceInBootloader(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectHasDeviceFirmwareInstalled(state, selectSelectedDeviceKey(state)),
+    ],
     (isDeviceInBootloader, hasDeviceFirmwareInstalled) =>
         isDeviceInBootloader && hasDeviceFirmwareInstalled,
 );

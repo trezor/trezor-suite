@@ -64,7 +64,7 @@ const renderYieldBanner = async ({
     mockRouteParams = { networkSymbol: ETH, tokenContract };
 
     const store = createStoreFromPreloadedState({
-        device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+        device: { selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } } },
         wallet: { accounts: [ethereumAccount] },
         tokenDefinitions: {
             [ETH]: { coin: { data: [USDC_CONTRACT], hide: [], show: [] } },

@@ -36,7 +36,7 @@ export const StepCheckSeed = ({
 }: StepCheckSeedProps) => {
     const device = useSelector(selectSelectedDevice);
     const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
-    const isDeviceBackedUp = useSelector(selectIsDeviceBackedUp);
+    const isDeviceBackedUp = useSelector(state => selectIsDeviceBackedUp(state, device?.key));
 
     const { dispatch } = useServices(injectDispatch);
 

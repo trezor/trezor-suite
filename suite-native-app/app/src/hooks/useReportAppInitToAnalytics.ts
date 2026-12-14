@@ -3,9 +3,11 @@ import { Dimensions, PixelRatio, Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import {
+    type DeviceRootState,
     selectDeviceLanguage,
     selectRememberedHiddenWalletsCount,
     selectRememberedStandardWalletsCount,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
 import {
@@ -41,7 +43,10 @@ export const useReportAppInitToAnalytics = () => {
     const rememberedHiddenWallets = useSelector(selectRememberedHiddenWalletsCount);
     const enabledNetworks = useSelector(selectEnabledNetworks);
     const appLanguage = useSelector(selectSupportedLanguageLocale);
-    const deviceLanguage = useSelector(selectDeviceLanguage);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceLanguage = useSelector((state: DeviceRootState) =>
+        selectDeviceLanguage(state, selectedDeviceKey),
+    );
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
     const activeExperimentsWithVariants = useSelector(selectActiveExperimentsWithVariants);
 

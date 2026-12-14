@@ -1,6 +1,11 @@
 import { A, pipe } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectDevicePath, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDevicePath,
+    selectSelectedDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import type { TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -92,9 +97,11 @@ const selectSendReviewButtonRequestsCount = (
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
+    // TODO(device-key): Count the button requests of the device of `account` (via its
+    // deviceState); that device reviews the transaction and need not be the selected one.
     return selectSendFormReviewButtonRequestsCount(
         state,
-        selectDevicePath(state),
+        selectDevicePath(state, selectSelectedDeviceKey(state)),
         account?.symbol,
         decreaseOutputId,
     );

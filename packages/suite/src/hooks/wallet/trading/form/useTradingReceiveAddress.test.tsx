@@ -60,7 +60,9 @@ const renderReceiveAddress = async ({
         preloadedState: {
             debug: { showDebugMenu: false },
             suiteSettings: { experimental: undefined, isTestnetNetworksEnabled: false },
-            device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+            device: {
+                selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } },
+            },
             networks: mockNetworksState([xrpSymbol, xlmSymbol]),
             wallet: {
                 accounts,

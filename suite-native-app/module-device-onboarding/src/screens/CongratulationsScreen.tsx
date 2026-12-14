@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceName } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceName,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Button, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -22,7 +26,10 @@ export const CongratulationsScreen = ({
     DeviceOnboardingStackRoutes.Congratulations,
     RootStackParamList
 >) => {
-    const deviceName = useSelector(selectDeviceName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceName = useSelector((state: DeviceRootState) =>
+        selectDeviceName(state, selectedDeviceKey),
+    );
 
     const navigateToHome = () =>
         navigation.popTo(RootStackRoutes.AppTabs, {

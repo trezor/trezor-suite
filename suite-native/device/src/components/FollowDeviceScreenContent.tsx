@@ -1,7 +1,11 @@
 import { useWindowDimensions } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceModelWithFlagshipFallback } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModelWithFlagshipFallback,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Text, VStack } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 
@@ -18,7 +22,10 @@ export const FollowDeviceScreenContent = ({
     titleTxKey,
     isTxSigned = false,
 }: FollowDeviceScreenContentProps) => {
-    const deviceModel = useSelector(selectDeviceModelWithFlagshipFallback);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModelWithFlagshipFallback(state, selectedDeviceKey),
+    );
     const { height: windowHeight } = useWindowDimensions();
 
     return (

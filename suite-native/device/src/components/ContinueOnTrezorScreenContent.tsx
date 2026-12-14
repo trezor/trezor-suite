@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { type RequireAllOrNone } from 'type-fest';
 
-import { selectDeviceModelWithFlagshipFallback } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModelWithFlagshipFallback,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Button, Text, VStack } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -41,7 +45,10 @@ export const ContinueOnTrezorScreenContent = ({
     const { applyStyle } = useNativeStyles();
     const { height: windowHeight } = useWindowDimensions();
 
-    const deviceModel = useSelector(selectDeviceModelWithFlagshipFallback);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModelWithFlagshipFallback(state, selectedDeviceKey),
+    );
 
     return (
         <VStack testID="@continue-on-trezor" flex={1} spacing="sp24">

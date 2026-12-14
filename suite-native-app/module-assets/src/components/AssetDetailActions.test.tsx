@@ -61,6 +61,7 @@ jest.mock('@suite-native/accounts', () => ({
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectIsPortfolioTrackerDevice: jest.fn(),
+    selectSelectedDeviceKey: () => undefined,
 }));
 
 jest.mock('@suite-native/device', () => ({

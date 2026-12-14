@@ -66,6 +66,7 @@ describe('useComposeTradingTransaction', () => {
                 appSettings: { experimentalFeatures: ['slip24'] },
                 device: {
                     selectedDevice: {
+                        key: 'device-key',
                         features: { major_version: 2, minor_version: 12, patch_version: 5 },
                     },
                 },

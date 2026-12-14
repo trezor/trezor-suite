@@ -48,6 +48,7 @@ describe('TradingReceiveAddressPickerScreen', () => {
         device: {
             devices: [],
             selectedDevice: {
+                key: 'device-key',
                 state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
                 connected: true,
                 available: true,

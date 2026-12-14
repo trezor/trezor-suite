@@ -1,7 +1,11 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { leaveReferralProgramThunk } from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
 import { BannerInline } from '@suite-native/atoms';
@@ -18,7 +22,10 @@ export const LeaveProgramLink = ({ label }: LeaveProgramLinkProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { showAlert } = useAlert();
 
-    const deviceId = useSelector(selectDeviceId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
 
     const leaveProgram = () => {
         if (deviceId) {

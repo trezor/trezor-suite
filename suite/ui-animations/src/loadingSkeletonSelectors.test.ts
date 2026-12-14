@@ -17,6 +17,7 @@ const getState = ({
         device: {
             selectedDevice: isDeviceAuthorized
                 ? {
+                      key: 'device-key',
                       state: {
                           staticSessionId: 'static-session-id',
                       },

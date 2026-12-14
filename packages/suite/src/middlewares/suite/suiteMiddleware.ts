@@ -18,6 +18,7 @@ import {
     isTrezorDeviceWithState,
     selectDevicePath,
     selectDeviceThunk,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
 import { isAnyDeviceEventAction } from '@suite-common/suite-utils';
@@ -172,7 +173,10 @@ export const prepareSuiteMiddleware = createSuiteMiddleware(
                 );
             }
         } else if (deviceActions.deviceDisconnect.match(action)) {
-            const selectedDevicePath = selectDevicePath(getState());
+            const selectedDevicePath = selectDevicePath(
+                getState(),
+                selectSelectedDeviceKey(getState()),
+            );
             const canSwitchDevice = selectCanSwitchDevice(getState());
             if (selectedDevicePath === action.payload.path && !canSwitchDevice) {
                 dispatch(selectDeviceThunk({ device: undefined }));

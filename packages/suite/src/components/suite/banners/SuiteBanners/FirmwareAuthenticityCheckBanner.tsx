@@ -3,7 +3,10 @@ import {
     selectFirmwareRevisionCheckErrorIfEnabled,
 } from '@suite/authenticity-checks';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectWasFwHashCheckOtherErrorLastTime } from '@suite-common/device';
+import {
+    selectSelectedDeviceKey,
+    selectWasFwHashCheckOtherErrorLastTime,
+} from '@suite-common/device';
 import {
     type SkippedHashCheckError,
     type SkippedRevisionCheckError,
@@ -36,7 +39,10 @@ const hashCheckMessages: Record<
 const useAuthenticityCheckMessage = (): TranslationKey | null => {
     const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
     const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
-    const wasHashCheckOtherErrorLastTime = useSelector(selectWasFwHashCheckOtherErrorLastTime);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const wasHashCheckOtherErrorLastTime = useSelector(state =>
+        selectWasFwHashCheckOtherErrorLastTime(state, selectedDeviceKey),
+    );
 
     if (firmwareRevisionError !== null) {
         return revisionCheckMessages[firmwareRevisionError];
@@ -60,7 +66,10 @@ export const FirmwareAuthenticityCheckBanner = () => {
     const wasOffline = firmwareRevisionError === 'cannot-perform-check-offline';
     const isHashCheckOtherError =
         firmwareRevisionError === null && firmwareHashError === 'other-error';
-    const wasHashCheckOtherErrorLastTime = useSelector(selectWasFwHashCheckOtherErrorLastTime);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const wasHashCheckOtherErrorLastTime = useSelector(state =>
+        selectWasFwHashCheckOtherErrorLastTime(state, selectedDeviceKey),
+    );
     const isFirstHashCheckOtherError = isHashCheckOtherError && !wasHashCheckOtherErrorLastTime;
 
     const useWarningVariant = isFirstHashCheckOtherError;

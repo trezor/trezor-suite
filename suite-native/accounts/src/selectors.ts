@@ -5,6 +5,7 @@ import {
     type DeviceRootState,
     selectDeviceStaticSessionId,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type StakingRootState } from '@suite-common/earn-staking';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
@@ -86,7 +87,7 @@ const selectVisibleAccountsWithSuiteSyncLabel = (state: NativeAccountsRootState)
     selectAccountsWithSuiteSyncLabel(
         state,
         selectVisibleDeviceAccounts(state),
-        selectDeviceStaticSessionId(state),
+        selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
     );
 
 export const selectAccountLabel = (
@@ -291,7 +292,11 @@ export const selectHasDeviceAnyFailedAccountForNetworkSymbol = createMemoizedSel
 );
 
 export const selectHasDeviceAnySendAvailableAccount = createMemoizedSelector(
-    [selectIsPortfolioTrackerDevice, selectVisibleDeviceAccounts],
+    [
+        (state: DeviceRootState) =>
+            selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)),
+        selectVisibleDeviceAccounts,
+    ],
     (isPortfolioTrackerDevice, accounts) => {
         if (isPortfolioTrackerDevice) return false;
 

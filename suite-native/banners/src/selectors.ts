@@ -3,6 +3,7 @@ import {
     selectDeviceModel,
     selectHasBitcoinOnlyFirmware,
     selectHasOnlyPortfolioDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     Feature,
@@ -63,7 +64,8 @@ export const selectIsDefiYieldPromoBannerDisplayed = createMemoizedSelector(
     [
         selectPromoBannerMessages,
         selectIsDefiYieldPromoBannerClosed,
-        selectHasBitcoinOnlyFirmware,
+        (state: DeviceRootState) =>
+            selectHasBitcoinOnlyFirmware(state, selectSelectedDeviceKey(state)),
         selectHasOnlyPortfolioDevice,
     ],
     (bannerMessages, isClosed, hasBitcoinOnlyFirmware, hasOnlyPortfolioDevice) =>
@@ -77,7 +79,8 @@ export const selectIsEthVaultPromoBannerDisplayed = createMemoizedSelector(
     [
         selectPromoBannerMessages,
         selectIsEthVaultPromoBannerClosed,
-        selectHasBitcoinOnlyFirmware,
+        (state: DeviceRootState) =>
+            selectHasBitcoinOnlyFirmware(state, selectSelectedDeviceKey(state)),
         selectHasOnlyPortfolioDevice,
     ],
     (bannerMessages, isClosed, hasBitcoinOnlyFirmware, hasOnlyPortfolioDevice) =>
@@ -91,7 +94,8 @@ export const selectIsTradingExperiencePromoBannerDisplayed = createMemoizedSelec
     [
         selectPromoBannerMessages,
         selectIsTradingExperiencePromoBannerClosed,
-        selectHasBitcoinOnlyFirmware,
+        (state: DeviceRootState) =>
+            selectHasBitcoinOnlyFirmware(state, selectSelectedDeviceKey(state)),
         selectHasOnlyPortfolioDevice,
         selectIsTradingEnabled,
     ],
@@ -107,7 +111,7 @@ export const selectVisiblePromoBanners = createMemoizedSelector(
     [
         selectPromoBannerMessages,
         selectClosedHolidayPromoBannerKeys,
-        selectDeviceModel,
+        (state: DeviceRootState) => selectDeviceModel(state, selectSelectedDeviceKey(state)),
         selectIsTs7PromoBannerDisplayed,
         selectIsDefiYieldPromoBannerDisplayed,
         selectIsEthVaultPromoBannerDisplayed,

@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectDeviceId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type WalletDescriptor } from '@trezor/device-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -59,9 +63,15 @@ export const selectHasDeviceRegisteredAndOwnerHasAllowance = (
 export const selectShouldDisplayOutOfQuotaAlert = createMemoizedSelector(
     [
         (state: WithSuiteSyncQuotaManagerState & DeviceRootState) =>
-            selectLeftDeviceQuota(state, selectDeviceId(state) ?? ''),
+            selectLeftDeviceQuota(
+                state,
+                selectDeviceId(state, selectSelectedDeviceKey(state)) ?? '',
+            ),
         (state: WithSuiteSyncQuotaManagerState & DeviceRootState) =>
-            selectDeviceDismissedNoQuotaLeftWarning(state, selectDeviceId(state) ?? ''),
+            selectDeviceDismissedNoQuotaLeftWarning(
+                state,
+                selectDeviceId(state, selectSelectedDeviceKey(state)) ?? '',
+            ),
     ],
     (quotaLeft, alreadyDismissed) => quotaLeft !== undefined && quotaLeft <= 0 && !alreadyDismissed,
 );

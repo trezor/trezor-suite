@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { type BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectHasBitcoinOnlyFirmware,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { EarnStackNavigator } from '@suite-native/module-earn';
 import { type AppTabsParamList, AppTabsRoutes, TabBar } from '@suite-native/navigation';
@@ -21,7 +25,10 @@ const Tab = createBottomTabNavigator<AppTabsParamList>();
 export const AppTabNavigator = () => {
     const { analytics } = useServices(injectNativeAnalytics);
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector((state: DeviceRootState) =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
 
     const tabItemOptions = isBitcoinOnlyFirmware ? rootTabsOptionsWithoutEarn : rootTabsOptions;
 

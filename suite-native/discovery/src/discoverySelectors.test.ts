@@ -2,7 +2,7 @@ import { type StateFromReducersMapObject } from '@reduxjs/toolkit';
 
 import { deviceInitialState } from '@suite-common/device';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type TrezorDevice, asDeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { accountsInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
@@ -223,6 +223,7 @@ describe(selectDiscoveryNetworkGroups.name, () => {
             featureFlags: { areDebugOnlyNetworksEnabled: true },
             device: {
                 selectedDevice: {
+                    key: asDeviceKey('device-key'),
                     unavailableCapabilities: { eth: 'no-support', tsep: 'no-support' },
                 },
             },
@@ -243,6 +244,7 @@ describe(selectDiscoveryNetworkGroups.name, () => {
             featureFlags: { areDebugOnlyNetworksEnabled: true },
             device: {
                 selectedDevice: {
+                    key: asDeviceKey('device-key'),
                     unavailableCapabilities: { eth: 'no-support', tsep: 'no-support' },
                 },
             },

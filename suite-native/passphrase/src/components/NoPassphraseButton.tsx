@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceInternalModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceInternalModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Button } from '@suite-native/atoms';
 import { selectPassphraseRequestId } from '@suite-native/device-authorization';
 import { Translation } from '@suite-native/intl';
@@ -8,7 +12,12 @@ import { useNavigateToInitialScreen } from '@suite-native/navigation';
 import TrezorConnect, { UI_RESPONSE } from '@trezor/connect';
 
 export const NoPassphraseButton = () => {
-    const deviceModel = useSelector(selectDeviceInternalModel);
+    // TODO(device-key): Use the device that sent the passphrase request; Connect can request a
+    // passphrase from a device that is not selected.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceInternalModel(state, selectedDeviceKey),
+    );
     const requestId = useSelector(selectPassphraseRequestId);
 
     const navigateToInitialScreen = useNavigateToInitialScreen();

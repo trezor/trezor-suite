@@ -80,6 +80,7 @@ const LOADING_SKELETON = '@home/portfolio-assets/loading-skeleton';
 const SHOW_MORE = '@home/portfolio-assets/show-more';
 const SHOW_MORE_LOADING = '@home/portfolio-assets/show-more/loading';
 const DEVICE_PATH = 'devicePath';
+const DEVICE_KEY = 'deviceKey';
 const REFER_A_FRIEND_BUTTON = getTranslation('referAFriend.title');
 
 const walletSettingsReducer = prepareWalletSettingsReducer({
@@ -147,6 +148,7 @@ const createStore = ({
             device: createStaticReducer({
                 devices: [],
                 selectedDevice: {
+                    key: DEVICE_KEY,
                     id: deviceId,
                     path: DEVICE_PATH,
                     state: { staticSessionId: DEVICE_STATE },

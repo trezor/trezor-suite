@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceProtectedByPassphrase } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsDeviceProtectedByPassphrase,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { TouchableSwitchRow } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -16,7 +20,10 @@ type NavigationProp = StackNavigationProps<DeviceSettingsStackParamList, DeviceS
 export const PassphraseCard = () => {
     const navigation = useNavigation<NavigationProp>();
 
-    const isPassphraseEnabled = useSelector(selectIsDeviceProtectedByPassphrase);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isPassphraseEnabled = useSelector((state: DeviceRootState) =>
+        selectIsDeviceProtectedByPassphrase(state, selectedDeviceKey),
+    );
 
     const navigateToDevicePassphraseStack = () => {
         navigation.navigate(DeviceSettingsStackRoutes.DevicePassphraseStack);

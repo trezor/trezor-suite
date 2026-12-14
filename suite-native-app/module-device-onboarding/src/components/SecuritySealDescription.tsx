@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceModel } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     BottomSheetModal,
@@ -48,7 +52,10 @@ export const SecuritySealDescription = () => {
         });
     };
 
-    const deviceModel = useSelector(selectDeviceModel) as SetupSupportingDeviceModel;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModel = useSelector((state: DeviceRootState) =>
+        selectDeviceModel(state, selectedDeviceKey),
+    ) as SetupSupportingDeviceModel;
 
     const knowledgeBaseLink = securitySealUrlMap[deviceModel];
 

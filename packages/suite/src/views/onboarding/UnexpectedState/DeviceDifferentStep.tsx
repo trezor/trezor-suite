@@ -1,6 +1,6 @@
 import { Translation } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDeviceInternalModel } from '@suite-common/device';
+import { selectDeviceInternalModel, selectSelectedDeviceKey } from '@suite-common/device';
 import { useServices } from '@trezor/dependency-injection';
 import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
 import { mapTrezorModelToFilledIcon } from '@trezor/product-components';
@@ -11,7 +11,10 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const DeviceDifferentStep = () => {
     const { dispatch } = useServices(injectDispatch);
-    const deviceModelInternal = useSelector(selectDeviceInternalModel);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceModelInternal = useSelector(state =>
+        selectDeviceInternalModel(state, selectedDeviceKey),
+    );
 
     return (
         <OnboardingCard

@@ -10,6 +10,7 @@ import {
     selectIsPortfolioTrackerDevice,
     selectIsReconnectRequested,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
     selectShouldOfferUpdateFirmware,
 } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
@@ -48,12 +49,17 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
 
 export const selectShouldDisplayUpgradeFirmwareAlert = createMemoizedSelector(
     [
-        selectIsFirmwareUpgradable,
-        selectShouldOfferUpdateFirmware,
-        selectIsPortfolioTrackerDevice,
+        // TODO(device-key): Take a `deviceKey` parameter for these reads instead of the selection,
+        // so the caller names the device the alert is shown for.
+        (state: DeviceRootState) =>
+            selectIsFirmwareUpgradable(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectShouldOfferUpdateFirmware(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) =>
+            selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)),
         selectHasRunningDiscovery,
-        selectIsDeviceConnected,
-        selectIsDeviceBackedUp,
+        (state: DeviceRootState) => selectIsDeviceConnected(state, selectSelectedDeviceKey(state)),
+        (state: DeviceRootState) => selectIsDeviceBackedUp(state, selectSelectedDeviceKey(state)),
         selectIsFirmwareUpdateFeatureEnabled,
     ],
     (
@@ -76,11 +82,19 @@ export const selectShouldDisplayUpgradeFirmwareAlert = createMemoizedSelector(
 
 export const selectShouldDisplaySuiteSyncAlert = createMemoizedSelector(
     [
+        // TODO(device-key): Take a `deviceKey` parameter for these reads instead of the selection,
+        // so the caller names the device the alert is shown for.
         (state: WithSuiteSyncState & DeviceRootState) =>
-            selectHasDeviceSuiteSyncError(state, selectDeviceStaticSessionId(state)),
-        selectIsDeviceConnected,
+            selectHasDeviceSuiteSyncError(
+                state,
+                selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
+            ),
+        (state: DeviceRootState) => selectIsDeviceConnected(state, selectSelectedDeviceKey(state)),
         (state: WithSuiteSyncState & DeviceRootState & MessageSystemRootState) =>
-            selectSuiteSyncInteraction(state, selectDeviceStaticSessionId(state)),
+            selectSuiteSyncInteraction(
+                state,
+                selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
+            ),
     ],
     (hasSuiteSyncError, isDeviceConnected, interactionNeeded) =>
         interactionNeeded === 'keys-needed' && (hasSuiteSyncError || !isDeviceConnected),
@@ -88,28 +102,43 @@ export const selectShouldDisplaySuiteSyncAlert = createMemoizedSelector(
 
 export const selectShouldDisplaySuiteSyncFirmwareUpdateAlert = createMemoizedSelector(
     [
+        // TODO(device-key): Take a `deviceKey` parameter for this read instead of the selection,
+        // so the caller names the device the alert is shown for.
         (state: WithSuiteSyncState & DeviceRootState & MessageSystemRootState) =>
-            selectSuiteSyncInteraction(state, selectDeviceStaticSessionId(state)),
+            selectSuiteSyncInteraction(
+                state,
+                selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
+            ),
     ],
     interactionNeeded => interactionNeeded === 'firmware-upgrade-needed',
 );
 
 export const selectAreTransferButtonsEnabled = (
     state: DeviceRootState & DiscoveryRootState,
-): boolean => selectIsDeviceAuthorized(state) && !selectHasRunningDiscovery(state);
+): boolean =>
+    // TODO(device-key): Take a `deviceKey` parameter instead of reading the selection, so the
+    // caller names the device whose transfer buttons it enables.
+    selectIsDeviceAuthorized(state, selectSelectedDeviceKey(state)) &&
+    !selectHasRunningDiscovery(state);
 
 export const selectIsAssetListLoading = (state: DeviceRootState & DiscoveryRootState): boolean =>
-    selectHasRunningDiscovery(state) || !selectIsDeviceAuthorized(state);
+    selectHasRunningDiscovery(state) ||
+    // TODO(device-key): Take a `deviceKey` parameter instead of reading the selection, so the
+    // caller names the device whose assets are listed.
+    !selectIsDeviceAuthorized(state, selectSelectedDeviceKey(state));
 
 export const selectHomeScreenState = (state: NativeDeviceRootState): HomeScreenState => {
-    const isDeviceConnected = selectIsDeviceConnected(state);
-    const isDeviceUnlocked = selectIsDeviceUnlocked(state);
-    const isDeviceAuthorized = selectIsDeviceAuthorized(state);
+    // TODO(device-key): Take a `deviceKey` parameter instead of reading the selection (also for
+    // `selectSelectedDevice` below), so the caller names the device the home screen shows.
+    const selectedDeviceKey = selectSelectedDeviceKey(state);
+    const isDeviceConnected = selectIsDeviceConnected(state, selectedDeviceKey);
+    const isDeviceUnlocked = selectIsDeviceUnlocked(state, selectedDeviceKey);
+    const isDeviceAuthorized = selectIsDeviceAuthorized(state, selectedDeviceKey);
     const isDeviceSetupSupported = selectIsDeviceSetupSupported(state);
-    const isDeviceInitialized = selectIsDeviceInitialized(state);
-    const isReconnectRequested = selectIsReconnectRequested(state);
+    const isDeviceInitialized = selectIsDeviceInitialized(state, selectedDeviceKey);
+    const isReconnectRequested = selectIsReconnectRequested(state, selectedDeviceKey);
     const isAnyNetworkEnabled = selectIsAnyNetworkEnabled(state);
-    const isPortfolioTrackerDevice = selectIsPortfolioTrackerDevice(state);
+    const isPortfolioTrackerDevice = selectIsPortfolioTrackerDevice(state, selectedDeviceKey);
     const hasOnlyEmptyPortfolioTracker = selectHasOnlyEmptyPortfolioTracker(state);
     const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state);
     const hasRunningDiscovery = selectHasRunningDiscovery(state);

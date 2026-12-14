@@ -22,6 +22,7 @@ import {
     type DeviceRootState,
     selectHasBitcoinOnlyFirmware,
     selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type BackupType } from '@suite-common/suite-types';
 import {
@@ -186,7 +187,12 @@ const goToSuiteThunk =
         // For Bitcoin-only firmware, pre-activate BTC so the user lands on a populated dashboard
         // instead of the empty "activate assets" state. Only do this on initial setup, when no
         // networks have been explicitly enabled yet, to avoid overriding user's previous choices.
-        const isBitcoinOnlyFirmware = selectHasBitcoinOnlyFirmware(getState());
+        // TODO(device-key): Use the `device` captured at the start of this thunk; the selection can
+        // change during the dispatches above.
+        const isBitcoinOnlyFirmware = selectHasBitcoinOnlyFirmware(
+            getState(),
+            selectSelectedDeviceKey(getState()),
+        );
         const enabledNetworks = selectEnabledNetworks(getState());
         if (isBitcoinOnlyFirmware && enabledNetworks.length === 0) {
             dispatch(

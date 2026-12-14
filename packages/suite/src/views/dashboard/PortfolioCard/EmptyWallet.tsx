@@ -5,7 +5,7 @@ import { selectIsOnboardingFeedbackBannerShown, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import { selectHasBitcoinOnlyFirmware, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectEnabledNetworks } from '@suite-common/wallet-core';
 import { Box, Button, Column, H3, Illustration, Paragraph, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -24,7 +24,10 @@ const RoundedBorder = styled.div`
 export const EmptyWallet = () => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const enabledNetworks = useSelector(selectEnabledNetworks);
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isBitcoinOnlyFirmware = useSelector(state =>
+        selectHasBitcoinOnlyFirmware(state, selectedDeviceKey),
+    );
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isOnboardingFeedbackBannerShown = useSelector(selectIsOnboardingFeedbackBannerShown);
 

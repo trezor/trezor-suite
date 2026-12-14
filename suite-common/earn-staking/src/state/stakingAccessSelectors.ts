@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectDeviceFirmwareVersionArray } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceFirmwareVersionArray,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import type {
     FirmwareVersion,
     StakingOperation,
@@ -134,7 +138,10 @@ export const selectStakingProductAccess = createWeakMapSelector(
         selectProductDescriptorParam,
         selectStakingPlatform,
         selectMessageSystem,
-        selectDeviceFirmwareVersionArray,
+        // TODO(device-key): Take the key of the device of the caller's account as a parameter; an
+        // operation on an account of another device is gated by the selected device's firmware.
+        (state: DeviceRootState) =>
+            selectDeviceFirmwareVersionArray(state, selectSelectedDeviceKey(state)),
     ],
     (descriptor, platform, messageSystem, firmware): ResolvedStakingProductAccess => {
         if (descriptor === null || platform === null) return HIDDEN;

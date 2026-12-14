@@ -4,7 +4,12 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 
-import { selectDeviceId, selectDeviceUpdateFirmwareVersion } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceId,
+    selectDeviceUpdateFirmwareVersion,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
@@ -22,8 +27,13 @@ const closeStateAtom = atom<CloseStateItem[]>([]);
 
 export const FirmwareUpdateAlert = () => {
     const { translate } = useTranslate();
-    const updateFirmwareVersion = useSelector(selectDeviceUpdateFirmwareVersion);
-    const deviceId = useSelector(selectDeviceId);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const updateFirmwareVersion = useSelector((state: DeviceRootState) =>
+        selectDeviceUpdateFirmwareVersion(state, selectedDeviceKey),
+    );
+    const deviceId = useSelector((state: DeviceRootState) =>
+        selectDeviceId(state, selectedDeviceKey),
+    );
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AppTabs>>();
     const setCloseState = useSetAtom(closeStateAtom);
