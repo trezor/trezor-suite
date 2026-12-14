@@ -41,11 +41,11 @@ on:
       CURRENTS_RECORD_KEY:
         required: true
       E2E_TEST_PASSPHRASE:
-        required: true
+        required: false
       E2E_TEST_PASSPHRASE_LIVE:
-        required: true
+        required: false
       E2E_TEST_MNEMONIC:
-        required: true
+        required: false
       TREZOR_BOT_APP_ID:
         required: true
       TREZOR_BOT_PRIVATE_KEY:
