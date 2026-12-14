@@ -15966,6 +15966,7 @@ __metadata:
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/device": "workspace:*"
     "@suite-common/device-authenticity": "workspace:*"
+    "@suite-common/firmware": "workspace:*"
     "@suite-common/networks": "workspace:*"
     "@suite-common/persistent-device-data": "workspace:*"
     "@suite-common/suite-types": "workspace:*"

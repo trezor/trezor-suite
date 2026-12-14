@@ -2,6 +2,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 
 import { deviceActions, selectSelectedDevice } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
+import { type FirmwareRootState, selectFirmware } from '@suite-common/firmware';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { periodicCheckTokenDefinitionsThunk } from '@suite-common/token-definitions';
 import {
@@ -36,6 +37,7 @@ import {
 } from './pendingCoinVisibilitySlice';
 
 type DiscoveryMiddlewareState = NativeDeviceRootState &
+    FirmwareRootState &
     PendingCoinVisibilityRootState &
     WalletCoreCompoundRootState;
 
@@ -111,10 +113,17 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
             device,
             selectDeviceAuthenticityCheckSettings(getState()),
         );
+        // A device that reconnects without a state during the installation would be authorized
+        // while Connect still has to finish the update on it. Discovery is triggered again by
+        // `setManualDeviceCheckSuccess` once the status is 'done'.
+        const firmwareStatus = selectFirmware(getState()).status;
+        const isFirmwareBeingInstalled =
+            firmwareStatus === 'started' || firmwareStatus === 'thp-pairing';
 
         if (
             isAnyNetworkEnabled &&
             !isFirmwareUpdateRequired &&
+            !isFirmwareBeingInstalled &&
             device.connected &&
             isDeviceAcquired(device) &&
             !isAnyDeviceCheckRequired
