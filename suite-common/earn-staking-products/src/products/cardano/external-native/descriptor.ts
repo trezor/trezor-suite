@@ -5,6 +5,7 @@ import {
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
+import { CARDANO_DREP_OPTION_FIELD } from '../constants';
 import { CARDANO_EXTERNAL_NATIVE_PRODUCT_LIMITS } from './limits';
 import { externalProvider } from '../../../providers/external';
 
@@ -34,7 +35,7 @@ export const createCardanoExternalNativeProductDescriptor = ({
         rateKind: 'apy',
         rewardsKind: 'compounded',
         limits: CARDANO_EXTERNAL_NATIVE_PRODUCT_LIMITS,
-        options: [],
+        options: [CARDANO_DREP_OPTION_FIELD],
         consentKey: null,
         platforms: {
             desktop: { access: 'manage' },

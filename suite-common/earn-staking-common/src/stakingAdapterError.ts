@@ -31,6 +31,7 @@ export type StakingOperationErrorCode =
 // can name the reason and each code is spelled once across the products.
 export const STAKING_PRODUCT_ERROR_CODES = {
     accountNotReady: 'account-not-ready',
+    amountFixed: 'amount-fixed',
     amountBelowMinimum: 'amount-below-minimum',
     amountRequired: 'amount-required',
     backendUnavailable: 'backend-unavailable',
@@ -40,6 +41,7 @@ export const STAKING_PRODUCT_ERROR_CODES = {
     chainMismatch: 'chain-mismatch',
     composeFailed: 'compose-failed',
     composedStepStale: 'composed-step-stale',
+    drepOptionRequired: 'drep-option-required',
     feeEstimateFailed: 'fee-estimate-failed',
     feeLevelUnavailable: 'fee-level-unavailable',
     insufficientBalance: 'insufficient-balance',
@@ -58,6 +60,7 @@ export const STAKING_PRODUCT_ERROR_CODES = {
     stakeKeyNotRegistered: 'stake-key-not-registered',
     transactionExpired: 'transaction-expired',
     transactionFailed: 'transaction-failed',
+    unknownOption: 'unknown-option',
     unstakeAboveStaked: 'unstake-above-staked',
     unstakeSplitInvalid: 'unstake-split-invalid',
     unsupportedNetwork: 'unsupported-network',

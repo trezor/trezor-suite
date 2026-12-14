@@ -60,6 +60,12 @@ export {
     type StakingStepKind,
 } from './stakingOperation';
 export {
+    CARDANO_CURRENT_DREP_OPTION,
+    CARDANO_DREP_OPTION_KEY,
+    type CardanoDrepOption,
+    toCardanoDrepOptions,
+} from './cardanoStakingOptions';
+export {
     composedStakingStepSchema,
     signedStakingStepDetailsSchema,
     signedStakingStepSchema,

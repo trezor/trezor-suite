@@ -33,7 +33,7 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
                 minStakeAmountForDashboard: '0',
                 registrationDeposit: '0',
             },
-            options: [],
+            options: [{ key: 'drep', kind: 'choice' }],
             consentKey: null,
             platforms: {
                 desktop: { access: 'manage' },

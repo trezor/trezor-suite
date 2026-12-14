@@ -69,6 +69,20 @@ describe('createStakingPlanner', () => {
             new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.amountRequired),
         );
     });
+
+    it('keeps the options of the operation and takes the amount the product fixes', async () => {
+        const fixedPlanner = createStakingPlanner({
+            productId: stakingProductIdSchema.parse('trx:trx:curated:native'),
+            operation: 'withdraw',
+            amount: null,
+            options: { resource: 'energy' },
+        });
+
+        await expect(fixedPlanner.plan([], [], amount('300'))).resolves.toMatchObject({
+            amount: '300',
+            options: { resource: 'energy' },
+        });
+    });
 });
 
 describe('checkStakeAmount', () => {
