@@ -42,7 +42,7 @@ export const PinSetupTips = () => (
                         <Text typographyStyle="body-md">
                             <Translation id={title} />
                         </Text>
-                        <Paragraph typographyStyle="body-sm" priority="secondary">
+                        <Paragraph typographyStyle="body-sm" intent="neutral" priority="secondary">
                             <Translation id={description} />
                         </Paragraph>
                     </Column>
