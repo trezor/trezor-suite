@@ -4,14 +4,12 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { getNetwork } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
-import { formatNetworkAmount } from '@suite-common/wallet-utils';
+import { formatNetworkAmount, isAccountBelowReserve } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { HELP_CENTER_XLM_URL, HELP_CENTER_XRP_URL } from '@trezor/urls';
-import { BigNumber } from '@trezor/utils';
 
 interface ReserveBannerProps {
     account: Account | undefined;
-    /** Names the account where the banner is not on that account's own page. */
     title?: ReactNode;
 }
 
@@ -29,10 +27,7 @@ export const ReserveBanner = ({ account, title }: ReserveBannerProps) => {
             return null;
     }
 
-    const bigBalance = new BigNumber(account.balance);
-    const bigReserve = new BigNumber(account.misc.reserve);
-
-    return bigBalance.isLessThan(bigReserve) ? (
+    return isAccountBelowReserve(account) ? (
         <Banner
             intent="warning"
             title={title}
