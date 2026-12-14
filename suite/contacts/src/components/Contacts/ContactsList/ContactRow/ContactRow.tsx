@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
@@ -12,7 +11,6 @@ import { type SuiteSyncDataRootState } from '@suite-common/suite-sync';
 import { Badge, Button, Column, Row, Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
 
-import { PasteAddressModal } from './PasteAddressModal/PasteAddressModal';
 import { RequestAddressButtons } from './RequestAddressButtons/RequestAddressButtons';
 import { type ContactRowAction, useContactRowActions } from './useContactRowActions';
 import { selectContactUnspentAddressCount } from '../../../../contactsSelectors';
@@ -32,7 +30,6 @@ export const ContactRow = ({ staticSessionId, npub, name }: ContactRowProps) => 
         selectContactUnspentAddressCount(state, { staticSessionId, npub }),
     );
     const isContactsWardEnabled = useSelector(selectIsContactsWardEnabled);
-    const [isPasteAddressOpen, setIsPasteAddressOpen] = useState(false);
     const { pendingAction, outcome, run } = useContactRowActions(npub);
 
     const isBusy = pendingAction !== undefined;
@@ -77,29 +74,20 @@ export const ContactRow = ({ staticSessionId, npub, name }: ContactRowProps) => 
                         />
                     </Text>
                 </Column>
-                <Row gap={8} flexWrap="wrap">
-                    <Button
-                        size="small"
-                        priority="secondary"
-                        isDisabled={isBusy}
-                        onClick={() => setIsPasteAddressOpen(true)}
-                        data-testid={`@contacts/contact/${name}/paste-address`}
-                    >
-                        <Translation id="TR_CONTACTS_PASTE_ADDRESS" />
-                    </Button>
+                <Row gap={8} flexWrap="wrap" alignItems="flex-start">
                     <Button priority="secondary" {...getButtonProps('show')}>
                         <Translation id="TR_CONTACTS_SHOW_ON_TREZOR" />
-                    </Button>
-                    <Button priority="secondary" {...getButtonProps('writeAgain')}>
-                        <Translation id="TR_CONTACTS_WRITE_AGAIN" />
                     </Button>
                     <Button intent="critical" priority="secondary" {...getButtonProps('remove')}>
                         <Translation id="TR_CONTACTS_REMOVE" />
                     </Button>
+                    <RequestAddressButtons
+                        staticSessionId={staticSessionId}
+                        npub={npub}
+                        name={name}
+                    />
                 </Row>
             </Row>
-
-            <RequestAddressButtons staticSessionId={staticSessionId} npub={npub} name={name} />
 
             {outcome?.type === 'error' && (
                 <Text typographyStyle="body-sm" intent="critical">
@@ -111,14 +99,6 @@ export const ContactRow = ({ staticSessionId, npub, name }: ContactRowProps) => 
                 <Text typographyStyle="body-sm" intent="warning">
                     <Translation id="TR_CONTACTS_RESULT_QUEUED" />
                 </Text>
-            )}
-
-            {isPasteAddressOpen && (
-                <PasteAddressModal
-                    npub={npub}
-                    name={name}
-                    onClose={() => setIsPasteAddressOpen(false)}
-                />
             )}
         </Column>
     );
