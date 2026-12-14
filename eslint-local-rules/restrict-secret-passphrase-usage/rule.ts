@@ -109,7 +109,9 @@ const findTypedEntry = (options: Expression | SpreadElement | undefined, typedEn
 
 // Assigning or deleting the variable never hands its value on.
 const isWrite = (node: NodeWithParent) =>
-    (node.parent?.type === 'AssignmentExpression' && node.parent.left === node) ||
+    (node.parent?.type === 'AssignmentExpression' &&
+        node.parent.operator === '=' &&
+        node.parent.left === node) ||
     (node.parent?.type === 'UnaryExpression' && node.parent.operator === 'delete');
 
 const isTrackedConstInitializer = (node: NodeWithParent) => {

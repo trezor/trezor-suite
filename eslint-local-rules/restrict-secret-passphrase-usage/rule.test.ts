@@ -109,6 +109,10 @@ typescriptRuleTester.run('restrict-secret-passphrase-usage', restrictSecretPassp
             errors: [{ messageId: 'notAllowed' }],
         },
         {
+            code: "await page.fill(process.env.PASSPHRASE += '');",
+            errors: [{ messageId: 'notAllowed' }],
+        },
+        {
             code: 'await dashboardPage.addUnusedHiddenWallet(process.env.PASSPHRASE!);',
             errors: [{ messageId: 'notAllowed' }],
         },
