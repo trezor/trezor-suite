@@ -75,6 +75,8 @@ type RenderBannersParams = {
     contractAddress?: TokenAddress;
     accounts: Account[];
     isBackendConnected?: boolean;
+    /** Whether the wallet's own connection is up, where the network connects one per wallet. */
+    isWalletConnectionUp?: boolean;
 };
 
 const renderBanners = ({
@@ -82,6 +84,7 @@ const renderBanners = ({
     contractAddress,
     accounts,
     isBackendConnected = true,
+    isWalletConnectionUp = true,
 }: RenderBannersParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
@@ -99,7 +102,13 @@ const renderBanners = ({
             ...mockInitialAppState.wallet,
             selectedAccount: selectedAccountInitialState,
             accounts,
-            blockchain: { [symbol]: { ...DEFAULT_BLOCKCHAIN, connected: isBackendConnected } },
+            blockchain: {
+                [symbol]: {
+                    ...DEFAULT_BLOCKCHAIN,
+                    connected: isBackendConnected,
+                    identityConnections: { [DEVICE_STATE]: { connected: isWalletConnectionUp } },
+                },
+            },
             settings: { ...mockInitialAppState.wallet.settings, enabledNetworks: [symbol] },
         },
     };
@@ -217,6 +226,16 @@ describe('AssetDetailAccountBanners', () => {
         });
 
         expect(screen.getAllByTestId(BACKEND_BANNER)).toHaveLength(1);
+    });
+
+    it('reports the wallet connection of an Ethereum network that is down while the shared one is up', () => {
+        renderBanners({
+            symbol: ETH,
+            isWalletConnectionUp: false,
+            accounts: [mockAssetAccount({ symbol: ETH, balance: '500' })],
+        });
+
+        expect(screen.getByTestId(BACKEND_BANNER)).toBeInTheDocument();
     });
 
     it.each([

@@ -1,31 +1,43 @@
 import { Translation } from '@suite/intl';
-import { blockchainActions, selectIsCustomBackendConfigured } from '@suite-common/wallet-core';
+import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
+import {
+    blockchainActions,
+    getBackendConnection,
+    selectIsCustomBackendConfigured,
+    selectNetworkBlockchainInfo,
+} from '@suite-common/wallet-core';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import {
-    type BackendConnection,
-    useBackendsReconnection,
-} from '#src/hooks/settings/backends/useBackendReconnection';
+import { useBackendReconnection } from '#src/hooks/settings/backends/useBackendReconnection';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-type BackendDisconnectedNotificationProps = {
+type BackendConnectionDisconnectedProps = {
     symbol: NetworkSymbol;
-    connections: readonly BackendConnection[];
+    /** The identity the accounts connect under, as Ethereum accounts do, else the network's shared connection. */
+    identity: string | undefined;
 };
 
-export const BackendDisconnectedNotification = ({
+/** Shown while the connection to the network's backend is down, with a button to reconnect it. */
+export const BackendConnectionDisconnected = ({
     symbol,
-    connections,
-}: BackendDisconnectedNotificationProps) => {
+    identity,
+}: BackendConnectionDisconnectedProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { reconnect, isReconnecting, countdownSeconds } = useBackendsReconnection(
+    const isOnline = useSelector(selectIsSuiteOnline);
+    const connection = useSelector(state =>
+        getBackendConnection(selectNetworkBlockchainInfo(state, symbol), identity),
+    );
+    const { reconnect, isReconnecting, countdownSeconds } = useBackendReconnection(
         symbol,
-        connections,
+        identity,
+        connection.reconnectionTime,
     );
     const hasCustomBackend = useSelector(state => selectIsCustomBackendConfigured(state, symbol));
+
+    if (!isOnline || connection.connected) return null;
 
     return (
         <Banner
