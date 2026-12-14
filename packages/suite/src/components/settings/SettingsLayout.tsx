@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -16,7 +17,7 @@ import {
 } from '#src/components/suite/layouts/SuiteLayout/SubpageNavigation';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useLayout } from '#src/hooks/suite/useLayout';
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectIsOnboardingSettingsRestricted } from '#src/selectors/onboarding/onboardingSelectors';
 import { AccountHeaderProvider } from '#src/support/suite/AccountHeaderProvider';
 import { SettingsLoading } from '#src/views/settings/SettingsLoader';
 
@@ -28,6 +29,7 @@ type SettingsLayoutProps = {
 
 const SettingsHeader = () => {
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
+    const isRestricted = useSelector(selectIsOnboardingSettingsRestricted);
 
     const { dispatch } = useServices(injectDispatch);
 
@@ -43,6 +45,7 @@ const SettingsHeader = () => {
             },
             {
                 id: 'settings-device',
+                isHidden: isRestricted,
                 title: <Translation id="TR_DEVICE" />,
                 position: 'primary',
                 'data-testid': '@settings/menu/device',
@@ -59,6 +62,7 @@ const SettingsHeader = () => {
             },
             {
                 id: 'settings-connected-apps',
+                isHidden: isRestricted,
                 title: <Translation id="TR_CONNECTED_APPS" />,
                 position: 'primary',
                 'data-testid': '@settings/menu/connected-apps',
@@ -77,7 +81,7 @@ const SettingsHeader = () => {
                     dispatch(gotoThunk({ routeName: 'settings-debug', preserveParams: true })),
             },
         ],
-        [dispatch, isDebugModeActive],
+        [dispatch, isDebugModeActive, isRestricted],
     );
 
     return (

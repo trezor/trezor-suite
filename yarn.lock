@@ -11979,6 +11979,7 @@ __metadata:
     "@trezor/theme": "workspace:*"
     framer-motion: "npm:^14.14.0"
     react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft
 
