@@ -8,7 +8,12 @@ import {
     routerLocationChange,
     selectRouteName,
 } from '@suite/router';
-import { type TradingFlowRootState, selectTradingFlowReturnRoute } from '@suite/trading';
+import {
+    type TradingFlowRootState,
+    type TradingSection,
+    selectTradingFlowReturnRoute,
+    tradingSections,
+} from '@suite/trading';
 import {
     TRADING_ANONYMOUS_ID,
     type TradingRootState,
@@ -41,9 +46,6 @@ const TRADING_ENTRY_ROUTES: Route['name'][] = [
     'wallet-trading-redirect',
 ];
 
-const isTradingSectionRoute = (routeName: Route['name'] | undefined): boolean =>
-    !!routeName && TRADING_ENTRY_ROUTES.some(entryRoute => routeName.startsWith(entryRoute));
-
 const isTradingEntryRoute = (routeName: Route['name'] | undefined): boolean =>
     !!routeName && TRADING_ENTRY_ROUTES.includes(routeName);
 
@@ -52,11 +54,14 @@ const TRADING_TYPES: readonly TradingType[] = ['buy', 'sell', 'exchange'];
 const getTradingSectionByRouteName = (
     routeName: Route['name'] | undefined,
 ): TradingType | undefined =>
-    TRADING_TYPES.find(
-        type =>
-            routeName === `wallet-trading-${type}` ||
-            !!routeName?.startsWith(`wallet-trading-${type}-`),
-    );
+    TRADING_TYPES.find(type => {
+        const section: TradingSection = tradingSections[type];
+
+        return routeName !== undefined && Object.values(section).includes(routeName);
+    });
+
+const isTradingSectionRoute = (routeName: Route['name'] | undefined): boolean =>
+    !!getTradingSectionByRouteName(routeName) || routeName === 'wallet-trading-redirect';
 
 const resetTradingAccountKeys = (dispatch: ReduxDispatch<UnknownAction>) => {
     dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
@@ -84,9 +89,9 @@ export const tradingMiddleware =
             const routeName = selectRouteName(nextState);
             const isTradingRoute = !!routeName?.includes('wallet-trading');
             const isBuyForm = routeName === 'wallet-trading-buy';
-            const isBuy = !!routeName?.startsWith('wallet-trading-buy');
+            const isBuy = routeSection === 'buy';
             const isSellForm = routeName === 'wallet-trading-sell';
-            const isSell = !!routeName?.startsWith('wallet-trading-sell');
+            const isSell = routeSection === 'sell';
             const isExchangeForm = routeName === 'wallet-trading-exchange';
             const isExchangeCreationFlow = [
                 'wallet-trading-exchange',
