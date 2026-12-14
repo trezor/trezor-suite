@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        TEST_GROUP: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        TEST_GROUP: [1, 2, 3, 4, 5, 6, 7, 8, 9, funded-1]
     uses: ./.github/workflows/template-suite-run-e2e.yml
     with:
       target: "desktop"
@@ -45,9 +45,8 @@ jobs:
       download-artifact-name: "desktop-app-build-e2e"
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
-      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE || '' }}
+      E2E_TEST_MNEMONIC: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_MNEMONIC || '' }}
 
   # ── Web ────────────────────────────────────────────────────────────────────
 
@@ -73,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        TEST_GROUP: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        TEST_GROUP: [1, 2, 3, 4, 5, 6, 7, 8, 9, funded-1]
     uses: ./.github/workflows/template-suite-run-e2e.yml
     with:
       target: "web"
@@ -85,6 +84,5 @@ jobs:
       download-artifact-name: "connect-explorer-webextension-dev.suite.sldev.cz"
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
-      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE || '' }}
+      E2E_TEST_MNEMONIC: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_MNEMONIC || '' }}

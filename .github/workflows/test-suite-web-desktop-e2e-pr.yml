@@ -129,9 +129,8 @@ jobs:
       edited-specs: ${{ needs.determine-strategy.outputs.edited-specs }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
-      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE || '' }}
+      E2E_TEST_MNEMONIC: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_MNEMONIC || '' }}
 
   # ── Web ────────────────────────────────────────────────────────────────────
 
@@ -239,6 +238,7 @@ jobs:
         uses: ./.github/actions/resolve-test-matrix
         with:
           spec-list: ${{ steps.resolve.outputs.spec-list }}
+          include-funded: "true"
           max-desktop: "7"
           max-web: "5"
 
@@ -324,9 +324,8 @@ jobs:
       edited-specs: ${{ needs.determine-strategy.outputs.edited-specs }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
-      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE || '' }}
+      E2E_TEST_MNEMONIC: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_MNEMONIC || '' }}
 
   # See docs/tests/perf-history.md.
   publish_performance_history:

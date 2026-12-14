@@ -109,6 +109,7 @@ jobs:
         id: matrix
         uses: ./.github/actions/resolve-test-matrix
         with:
+          include-funded: ${{ inputs.reporterWatchdog != 'true' }}
           max-desktop: ${{ steps.mode.outputs.max-desktop }}
           max-web: ${{ steps.mode.outputs.max-web }}
 
@@ -141,9 +142,8 @@ jobs:
       reporterWatchdog: ${{ inputs.reporterWatchdog }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
-      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE || '' }}
+      E2E_TEST_MNEMONIC: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_MNEMONIC || '' }}
       trezor-bot-app-id: ${{ secrets.TREZOR_BOT_APP_ID }}
       trezor-bot-private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
 
@@ -177,7 +177,8 @@ jobs:
     uses: ./.github/workflows/template-suite-run-e2e.yml
     with:
       target: "web"
-      pw-config: "./playwright-config/playwright-web.config.ts"
+      # Changes to this workflow also run on PRs. Keep @skipOnPR live trades out of that run.
+      pw-config: ${{ github.event_name == 'pull_request' && './playwright-config/playwright-web-pr-all.config.ts' || './playwright-config/playwright-web.config.ts' }}
       test-group: ${{ matrix.TEST_GROUP }}
       fail-fast: "false"
       currents-project-id: ${{ needs.resolve-matrix.outputs.currents-web }}
@@ -187,8 +188,8 @@ jobs:
       reporterWatchdog: ${{ inputs.reporterWatchdog }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
-      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE || '' }}
+      E2E_TEST_MNEMONIC: ${{ startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_MNEMONIC || '' }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ github.event_name != 'pull_request' && startsWith(matrix.TEST_GROUP, 'funded-') && secrets.E2E_TEST_PASSPHRASE_LIVE || '' }}
       trezor-bot-app-id: ${{ secrets.TREZOR_BOT_APP_ID }}
       trezor-bot-private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}

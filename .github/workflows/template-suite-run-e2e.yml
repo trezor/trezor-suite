@@ -111,7 +111,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      CURRENTS_CI_BUILD_ID: ${{ inputs.currents-ci-build-id || format('pr-run-{0}-{1}-{2}', inputs.target, github.run_id, github.run_attempt) }}
+      # Currents assigns specs dynamically. Funded and regular workers need separate queues.
+      E2E_WALLET_TESTS: ${{ startsWith(inputs.test-group, 'funded-') && 'only' || 'exclude' }}
+      CURRENTS_CI_BUILD_ID: ${{ startsWith(inputs.test-group, 'funded-') && 'funded-' || '' }}${{ inputs.currents-ci-build-id || format('pr-run-{0}-{1}-{2}', inputs.target, github.run_id, github.run_attempt) }}
       CURRENTS_MACHINE_ID: ${{ inputs.target }}-group-${{ inputs.test-group }}
     steps:
       - name: Generate GitHub App token
