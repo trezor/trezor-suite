@@ -14,6 +14,9 @@
         },
         { "path": "../../packages/env-utils" },
         {
+            "path": "../../networks/cardano/network-cardano"
+        },
+        {
             "path": "../../networks/cardano/network-cardano-suite-common"
         },
         {
@@ -34,6 +37,7 @@
         {
             "path": "../../networks/tron/network-tron"
         },
+        { "path": "../../packages/protobuf" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
         { "path": "../../packages/zod" },
