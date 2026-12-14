@@ -8,10 +8,10 @@ import {
     type StakingProductDescriptor,
     type StakingProvider,
 } from '@suite-common/earn-staking-common';
-import { BigNumber } from '@trezor/utils';
 
 import {
     getCardanoDelegatedAt,
+    getCardanoStakedAmount,
     getCardanoStakingOperation,
     getCardanoVoteDelegation,
     getParsedCardanoAvailableBalance,
@@ -21,14 +21,11 @@ import {
     getPositionOperations,
     getPositionTargets,
     isCardanoStakeKeyRegistered,
+    isCardanoWithdrawalBlocked,
 } from './utils';
 import { getStakingPositionStatus } from '../../utils/getStakingPositionStatus';
 import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
-import {
-    ZERO_STAKING_AMOUNT,
-    isPositiveStakingAmount,
-    toStakingAmount,
-} from '../../utils/stakingAmounts';
+import { ZERO_STAKING_AMOUNT } from '../../utils/stakingAmounts';
 
 type GetPendingFirstStakePositionParams = {
     descriptor: StakingProductDescriptor;
@@ -113,10 +110,8 @@ export const getCardanoProductPosition = ({
     }
 
     const { availableBalance, poolId, rewards, drep } = stakingInfo;
-    // The reward balance is delegated with the stake but is not in the available balance, which a
-    // pending send already reduces: staked holds both, as the pool balance does on Ethereum.
-    const staked = toStakingAmount(new BigNumber(availableBalance).plus(rewards));
-    const isWithdrawalBlocked = isPositiveStakingAmount(rewards) && drep === null;
+    const staked = getCardanoStakedAmount({ availableBalance, rewards });
+    const isWithdrawalBlocked = isCardanoWithdrawalBlocked(stakingInfo);
 
     const balances = getPositionBalances({ staked, rewards });
     // The status follows the balances alone: a delegation waiting for its first reward is active

@@ -88,6 +88,16 @@ export const checkUnstakeAmount = ({ amount, position }: CheckUnstakeAmountParam
     return accepted(amount);
 };
 
+export type CheckFixedAmountParams = {
+    amount: StakingAmount | null;
+    fixedAmount: StakingAmount;
+};
+
+export const checkFixedAmount = ({ amount, fixedAmount }: CheckFixedAmountParams) =>
+    amount === null || new BigNumber(amount).eq(fixedAmount)
+        ? accepted(fixedAmount)
+        : refused(STAKING_PRODUCT_ERROR_CODES.amountFixed);
+
 // A withdrawal takes what the position says is withdrawable, nothing less.
 export const checkWithdrawableAmount = (position: StakingPosition | null) => {
     const withdrawable = position?.balances.withdrawable ?? null;
