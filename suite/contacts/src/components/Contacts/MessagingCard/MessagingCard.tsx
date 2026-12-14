@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { Translation } from '@suite/intl';
 import {
     type ContactAddressRequest,
+    type ContactsError,
     type ContactsRootState,
     isContactAddressRequestPending,
     selectContactAddressRequests,
@@ -13,7 +14,6 @@ import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { Button, Card, Column, H3, Paragraph, Text } from '@trezor/components';
 
 import { AddressRequestRow } from './AddressRequestRow/AddressRequestRow';
-import { useContactsInbox } from './useContactsInbox';
 import { usePublishMessagingKey } from './usePublishMessagingKey';
 import { ContactsErrorMessage } from '../ContactsErrorMessage';
 
@@ -33,7 +33,8 @@ export const MessagingCard = () => {
         staticSessionId ? selectContactAddressRequests(state, staticSessionId) : NO_REQUESTS,
     );
     const [sentAddress, setSentAddress] = useState<string>();
-    const { error } = useContactsInbox();
+    // The inbox is kept open by ContactsInboxKeeper in the sidebar, for the whole app.
+    const error: ContactsError | undefined = undefined;
     const publishMessagingKey = usePublishMessagingKey();
 
     const pendingRequests = requests
