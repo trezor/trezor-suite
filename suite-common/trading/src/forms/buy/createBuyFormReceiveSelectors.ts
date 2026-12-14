@@ -15,7 +15,6 @@ import {
 } from './buyFormSelectors';
 import { type SubmitBuyFormThunk, createSubmitBuyFormThunk } from './createSubmitBuyFormThunk';
 import { selectTradingBuyReceiveAccountKey } from '../../selectors/tradingSelectors';
-import { type TradingAssetOption } from '../../types';
 import { getReceiveAccountKey, getReceiveAddress } from '../../utils/receiveSelectionUtils';
 
 export type BuyFormReceiveSelectorsDeps<TState extends BuyFormSelectorState> = {
@@ -30,14 +29,9 @@ export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
     selectBuyFormReceiveAddress: (state: TState) => string | undefined;
     selectBuyFormIsReceiveAddressMissing: (
         state: TState,
-        asset: TradingAssetOption | undefined,
         buyInfo: BuyFormBuyInfo | undefined,
     ) => boolean;
-    selectBuyFormIsSubmittable: (
-        state: TState,
-        asset: TradingAssetOption | undefined,
-        buyInfo: BuyFormBuyInfo | undefined,
-    ) => boolean;
+    selectBuyFormIsSubmittable: (state: TState, buyInfo: BuyFormBuyInfo | undefined) => boolean;
     submitBuyFormThunk: SubmitBuyFormThunk<TState>;
 };
 
@@ -97,15 +91,11 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
 
     const selectBuyFormIsReceiveAddressMissing = (
         state: TState,
-        asset: TradingAssetOption | undefined,
         buyInfo: BuyFormBuyInfo | undefined,
-    ) => selectBuyFormIsQuoteReady(state, asset, buyInfo) && !selectBuyFormReceiveAddress(state);
+    ) => selectBuyFormIsQuoteReady(state, buyInfo) && !selectBuyFormReceiveAddress(state);
 
-    const selectBuyFormIsSubmittable = (
-        state: TState,
-        asset: TradingAssetOption | undefined,
-        buyInfo: BuyFormBuyInfo | undefined,
-    ) => selectBuyFormIsQuoteReady(state, asset, buyInfo) && !!selectBuyFormReceiveAddress(state);
+    const selectBuyFormIsSubmittable = (state: TState, buyInfo: BuyFormBuyInfo | undefined) =>
+        selectBuyFormIsQuoteReady(state, buyInfo) && !!selectBuyFormReceiveAddress(state);
 
     return {
         selectBuyFormReceiveAccounts,

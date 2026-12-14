@@ -1,18 +1,21 @@
 import { type Middleware, configureStore } from '@reduxjs/toolkit';
 
+import { getNetwork } from '@suite-common/wallet-config';
+
+import { getCachedBuyFormAsset } from './buyFormCatalogs';
 import { type BuyFormBuyInfo } from './buyFormSelectors';
 import { type BuyFormRootState, buyFormActions } from './buyFormSlice';
 import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import { buyThunks } from '../../thunks/buy';
+import { type TradingAssetOption } from '../../types';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
 jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: BuyFormRootState) => state.tradingForms.buy.isOpen;
-    const selectBuyFormQuotesRequest = (
+    const selectBuyFormQuotesDraft = (
         state: BuyFormRootState,
-        _asset: unknown,
         buyInfo: BuyFormBuyInfo | undefined,
     ) =>
         selectBuyFormIsOpen(state) && state.tradingForms.buy.amount
@@ -21,18 +24,17 @@ jest.mock('./buyFormSelectors', () => {
 
     return {
         selectBuyFormIsOpen,
-        selectBuyFormQuotesRequest,
+        selectBuyFormQuotesDraft,
         selectBuyFormQuotesRequestKey: (
             state: BuyFormRootState,
-            asset: unknown,
             buyInfo: BuyFormBuyInfo | undefined,
-        ) => JSON.stringify(selectBuyFormQuotesRequest(state, asset, buyInfo)),
+        ) => JSON.stringify(selectBuyFormQuotesDraft(state, buyInfo)),
     };
 });
 
 jest.mock('./buyFormCatalogs', () => ({
     ...jest.requireActual('./buyFormCatalogs'),
-    getCachedBuyFormAsset: () => undefined,
+    getCachedBuyFormAsset: jest.fn(),
 }));
 
 jest.mock('../../selectors/tradingSelectors', () => ({
@@ -54,6 +56,8 @@ const buyCatalog: TradingBuyCatalog = {
     supportedFiatCurrencies: new Set(),
 };
 
+const asset = { id: 'bitcoin', networkSymbol: 'btc' } as TradingAssetOption;
+
 const createStore = (queryClient = mockTradingQueryClient()) => {
     const quotesListenerMiddleware: Middleware = prepareBuyQuotesListenerMiddleware(() => ({
         services: { queryClient },
@@ -68,6 +72,7 @@ const createStore = (queryClient = mockTradingQueryClient()) => {
 
 beforeEach(() => {
     jest.useFakeTimers();
+    jest.mocked(getCachedBuyFormAsset).mockReturnValue(asset);
 });
 
 afterEach(() => {
@@ -75,7 +80,7 @@ afterEach(() => {
     jest.clearAllMocks();
 });
 
-it('fetches quotes with the request of the open form', async () => {
+it('fetches quotes with the draft of the open form and its asset', async () => {
     const store = createStore();
 
     store.dispatch(buyFormActions.opened());
@@ -84,8 +89,9 @@ it('fetches quotes with the request of the open form', async () => {
 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({
-        amount: '100',
-        country: undefined,
+        formValues: { amount: '100', country: undefined, cryptoSelect: asset },
+        network: getNetwork('btc'),
+        shouldSendInSats: false,
     });
     expect(store.getState().tradingForms.buy.isFetchingQuotes).toBe(false);
 });
@@ -106,8 +112,20 @@ it('fetches quotes with the buy catalog in the query cache', async () => {
     store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
     await jest.advanceTimersByTimeAsync(300);
 
-    expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({
-        amount: '100',
-        country: buyCatalog.buyInfo.country,
-    });
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith(
+        expect.objectContaining({
+            formValues: expect.objectContaining({ country: buyCatalog.buyInfo.country }),
+        }),
+    );
+});
+
+it('does not fetch quotes without the asset in the query cache', async () => {
+    jest.mocked(getCachedBuyFormAsset).mockReturnValue(undefined);
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(buyThunks.handleRequestThunk).not.toHaveBeenCalled();
 });

@@ -1,7 +1,6 @@
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
 import { type NetworksRootState } from '@suite-common/networks';
-import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type FiatRatesRootState,
@@ -25,7 +24,7 @@ import {
     selectTradingSelectedPaymentMethodByType,
     selectTradingSelectedQuoteByFormValues,
 } from '../../selectors/tradingSelectors';
-import { type TradingAssetOption, type TradingBuyFormProps } from '../../types';
+import { type TradingBuyFormProps } from '../../types';
 import {
     cryptoIdToNetworkSymbol,
     cryptoIdToNetworkSymbolAndContractAddress,
@@ -264,13 +263,11 @@ export const selectBuyFormAmountError = (
 
 const selectBuyFormIsQuotesRequestAllowed = (
     state: BuyFormSelectorState,
-    asset: TradingAssetOption | undefined,
     buyInfo: BuyFormBuyInfo | undefined,
 ) =>
     selectBuyFormIsOpen(state) &&
     parseFloat(selectBuyFormAmount(state)) > 0 &&
     !selectBuyFormAmountError(state) &&
-    !!asset &&
     !isCountrySubdivisionEmpty(
         selectBuyFormCountry(state, buyInfo),
         selectBuyFormCountrySubdivision(state, buyInfo),
@@ -278,10 +275,9 @@ const selectBuyFormIsQuotesRequestAllowed = (
 
 export const selectBuyFormQuotesRequestKey = (
     state: BuyFormSelectorState,
-    asset: TradingAssetOption | undefined,
     buyInfo: BuyFormBuyInfo | undefined,
 ) => {
-    if (!selectBuyFormIsQuotesRequestAllowed(state, asset, buyInfo)) {
+    if (!selectBuyFormIsQuotesRequestAllowed(state, buyInfo)) {
         return undefined;
     }
 
@@ -295,40 +291,37 @@ export const selectBuyFormQuotesRequestKey = (
     ].join('|');
 };
 
-export const selectBuyFormQuotesRequest = (
+export type BuyFormQuotesDraft = Omit<TradingBuyFormProps, 'cryptoSelect'>;
+
+export const selectBuyFormQuotesDraft = (
     state: BuyFormSelectorState,
-    asset: TradingAssetOption | undefined,
     buyInfo: BuyFormBuyInfo | undefined,
-) => {
-    if (!asset || !selectBuyFormIsQuotesRequestAllowed(state, asset, buyInfo)) {
+): BuyFormQuotesDraft | undefined => {
+    if (!selectBuyFormIsQuotesRequestAllowed(state, buyInfo)) {
         return undefined;
     }
 
     const country = selectBuyFormCountry(state, buyInfo);
-    const formValues: TradingBuyFormProps = {
+
+    return {
         fiatInput: selectBuyFormFiatAmount(state) || undefined,
         cryptoInput: selectBuyFormCryptoAmount(state) || undefined,
         amountInCrypto: selectBuyFormAmountInCrypto(state),
         currencySelect: buildTradingFiatOption(selectBuyFormFiatCurrency(state)),
-        cryptoSelect: asset,
         countrySelect: getDefaultCountry(country),
         countrySubdivisionSelect: getDefaultCountrySubdivision(
             selectBuyFormCountrySubdivision(state, buyInfo),
             country,
         ),
     };
-
-    // TODO(#36170): follow the sats unit
-    return { formValues, network: getNetwork(asset.networkSymbol), shouldSendInSats: false };
 };
 
 export const selectBuyFormHasQuote = (state: BuyFormSelectorState) => !!selectBuyFormQuote(state);
 
 export const selectBuyFormIsQuoteReady = (
     state: BuyFormSelectorState,
-    asset: TradingAssetOption | undefined,
     buyInfo: BuyFormBuyInfo | undefined,
 ) =>
-    selectBuyFormIsQuotesRequestAllowed(state, asset, buyInfo) &&
+    selectBuyFormIsQuotesRequestAllowed(state, buyInfo) &&
     !selectBuyFormIsFetchingQuotes(state) &&
     selectBuyFormHasQuote(state);
