@@ -1,4 +1,5 @@
 const dotenv = require('dotenv');
+const fs = require('fs');
 const path = require('path');
 
 const nativeJestConfig = require('../../../jest.config.native');
@@ -41,6 +42,22 @@ const reporters =
         ? [...baseReporters, githubReporter]
         : baseReporters;
 
+// Specs that use the private seed or wallet credentials run only in the funded group. Same pattern:
+// suite/e2e/playwright-config/playwright-base.config.ts and .github/actions/resolve-test-matrix.
+const FUNDED_SPEC = /mnemonic_secret|E2E_TEST_(MNEMONIC|PASSPHRASE)/;
+const testsDir = path.join(__dirname, 'tests');
+const fundedFiles = process.env.E2E_WALLET_TESTS
+    ? fs
+          .readdirSync(testsDir, { recursive: true, encoding: 'utf8' })
+          .filter(file => file.endsWith('.test.ts'))
+          .filter(file => FUNDED_SPEC.test(fs.readFileSync(path.join(testsDir, file), 'utf8')))
+          .map(file => `<rootDir>/e2e/tests/${file.replaceAll('\\', '/')}`)
+    : [];
+const testPathIgnorePatterns = ['/e2e/tests/manual/'];
+if (process.env.E2E_WALLET_TESTS === 'exclude') {
+    testPathIgnorePatterns.push(...fundedFiles.map(file => file.replaceAll('.', '[.]')));
+}
+
 /** @type {import('@jest/types').Config.InitialOptions} */
 module.exports = {
     ...nativeJestConfig,
@@ -67,7 +84,10 @@ module.exports = {
         '<rootDir>/e2e/jest.perTestFile.setup.ts',
         '<rootDir>/e2e/jest.perTestFile.teardown.ts',
     ],
-    testMatch: ['<rootDir>/e2e/tests/**/*.test.ts'],
-    testPathIgnorePatterns: ['/e2e/tests/manual/'],
+    testMatch:
+        process.env.E2E_WALLET_TESTS === 'only'
+            ? fundedFiles
+            : ['<rootDir>/e2e/tests/**/*.test.ts'],
+    testPathIgnorePatterns,
     testNamePattern: process.env.TDR_GREP,
 };

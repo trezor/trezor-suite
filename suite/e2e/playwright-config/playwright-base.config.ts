@@ -2,6 +2,7 @@ import { CurrentsFixtures, CurrentsWorkerFixtures } from '@currents/playwright';
 import type { PlaywrightTestConfig, ReporterDescription } from '@playwright/test';
 import { defineConfig } from '@playwright/test';
 import dotenv from 'dotenv';
+import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 
 // quiet: true suppresses dotenv's stdout banner, which otherwise breaks currents' `pwc-p discover`
@@ -21,12 +22,32 @@ function getTimeout(): number {
         : LOCAL_TIMEOUT;
 }
 
+// Specs that use the private seed or wallet credentials run only on funded workers. The secret lint
+// rule keeps credential reads in the spec files. Same pattern: suite-native-app/app/e2e/jest.config.js
+// and .github/actions/resolve-test-matrix.
+const FUNDED_SPEC = /mnemonic_secret|E2E_TEST_(MNEMONIC|PASSPHRASE)/;
+
+const getFundedFiles = () => {
+    const testDir = path.resolve(__dirname, '../tests');
+
+    return readdirSync(testDir, { recursive: true, encoding: 'utf8' })
+        .filter(file => file.endsWith('.test.ts'))
+        .filter(file => FUNDED_SPEC.test(readFileSync(path.join(testDir, file), 'utf8')))
+        .map(file => `**/tests/${file.replaceAll('\\', '/')}`);
+};
+
+// Apply the same file boundary during Currents discovery and execution. Local runs keep both sets.
+const walletTests = process.env.E2E_WALLET_TESTS;
+const fundedFiles = walletTests ? getFundedFiles() : [];
+
 export const baseConfig: PlaywrightTestConfig = defineConfig<
     CurrentsFixtures,
     CurrentsWorkerFixtures
 >({
     projects: [],
     testDir: '../tests',
+    testMatch: walletTests === 'only' ? fundedFiles : undefined,
+    testIgnore: walletTests === 'exclude' ? fundedFiles : undefined,
     workers: 1, // to disable parallelism between test files
     retries: isDefaultGithubAction ? 2 : 0,
     forbidOnly: isDefaultGithubAction,
