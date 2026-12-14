@@ -129,10 +129,11 @@ type StartContactsMessagingThunkDeps = ContactsMessagingServiceDeps &
 export type ContactsMessagingThunkDeps = StartContactsMessagingThunkDeps;
 
 /**
- * Opens the selected wallet's inbox on the relays. The Trezor derives the hot key silently; the
- * key never enters the store, only the messenger that holds it does, as a service. Whether the
- * hot key is attested stays unknown until a relay sent all it stores; until then, every relay
- * that connects is a reason to ask again.
+ * Opens the selected wallet's inbox on the relays. The Trezor gives the wallet's npub, then derives
+ * the hot key, both silently; the key never enters the store, only the messenger that holds it
+ * does, as a service. Whether the hot key is attested stays unknown until a relay sent all it
+ * stores; until then, every relay that connects is a reason to ask again. Why the inbox did not
+ * open stays in the store until it starts again.
  */
 export const startContactsMessagingThunk = createThunk<
     Result<void, ContactsError>,
@@ -147,17 +148,36 @@ export const startContactsMessagingThunk = createThunk<
             return contactsDevice;
         }
 
+        const { staticSessionId } = contactsDevice.payload;
+
+        dispatch(contactsActions.setMessagingError({ staticSessionId, error: undefined }));
+
+        // Kept for the setup to show. A start the keeper aborted waits for no one, and the start
+        // that replaced it reports its own outcome.
+        const fail = (error: ContactsError) => {
+            if (!signal.aborted) {
+                dispatch(contactsActions.setMessagingError({ staticSessionId, error }));
+            }
+
+            return err(error);
+        };
+
         if (relayUrls.length === 0) {
-            return err({ type: 'MessagingUnavailable' });
+            return fail({ type: 'MessagingUnavailable' });
         }
 
-        const { staticSessionId } = contactsDevice.payload;
         const identity = await dispatch(
             ensureContactIdentityThunk({ contactsDevice: contactsDevice.payload }),
         ).unwrap();
 
         if (!identity.success) {
-            return identity;
+            return fail(identity.error);
+        }
+
+        // Asking for the hot key now would queue it, with the old wallet's state, ahead of the
+        // start that replaced this one.
+        if (signal.aborted) {
+            return err({ type: 'Cancelled' });
         }
 
         const identityPubkey = decodeNpub(identity.payload);
@@ -167,13 +187,13 @@ export const startContactsMessagingThunk = createThunk<
         });
 
         if (!response.success) {
-            return err(getContactsErrorFromConnect(response.error));
+            return fail(getContactsErrorFromConnect(response.error));
         }
 
         const hotKey = getContactsHotKey(response.payload.value);
 
         if (!identityPubkey.success || !hotKey.success) {
-            return err({ type: 'DeviceFailed', message: 'The Trezor returned no messaging key' });
+            return fail({ type: 'DeviceFailed', message: 'The Trezor returned no messaging key' });
         }
 
         // The page closed or another wallet was selected while the Trezor answered.

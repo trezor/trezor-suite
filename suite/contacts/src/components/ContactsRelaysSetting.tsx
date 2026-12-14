@@ -1,43 +1,10 @@
-import { useState } from 'react';
-import { useSelector } from 'react-redux';
-
-import { suiteSettingsActions } from '@suite/settings';
-import {
-    DEFAULT_CONTACTS_RELAY_URLS,
-    getContactsRelayUrls,
-    isValidContactsRelayUrl,
-} from '@suite-common/contacts';
 import { Input } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { selectContactsRelayUrls } from '../contactsSelectors';
-
-const splitRelayUrls = (text: string) => text.split(/[\s,]+/).filter(url => url !== '');
-
-const joinRelayUrls = (urls: readonly string[]) => urls.join(', ');
+import { useContactsRelaysForm } from './useContactsRelaysForm';
 
 export const ContactsRelaysSetting = () => {
-    const relayUrls = useSelector(selectContactsRelayUrls);
-    const [text, setText] = useState(() => joinRelayUrls(relayUrls));
-    const { dispatch } = useServices(injectDispatch);
-
-    const typedUrls = splitRelayUrls(text);
-    const invalidUrl = typedUrls.find(url => !isValidContactsRelayUrl(url));
-    const isSaved = joinRelayUrls(getContactsRelayUrls(typedUrls)) === joinRelayUrls(relayUrls);
-
-    const save = () => {
-        const urls = getContactsRelayUrls(typedUrls);
-
-        dispatch(suiteSettingsActions.setDebugMode({ contactsRelayUrls: urls }));
-        setText(joinRelayUrls(urls));
-    };
-
-    const reset = () => {
-        dispatch(suiteSettingsActions.setDebugMode({ contactsRelayUrls: undefined }));
-        setText(joinRelayUrls(DEFAULT_CONTACTS_RELAY_URLS));
-    };
+    const { text, setText, invalidUrl, isSaveDisabled, save, reset } = useContactsRelaysForm();
 
     return (
         <SectionItem
@@ -54,11 +21,7 @@ export const ContactsRelaysSetting = () => {
                         }
                         data-testid="@settings/debug/contacts/relays"
                     />
-                    <SectionItem.Button
-                        size="small"
-                        onClick={save}
-                        isDisabled={invalidUrl !== undefined || typedUrls.length === 0 || isSaved}
-                    >
+                    <SectionItem.Button size="small" onClick={save} isDisabled={isSaveDisabled}>
                         Save
                     </SectionItem.Button>
                     <SectionItem.Button size="small" priority="secondary" onClick={reset}>

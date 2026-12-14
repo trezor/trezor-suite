@@ -53,12 +53,21 @@ export {
     contactsInitialState,
     contactsReducer,
     isContactAddressRequestPending,
+    retryContactsMessaging,
     selectContactAddressRequests,
     selectContactWardStatus,
     selectContactWardStatuses,
     selectContactsIdentityNpub,
     selectContactsMessaging,
+    selectContactsMessagingError,
+    selectContactsMessagingRetryCount,
+    selectIsContactsSetupHidden,
+    setContactsSetupHidden,
 } from './contactsSlice';
+export {
+    enableContactsExperimentalFeaturesThunk,
+    turnOnContactsSuiteSyncThunk,
+} from './contactsSetupThunks';
 export {
     getContactsWarddSession,
     selectIsContactsWardEnabled,

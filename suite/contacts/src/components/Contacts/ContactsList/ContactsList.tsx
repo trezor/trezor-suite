@@ -1,9 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectIsContactsWardEnabled } from '@suite-common/contacts';
 import { type SuiteSyncDataRootState, selectSuiteSyncContacts } from '@suite-common/suite-sync';
-import { Banner, Card, Column, Paragraph } from '@trezor/components';
+import { Card, Column, Paragraph } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
 
@@ -19,7 +18,6 @@ export const ContactsList = ({ staticSessionId }: ContactsListProps) => {
     const contacts = useSelector((state: SuiteSyncDataRootState) =>
         selectSuiteSyncContacts(state, walletDescriptor),
     );
-    const isContactsWardEnabled = useSelector(selectIsContactsWardEnabled);
 
     return (
         <Column gap={16} alignItems="stretch">
@@ -27,13 +25,6 @@ export const ContactsList = ({ staticSessionId }: ContactsListProps) => {
                 staticSessionId={staticSessionId}
                 contactNpubs={contacts.map(contact => contact.npub)}
             />
-
-            {!isContactsWardEnabled && (
-                <Banner
-                    intent="warning"
-                    description={<Translation id="TR_CONTACTS_EXPERIMENTAL_FEATURES_OFF" />}
-                />
-            )}
 
             {/* "Add contact" is in the page header. */}
             {contacts.length === 0 ? (

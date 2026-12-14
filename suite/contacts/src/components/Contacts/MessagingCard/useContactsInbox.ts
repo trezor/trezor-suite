@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
-    type ContactsError,
     type ContactsRootState,
-    selectContactsIdentityNpub,
+    selectContactsMessagingRetryCount,
     startContactsMessagingThunk,
     stopContactsMessagingThunk,
 } from '@suite-common/contacts';
@@ -15,43 +14,30 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { selectContactsRelayUrls } from '../../../contactsSelectors';
 
 /**
- * Keeps the selected wallet's inbox open while the Contacts page is: it opens once the wallet's
- * npub is known (so the Trezor is asked for one thing at a time) and closes on leaving the page,
- * on another wallet, on a disconnected Trezor or on other relays.
+ * Keeps the selected wallet's inbox open, and closes it on another wallet, on a disconnected Trezor
+ * or on other relays. Starting reads the wallet's npub, then its messaging key, so the Trezor is
+ * asked one thing at a time. A failed start stays in the store until "Try again", in the setup or
+ * on My identity, has it start again.
  */
 export const useContactsInbox = () => {
     const staticSessionId = useSelector(selectDeviceStaticSessionId);
     const isDeviceConnected = useSelector(selectIsDeviceConnected);
-    const identityNpub = useSelector((state: ContactsRootState) =>
-        staticSessionId ? selectContactsIdentityNpub(state, staticSessionId) : undefined,
-    );
     const relayUrls = useSelector(selectContactsRelayUrls);
-    const [error, setError] = useState<ContactsError>();
+    const retryCount = useSelector((state: ContactsRootState) =>
+        staticSessionId ? selectContactsMessagingRetryCount(state, staticSessionId) : 0,
+    );
     const { dispatch } = useServices(injectDispatch);
 
     useEffect(() => {
-        if (!staticSessionId || !isDeviceConnected || identityNpub === undefined) {
+        if (!staticSessionId || !isDeviceConnected) {
             return;
         }
 
         const start = dispatch(startContactsMessagingThunk({ relayUrls }));
 
-        setError(undefined);
-        start.then(action => {
-            if (
-                startContactsMessagingThunk.fulfilled.match(action) &&
-                !action.payload.success &&
-                action.payload.error.type !== 'Cancelled'
-            ) {
-                setError(action.payload.error);
-            }
-        });
-
         return () => {
             start.abort();
             dispatch(stopContactsMessagingThunk({ staticSessionId }));
         };
-    }, [dispatch, staticSessionId, isDeviceConnected, identityNpub, relayUrls]);
-
-    return { error };
+    }, [dispatch, staticSessionId, isDeviceConnected, relayUrls, retryCount]);
 };

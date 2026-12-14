@@ -12,8 +12,8 @@ import { AddContactModal } from './AddContactModal';
 
 /**
  * "Add contact" for the page header, like the actions in an account's header. Hidden without a
- * wallet or Suite Sync, where the Contacts tab says why; disabled without the device's
- * experimental features, which the list explains.
+ * wallet or Suite Sync, and disabled without the device's experimental features, which the setup
+ * above the list explains.
  */
 export const AddContactAction = () => {
     const staticSessionId = useSelector(selectDeviceStaticSessionId);
