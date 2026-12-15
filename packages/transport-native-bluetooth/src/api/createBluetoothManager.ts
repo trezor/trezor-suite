@@ -59,9 +59,9 @@ type StopDeviceScanParams = {
 type Subscribe<T> = (listener: (event: T) => void) => Subscription;
 
 type Connection = {
-    device: Device;
     write: Characteristic;
-    disconnection: Subscription;
+    // Characteristic monitors and the disconnection listener.
+    subscriptions: Subscription[];
 };
 
 export type BluetoothManager = {
@@ -95,6 +95,11 @@ const isConnectionFailure = ({ type }: DeviceConnectionStatus) =>
     type === 'connection-error' || type === 'pairing-canceled' || type === 'pairing-error';
 
 const PENDING_RETRY_STATUS = { type: 'connection-error', error: 'Connection failed' } as const;
+
+const EXPECTED_MONITOR_ERROR_CODES: BleErrorCode[] = [
+    BleErrorCode.OperationCancelled,
+    BleErrorCode.DeviceDisconnected,
+];
 
 // CBError.Code.peerRemovedPairingInformation is missing from ble-plx's iOS enum.
 const PEER_REMOVED_PAIRING_INFORMATION: number = 14;
@@ -325,14 +330,29 @@ export const createBluetoothManager = (
         );
     };
 
-    const handleDeviceDisconnected = (deviceId: DeviceId, error: BleError | null) => {
-        if (error) errorLog('Device disconnected error', error);
-        const connection = connectedDevices.get(deviceId);
-        if (!connection) return;
+    const cancelConnection = (device: Device) =>
+        device.cancelConnection().catch(() => errorLog('Failed to cancel connection'));
 
-        connection.disconnection.remove();
-        readBuffer.cancelRead(deviceId);
+    // Releases a connection unless it was released or replaced already. ble-plx removes monitors
+    // and listeners asynchronously, so their late callbacks must check the connection first.
+    const releaseConnection = (deviceId: DeviceId, connection: Connection) => {
+        if (connectedDevices.get(deviceId) !== connection) return false;
+
         connectedDevices.delete(deviceId);
+        connection.subscriptions.forEach(subscription => subscription.remove());
+        readBuffer.cancelRead(deviceId);
+
+        return true;
+    };
+
+    const handleDeviceDisconnected = (
+        deviceId: DeviceId,
+        connection: Connection,
+        error: BleError | null,
+    ) => {
+        if (!releaseConnection(deviceId, connection)) return;
+
+        if (error) errorLog('Device disconnected error', error);
         // Remove the advertisement first so a synchronous subscriber cannot immediately reconnect.
         nearbyDevices = nearbyDevices.filter(nearby => nearby.id !== deviceId);
         nearbyChanged.emit(nearbyDevices);
@@ -344,9 +364,11 @@ export const createBluetoothManager = (
         timeoutMs = 5_000,
     }) => {
         updateConnection({ deviceId, connectionStatus: { type: 'connecting' } });
+        let device: Device | undefined;
+        const subscriptions: Subscription[] = [];
         try {
             const manager = getBleManager();
-            const device = await findAndConnectDevice(manager, deviceId, timeoutMs);
+            device = await findAndConnectDevice(manager, deviceId, timeoutMs);
             const { write, notify, push, battery } = await discoverCharacteristics(device);
 
             try {
@@ -356,30 +378,64 @@ export const createBluetoothManager = (
             } catch {
                 updateConnection({ deviceId, connectionStatus: { type: 'pairing-canceled' } });
                 // Rejecting the pairing on the host can leave the connection open.
-                await device
-                    .cancelConnection()
-                    .catch(() => errorLog('Failed to cancel connection'));
+                await cancelConnection(device);
 
                 return;
             }
 
-            monitorCharacteristic(notify, value =>
-                readBuffer.onMessage(deviceId, Buffer.from(value, 'base64')),
-            );
-            monitorCharacteristic(push, value =>
+            const connectedDevice = device;
+            const connection: Connection = { write, subscriptions };
+            const handleMonitorError = (error: BleError) => {
+                // Monitors also end when the connection is released or lost, which is handled
+                // elsewhere. A late error of a replaced connection must not release the new one.
+                if (
+                    EXPECTED_MONITOR_ERROR_CODES.includes(error.errorCode) ||
+                    !releaseConnection(deviceId, connection)
+                ) {
+                    return;
+                }
+
+                errorLog('Monitor error', error);
+                void cancelConnection(connectedDevice);
+                updateConnection({
+                    deviceId,
+                    connectionStatus: { type: 'connection-error', error: 'Connection failed' },
+                });
+            };
+            // Pushed one by one, so a failure releases the subscriptions registered before it.
+            // A late value of a released or replaced connection must not reach the new one.
+            const monitor = (characteristic: Characteristic, onValue: (value: string) => void) =>
+                subscriptions.push(
+                    monitorCharacteristic(
+                        characteristic,
+                        value => {
+                            if (connectedDevices.get(deviceId) === connection) onValue(value);
+                        },
+                        handleMonitorError,
+                    ),
+                );
+            monitor(notify, value => readBuffer.onMessage(deviceId, Buffer.from(value, 'base64')));
+            monitor(push, value =>
                 pushNotification.emit({ deviceId, data: base64ToByteArray(value) }),
             );
-            monitorCharacteristic(battery, value =>
+            monitor(battery, value =>
                 batteryChanged.emit({ deviceId, data: base64ToByteArray(value) }),
             );
-            const disconnection = manager.onDeviceDisconnected(device.id, error =>
-                handleDeviceDisconnected(deviceId, error),
+            subscriptions.push(
+                manager.onDeviceDisconnected(device.id, error =>
+                    handleDeviceDisconnected(deviceId, connection, error),
+                ),
             );
-            connectedDevices.get(deviceId)?.disconnection.remove();
-            connectedDevices.set(deviceId, { device, write, disconnection });
+            connectedDevices
+                .get(deviceId)
+                ?.subscriptions.forEach(subscription => subscription.remove());
+            connectedDevices.set(deviceId, connection);
             updateConnection({ deviceId, connectionStatus: { type: 'connected' } });
         } catch (error) {
             errorLog('Error connecting to device', error);
+            // Release a connection that is open but unusable before anyone can retry it.
+            subscriptions.forEach(subscription => subscription.remove());
+            if (device) await cancelConnection(device);
             const wasPairingRemoved =
                 error instanceof BleError &&
                 (error.iosErrorCode === PEER_REMOVED_PAIRING_INFORMATION ||

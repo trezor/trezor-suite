@@ -5,7 +5,12 @@ import { type BluetoothManagerDeps, createBluetoothManager } from './createBluet
 
 jest.mock('react-native-ble-plx', () => ({
     BleError: Error,
-    BleErrorCode: { DeviceMTUChangeFailed: 402, LocationServicesDisabled: 601 },
+    BleErrorCode: {
+        OperationCancelled: 2,
+        DeviceDisconnected: 201,
+        DeviceMTUChangeFailed: 402,
+        LocationServicesDisabled: 601,
+    },
 }));
 
 const nativeDetail = 'private-device-detail';
@@ -42,13 +47,23 @@ const createDevice = () => {
     const { writeUuid, notifyUuid, pushUuid } = TrezorService.characteristics;
     const writeWithResponse = jest.fn().mockResolvedValue(undefined);
     const writeWithoutResponse = jest.fn().mockResolvedValue(undefined);
-    const monitor = jest.fn();
+    const monitorSubscription = { remove: jest.fn() };
+    const createMonitor = () =>
+        jest.fn(
+            (_listener: (error: Error | null, update: { value: string } | null) => void) =>
+                monitorSubscription,
+        );
+    const monitor = createMonitor();
+    const pushMonitor = createMonitor();
+    const batteryMonitor = createMonitor();
     const trezor = [
         { uuid: writeUuid, writeWithResponse, writeWithoutResponse },
         { uuid: notifyUuid, monitor },
-        { uuid: pushUuid, monitor: jest.fn() },
+        { uuid: pushUuid, monitor: pushMonitor },
     ];
-    const battery = [{ uuid: BatteryService.characteristics.batteryLevelUuid, monitor: jest.fn() }];
+    const battery = [
+        { uuid: BatteryService.characteristics.batteryLevelUuid, monitor: batteryMonitor },
+    ];
     const device = {
         id: 'nearby',
         localName: 'Test',
@@ -59,7 +74,15 @@ const createDevice = () => {
             Promise.resolve(service === TrezorService.uuid ? trezor : battery),
     };
 
-    return { device, monitor, writeWithResponse, writeWithoutResponse };
+    return {
+        device,
+        monitor,
+        pushMonitor,
+        batteryMonitor,
+        monitorSubscription,
+        writeWithResponse,
+        writeWithoutResponse,
+    };
 };
 
 describe(createBluetoothManager.name, () => {
@@ -212,7 +235,7 @@ describe(createBluetoothManager.name, () => {
         const data = Buffer.from([1, 2]);
         await manager.write(device.id, data);
         expect(writeWithoutResponse).toHaveBeenCalledWith(data.toString('base64'));
-        monitor.mock.calls[0][0](null, { value: data.toString('base64') });
+        monitor.mock.calls[0]![0](null, { value: data.toString('base64') });
         await expect(manager.read(device.id)).resolves.toMatchObject({
             success: true,
             payload: data,
@@ -519,6 +542,95 @@ describe(createBluetoothManager.name, () => {
         });
     });
 
+    describe('characteristic monitor errors', () => {
+        const setupConnection = async () => {
+            const context = setup();
+            const created = createDevice();
+            context.native.connectToDevice.mockResolvedValue(created.device);
+            await context.manager.connectDevice({ deviceId: created.device.id });
+            const failMonitor = (errorCode: number, monitor = created.monitor, call = 0) =>
+                monitor.mock.calls[call]![0](
+                    Object.assign(new Error(nativeDetail), { errorCode }),
+                    null,
+                );
+
+            return { ...context, ...created, failMonitor };
+        };
+
+        it('releases the connection when a monitor fails', async () => {
+            const { manager, device, monitorSubscription, statuses, failMonitor } =
+                await setupConnection();
+            failMonitor(403);
+            expect(manager.getConnectedDeviceIds()).toEqual([]);
+            expect(monitorSubscription.remove).toHaveBeenCalledTimes(3);
+            expect(device.cancelConnection).toHaveBeenCalledTimes(1);
+            expect(statuses).toEqual(['connecting', 'connected', 'connection-error']);
+            expectRedactedLog();
+
+            failMonitor(403);
+            expect(device.cancelConnection).toHaveBeenCalledTimes(1);
+            expect(statuses).toHaveLength(3);
+        });
+
+        it('ignores late callbacks of a released connection after connecting again', async () => {
+            const { manager, native, device, monitor, pushMonitor, batteryMonitor, failMonitor } =
+                await setupConnection();
+            const onPush = jest.fn();
+            const onBattery = jest.fn();
+            manager.onDevicePushNotification(onPush);
+            manager.onDeviceBatteryLevelChange(onBattery);
+            const [disconnect] = native.onDeviceDisconnected.mock.calls[0].slice(1);
+            const old = Buffer.from([1]).toString('base64');
+            failMonitor(403, batteryMonitor);
+            // ble-plx removes the monitors asynchronously, so they can still deliver values.
+            monitor.mock.calls[0]![0](null, { value: old });
+            pushMonitor.mock.calls[0]![0](null, { value: old });
+            batteryMonitor.mock.calls[0]![0](null, { value: old });
+
+            await manager.connectDevice({ deviceId: device.id });
+            disconnect(null, null);
+            expect(manager.getConnectedDeviceIds()).toEqual([device.id]);
+            const current = Buffer.from([2]);
+            monitor.mock.calls[1]![0](null, { value: current.toString('base64') });
+            await expect(manager.read(device.id)).resolves.toMatchObject({ payload: current });
+            expect(onPush).not.toHaveBeenCalled();
+            expect(onBattery).not.toHaveBeenCalled();
+        });
+
+        it('ignores a monitor ended by disconnection or of a replaced connection', async () => {
+            const { manager, device, statuses, failMonitor } = await setupConnection();
+            failMonitor(2);
+            failMonitor(201);
+            await manager.connectDevice({ deviceId: device.id });
+            failMonitor(403);
+            expect(manager.getConnectedDeviceIds()).toEqual([device.id]);
+            expect(device.cancelConnection).not.toHaveBeenCalled();
+            expect(statuses).toEqual(['connecting', 'connected', 'connecting', 'connected']);
+        });
+    });
+
+    it('releases the native connection when setting it up fails', async () => {
+        const { manager, native, statuses } = setup();
+        const { device, monitorSubscription } = createDevice();
+        native.connectToDevice.mockResolvedValue({
+            ...device,
+            characteristicsForService: () => Promise.reject(new Error(nativeDetail)),
+        });
+        await manager.connectDevice({ deviceId: device.id });
+        expect(device.cancelConnection).toHaveBeenCalledTimes(1);
+        expect(statuses).toEqual(['connecting', 'connection-error']);
+
+        native.connectToDevice.mockResolvedValue(device);
+        native.onDeviceDisconnected.mockImplementationOnce(() => {
+            throw new Error(nativeDetail);
+        });
+        await manager.connectDevice({ deviceId: device.id });
+        expect(device.cancelConnection).toHaveBeenCalledTimes(2);
+        expect(monitorSubscription.remove).toHaveBeenCalledTimes(3);
+        expect(manager.getConnectedDeviceIds()).toEqual([]);
+        expect(statuses.slice(-2)).toEqual(['connecting', 'connection-error']);
+    });
+
     it('distinguishes a removed pairing from failure to discover characteristics', async () => {
         const { manager, native, statuses } = setup();
         native.devices.mockRejectedValueOnce(Object.assign(new Error(), { iosErrorCode: 14 }));
@@ -528,6 +640,7 @@ describe(createBluetoothManager.name, () => {
         native.devices.mockResolvedValueOnce([
             {
                 isConnected: () => Promise.resolve(true),
+                cancelConnection: () => Promise.resolve(),
                 discoverAllServicesAndCharacteristics: () =>
                     Promise.reject(new Error('Unavailable')),
             },

@@ -75,7 +75,13 @@ export const verifyConnection = async (write: Characteristic, onPairing: () => v
 export const monitorCharacteristic = (
     characteristic: Characteristic,
     onValue: (value: string) => void,
+    // Also reports a monitor that failed to register, which ble-plx only reports here.
+    onError: (error: BleError) => void,
 ) =>
     characteristic.monitor((error, update) => {
-        if (!error && update?.value) onValue(update.value);
+        if (error) {
+            onError(error);
+        } else if (update?.value) {
+            onValue(update.value);
+        }
     });
