@@ -1,21 +1,19 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { AssetsList, useListScrollReset } from '@suite/assets';
+import { AssetSearch, AssetsList, useListScrollReset } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { type Timestamp } from '@suite-common/wallet-types';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import { Box, Divider } from '@trezor/components';
+import { Box, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SearchAsset } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
 import { AssetPickerAssetRow } from '#src/components/suite/asset-picker/components/AssetRow/AssetPickerAssetRow';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
 import { useFilterAccountsWithTokens } from '#src/components/suite/asset-picker/hooks/useFilterAccountsWithTokens';
 import { type AssetPickerListItem } from '#src/components/suite/asset-picker/types';
@@ -206,9 +204,14 @@ export function SelectTokenAssetModal({
     );
 
     return (
-        <AssetsModal heading={<Translation id="TR_SELECT_TOKEN" />} onClose={onModalClose}>
-            <Box padding={{ horizontal: 16 }}>
-                <SearchAsset
+        <Modal
+            width={600}
+            padding={{ horizontal: 0, top: 16 }}
+            heading={<Translation id="TR_SELECT_TOKEN" />}
+            onCancel={onModalClose}
+        >
+            <Box padding={{ horizontal: 16, bottom: 8 }}>
+                <AssetSearch
                     searchPlaceholder={translationString('TR_SEARCH_TOKEN_IN_SEND_FORM_MODAL')}
                     search={search}
                     setSearch={setSearch}
@@ -216,8 +219,6 @@ export function SelectTokenAssetModal({
                     autoFocus
                 />
             </Box>
-
-            <Divider margin={{ top: 16 }} />
 
             <AssetsListEmpty
                 isEmpty={filteredOptions.length === 0}
@@ -233,6 +234,6 @@ export function SelectTokenAssetModal({
                     ref={listRef}
                 />
             </AssetsListEmpty>
-        </AssetsModal>
+        </Modal>
     );
 }

@@ -11,7 +11,7 @@ import {
 import { Column, Modal, Paragraph } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { AssetSearchHeader } from './AssetSearchHeader';
+import { TradingAssetSearch } from './TradingAssetSearch';
 import { type AssetSelectOption } from './assetSelectTypes';
 
 const LIST_HEIGHT = 530;
@@ -66,12 +66,12 @@ export const AssetSelectModal = ({
             padding={{ horizontal: 0, top: 16 }}
         >
             <Column gap={8}>
-                <AssetSearchHeader
+                <TradingAssetSearch
                     search={search}
-                    onSearchChange={setSearch}
-                    networkFilter={networkFilter}
-                    onNetworkFilterChange={setNetworkFilter}
+                    setSearch={setSearch}
                     networks={networks}
+                    selectedNetwork={networkFilter}
+                    onNetworkChange={setNetworkFilter}
                 />
                 {listItems.length > 0 ? (
                     <AssetsList

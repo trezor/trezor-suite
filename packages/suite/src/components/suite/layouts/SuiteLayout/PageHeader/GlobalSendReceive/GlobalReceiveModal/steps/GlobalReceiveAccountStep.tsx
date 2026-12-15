@@ -1,9 +1,7 @@
 import { Translation } from '@suite/intl';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
-import { CardList, Column, Text } from '@trezor/components';
-
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
+import { CardList, Column, Modal, Text } from '@trezor/components';
 
 import { GlobalSendReceiveAssetDescription } from '../../components/GlobalSendReceiveAssetDescription';
 import { GlobalReceiveAccountListItem } from '../components/GlobalReceiveAccountListItem';
@@ -24,13 +22,13 @@ export const GlobalReceiveAccountStep = ({
     onBack,
     onCancel,
 }: GlobalReceiveAccountStepProps) => (
-    <AssetsModal
+    <Modal
+        width={600}
         heading={<Translation id="TR_RECEIVE" />}
         description={<GlobalSendReceiveAssetDescription asset={asset} />}
         onBackClick={onBack}
-        onClose={onCancel}
+        onCancel={onCancel}
         maxHeight={GLOBAL_RECEIVE_MODAL_HEIGHT}
-        padding={16}
         data-testid="@global-receive/modal"
     >
         <Column gap={8}>
@@ -50,5 +48,5 @@ export const GlobalReceiveAccountStep = ({
                 ))}
             </CardList>
         </Column>
-    </AssetsModal>
+    </Modal>
 );

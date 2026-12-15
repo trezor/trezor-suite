@@ -29,7 +29,13 @@ const buyAssets: {
 }[] = [
     {
         label: 'ETH@ETH',
-        buy: { searchFilter: 'Ethereum', assetCryptoId: getCryptoId(fundedSymbol) },
+        buy: {
+            // Request the default to verify the picker skips the already-selected option,
+            // which the dropdown omits from its menu.
+            networkFilter: 'all-networks',
+            searchFilter: 'Ethereum',
+            assetCryptoId: getCryptoId(fundedSymbol),
+        },
         receiveNetwork: fundedSymbol,
         accountIndex: fundedAccountIndex,
     },

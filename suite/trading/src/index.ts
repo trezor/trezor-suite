@@ -8,6 +8,7 @@ export { PaymentMethodPlainType } from './components/PaymentMethod/PaymentMethod
 export { PaymentMethodType } from './components/PaymentMethod/PaymentMethodType';
 export { CountrySelect as TradingCountrySelect } from './components/CountrySelect/CountrySelect';
 export { FormSelectRow as TradingFormSelectRow } from './components/FormSelectRow/FormSelectRow';
+export { TradingAssetSearch } from './components/AssetSelect/TradingAssetSearch';
 export { CurrencyPicker } from './components/CurrencyPicker/CurrencyPicker';
 export {
     mapCurrenciesToCurrencyPickerOptions,

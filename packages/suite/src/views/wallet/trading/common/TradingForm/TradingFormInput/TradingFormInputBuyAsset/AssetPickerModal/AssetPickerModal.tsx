@@ -2,11 +2,11 @@ import { memo, useCallback, useState } from 'react';
 
 import { ASSET_ITEM_HEIGHT, AssetItem } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { TradingAssetSearch } from '@suite/trading';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { Column } from '@trezor/components';
+import { Column, Modal } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useSearchFilter } from '#src/components/suite/asset-picker/hooks/useSearchFilter';
 
 import {
@@ -14,7 +14,6 @@ import {
     useBuildTradingAssetOptions,
 } from './hooks/useBuildTradingAssetOptions';
 import { AssetListWrapper } from '../../TradingFormInputAssetPicker/AssetListWrapper/AssetListWrapper';
-import { AssetPickerSearchHeader } from '../../TradingFormInputAssetPicker/AssetPickerSearchHeader/AssetPickerSearchHeader';
 
 const getItemHeight = () => ASSET_ITEM_HEIGHT;
 
@@ -59,17 +58,19 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     );
 
     return (
-        <AssetsModal onClose={closeModal} heading={<Translation id={heading} />} width={480}>
+        <Modal
+            onCancel={closeModal}
+            heading={<Translation id={heading} />}
+            width={480}
+            padding={{ horizontal: 0, top: 16 }}
+        >
             <Column gap={8}>
-                <AssetPickerSearchHeader
-                    placeholder="TR_ASSET_PICKER_SEARCH_PLACEHOLDER"
+                <TradingAssetSearch
                     search={search}
                     setSearch={setSearch}
-                    networkFilter={networkSymbol}
-                    setNetworkFilter={setNetworkSymbol}
                     networks={networks}
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus
+                    selectedNetwork={networkSymbol}
+                    onNetworkChange={setNetworkSymbol}
                 />
 
                 <AssetListWrapper
@@ -79,6 +80,6 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
                     resetScrollTrigger={`${networkSymbol}${throttledSearch}${listItems.length}`}
                 />
             </Column>
-        </AssetsModal>
+        </Modal>
     );
 });

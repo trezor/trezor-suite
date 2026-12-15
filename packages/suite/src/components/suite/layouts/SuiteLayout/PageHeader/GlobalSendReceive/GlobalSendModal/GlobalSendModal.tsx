@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { AssetsList } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
-import { Box, Divider } from '@trezor/components';
+import { Box, Modal } from '@trezor/components';
 import { useCurrentRef } from '@trezor/react-utils';
 
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
@@ -12,7 +12,6 @@ import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/A
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
 import { useFilterAccountsWithTokens } from '#src/components/suite/asset-picker/hooks/useFilterAccountsWithTokens';
 import { useInsertGroupLabelsAndSpaces } from '#src/components/suite/asset-picker/hooks/useInsertGroupLabelsAndSpaces';
@@ -21,7 +20,7 @@ import { createTokenOption } from '#src/components/suite/asset-picker/utils/asse
 import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
 import { globalSendReceiveFiltersSelectors } from '#src/slices/wallet/globalSendReceiveFilters';
 
-import { AssetSearchWithNetworkFilter } from '../AssetSearchWithNetworkFilter/AssetSearchWithNetworkFilter';
+import { GlobalSendReceiveAssetSearch } from '../GlobalSendReceiveAssetSearch/GlobalSendReceiveAssetSearch';
 import { type GlobalSendTarget } from '../types';
 import { GlobalSendAssetRow } from './GlobalSendAssetRow';
 import { useAccountWithTokensOptions } from './hooks/useAccountWithTokensOptions';
@@ -118,23 +117,21 @@ export function GlobalSendModal({
     );
 
     return (
-        <AssetsModal
+        <Modal
+            width={600}
+            padding={{ horizontal: 0, top: 16 }}
             heading={<Translation id="SEND_TRANSACTION" />}
             description={description}
-            onClose={() => onCancel(filledSearch)}
+            onCancel={() => onCancel(filledSearch)}
         >
             {targetOptions === undefined && (
-                <>
-                    <Box padding={{ horizontal: 16 }}>
-                        <AssetSearchWithNetworkFilter
-                            placeholder="TR_SEND_SEARCH"
-                            listRef={listRef}
-                            modal="send"
-                        />
-                    </Box>
-
-                    <Divider margin={{ top: 16 }} />
-                </>
+                <Box padding={{ horizontal: 16, bottom: 8 }}>
+                    <GlobalSendReceiveAssetSearch
+                        placeholder="TR_SEND_SEARCH"
+                        listRef={listRef}
+                        modal="send"
+                    />
+                </Box>
             )}
 
             <AssetsListEmpty
@@ -150,6 +147,6 @@ export function GlobalSendModal({
                     ref={listRef}
                 />
             </AssetsListEmpty>
-        </AssetsModal>
+        </Modal>
     );
 }

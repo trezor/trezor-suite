@@ -1,26 +1,26 @@
 import { Icon, Input } from '@trezor/components';
 import { MagnifyingGlassIcon } from '@trezor/icons';
 
-import { SearchAssetNetworkSelect } from './SearchAssetNetworkSelect';
-import type { SearchAssetSelectConfig } from './hooks/useNetworkSelect';
+import { AssetSearchNetworkSelect } from './AssetSearchNetworkSelect';
+import type { AssetSearchSelectConfig } from './useAssetSearchNetworkSelect';
 
-export type SearchAssetProps = {
+export type AssetSearchProps = {
     searchPlaceholder: string;
     search: string;
     setSearch: (value: string) => void;
-    selectConfig?: SearchAssetSelectConfig;
+    selectConfig?: AssetSearchSelectConfig;
     onMenuOpen?: () => void;
     autoFocus?: boolean;
 };
 
-export const SearchAsset = ({
+export const AssetSearch = ({
     searchPlaceholder,
     search,
     setSearch,
     selectConfig,
     onMenuOpen,
     autoFocus = false,
-}: SearchAssetProps) => {
+}: AssetSearchProps) => {
     const dataTestIdBase = '@asset-picker/search';
 
     return (
@@ -35,7 +35,7 @@ export const SearchAsset = ({
             }
             rightContent={
                 selectConfig ? (
-                    <SearchAssetNetworkSelect selectConfig={selectConfig} onMenuOpen={onMenuOpen} />
+                    <AssetSearchNetworkSelect selectConfig={selectConfig} onMenuOpen={onMenuOpen} />
                 ) : undefined
             }
             // eslint-disable-next-line jsx-a11y/no-autofocus
