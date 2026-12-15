@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 
 import { useAlert } from '@suite-native/alerts';
 import {
@@ -21,6 +21,7 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 
+import { getPairingCancelAction } from './getPairingCancelAction';
 import { BluetoothPairingAnimation } from '../../components/connect/BluetoothPairingAnimation';
 import { BluetoothPairingSettings } from '../../components/connect/BluetoothPairingSettings';
 import { ConnectDeviceScreen } from '../../components/connect/ConnectDeviceScreen';
@@ -31,25 +32,19 @@ type NavigationProps = StackNavigationProps<
     AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice
 >;
 
-const cancelPairing = (navigation: NavigationProps) => {
-    const { routes, index } = navigation.getState();
-    const currentScreen = routes[index]?.name;
-    if (currentScreen === AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice) {
-        // Disabling Bluetooth already closed the empty list.
-        navigation.goBack();
-    } else if (currentScreen === AuthorizeDeviceStackRoutes.ConnectBluetoothDevice) {
-        // Pairing can also open directly from Home without the crossroads.
-        if (index === 1) {
-            navigation.getParent()?.goBack();
-        } else {
-            navigation.pop(2);
-        }
+const cancelPairing = (navigation: NavigationProps, pairingRouteKey: string) => {
+    const action = getPairingCancelAction(navigation.getState(), pairingRouteKey);
+    if (action.type === 'closeStack') {
+        navigation.getParent()?.goBack();
+    } else if (action.type === 'pop') {
+        navigation.pop(action.count);
     }
 };
 
 export const TurnOnAndUnlockDeviceScreen = () => {
     const { showAlert, hideAlert } = useAlert();
     const navigation = useNavigation<NavigationProps>();
+    const { key: routeKey } = useRoute();
 
     const bluetoothAdapterStatus = useSelector(selectBluetoothAdapterStatus);
     const hasKnownBluetoothDevices = useSelector(selectHasKnownBluetoothDevices);
@@ -146,9 +141,11 @@ export const TurnOnAndUnlockDeviceScreen = () => {
     useEffect(
         () =>
             bluetoothService.startPairing(status =>
-                bluetoothAlerts.showPairingStatus(status, () => cancelPairing(navigation)),
+                bluetoothAlerts.showPairingStatus(status, () =>
+                    cancelPairing(navigation, routeKey),
+                ),
             ),
-        [bluetoothService, bluetoothAlerts, navigation],
+        [bluetoothService, bluetoothAlerts, navigation, routeKey],
     );
 
     return (
