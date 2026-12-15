@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountType } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -19,6 +20,7 @@ type AccountIdentity = {
 };
 
 type UseResolvedAccountKeyArgs = Partial<AccountIdentity> & {
+    deviceKey: DeviceKey | undefined;
     accountKey?: AccountKey;
     setParams: (identity: AccountIdentity) => void;
 };
@@ -31,6 +33,7 @@ type UseResolvedAccountKeyArgs = Partial<AccountIdentity> & {
  * the replacement automatically (mirroring desktop routing).
  */
 export const useResolvedAccountKey = ({
+    deviceKey,
     accountKey: routeAccountKey,
     networkSymbol,
     accountType,
@@ -43,7 +46,7 @@ export const useResolvedAccountKey = ({
             networkSymbol,
             accountType,
             accountIndex,
-            selectSelectedDeviceKey(state),
+            deviceKey,
         ),
     );
 

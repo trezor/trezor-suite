@@ -17,6 +17,7 @@ describe('tradingMiddleware', () => {
         getState.mockReturnValue({
             device: {
                 selectedDevice: {
+                    key: 'device-key',
                     id: 'device-id',
                     instance: 1,
                     connected: false,

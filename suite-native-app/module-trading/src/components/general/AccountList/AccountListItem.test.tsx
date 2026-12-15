@@ -2,6 +2,7 @@ import { type Store } from '@reduxjs/toolkit';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
@@ -22,6 +23,7 @@ import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
 type State = TradingRootState & AccountsRootState & DeviceRootState;
 
 const DEVICE_SESSION_ID: StaticSessionId = '1@2:3';
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const btc10000000Account = mockWalletAccount({
     descriptor: asAccountDescriptor('abc'),
@@ -35,7 +37,7 @@ const defaultOverrides: PreloadedStatePartial<State> = {
     device: {
         devices: [],
         selectedDevice: {
-            key: 'device-key',
+            key: DEVICE_KEY,
             state: {
                 staticSessionId: DEVICE_SESSION_ID,
             },
@@ -80,7 +82,11 @@ describe('AccountListItem', () => {
         store = createTradingTestStore({ overrides });
 
         return renderWithStoreProvider(
-            <AccountListItem onPress={onPressMock} receiveAccount={receiveAccount} />,
+            <AccountListItem
+                onPress={onPressMock}
+                receiveAccount={receiveAccount}
+                deviceKey={DEVICE_KEY}
+            />,
             {
                 services: {
                     store,

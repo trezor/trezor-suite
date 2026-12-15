@@ -1,5 +1,5 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
@@ -54,7 +54,7 @@ export const submitWrapNativeTokenThunk = createThunk<
 >(
     `${WRAP_NATIVE_TOKEN_PREFIX}/submit`,
     async ({ account, token, wrapAmount, yieldFlow }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         // An in-flow wrap belongs to the deposit funnel, so its failures are reported there rather
         // than as a standalone yield/wrap. Only the broadcast wrap transaction is resolved by
         // `useYieldPendingTransactionTracking`, so these pre-broadcast failures are the deposit

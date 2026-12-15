@@ -145,7 +145,12 @@ export const StakingTransactionDataReviewContent = ({
     ]);
 
     const { handleSign, handlePush, closeReview, markReviewNavigationSuccess } =
-        useHandleOnEarnTransactionReview({ accountKey, stakeType, isPushing });
+        useHandleOnEarnTransactionReview({
+            deviceKey: accountDeviceKey,
+            accountKey,
+            stakeType,
+            isPushing,
+        });
 
     const txValidityFlow = useEarnTxValidityFlow({
         accountKey,

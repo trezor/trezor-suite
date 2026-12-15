@@ -1,8 +1,8 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncOutputLabel } from '@suite-common/suite-sync';
 import { injectUpdateOutputLabel } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isTokenTargetId } from '@suite-common/wallet-core';
 import { type TxTargetId } from '@suite-common/wallet-types';
 import { featureUsed } from '@suite-native/feature-feedback';
@@ -23,6 +23,7 @@ type TransactionOutputLabelEditableProps = {
     txId: string;
     txTargetId: TxTargetId;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
     accountDescriptor: AccountDescriptor;
     networkSymbol: NetworkSymbol;
 };
@@ -31,11 +32,12 @@ export const TransactionOutputLabelEditable = ({
     txId,
     txTargetId,
     deviceStaticSessionId,
+    deviceKey,
     accountDescriptor,
     networkSymbol,
 }: TransactionOutputLabelEditableProps) => {
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
 
     const { updateOutputLabel, dispatch } = useServices(injectUpdateOutputLabel, injectDispatch);
@@ -74,6 +76,7 @@ export const TransactionOutputLabelEditable = ({
     return (
         <EditableLabelLayout
             label={label}
+            deviceKey={deviceKey}
             testID={`@transactions/output-label/${txId}/${txTargetId}`}
         >
             {({ onClose }) => (

@@ -203,7 +203,7 @@ export const PortfolioCardException = ({
                         action: async () => {
                             // enable passphrase
                             const result = await dispatch(
-                                applySettingsThunk({ use_passphrase: true }),
+                                applySettingsThunk({ use_passphrase: true, deviceKey }),
                             );
                             if (!result?.success) return;
                             // restart discovery

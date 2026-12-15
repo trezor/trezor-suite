@@ -65,7 +65,7 @@ describe('TradingLayout', () => {
 
         renderWithProviders(
             { ...services, networks: { networkIcon } },
-            <TradingLayout>
+            <TradingLayout deviceKey={undefined}>
                 <div data-testid="trading-content" />
             </TradingLayout>,
         );

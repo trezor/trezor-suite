@@ -5,8 +5,9 @@ import { type RouterRootState, routerAppChanged, selectRouterApp } from '@suite/
 import {
     type DeviceRootState,
     deviceActions,
+    selectDeviceByKey,
     selectDevices,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import * as deviceUtils from '@suite-common/suite-utils';
 import {
@@ -48,7 +49,7 @@ const eventsMiddleware =
             if (!device) return action; // this shouldn't happen
             const seen = deviceUtils.isSelectedDevice(
                 action.payload.device,
-                selectSelectedDevice(api.getState()),
+                selectDeviceByKey(api.getState(), selectSelectedDeviceKey(api.getState())),
             );
 
             const toRemove = selectNotifications(api.getState()).filter(

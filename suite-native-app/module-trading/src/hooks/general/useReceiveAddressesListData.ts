@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectSuiteSyncAddressLabels,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useTranslate } from '@suite-native/intl';
@@ -17,6 +17,7 @@ export type ReceiveAddressSection = 'unused' | 'used';
 
 type UseReceiveAddressesListDataProps = {
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
     searchQuery: string;
 };
 
@@ -24,6 +25,7 @@ const EMPTY_ADDRESS_LABELS = [] as const;
 
 export const useReceiveAddressesListData = ({
     accountKey,
+    deviceKey,
     searchQuery,
 }: UseReceiveAddressesListDataProps) => {
     const { translate } = useTranslate();
@@ -32,7 +34,7 @@ export const useReceiveAddressesListData = ({
         selectAccountByKey(state, accountKey),
     );
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
     const addressLabels = useSelector((state: SuiteSyncDataRootState) =>
         account ? selectSuiteSyncAddressLabels(state, account.deviceState) : EMPTY_ADDRESS_LABELS,

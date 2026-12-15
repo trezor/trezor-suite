@@ -23,7 +23,7 @@ const getInitialState = (isDiscreetModeActive: boolean): MockSuiteState => ({
 const renderBalanceCard = (state: MockSuiteState) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState: state });
 
-    renderWithProviders(services, <HomeBalanceCard />);
+    renderWithProviders(services, <HomeBalanceCard deviceKey={state.device.selectedDevice?.key} />);
 };
 
 describe('the total balance on Home', () => {

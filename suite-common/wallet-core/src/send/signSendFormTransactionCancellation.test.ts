@@ -6,7 +6,8 @@ import { type SignTransactionThunkState, signTransactionThunk } from './sendForm
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => ({ path: 'test-device' }),
+    selectSelectedDeviceKey: () => undefined,
+    selectDeviceByKey: () => ({ path: 'test-device' }),
 }));
 jest.mock('./sendFormEthereumThunks', () => ({
     ...jest.requireActual('./sendFormEthereumThunks'),

@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 
 import { useStartTradingFlow } from '@suite/trading';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingFormAccountRootState,
     selectIsTradingNetworkFeeMissing,
@@ -32,10 +31,11 @@ export const TradingFormOfferSellActions = () => {
         watch,
         getValues,
         shouldSendInSats,
+        deviceKey,
         form: { state, helpers },
     } = context;
     const account = useSelector((reduxState: TradingFormAccountRootState) =>
-        selectTradingSendAccount(reduxState, 'sell', selectSelectedDeviceKey(reduxState)),
+        selectTradingSendAccount(reduxState, 'sell', deviceKey),
     );
     const isNetworkFeeMissing = useSelector(selectIsTradingNetworkFeeMissing);
 

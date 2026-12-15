@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card } from '@suite-native/atoms';
 
 import { TradingHistoryDetailAssetRow } from './TradingHistoryDetailAssetRow';
@@ -14,11 +15,12 @@ import { useTradingHistoryDetailInfo } from '../../hooks/useTradingHistoryDetail
 const TEST_ID = '@trading/history/detail/info';
 
 type TradingHistoryDetailInfoProps = {
+    deviceKey: DeviceKey | undefined;
     orderId: string;
 };
 
-export const TradingHistoryDetailInfo = ({ orderId }: TradingHistoryDetailInfoProps) => {
-    const info = useTradingHistoryDetailInfo(orderId);
+export const TradingHistoryDetailInfo = ({ deviceKey, orderId }: TradingHistoryDetailInfoProps) => {
+    const info = useTradingHistoryDetailInfo(orderId, deviceKey);
 
     if (!info) {
         return null;

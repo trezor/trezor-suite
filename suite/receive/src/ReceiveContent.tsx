@@ -59,7 +59,7 @@ export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveCont
         setVerifyingAddressPath(path);
 
         try {
-            await dispatch(showAddressThunk({ path }));
+            await dispatch(showAddressThunk({ path, deviceKey }));
         } finally {
             setVerifyingAddressPath(undefined);
         }
@@ -125,6 +125,7 @@ export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveCont
 
             <AddressHistory
                 accountKey={account.key}
+                deviceKey={deviceKey}
                 disabled={locked}
                 isReceiveDisabled={isReceiveDisabled}
                 receiveDisabledReason={receiveDisabledTooltipContent}

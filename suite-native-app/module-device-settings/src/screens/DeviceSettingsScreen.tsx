@@ -60,7 +60,7 @@ export const DeviceSettingsScreen = () => {
                     title={<Translation id="moduleDeviceSettings.sectionTitles.general" />}
                 >
                     <DeviceFirmwareCard deviceKey={selectedDeviceKey} />
-                    <DeviceConnectionCard />
+                    <DeviceConnectionCard deviceKey={selectedDeviceKey} />
                 </TitledSection>
                 <TitledSection
                     title={<Translation id="moduleDeviceSettings.sectionTitles.security" />}
@@ -71,12 +71,14 @@ export const DeviceSettingsScreen = () => {
                     {isDeviceInitialized && (
                         <BackupAndPassphraseCard deviceKey={selectedDeviceKey} />
                     )}
-                    {SUPPORTS_DEVICE_AUTHENTICITY_CHECK[deviceModel] && <DeviceAuthenticityCard />}
+                    {SUPPORTS_DEVICE_AUTHENTICITY_CHECK[deviceModel] && (
+                        <DeviceAuthenticityCard deviceKey={selectedDeviceKey} />
+                    )}
                 </TitledSection>
                 <TitledSection
                     title={<Translation id="moduleDeviceSettings.sectionTitles.dangerZone" />}
                 >
-                    <WipeDeviceCard />
+                    <WipeDeviceCard deviceKey={selectedDeviceKey} />
                 </TitledSection>
             </VStack>
         </Screen>

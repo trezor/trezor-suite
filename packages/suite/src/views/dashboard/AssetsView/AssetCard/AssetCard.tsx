@@ -6,7 +6,6 @@ import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type AssetFiatBalance } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -17,6 +16,7 @@ import {
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
 import { type NetworksRootState } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenDefinitionsRootState,
     selectCoinDefinitions,
@@ -81,6 +81,7 @@ const AmountComponent = ({ failed, cryptoValue, symbol, localCurrency }: AmountC
     );
 
 type AssetCardProps = {
+    deviceKey: DeviceKey | undefined;
     network: Network;
     failed: boolean;
     cryptoValue: AmountUnit;
@@ -93,6 +94,7 @@ type AssetCardProps = {
 };
 
 export const AssetCard = ({
+    deviceKey,
     network,
     failed,
     cryptoValue,
@@ -136,7 +138,7 @@ export const AssetCard = ({
             selectStakeableStakingProductDescriptorBySymbol(state, symbol) !== null,
     );
     const assetStakingBalance = useSelector((state: StakingDeviceRootState) =>
-        selectDashboardAssetStakingAmount(state, symbol, selectSelectedDeviceKey(state)),
+        selectDashboardAssetStakingAmount(state, symbol, deviceKey),
     );
     const shouldRenderStakingRow = isPositiveBalance(assetStakingBalance);
 
@@ -186,6 +188,7 @@ export const AssetCard = ({
                 <Column gap={40} flex="1" margin={{ horizontal: 8 }}>
                     <Row justifyContent="space-between">
                         <AssetCardInfo
+                            deviceKey={deviceKey}
                             network={network}
                             assetsFiatBalances={assetsFiatBalances}
                             index={index}
@@ -231,6 +234,7 @@ export const AssetCard = ({
                             <Row gap={8}>
                                 {isStakeNetwork && (
                                     <AssetActionButton
+                                        deviceKey={deviceKey}
                                         symbol={symbol}
                                         data-testid={`@dashboard/asset/${symbol}/stake-button`}
                                         onClick={onStakeButtonClick}
@@ -242,6 +246,7 @@ export const AssetCard = ({
 
                                 {!isRegionRestricted && !isBuyDisabled && isBuyAvailable && (
                                     <AssetActionButton
+                                        deviceKey={deviceKey}
                                         symbol={symbol}
                                         routeName="wallet-trading-buy"
                                         data-testid={`@dashboard/asset/${symbol}/buy-button`}

@@ -1,5 +1,5 @@
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectEarnPositionsCount } from '@suite-common/earn';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useYieldOpportunities } from '@suite-common/wallet-core';
 import { Grid } from '@trezor/components';
 
@@ -9,13 +9,17 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { EarnBalanceBreakdown } from './EarnBalanceBreakdown';
 import { EarnBalanceCard } from './EarnBalanceCard';
 
-export const EarnDashboardHeader = () => {
+type EarnDashboardHeaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EarnDashboardHeader = ({ deviceKey }: EarnDashboardHeaderProps) => {
     const { isBelowLaptop } = useLayoutSize();
 
     const { yieldOpportunities } = useYieldOpportunities();
 
     const earnPositionsCount = useSelector(state =>
-        selectEarnPositionsCount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectEarnPositionsCount(state, yieldOpportunities, deviceKey),
     );
 
     if (earnPositionsCount === 0) return null;
@@ -24,8 +28,8 @@ export const EarnDashboardHeader = () => {
 
     return (
         <Grid columns={columns} gap={16}>
-            <EarnBalanceCard positionsCount={earnPositionsCount} />
-            <EarnBalanceBreakdown />
+            <EarnBalanceCard deviceKey={deviceKey} positionsCount={earnPositionsCount} />
+            <EarnBalanceBreakdown deviceKey={deviceKey} />
         </Grid>
     );
 };

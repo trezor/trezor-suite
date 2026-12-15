@@ -10,7 +10,7 @@ const RECEIVE_BUTTON = '@home/portfolio-assets/empty-state/receive-button';
 const BUY_BUTTON = '@home/portfolio-assets/empty-state/buy-button';
 
 const renderPortfolioAssetsEmptyState = async (messageSystem = messageSystemInitialState) =>
-    await renderWithStoreProvider(<PortfolioAssetsEmptyState />, {
+    await renderWithStoreProvider(<PortfolioAssetsEmptyState deviceKey={undefined} />, {
         preloadedState: {
             messageSystem,
             device: { devices: [], selectedDevice: undefined },

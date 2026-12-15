@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
 
 import { useSetAtom } from 'jotai';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { isAnyBannerRenderedAtom } from '@suite-native/atoms';
 import { OfflineBanner, useIsOfflineBannerVisible } from '@suite-native/connection-status';
 import { DeviceDangerBanner, useIsDeviceDangerBannerVisible } from '@suite-native/device';
@@ -13,8 +15,9 @@ import {
 
 export const BannersRenderer = () => {
     const setIsAnyBannerRenderedAtom = useSetAtom(isAnyBannerRenderedAtom);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
-    const isOfflineBannerVisible = useIsOfflineBannerVisible();
+    const isOfflineBannerVisible = useIsOfflineBannerVisible(selectedDeviceKey);
     const isDeviceDangerBannerVisible = useIsDeviceDangerBannerVisible();
     const isMessageSystemBannerVisible = useIsMessageSystemBannerVisible();
 
@@ -37,7 +40,7 @@ export const BannersRenderer = () => {
 
     return (
         <>
-            <OfflineBanner topSafeAreaInset={topInsetOfflineBanner} />
+            <OfflineBanner deviceKey={selectedDeviceKey} topSafeAreaInset={topInsetOfflineBanner} />
             <DeviceDangerBanner topSafeAreaInset={topInsetDeviceCompromisedBanner} />
             <MessageSystemBannerRenderer topSafeAreaInset={topInsetMessageSystemBanner} />
         </>

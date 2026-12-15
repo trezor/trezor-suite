@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { shallowEqual, useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Box, Column, Divider, Row, Text, VirtualizedList } from '@trezor/components';
@@ -49,14 +49,15 @@ const NO_ITEMS: NftCollectionItems = { items: [], totalCount: 0 };
 type NftListProps = {
     isHidden: boolean;
     accountKey?: AccountKey;
+    deviceKey: DeviceKey | undefined;
     onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListProps) => {
+export const NftList = ({ isHidden, accountKey, deviceKey, onVisibilityChange }: NftListProps) => {
     const assetKeys = useSelector((state: NftState) =>
         isHidden
-            ? selectHiddenNftCollectionKeys(state, accountKey, selectSelectedDeviceKey(state))
-            : selectShownNftCollectionKeys(state, accountKey, selectSelectedDeviceKey(state)),
+            ? selectHiddenNftCollectionKeys(state, accountKey, deviceKey)
+            : selectShownNftCollectionKeys(state, accountKey, deviceKey),
     );
     const [openKeys, setOpenKeys] = useState<ReadonlySet<WalletAssetKey>>(() => new Set());
 
@@ -64,13 +65,8 @@ export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListPro
         (state: NftState) =>
             assetKeys.map(assetKey =>
                 openKeys.has(assetKey)
-                    ? (selectNftCollectionItems(
-                          state,
-                          assetKey,
-                          isHidden,
-                          accountKey,
-                          selectSelectedDeviceKey(state),
-                      ) ?? NO_ITEMS)
+                    ? (selectNftCollectionItems(state, assetKey, isHidden, accountKey, deviceKey) ??
+                      NO_ITEMS)
                     : NO_ITEMS,
             ),
         shallowEqual,
@@ -156,6 +152,7 @@ export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListPro
                             assetKey={row.assetKey}
                             isHidden={isHidden}
                             accountKey={accountKey}
+                            deviceKey={deviceKey}
                             isOpen={openKeys.has(row.assetKey)}
                             onToggle={toggleCollection}
                             onVisibilityChange={onVisibilityChange}
@@ -169,7 +166,7 @@ export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListPro
                     return exhaustive(row);
             }
         },
-        [isHidden, accountKey, openKeys, toggleCollection, onVisibilityChange],
+        [isHidden, accountKey, deviceKey, openKeys, toggleCollection, onVisibilityChange],
     );
 
     const renderItem = useCallback(

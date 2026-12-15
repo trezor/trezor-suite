@@ -1,5 +1,9 @@
 import { events } from '@suite-common/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceKeyByStaticSessionId,
+} from '@suite-common/device';
 import { buildStablecoinYieldTransactionReview } from '@suite-common/earn-stablecoin';
 import {
     type MevProtectionRootState,
@@ -82,7 +86,10 @@ export const signYieldActionReviewThunk = createThunk<
         const {
             action: { review },
         } = session;
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(
+            getState(),
+            selectDeviceKeyByStaticSessionId(getState(), flowData.account.deviceState),
+        );
 
         if (
             review?.type !== transactionType ||

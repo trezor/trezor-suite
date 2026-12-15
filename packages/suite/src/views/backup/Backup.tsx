@@ -112,9 +112,15 @@ export const Backup = ({
                 />
             );
         case 'in-progress':
-            return <BackupStep2InProgress onCancel={onCancel} />;
+            return <BackupStep2InProgress onCancel={onCancel} deviceKey={selectedDeviceKey} />;
         case 'finished':
-            return <BackupStep3Finished onCancel={onCancel} backup={backup} />;
+            return (
+                <BackupStep3Finished
+                    onCancel={onCancel}
+                    backup={backup}
+                    deviceKey={selectedDeviceKey}
+                />
+            );
         case 'error':
             return <BackupStepError onCancel={onCancel} />;
     }

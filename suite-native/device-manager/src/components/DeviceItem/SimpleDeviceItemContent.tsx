@@ -1,7 +1,8 @@
 import React, { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type DiscoveryRootState,
@@ -15,6 +16,7 @@ import { type NativeTypographyStyle } from '@trezor/theme';
 import { DeviceConnectionStatus } from './DeviceConnectionStatus';
 
 export type SimpleDeviceItemContentProps = {
+    deviceKey: DeviceKey | undefined;
     isConnected: boolean;
     headerTextVariant?: NativeTypographyStyle;
     header: ReactNode;
@@ -30,6 +32,7 @@ export const headerStyle = prepareNativeStyle(_ => ({
 
 export const SimpleDeviceItemContent = React.memo(
     ({
+        deviceKey,
         isConnected,
         isDeviceInBootloader,
         headerTextVariant,
@@ -41,7 +44,7 @@ export const SimpleDeviceItemContent = React.memo(
 
         const hasOnlyEmptyPortfolioTracker = useSelector(
             (state: AccountsRootState & DeviceRootState & DiscoveryRootState) =>
-                selectHasOnlyEmptyPortfolioTracker(state, selectSelectedDeviceKey(state)),
+                selectHasOnlyEmptyPortfolioTracker(state, deviceKey),
         );
 
         const isPortfolioTrackerSubHeaderVisible =

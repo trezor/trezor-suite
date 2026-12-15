@@ -15,8 +15,8 @@
     "dependencies": {
         "@suite-common/bip329": "workspace:*",
         "@suite-common/bip329-types": "workspace:*",
-        "@suite-common/device": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite-native/accounts": "workspace:*",
         "@suite-native/atoms": "workspace:*",
         "@suite-native/intl": "workspace:*",

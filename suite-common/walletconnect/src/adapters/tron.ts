@@ -2,7 +2,11 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -144,7 +148,7 @@ const tronRequestThunk = createThunk<
                 throw new Error(`Tron account not found: ${address}`);
             }
 
-            const device = selectSelectedDevice(getState());
+            const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
             const { origin } = event.verifyContext.verified;
 
             const response = await extra.services.requestPopupCall({

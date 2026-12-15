@@ -12626,7 +12626,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/earn@workspace:suite-common/earn"
   dependencies:
-    "@suite-common/device": "workspace:*"
     "@suite-common/earn-stablecoin-api": "workspace:*"
     "@suite-common/earn-staking": "workspace:*"
     "@suite-common/earn-staking-api": "workspace:*"
@@ -13995,6 +13994,7 @@ __metadata:
     "@suite-common/networks": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
     "@suite-common/suite-sync-types": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
     "@suite-common/wallet-core": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
@@ -14130,6 +14130,7 @@ __metadata:
     "@react-navigation/native-stack": "npm:7.12.0"
     "@suite-common/device": "workspace:*"
     "@suite-common/formatters": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-common/toast-notifications": "workspace:*"
     "@suite-common/token": "workspace:*"
     "@suite-common/tokens": "workspace:*"
@@ -14777,6 +14778,7 @@ __metadata:
     "@suite-common/formatters": "workspace:*"
     "@suite-common/networks": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-common/token-definitions": "workspace:*"
     "@suite-common/tokens": "workspace:*"
     "@suite-common/transaction-search": "workspace:*"
@@ -15396,9 +15398,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native/address@workspace:suite-native/address"
   dependencies:
-    "@suite-common/device": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
     "@suite-common/suite-sync-types": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/atoms": "workspace:*"
     "@suite-native/feature-feedback": "workspace:*"
     "@suite-native/labeling": "workspace:*"
@@ -15644,8 +15646,8 @@ __metadata:
   dependencies:
     "@suite-common/bip329": "workspace:*"
     "@suite-common/bip329-types": "workspace:*"
-    "@suite-common/device": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/accounts": "workspace:*"
     "@suite-native/atoms": "workspace:*"
     "@suite-native/intl": "workspace:*"
@@ -15805,8 +15807,8 @@ __metadata:
   resolution: "@suite-native/connection-status@workspace:suite-native/connection-status"
   dependencies:
     "@react-native-community/netinfo": "npm:^12.0.1"
-    "@suite-common/device": "workspace:*"
     "@suite-common/firmware-authenticity": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/atoms": "workspace:*"
     "@suite-native/device": "workspace:*"
     "@suite-native/icons": "workspace:*"
@@ -17512,7 +17514,6 @@ __metadata:
   dependencies:
     "@mobily/ts-belt": "npm:^3.13.1"
     "@react-navigation/native": "npm:7.1.31"
-    "@suite-common/device": "workspace:*"
     "@suite-common/discreet-mode": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/icons": "workspace:*"
@@ -17596,8 +17597,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native/wallet@workspace:suite-native/wallet"
   dependencies:
-    "@suite-common/device": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
     "@suite-native/labeling": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/device-utils": "workspace:*"

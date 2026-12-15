@@ -5,7 +5,7 @@ import {
     selectHiddenWalletAssetCount,
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Divider } from '@suite-native/atoms';
 
 import { PortfolioAssetsHiddenTokensOption } from './PortfolioAssetsHiddenTokensOption';
@@ -13,19 +13,21 @@ import { PortfolioAssetsSmallBalancesSwitch } from './PortfolioAssetsSmallBalanc
 import { PortfolioAssetsViewOptionsSectionLabel } from './PortfolioAssetsViewOptionsSectionLabel';
 
 type PortfolioAssetsTokensOptionsProps = {
+    deviceKey: DeviceKey | undefined;
     onSmallBalancesChange: (areShown: boolean) => void;
     onHiddenTokensPress: () => void;
 };
 
 export const PortfolioAssetsTokensOptions = ({
+    deviceKey,
     onSmallBalancesChange,
     onHiddenTokensPress,
 }: PortfolioAssetsTokensOptionsProps) => {
     const smallBalances = useSelector((state: AssetTableState) =>
-        selectSmallBalanceSummary(state, selectSelectedDeviceKey(state)),
+        selectSmallBalanceSummary(state, deviceKey),
     );
     const hiddenTokenCount = useSelector((state: AssetTableState) =>
-        selectHiddenWalletAssetCount(state, selectSelectedDeviceKey(state)),
+        selectHiddenWalletAssetCount(state, deviceKey),
     );
 
     const hasHiddenTokens = hiddenTokenCount > 0;
@@ -38,7 +40,10 @@ export const PortfolioAssetsTokensOptions = ({
         <>
             <Divider marginVertical="sp6" />
             <PortfolioAssetsViewOptionsSectionLabel labelId="moduleHome.assets.viewOptionsSheet.tokens" />
-            <PortfolioAssetsSmallBalancesSwitch onChange={onSmallBalancesChange} />
+            <PortfolioAssetsSmallBalancesSwitch
+                deviceKey={deviceKey}
+                onChange={onSmallBalancesChange}
+            />
             {hasHiddenTokens && (
                 <PortfolioAssetsHiddenTokensOption
                     hiddenTokenCount={hiddenTokenCount}

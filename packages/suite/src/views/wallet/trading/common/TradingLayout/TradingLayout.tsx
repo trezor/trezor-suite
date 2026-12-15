@@ -3,18 +3,23 @@ import { useSelector } from 'react-redux';
 
 import { DiscoveryWarning } from '@suite/discovery';
 import { selectRouteName } from '@suite/router';
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { selectIsAllTradingDisabled } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Column, Row } from '@trezor/components';
 
 import { TradingLayoutNavigation } from '#src/views/wallet/trading/common/TradingLayout/TradingLayoutNavigation';
 import { useTradingPageHeader } from '#src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
 
-export const TradingLayout = ({ children }: PropsWithChildren) => {
+type TradingLayoutProps = PropsWithChildren<{
+    deviceKey: DeviceKey | undefined;
+}>;
+
+export const TradingLayout = ({ deviceKey, children }: TradingLayoutProps) => {
     const routeName = useSelector(selectRouteName);
     const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
     const isAllTradingDisabled = useSelector(selectIsAllTradingDisabled);
 

@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type EarnRootState,
     selectEarnTotalFiatAmount,
@@ -8,6 +7,7 @@ import {
     selectIsEarnFiatTotalUnavailable,
     useEarnMissingRateTickersQuery,
 } from '@suite-common/earn';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useYieldOpportunities } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Discreet, DiscreetTextTrigger, HStack, Text, VStack } from '@suite-native/atoms';
@@ -15,30 +15,24 @@ import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 import { BigNumber } from '@trezor/utils';
 
-export const EarnBalance = () => {
-    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
+type EarnBalanceProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EarnBalance = ({ deviceKey }: EarnBalanceProps) => {
+    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery(deviceKey);
     const { yieldOpportunities } = useYieldOpportunities();
 
     const isFiatTotalIncomplete = useSelector((state: EarnRootState) =>
-        selectIsEarnFiatTotalIncomplete(
-            state,
-            yieldOpportunities,
-            isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsEarnFiatTotalIncomplete(state, yieldOpportunities, isFiatRatesLoading, deviceKey),
     );
 
     const isFiatTotalUnavailable = useSelector((state: EarnRootState) =>
-        selectIsEarnFiatTotalUnavailable(
-            state,
-            yieldOpportunities,
-            isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading, deviceKey),
     );
 
     const totalEarnFiatAmount = useSelector((state: EarnRootState) =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, deviceKey),
     );
 
     return (

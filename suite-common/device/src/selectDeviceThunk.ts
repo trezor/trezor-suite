@@ -7,7 +7,7 @@ import { createThunk } from '@trezor/redux-utils';
 import { deviceActions } from './deviceActions';
 import { DEVICE_MODULE_PREFIX } from './deviceConstants';
 import { type DeviceRootState } from './deviceReducer';
-import { selectDevices, selectSelectedDevice } from './deviceSelectors';
+import { selectDeviceByKey, selectDevices, selectSelectedDeviceKey } from './deviceSelectors';
 
 type SelectDeviceThunkParams = {
     device: Device | TrezorDevice | undefined;
@@ -60,7 +60,7 @@ export const selectNewlyConnectedDeviceThunk = createThunk<
 >(
     `${DEVICE_MODULE_PREFIX}/selectNewlyConnectedDevice`,
     ({ device }, { dispatch, getState, rejectWithValue }) => {
-        const selectedDevice = selectSelectedDevice(getState());
+        const selectedDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         // Select automatically when it is the first known device (none selected), or when we
         // connected the physical device of a selected remembered wallet.

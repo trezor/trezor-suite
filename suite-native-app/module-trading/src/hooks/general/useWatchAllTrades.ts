@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     selectDeviceTradingTrades,
@@ -10,9 +10,9 @@ import {
 import { useAllTradesReloadTimer } from './useAllTradesReloadTimer';
 import { useTransactionStateChangeAnalyticsReporting } from './useTransactionStateChangeAnalyticsReporting';
 
-export const useWatchAllTrades = () => {
+export const useWatchAllTrades = (deviceKey: DeviceKey | undefined) => {
     const deviceTrades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
-        selectDeviceTradingTrades(state, selectSelectedDeviceKey(state)),
+        selectDeviceTradingTrades(state, deviceKey),
     );
 
     // Use the analytics reporting hook
@@ -26,7 +26,7 @@ export const useWatchAllTrades = () => {
         isFetching,
         setIsFetching,
         tradesToWatch,
-    } = useAllTradesReloadTimer();
+    } = useAllTradesReloadTimer(deviceKey);
 
     // Refresh all relevant trades when they need refreshing
     useEffect(() => {

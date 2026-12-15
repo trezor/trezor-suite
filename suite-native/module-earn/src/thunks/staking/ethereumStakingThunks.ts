@@ -1,5 +1,9 @@
 import { events } from '@suite-common/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceKeyByStaticSessionId,
+} from '@suite-common/device';
 import {
     type EthereumGetCurrentNonceThunkState,
     type PrepareEthereumStakingContextState,
@@ -78,7 +82,10 @@ export const signEthereumStakingTransactionThunk = createThunk<
             );
 
             const deviceAccessResponse = await requestPrioritizedDeviceAccess(async () => {
-                const device = selectSelectedDevice(getState());
+                const device = selectDeviceByKey(
+                    getState(),
+                    selectDeviceKeyByStaticSessionId(getState(), account.deviceState),
+                );
 
                 const { nonce } = await dispatch(
                     ethereumGetCurrentNonceThunk({

@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { isRejected } from '@reduxjs/toolkit';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -46,12 +46,14 @@ type HandleOnDeviceTransactionReviewProps = {
     accountKey: AccountKey;
     tokenContract?: TokenAddress;
     transaction: GeneralPrecomposedTransactionFinal | null;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const useHandleOnDeviceTransactionReview = ({
     accountKey,
     tokenContract,
     transaction,
+    deviceKey,
 }: HandleOnDeviceTransactionReviewProps) => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
@@ -64,13 +66,7 @@ export const useHandleOnDeviceTransactionReview = ({
     const handleCommonSignRejection = useHandleCommonSignRejection({ accountKey, tokenContract });
 
     const isTransactionReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsTransactionReviewInProgress(
-            state,
-            'send',
-            accountKey,
-            tokenContract,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsTransactionReviewInProgress(state, 'send', accountKey, tokenContract, deviceKey),
     );
 
     useEffect(() => {

@@ -36,6 +36,7 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     const [networkSymbol, setNetworkSymbol] = useState<NetworkSymbol | undefined>(undefined);
 
     const { listItems, networks } = useBuildTradingAssetOptions({
+        deviceKey: selectedDeviceKey,
         search: throttledSearch,
         networkSymbol,
     });

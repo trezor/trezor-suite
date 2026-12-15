@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { HStack, Loader, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
@@ -13,6 +13,7 @@ import { WalletRememberModeIconButton } from './WalletRememberModeIconButton';
 
 type WalletRowProps = {
     device: TrezorDevice;
+    selectedDeviceKey: DeviceKey | undefined;
 };
 
 const walletRowStyle = prepareNativeStyle(utils => ({
@@ -22,10 +23,10 @@ const walletRowStyle = prepareNativeStyle(utils => ({
     height: 60,
 }));
 
-export const WalletRow = ({ device }: WalletRowProps) => {
+export const WalletRow = ({ device, selectedDeviceKey }: WalletRowProps) => {
     const { applyStyle } = useNativeStyles();
     const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, selectedDeviceKey),
     );
 
     const walletNameLabel = device.useEmptyPassphrase ? (
@@ -46,6 +47,7 @@ export const WalletRow = ({ device }: WalletRowProps) => {
                 <Text variant="body-sm-strong">
                     <WalletLabel
                         deviceStaticSessionId={device.state?.staticSessionId}
+                        deviceKey={selectedDeviceKey}
                         fallbackLabel={walletNameLabel}
                     />
                 </Text>

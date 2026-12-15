@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     selectDeviceTradingTradesOrderedByDate,
@@ -18,14 +18,18 @@ import { TradingTransactionsTypeEmptyState } from './TradingTransactionsTypeEmpt
 import { useTradingTransactionClick } from './useTradingTransactionClick';
 import { useTradingTransactionsWatcher } from './useTradingTransactionsWatcher';
 
-export const TradingTransactionsList = () => {
+type TradingTransactionsListProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingTransactionsList = ({ deviceKey }: TradingTransactionsListProps) => {
     const [activeFilter, setActiveFilter] = useState<TradingTransactionsFilter>('all');
     const trades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
-        selectDeviceTradingTradesOrderedByDate(state, selectSelectedDeviceKey(state)),
+        selectDeviceTradingTradesOrderedByDate(state, deviceKey),
     );
     const handleTradeClick = useTradingTransactionClick();
 
-    useTradingTransactionsWatcher();
+    useTradingTransactionsWatcher(deviceKey);
 
     const filteredTrades =
         activeFilter === 'all' ? trades : trades.filter(trade => trade.tradeType === activeFilter);

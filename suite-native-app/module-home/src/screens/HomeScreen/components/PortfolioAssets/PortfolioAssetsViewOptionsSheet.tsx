@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { BottomSheetModal, type BottomSheetModalRef } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -13,12 +14,14 @@ const sheetContentStyle = prepareNativeStyle(() => ({
 
 type PortfolioAssetsViewOptionsSheetProps = {
     bottomSheetRef: BottomSheetModalRef;
+    deviceKey: DeviceKey | undefined;
     onSmallBalancesChange: (areShown: boolean) => void;
     onHiddenTokensPress: () => void;
 };
 
 export const PortfolioAssetsViewOptionsSheet = ({
     bottomSheetRef,
+    deviceKey,
     onSmallBalancesChange,
     onHiddenTokensPress,
 }: PortfolioAssetsViewOptionsSheetProps) => {
@@ -34,6 +37,7 @@ export const PortfolioAssetsViewOptionsSheet = ({
             <PortfolioAssetsViewOptionsSectionLabel labelId="moduleHome.assets.viewOptionsSheet.groupBy" />
             <PortfolioAssetsGroupingOptions />
             <PortfolioAssetsTokensOptions
+                deviceKey={deviceKey}
                 onSmallBalancesChange={onSmallBalancesChange}
                 onHiddenTokensPress={onHiddenTokensPress}
             />

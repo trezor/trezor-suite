@@ -16,7 +16,7 @@ export const YieldVaultDetailContent = ({
     yieldFlowData,
     deviceKey,
 }: YieldVaultDetailContentProps) => (
-    <YieldVaultDetailProvider yieldFlowData={yieldFlowData}>
+    <YieldVaultDetailProvider yieldFlowData={yieldFlowData} deviceKey={deviceKey}>
         <Column gap={48} alignItems="stretch">
             <Column width="100%" maxWidth={480} gap={16} margin={{ horizontal: 'auto' }}>
                 <YieldVaultDetailBanners />

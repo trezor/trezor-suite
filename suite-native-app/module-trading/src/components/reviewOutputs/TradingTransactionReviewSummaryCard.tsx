@@ -1,7 +1,7 @@
 import { type LayoutChangeEvent, View } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type SendRootState, selectSendPrecomposedTx } from '@suite-common/wallet-core';
@@ -23,6 +23,7 @@ import { BigNumber } from '@trezor/utils';
 
 export interface TradingTransactionReviewSummaryCardProps {
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
     symbol: NetworkSymbol;
     onLayout: (event: LayoutChangeEvent) => void;
     tokenContract?: TokenAddress;
@@ -92,6 +93,7 @@ const TokenEnabledValues = ({
 
 export const TradingTransactionReviewSummaryCard = ({
     accountKey,
+    deviceKey,
     symbol,
     onLayout,
     tokenContract,
@@ -101,7 +103,7 @@ export const TradingTransactionReviewSummaryCard = ({
     const { translate } = useTranslate();
 
     const isClearSignedTradingSwap = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsClearSignedTradingSwap(state, accountKey, selectSelectedDeviceKey(state)),
+        selectIsClearSignedTradingSwap(state, accountKey, deviceKey),
     );
     const composedTokenContract = useSelector(
         (state: SendRootState) => selectSendPrecomposedTx(state)?.token?.contract,

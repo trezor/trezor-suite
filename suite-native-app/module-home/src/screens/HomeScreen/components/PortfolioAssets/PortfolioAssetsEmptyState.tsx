@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, CenteredTitleHeader, HStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -15,8 +16,12 @@ import { selectIsTradingBuyEnabled, selectIsTradingEnabled } from '@suite-native
 import { PortfolioAssetsEmptyStateContainer } from './PortfolioAssetsEmptyStateContainer';
 import { useReceiveNavigation } from '../../useReceiveNavigation';
 
-export const PortfolioAssetsEmptyState = () => {
-    const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation();
+type PortfolioAssetsEmptyStateProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PortfolioAssetsEmptyState = ({ deviceKey }: PortfolioAssetsEmptyStateProps) => {
+    const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation(deviceKey);
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
     const isTradingBuyEnabled = useSelector(selectIsTradingBuyEnabled);
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();

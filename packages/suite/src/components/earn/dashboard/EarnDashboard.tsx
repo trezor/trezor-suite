@@ -25,7 +25,7 @@ export const EarnDashboard = () => {
 
     return (
         <Column gap={48}>
-            <EarnDashboardHeader />
+            <EarnDashboardHeader deviceKey={selectedDeviceKey} />
 
             {stakingDashboard.isDisabled ? (
                 <EarnDashboardDisabledSection type="staking" />

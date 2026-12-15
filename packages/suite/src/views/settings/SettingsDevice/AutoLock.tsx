@@ -50,7 +50,7 @@ export const AutoLock = ({ deviceKey, isDeviceLocked }: AutoLockProps) => {
     const handleChange = (option: { value: number; label: string }) => {
         const value = option.value * 1000;
 
-        dispatch(applySettingsThunk({ auto_lock_delay_ms: value }));
+        dispatch(applySettingsThunk({ auto_lock_delay_ms: value, deviceKey }));
         analytics.report({
             type: events.settingsDeviceUpdateAutoLockEvent.name,
             payload: {

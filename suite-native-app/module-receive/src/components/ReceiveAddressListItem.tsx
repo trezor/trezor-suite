@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { AddressLabel } from '@suite-native/address';
 import { HStack, Text } from '@suite-native/atoms';
@@ -12,12 +13,14 @@ type ReceiveAddressListItemProps = {
     address: AccountAddress;
     symbol: NetworkSymbol;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const ReceiveAddressListItem = ({
     address,
     symbol,
     deviceStaticSessionId,
+    deviceKey,
 }: ReceiveAddressListItemProps) => {
     const addressIndex = getAddressPathIndex(address.path);
     const isUsed = !!address.transfers;
@@ -33,6 +36,7 @@ export const ReceiveAddressListItem = ({
                 <AddressLabel
                     address={address.address}
                     deviceStaticSessionId={deviceStaticSessionId}
+                    deviceKey={deviceKey}
                     variant="body-md"
                     color="contentPrimary"
                     fallback={

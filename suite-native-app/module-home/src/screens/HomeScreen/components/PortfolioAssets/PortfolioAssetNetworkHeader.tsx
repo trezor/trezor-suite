@@ -5,7 +5,7 @@ import {
     selectNetworkFiatValue,
     selectNetworkName,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { HStack, Text } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
@@ -13,13 +13,17 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type PortfolioAssetNetworkHeaderProps = {
+    deviceKey: DeviceKey | undefined;
     symbol: NetworkSymbol;
 };
 
-export const PortfolioAssetNetworkHeader = ({ symbol }: PortfolioAssetNetworkHeaderProps) => {
+export const PortfolioAssetNetworkHeader = ({
+    deviceKey,
+    symbol,
+}: PortfolioAssetNetworkHeaderProps) => {
     const name = useSelector((state: AssetTableState) => selectNetworkName(state, symbol));
     const fiatValue = useSelector((state: AssetTableState) =>
-        selectNetworkFiatValue(state, symbol, selectSelectedDeviceKey(state)),
+        selectNetworkFiatValue(state, symbol, deviceKey),
     );
 
     return (

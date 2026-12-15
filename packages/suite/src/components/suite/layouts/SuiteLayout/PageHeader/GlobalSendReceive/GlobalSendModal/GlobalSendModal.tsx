@@ -55,6 +55,7 @@ export function GlobalSendModal({
     );
 
     const accountsWithTokens = useAccountWithTokensOptions({
+        deviceKey: selectedDeviceKey,
         networkSymbolFilter,
         expandedHiddenTokensGroups: expandedGroupKeys,
         staticSessionId: device?.state?.staticSessionId ?? null,

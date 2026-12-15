@@ -111,6 +111,7 @@ export const TokenRow = ({
                 <Table.Cell>
                     <Row gap={8}>
                         <AssetDetailLink
+                            deviceKey={device.key}
                             symbol={account.symbol}
                             contractAddress={toTokenAddress(token.contract)}
                             gap={8}

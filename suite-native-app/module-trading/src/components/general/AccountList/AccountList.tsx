@@ -80,7 +80,11 @@ export const AccountList = ({ data, symbol, onAddAccountTap, tradingType }: Acco
     };
 
     const renderItem = (item: ReceiveAccount) => (
-        <AccountListItem receiveAccount={item} onPress={() => onItemSelect(item)} />
+        <AccountListItem
+            receiveAccount={item}
+            deviceKey={deviceKey}
+            onPress={() => onItemSelect(item)}
+        />
     );
 
     const {

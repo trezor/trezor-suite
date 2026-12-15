@@ -1,18 +1,22 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     type StakingPositionEntry,
     selectDeviceStakingPositionEntries,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 
 import { EarnPositionsList } from '../EarnPositionsList';
 import { StakingPositionCard } from './StakingPositionCard';
 
-export const StakingPositions = () => {
+type StakingPositionsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const StakingPositions = ({ deviceKey }: StakingPositionsProps) => {
     const positionEntries = useSelector((state: StakingDeviceRootState) =>
-        selectDeviceStakingPositionEntries(state, selectSelectedDeviceKey(state)),
+        selectDeviceStakingPositionEntries(state, deviceKey),
     );
 
     const render = ({ position, descriptor, accountKey }: StakingPositionEntry) => (

@@ -31,7 +31,7 @@ export const TradingReceiveAccountsPickerScreen = () => {
         bottomSheetRef,
     } = useAddCoinAccount(selectedDeviceKey);
 
-    const data = useReceiveAccountsListData({ symbol });
+    const data = useReceiveAccountsListData({ symbol, deviceKey: selectedDeviceKey });
     const hasAccounts = data.length > 0;
 
     const flowType: AddCoinFlowType = 'trade';

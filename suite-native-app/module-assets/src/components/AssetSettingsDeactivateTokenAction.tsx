@@ -10,8 +10,8 @@ import {
     type DeviceRootState,
     selectDeviceKeyByStaticSessionId,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { isStellarContractToken } from '@suite-common/wallet-utils';
@@ -22,6 +22,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AssetSettingsAction } from './AssetSettingsAction';
 
 type AssetSettingsDeactivateTokenActionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
     onOpenDeactivateTokenAccounts: () => void;
@@ -29,21 +30,17 @@ type AssetSettingsDeactivateTokenActionProps = {
 };
 
 export const AssetSettingsDeactivateTokenAction = ({
+    deviceKey,
     networkSymbol,
     tokenContract,
     onOpenDeactivateTokenAccounts,
     onClose,
 }: AssetSettingsDeactivateTokenActionProps) => {
     const accounts = useSelector((state: AssetDetailState) =>
-        selectWalletAssetCandidateAccounts(
-            state,
-            networkSymbol,
-            tokenContract,
-            selectSelectedDeviceKey(state),
-        ),
+        selectWalletAssetCandidateAccounts(state, networkSymbol, tokenContract, deviceKey),
     );
     const tokenInfo = useSelector((state: AssetsRootState) =>
-        selectAssetTokenInfo(state, networkSymbol, tokenContract, selectSelectedDeviceKey(state)),
+        selectAssetTokenInfo(state, networkSymbol, tokenContract, deviceKey),
     );
     // The candidate accounts belong to one wallet, whose device signs the deactivation.
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>

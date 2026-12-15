@@ -26,11 +26,11 @@ export const SettingsScreen = () => {
     const areGetTrezorPromoBannersDisabled = useSelector(selectAreGetTrezorPromoBannersDisabled);
 
     return (
-        <Screen header={<DeviceManagerScreenHeader />}>
+        <Screen header={<DeviceManagerScreenHeader deviceKey={selectedDeviceKey} />}>
             <VStack spacing="sp40">
                 {shouldShowEshopPromo && !areGetTrezorPromoBannersDisabled && <GetTrezorCard />}
                 <GeneralSettings />
-                <FeaturesSettings />
+                <FeaturesSettings deviceKey={selectedDeviceKey} />
                 <ConnectionSettings />
                 <AppTitleAndVersion />
             </VStack>

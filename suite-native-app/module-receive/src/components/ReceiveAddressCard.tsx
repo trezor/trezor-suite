@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -14,12 +15,14 @@ import { ReceiveAddressDetails } from './ReceiveAddressDetails';
 import { ReceiveAddressInfo } from './ReceiveAddressInfo';
 
 type ReceiveAddressCardProps = {
+    deviceKey: DeviceKey | undefined;
     accountKey: AccountKey;
     address: string;
     tokenContract?: TokenAddress;
 };
 
 export const ReceiveAddressCard = ({
+    deviceKey,
     accountKey,
     address,
     tokenContract,
@@ -46,6 +49,7 @@ export const ReceiveAddressCard = ({
                 accountDescriptor={accountDescriptor}
                 address={address}
                 deviceStaticSessionId={deviceStaticSessionId}
+                deviceKey={deviceKey}
                 networkSymbol={symbol}
                 tokenContract={tokenContract}
                 showLabelEdit={!isTokenAddress}

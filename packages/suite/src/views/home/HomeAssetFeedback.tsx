@@ -9,8 +9,8 @@ import {
     selectShownWalletAssetKeys,
     sendHomeAssetTableFeedbackThunk,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Rating } from '@suite-common/feedback';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     closeHomeAssetTableFeedback,
     selectIsHomeAssetTableFeedbackClosed,
@@ -22,11 +22,13 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const HomeAssetFeedback = () => {
+type HomeAssetFeedbackProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const HomeAssetFeedback = ({ deviceKey }: HomeAssetFeedbackProps) => {
     const isClosed = useSelector(selectIsHomeAssetTableFeedbackClosed);
-    const assetKeys = useSelector(state =>
-        selectShownWalletAssetKeys(state, selectSelectedDeviceKey(state)),
-    );
+    const assetKeys = useSelector(state => selectShownWalletAssetKeys(state, deviceKey));
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -43,7 +45,7 @@ export const HomeAssetFeedback = () => {
 
     const handleSubmit = (rating: Rating, description: string) => {
         setIsSubmitted(true);
-        dispatch(sendHomeAssetTableFeedbackThunk({ rating, description }));
+        dispatch(sendHomeAssetTableFeedbackThunk({ rating, description, deviceKey }));
 
         analytics.report({
             type: events.feedbackSentEvent.name,

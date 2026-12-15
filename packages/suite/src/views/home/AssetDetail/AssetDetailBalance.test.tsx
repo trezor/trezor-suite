@@ -38,11 +38,16 @@ const mockEthAccount = (index: number, formattedBalance: string) =>
     });
 
 const renderBalance = (accounts: Account[]) => {
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({
-        preloadedState: getEthAssetState({ accounts, ethRate: 3000 }),
-    });
+    const preloadedState = getEthAssetState({ accounts, ethRate: 3000 });
+    const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
 
-    renderWithProviders(services, <AssetDetailBalance assetKey={ETH_ASSET_KEY} />);
+    renderWithProviders(
+        services,
+        <AssetDetailBalance
+            assetKey={ETH_ASSET_KEY}
+            deviceKey={preloadedState.device.selectedDevice?.key}
+        />,
+    );
 };
 
 describe('the balance card on the asset screen', () => {

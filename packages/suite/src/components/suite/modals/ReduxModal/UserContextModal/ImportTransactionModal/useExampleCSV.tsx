@@ -1,13 +1,16 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { useTranslation } from '@suite/intl';
-import { selectIsLabelingAvailable } from '@suite/metadata';
+import { type MetadataRootState, selectIsLabelingAvailable } from '@suite/metadata';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const useExampleCSV = (): string => {
+export const useExampleCSV = (deviceKey: DeviceKey | undefined): string => {
     const { account, network } = useSelector(selectFullSelectedAccount);
-    const isLabelingAvailable = useSelector(selectIsLabelingAvailable);
+    const isLabelingAvailable = useSelector((state: MetadataRootState) =>
+        selectIsLabelingAvailable(state, deviceKey),
+    );
     const { translationString } = useTranslation();
 
     if (!account || !network) return '';

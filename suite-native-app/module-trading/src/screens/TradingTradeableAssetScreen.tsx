@@ -1,5 +1,8 @@
 import { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Translation } from '@suite-native/intl';
 import {
     AppTabsRoutes,
@@ -21,10 +24,11 @@ export type TradingTradeableAssetScreenProps =
     TradingStackScreenProps<TradingStackRoutes.TradingTradeableAsset>;
 
 type TradeableAssetScreenListProps = {
+    deviceKey: DeviceKey | undefined;
     onAssetSelect: (asset: TradeableAsset) => void;
 };
 
-const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
+const BuyTradeableAssetList = ({ deviceKey, onAssetSelect }: TradeableAssetScreenListProps) => {
     const {
         filteredData,
         filterSymbol,
@@ -32,7 +36,7 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectBuyTradeableAssets);
+    } = useTradingTradeableAssetsFilteredData(selectBuyTradeableAssets, deviceKey);
 
     return (
         <TradeableAssetList
@@ -48,7 +52,10 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
     );
 };
 
-const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
+const ExchangeTradeableAssetList = ({
+    deviceKey,
+    onAssetSelect,
+}: TradeableAssetScreenListProps) => {
     const {
         filteredData,
         filterSymbol,
@@ -56,7 +63,7 @@ const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListP
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets);
+    } = useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets, deviceKey);
 
     return (
         <TradeableAssetList
@@ -77,6 +84,7 @@ export const TradingTradeableAssetScreen = ({
     route,
 }: TradingTradeableAssetScreenProps) => {
     const { tradingType } = route.params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const handleAssetSelect = useCallback(
         ({ cryptoId }: TradeableAsset) => {
@@ -104,9 +112,17 @@ export const TradingTradeableAssetScreen = ({
             noHorizontalPadding
             hasBottomInset={false}
         >
-            {tradingType === 'buy' && <BuyTradeableAssetList onAssetSelect={handleAssetSelect} />}
+            {tradingType === 'buy' && (
+                <BuyTradeableAssetList
+                    deviceKey={selectedDeviceKey}
+                    onAssetSelect={handleAssetSelect}
+                />
+            )}
             {tradingType === 'exchange' && (
-                <ExchangeTradeableAssetList onAssetSelect={handleAssetSelect} />
+                <ExchangeTradeableAssetList
+                    deviceKey={selectedDeviceKey}
+                    onAssetSelect={handleAssetSelect}
+                />
             )}
         </Screen>
     );

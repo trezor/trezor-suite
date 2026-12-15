@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { leaveTradingFlowThunk } from '@suite/trading';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingFormAccountRootState,
     selectTradingExchangeApprovalFlow,
@@ -24,20 +24,20 @@ import { useExchangeApproval } from '#src/hooks/wallet/trading/form/exchange/use
 
 import { useResumedApproval } from './useResumedApproval';
 
-export const useTradingExchangeApprovalFlow = () => {
+export const useTradingExchangeApprovalFlow = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, 'exchange', selectSelectedDeviceKey(state)),
+        selectTradingSendAccount(state, 'exchange', deviceKey),
     );
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const approvalFlow = useSelector(selectTradingExchangeApprovalFlow);
     const steps = useSelector((state: TradingFormAccountRootState & TransactionsRootState) =>
-        selectTradingExchangeApprovalFlowSteps(state, selectSelectedDeviceKey(state)),
+        selectTradingExchangeApprovalFlowSteps(state, deviceKey),
     );
     const formValues = useSelector(selectTradingExchangeFormValues);
     const pendingApprovalTxid = useSelector(
         (state: TradingFormAccountRootState & TransactionsRootState) =>
-            selectTradingExchangePendingApprovalTxid(state, selectSelectedDeviceKey(state)),
+            selectTradingExchangePendingApprovalTxid(state, deviceKey),
     );
     const { confirmApproval } = useExchangeApproval({ account });
     const resumedApproval = useResumedApproval({ quote, pendingApprovalTxid, confirmApproval });

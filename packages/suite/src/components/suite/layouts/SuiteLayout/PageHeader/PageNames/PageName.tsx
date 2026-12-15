@@ -6,6 +6,7 @@ import {
     resolveEffectiveBackgroundRouteName,
     selectRoute,
 } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -21,7 +22,11 @@ import { HiddenTokensName } from './HiddenTokensName';
 import { InactiveTokensName } from './InactiveTokensName';
 import { SettingsName } from './SettingsName';
 
-export const PageName = () => {
+type PageNameProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PageName = ({ deviceKey }: PageNameProps) => {
     const isHomeTableActive = useIsAssetFirstHome();
     const route = useSelector(selectRoute);
     const { suiteRouterHistory } = useServices(injectSuiteRouterHistory);
@@ -48,7 +53,7 @@ export const PageName = () => {
     }
 
     if (currentRoute === 'suite-asset') {
-        return <AssetDetailName />;
+        return <AssetDetailName deviceKey={deviceKey} />;
     }
 
     if (currentRoute?.includes('settings')) {

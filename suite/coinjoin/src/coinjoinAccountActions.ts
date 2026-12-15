@@ -6,9 +6,15 @@ import { type ModalRootState, openModal, selectModal } from '@suite/modal';
 import { type RouterRootState, gotoThunk, selectRouteName } from '@suite/router';
 import { type SuiteLifecycleRootState } from '@suite/suite-lifecycle';
 import { type TorRootState } from '@suite/tor';
-import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDevices,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDevEnv } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import type { Network, NetworkAccount } from '@suite-common/wallet-config';
@@ -537,7 +543,7 @@ const handleError = (error: string) => (dispatch: Dispatch) => {
 type CreateCoinjoinAccountThunkState = DeviceRootState & NetworksRootState;
 
 export const createCoinjoinAccountThunk =
-    (network: Network, account: NetworkAccount) =>
+    (network: Network, account: NetworkAccount, deviceKey: DeviceKey | undefined) =>
     async (dispatch: Dispatch, getState: () => CreateCoinjoinAccountThunkState) => {
         if (account.accountType !== 'coinjoin') {
             throw new Error('createCoinjoinAccount: invalid account type');
@@ -555,7 +561,7 @@ export const createCoinjoinAccountThunk =
 
         dispatch(coinjoinAccountPreloading(true));
 
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         const unlockPath = await TrezorConnect.unlockPath({ path: "m/10025'", device });
         if (!unlockPath.success) {
             dispatch(handleError(unlockPath.error.message));
@@ -675,7 +681,7 @@ type AuthorizeCoinjoinThunkState = DeviceRootState;
 const authorizeCoinjoinThunk =
     (account: Account, coordinator: string, params: CoinjoinSessionParameters) =>
     async (dispatch: Dispatch, getState: () => AuthorizeCoinjoinThunkState) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         // authorize coinjoin session on Trezor
         dispatch(coinjoinAccountAuthorize(account.key));
@@ -762,7 +768,7 @@ export const restoreCoinjoinSessionThunk =
     async (dispatch: Dispatch, getState: () => RestoreCoinjoinSessionThunkState) => {
         // TODO: check if device is connected, passphrase is authorized...
         const isDeviceLocked = selectIsDeviceLocked(getState());
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!account || !isCoinjoinSupportedSymbol(account.symbol)) {

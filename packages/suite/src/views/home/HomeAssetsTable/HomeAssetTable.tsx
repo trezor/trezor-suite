@@ -13,7 +13,7 @@ import {
     selectIsHomeAssetTableFoldable,
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { setHomeAssetsTableGrouping } from '@suite-common/wallet-core';
 import { type HomeAssetsTableGrouping } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -39,34 +39,30 @@ const NO_NETWORKS: readonly NetworkSymbol[] = [];
 
 const HOME_TABLE: AssetTableContext = { from: 'dashboard' };
 
-export const HomeAssetTable = () => {
+type HomeAssetTableProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const HomeAssetTable = ({ deviceKey }: HomeAssetTableProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const grouping = useSelector(selectHomeAssetGrouping);
     const areSmallBalancesShown = useSelector(selectAreAssetTableSmallBalancesDisplayed);
-    const smallBalances = useSelector(state =>
-        selectSmallBalanceSummary(state, selectSelectedDeviceKey(state)),
-    );
-    const hasAssets = useSelector(state =>
-        selectHasShownWalletAssets(state, selectSelectedDeviceKey(state)),
-    );
+    const smallBalances = useSelector(state => selectSmallBalanceSummary(state, deviceKey));
+    const hasAssets = useSelector(state => selectHasShownWalletAssets(state, deviceKey));
     const { isDiscoveryRunning } = useDiscovery();
     const isFoldable = useSelector(state =>
-        selectIsHomeAssetTableFoldable(
-            state,
-            ASSET_TABLE_ROW_LIMIT,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT, deviceKey),
     );
 
     const { isExpanded, rowLimit, toggleExpanded, changeSmallBalances, changeSmallBalancesInMenu } =
         useAssetTableFolding({ isFoldable, context: HOME_TABLE });
 
     const assetKeys = useSelector(state =>
-        selectDisplayedWalletAssetKeys(state, rowLimit, selectSelectedDeviceKey(state)),
+        selectDisplayedWalletAssetKeys(state, rowLimit, deviceKey),
     );
     const networkSymbols = useSelector(state =>
         grouping === 'networks'
-            ? selectDisplayedNetworkSymbols(state, rowLimit, selectSelectedDeviceKey(state))
+            ? selectDisplayedNetworkSymbols(state, rowLimit, deviceKey)
             : NO_NETWORKS,
     );
 
@@ -122,10 +118,19 @@ export const HomeAssetTable = () => {
             )}
             {grouping === 'networks'
                 ? networkSymbols.map(symbol => (
-                      <HomeAssetNetworkSection key={symbol} symbol={symbol} rowLimit={rowLimit} />
+                      <HomeAssetNetworkSection
+                          key={symbol}
+                          deviceKey={deviceKey}
+                          symbol={symbol}
+                          rowLimit={rowLimit}
+                      />
                   ))
                 : assetKeys.map(assetKey => (
-                      <HomeAssetRowContainer key={assetKey} assetKey={assetKey} />
+                      <HomeAssetRowContainer
+                          key={assetKey}
+                          deviceKey={deviceKey}
+                          assetKey={assetKey}
+                      />
                   ))}
             {isFoldable && (
                 <AssetTableExpandRow isExpanded={isExpanded} onToggle={toggleExpanded} />

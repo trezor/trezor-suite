@@ -37,8 +37,9 @@ export const TransactionAddress = ({
     networkSymbol,
     showLabels,
 }: TransactionAddressProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, selectedDeviceKey),
     );
 
     const account = useSelector((state: AccountsRootState & DeviceRootState) =>
@@ -46,7 +47,7 @@ export const TransactionAddress = ({
             state,
             accountDescriptor,
             networkSymbol,
-            selectSelectedDeviceKey(state),
+            selectedDeviceKey,
         ),
     );
     const isUtxoBasedAccount = account !== null && isUtxoBased(account);
@@ -58,6 +59,7 @@ export const TransactionAddress = ({
                     <AddressLabel
                         address={address}
                         deviceStaticSessionId={deviceStaticSessionId}
+                        deviceKey={selectedDeviceKey}
                         fallback={<AddressFormatter key={address} value={address} format="long" />}
                     />
                 </ClipboardCopyMenu>
@@ -72,6 +74,7 @@ export const TransactionAddress = ({
                     txId={txId}
                     txTargetId={txTargetId}
                     deviceStaticSessionId={deviceStaticSessionId}
+                    deviceKey={selectedDeviceKey}
                     accountDescriptor={accountDescriptor}
                     networkSymbol={networkSymbol}
                 />

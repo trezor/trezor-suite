@@ -1,5 +1,6 @@
 import { type BackupState, canContinue } from '@suite/backup';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Modal, Paragraph } from '@trezor/components';
 
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
@@ -10,9 +11,10 @@ import { AfterBackupCheckboxes } from '../../components/backup/AfterBackupCheckb
 type BackupStep3FinishedProps = {
     onCancel: () => void;
     backup: BackupState;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const BackupStep3Finished = ({ onCancel, backup }: BackupStep3FinishedProps) => {
+export const BackupStep3Finished = ({ onCancel, backup, deviceKey }: BackupStep3FinishedProps) => {
     const { backupMedium } = useOnboarding();
     const continueEnabled = canContinue(backup.userConfirmed);
 
@@ -24,7 +26,7 @@ export const BackupStep3Finished = ({ onCancel, backup }: BackupStep3FinishedPro
             intent="brand"
             data-testid="@backup"
             heading={<Translation id="TR_BACKUP_CREATED" />}
-            description={<BackupStepDescription />}
+            description={<BackupStepDescription deviceKey={deviceKey} />}
             bottomContent={
                 <Modal.Button
                     isDisabled={!continueEnabled}

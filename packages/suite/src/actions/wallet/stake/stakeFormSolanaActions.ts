@@ -1,7 +1,8 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 import { type ThunkDispatch } from 'redux-thunk';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type BlockchainRootState,
     type FetchAndUpdateAccountThunkDeps,
@@ -73,12 +74,13 @@ type SignTransactionThunkParams = {
     account: Account;
     formValues: StakeFormState;
     transactionInfo: PrecomposedTransactionFinal;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const signTransactionThunk =
-    ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
+    ({ account, formValues, transactionInfo, deviceKey }: SignTransactionThunkParams) =>
     async (dispatch: AppDispatch, getState: () => SignTransactionThunkState) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         if (!device || transactionInfo?.type !== 'final') {
             return;
         }

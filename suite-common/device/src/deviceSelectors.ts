@@ -53,7 +53,7 @@ export const selectDevices = (state: DeviceRootState) => state.device?.devices;
 
 export const selectDevicesCount = (state: DeviceRootState) => selectDevices(state)?.length;
 
-export const selectSelectedDevice = (state: DeviceRootState) => state.device.selectedDevice;
+const selectSelectedDevice = (state: DeviceRootState) => state.device.selectedDevice;
 
 export const selectSelectedDeviceKey = (state: DeviceRootState) => selectSelectedDevice(state)?.key;
 

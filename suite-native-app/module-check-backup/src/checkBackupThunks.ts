@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import TrezorConnect, { type PROTO, type Response } from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
@@ -12,7 +16,8 @@ export const checkBackupThunk = createThunk<
     void,
     { state: CheckBackupThunkState }
 >(`${CHECK_BACKUP_MODULE_PREFIX}/checkDeviceBackup`, async (_, { getState }) => {
-    const device = selectSelectedDevice(getState());
+    // Each retry checks the currently selected device, which may have reconnected.
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
     if (!device?.features) throw new Error('Device is not ready for check backup.');
 

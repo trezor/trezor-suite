@@ -1,17 +1,21 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     selectDeviceStakingSymbols,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TokenIcon } from '@suite-native/icons';
 
 import { EarnPositionsCardIcon, MAX_VISIBLE_POSITION_ICONS } from '../earn/EarnPositionsCardIcon';
 
-export const StakingPositionsIcons = () => {
+type StakingPositionsIconsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const StakingPositionsIcons = ({ deviceKey }: StakingPositionsIconsProps) => {
     const symbols = useSelector((state: StakingDeviceRootState) =>
-        selectDeviceStakingSymbols(state, selectSelectedDeviceKey(state)),
+        selectDeviceStakingSymbols(state, deviceKey),
     );
 
     return (

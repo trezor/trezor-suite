@@ -16,7 +16,7 @@ import {
     selectWalletAssetAccounts,
     selectWalletAssetHiddenReason,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -79,48 +79,49 @@ import { selectStellarContractTokenWatchingAccounts } from './selectStellarContr
 
 type AssetDetailMenuProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
+export const AssetDetailMenu = ({ assetKey, deviceKey }: AssetDetailMenuProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
     const accountCount = useSelector(state =>
-        selectWalletAccountsCountByAssetKey(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAccountsCountByAssetKey(state, assetKey, deviceKey),
     );
     const hasWalletAsset = useSelector(state =>
-        selectHasWalletAsset(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+        selectHasWalletAsset(state, assetKey, undefined, deviceKey),
     );
     const tokenInfo = useSelector(state =>
-        selectListedWalletAssetTokenInfo(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetTokenInfo(state, assetKey, deviceKey),
     );
     const hiddenReason = useSelector(state =>
-        selectWalletAssetHiddenReason(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetHiddenReason(state, assetKey, deviceKey),
     );
     const signVerifyAccounts = useSelector(state =>
-        selectListedWalletAssetSignVerifyAccounts(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetSignVerifyAccounts(state, assetKey, deviceKey),
     );
     const explorerUrl = useExternalLink(
-        useSelector(state =>
-            selectListedWalletAssetExplorerUrl(state, assetKey, selectSelectedDeviceKey(state)),
-        ),
+        useSelector(state => selectListedWalletAssetExplorerUrl(state, assetKey, deviceKey)),
     );
     const contractTokenWatchingAccounts = useSelector(state =>
-        selectStellarContractTokenWatchingAccounts(state, assetKey, selectSelectedDeviceKey(state)),
+        selectStellarContractTokenWatchingAccounts(state, assetKey, deviceKey),
     );
     const previousRoute = useSelector(selectSettingsBackRoute);
     const holdingAccounts = useSelector(state =>
-        selectWalletAssetAccounts(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetAccounts(state, assetKey, deviceKey),
     );
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const { isDisabled: isWrapDisabled } = useMessageSystemWrappedNative('wrap');
     const { isDisabled: isUnwrapDisabled } = useMessageSystemWrappedNative('unwrap');
-    const { checkFirmware, startWrappedNativeFlow, firmwareModal } =
-        useStartWrappedNativeFlow('asset-detail-menu');
+    const { checkFirmware, startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow(
+        'asset-detail-menu',
+        deviceKey,
+    );
     const dropdownRef = useRef<DropdownRef>(null);
     const [isUnhideModalOpen, setIsUnhideModalOpen] = useState(false);
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
@@ -434,6 +435,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             {isDeactivationOpen && contractAddress !== undefined && (
                 <AssetDetailStellarTokenDeactivation
                     assetKey={assetKey}
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     contractAddress={contractAddress}
                     onClose={() => setIsDeactivationOpen(false)}
@@ -442,6 +444,7 @@ export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
             {isRemovalAccountPickerOpen && (
                 <AssetDetailAccountPickerModal
                     assetKey={assetKey}
+                    deviceKey={deviceKey}
                     heading={<Translation id="TR_REMOVE_TOKEN" />}
                     accounts={contractTokenWatchingAccounts}
                     onAccountClick={removeContractToken}

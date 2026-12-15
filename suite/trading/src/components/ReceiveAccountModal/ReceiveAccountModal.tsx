@@ -96,7 +96,9 @@ export const ReceiveAccountModal = ({
                                     cryptoId={cryptoId}
                                 />
                             ))}
-                        {canUseExternalAddress && <ReceiveAccountExternalButton />}
+                        {canUseExternalAddress && (
+                            <ReceiveAccountExternalButton deviceKey={selectedDeviceKey} />
+                        )}
                     </Row>
                 )}
             </Column>

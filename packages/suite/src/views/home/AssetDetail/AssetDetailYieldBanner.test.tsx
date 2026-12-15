@@ -104,7 +104,10 @@ const vaultsQuery = (vaults: YieldDtoV2[]) =>
 const renderBanner = (state: MockSuiteState, assetKey = USDC_ASSET_KEY) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState: state });
 
-    renderWithProviders(services, <AssetDetailYieldBanner assetKey={assetKey} />);
+    renderWithProviders(
+        services,
+        <AssetDetailYieldBanner assetKey={assetKey} deviceKey={state.device.selectedDevice?.key} />,
+    );
 };
 
 describe('the yield banner on the asset screen', () => {

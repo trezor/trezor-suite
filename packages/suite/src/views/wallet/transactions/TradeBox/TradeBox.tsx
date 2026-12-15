@@ -47,7 +47,7 @@ export const TradeBox = ({ account, deviceKey }: TradeBoxProps) => {
                         direction={isBelowMobile ? 'column' : 'row'}
                         gap={isBelowMobile ? 16 : 40}
                     >
-                        <AssetDetailLink symbol={account.symbol} gap={12}>
+                        <AssetDetailLink deviceKey={deviceKey} symbol={account.symbol} gap={12}>
                             <TokenIcon size={40} networkSymbol={account.symbol} showNetworkIcon />
                             <InfoItem
                                 label={getNetworkDisplaySymbolName(account.symbol)}
@@ -130,7 +130,7 @@ export const TradeBox = ({ account, deviceKey }: TradeBoxProps) => {
                                 <Translation id="TR_TRADING_SWAP" />
                             </TradeBoxActionButton>
                         )}
-                        <WrapNativeTokenButton account={account} />
+                        <WrapNativeTokenButton account={account} deviceKey={deviceKey} />
                     </Row>
                 </Flex>
             </Card>

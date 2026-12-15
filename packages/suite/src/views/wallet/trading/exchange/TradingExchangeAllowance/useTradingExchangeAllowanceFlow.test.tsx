@@ -180,7 +180,9 @@ const renderAllowanceFlow = ({
     });
 
     return {
-        ...renderHookWithStoreProvider(() => useTradingExchangeAllowanceFlow(), { services }),
+        ...renderHookWithStoreProvider(() => useTradingExchangeAllowanceFlow(undefined), {
+            services,
+        }),
         analytics,
         services,
     };

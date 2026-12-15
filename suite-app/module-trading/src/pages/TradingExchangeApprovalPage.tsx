@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TradingTokenMetadataProvider,
     parseCryptoId,
@@ -20,8 +21,9 @@ import {
 
 export const TradingExchangeApprovalPage = () => {
     useTradingPageHeader();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { account, quote, steps, spender, pendingApprovalTxid, currentAllowance, isFlowMissing } =
-        useTradingExchangeApprovalFlow();
+        useTradingExchangeApprovalFlow(selectedDeviceKey);
     const formValues = useSelector(selectTradingExchangeFormValues);
     const exchangeProviders = useSelector(selectTradingExchangeProviders);
 

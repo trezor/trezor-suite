@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type DiscoveryRootState,
     type YieldPromoListItem as YieldPromoListItemType,
@@ -31,16 +32,17 @@ const valuesContainerStyle = prepareNativeStyle(utils => ({
 }));
 
 type YieldPromoListItemProps = {
+    deviceKey: DeviceKey | undefined;
     item: YieldPromoListItemType;
     onPress: (item: YieldPromoListItemType) => void;
 };
 
-export const YieldPromoListItem = ({ item, onPress }: YieldPromoListItemProps) => {
+export const YieldPromoListItem = ({ deviceKey, item, onPress }: YieldPromoListItemProps) => {
     const { PercentageFormatter, NetworkNameFormatter } = useFormatters();
     const { applyStyle } = useNativeStyles();
 
     const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
 
     return (

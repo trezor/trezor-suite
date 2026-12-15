@@ -35,6 +35,7 @@ describe('TradingTransactionReviewSummaryCard', () => {
         renderWithTradingProvider(
             <TradingTransactionReviewSummaryCard
                 accountKey={mockAccountKey({ descriptor: 'accountKey' })}
+                deviceKey={undefined}
                 onLayout={jest.fn()}
                 summaryOutput={summaryOutput}
                 flowType="swap"

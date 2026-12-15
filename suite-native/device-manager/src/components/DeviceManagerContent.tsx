@@ -177,6 +177,7 @@ export const DeviceManagerContent = ({ deviceKey }: DeviceManagerContentProps) =
                         style={applyStyle(deviceListWrapperStyle)}
                     >
                         <DeviceList
+                            deviceKey={deviceKey}
                             onSelectDevice={handleSelectDevice}
                             hasBottomBorder={isWalletListVisible}
                         />

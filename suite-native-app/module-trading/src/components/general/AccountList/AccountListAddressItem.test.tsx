@@ -58,6 +58,7 @@ describe('AccountListAddressItem', () => {
         renderWithTradingProvider(
             <AccountListAddressItem
                 receiveAccount={receiveAccount}
+                deviceKey={undefined}
                 isFreshAddress={isFreshAddress}
                 onPress={onPressMock}
             />,

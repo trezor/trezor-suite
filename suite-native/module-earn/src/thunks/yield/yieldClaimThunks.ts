@@ -1,5 +1,9 @@
 import { events } from '@suite-common/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceKeyByStaticSessionId,
+} from '@suite-common/device';
 import { buildClaimTransactionReview } from '@suite-common/earn-stablecoin';
 import {
     type MevProtectionRootState,
@@ -68,7 +72,10 @@ export const signYieldClaimReviewThunk = createThunk<
         const {
             action: { review },
         } = session;
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(
+            getState(),
+            selectDeviceKeyByStaticSessionId(getState(), account.deviceState),
+        );
 
         if (review?.type !== 'claim' || !device || account.networkType !== 'ethereum') {
             return rejectWithValue({

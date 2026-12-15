@@ -1,13 +1,19 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import {
     CompactCardWithIconLayout,
     type CompactCardWithIconLayoutProps,
 } from '@suite-native/atoms';
 
+type DeviceSettingsItemCardProps = CompactCardWithIconLayoutProps & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const DeviceSettingsItemCard = ({
+    deviceKey,
     icon,
     title,
     onPress,
@@ -15,9 +21,9 @@ export const DeviceSettingsItemCard = ({
     alertBoxProps,
     testID,
     subtitle,
-}: CompactCardWithIconLayoutProps) => {
+}: DeviceSettingsItemCardProps) => {
     const hasRunningDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
 
     return (

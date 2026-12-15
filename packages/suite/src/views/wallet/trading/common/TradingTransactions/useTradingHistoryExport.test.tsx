@@ -146,7 +146,9 @@ const renderExport = (state = buildState()) => {
             queryClient: mockTradingQueryClient(),
         }),
     });
-    const { result } = renderHookWithProviders(services, () => useTradingHistoryExport());
+    const { result } = renderHookWithProviders(services, () =>
+        useTradingHistoryExport(selectedDevice.key),
+    );
 
     return {
         result,

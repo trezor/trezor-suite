@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -31,6 +31,7 @@ import { useTradingTransactionReviewOutputs } from '../../hooks/useTradingTransa
 export type TradingTransactionReviewProps = UseTradingOutputsReviewScreenControlsProps &
     Pick<UseTradingTransactionReturnProps, 'isTransactionSendConsentRequested'> & {
         accountKey: AccountKey;
+        deviceKey: DeviceKey | undefined;
         tokenContract?: TokenAddress;
         orderId: string;
     } & (
@@ -49,6 +50,7 @@ export type TradingTransactionReviewProps = UseTradingOutputsReviewScreenControl
 export const TradingTransactionReview = memo(
     ({
         accountKey,
+        deviceKey,
         tokenContract,
         orderId,
         tradingType,
@@ -98,20 +100,12 @@ export const TradingTransactionReview = memo(
 
         const reviewOutputs =
             useSelector((state: TransactionReviewOutputsState) =>
-                selectTransactionReviewOutputsFromPrecomposedForm(
-                    state,
-                    accountKey,
-                    selectSelectedDeviceKey(state),
-                ),
+                selectTransactionReviewOutputsFromPrecomposedForm(state, accountKey, deviceKey),
             ) || undefined;
 
         const summaryOutput =
             useSelector((state: TransactionReviewOutputsState) =>
-                selectReviewSummaryOutputFromPrecomposedForm(
-                    state,
-                    accountKey,
-                    selectSelectedDeviceKey(state),
-                ),
+                selectReviewSummaryOutputFromPrecomposedForm(state, accountKey, deviceKey),
             ) || undefined;
 
         // The button resolves the send consent the in-flight sign-and-send
@@ -179,6 +173,7 @@ export const TradingTransactionReview = memo(
                     isSummaryItemEnabled && (
                         <TradingTransactionReviewSummaryCard
                             accountKey={accountKey}
+                            deviceKey={deviceKey}
                             summaryOutput={summaryOutput}
                             symbol={account.symbol}
                             tokenContract={tokenContract}

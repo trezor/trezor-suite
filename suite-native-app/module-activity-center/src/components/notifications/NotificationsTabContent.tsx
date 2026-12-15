@@ -1,16 +1,20 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getSeenAndUnseenNotifications } from '@suite-common/toast-notifications';
 import { selectNonPhishingTransactionNotifications } from '@suite-common/wallet-core';
 
 import { ActivityCenterEmptyState } from './ActivityCenterEmptyState';
 import { NotificationList } from './NotificationList';
 
-export const NotificationsTabContent = () => {
+type NotificationsTabContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const NotificationsTabContent = ({ deviceKey }: NotificationsTabContentProps) => {
     const txNotifications = useSelector(
         (state: Parameters<typeof selectNonPhishingTransactionNotifications>[0]) =>
-            selectNonPhishingTransactionNotifications(state, selectSelectedDeviceKey(state)),
+            selectNonPhishingTransactionNotifications(state, deviceKey),
     );
     const { seenNotifications, unseenNotifications } =
         getSeenAndUnseenNotifications(txNotifications);
@@ -28,6 +32,7 @@ export const NotificationsTabContent = () => {
         <NotificationList
             unseenNotifications={unseenNotifications}
             seenNotifications={seenNotifications}
+            deviceKey={deviceKey}
         />
     );
 };

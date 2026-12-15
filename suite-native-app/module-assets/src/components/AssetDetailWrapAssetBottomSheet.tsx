@@ -7,7 +7,7 @@ import {
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -19,11 +19,13 @@ import { useNavigateToWrappedNativeFlow } from './useNavigateToWrappedNativeFlow
 
 type AssetDetailWrapAssetBottomSheetProps = {
     ref: BottomSheetModalRef;
+    deviceKey: DeviceKey | undefined;
     onClose: () => void;
 };
 
 export const AssetDetailWrapAssetBottomSheet = ({
     ref,
+    deviceKey,
     onClose,
 }: AssetDetailWrapAssetBottomSheetProps) => {
     const { networkSymbol, tokenContract } =
@@ -32,7 +34,7 @@ export const AssetDetailWrapAssetBottomSheet = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const holdingAccountKeys = useSelector((state: AssetTableState) =>
-        selectWalletAssetHoldingAccountKeys(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetHoldingAccountKeys(state, assetKey, deviceKey),
     );
     const flow = getWrapAssetFlow(tokenContract);
     const navigateToWrapFlow = useNavigateToWrappedNativeFlow(networkSymbol);

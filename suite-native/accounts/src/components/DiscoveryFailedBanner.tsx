@@ -1,7 +1,8 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type DiscoveryRootState,
     selectHasRunningDiscovery,
@@ -13,15 +14,20 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 type DiscoveryFailedBannerProps = {
+    deviceKey: DeviceKey | undefined;
     title: ReactNode;
     description: ReactNode;
 };
 
-export const DiscoveryFailedBanner = ({ title, description }: DiscoveryFailedBannerProps) => {
+export const DiscoveryFailedBanner = ({
+    deviceKey,
+    title,
+    description,
+}: DiscoveryFailedBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
 
     const hasRunningDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
 
     return (

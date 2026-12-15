@@ -1,8 +1,8 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncAddressLabel } from '@suite-common/suite-sync';
 import { injectUpdateAddressLabel } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { featureUsed } from '@suite-native/feature-feedback';
 import {
     type CombinedLabelingState,
@@ -20,6 +20,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 type AddressLabelEditableProps = {
     address: string;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
     accountDescriptor: AccountDescriptor;
     networkSymbol: NetworkSymbol;
     testID?: string;
@@ -28,12 +29,13 @@ type AddressLabelEditableProps = {
 export const AddressLabelEditable = ({
     address,
     deviceStaticSessionId,
+    deviceKey,
     accountDescriptor,
     networkSymbol,
     testID,
 }: AddressLabelEditableProps) => {
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
 
     const { updateAddressLabel, dispatch } = useServices(injectUpdateAddressLabel, injectDispatch);
@@ -65,7 +67,7 @@ export const AddressLabelEditable = ({
     if (!isLabellingAllowed) return null;
 
     return (
-        <EditableLabelLayout label={label} testID={testID}>
+        <EditableLabelLayout label={label} deviceKey={deviceKey} testID={testID}>
             {({ onClose }) => (
                 <LabelEditForm
                     label={label ?? ''}

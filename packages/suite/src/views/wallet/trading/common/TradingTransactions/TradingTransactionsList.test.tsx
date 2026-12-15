@@ -140,7 +140,7 @@ const renderList = (trades: TradingTransaction[]) => {
 
     return renderWithProviders(
         { ...services, networks: { networkIcon } },
-        <TradingTransactionsList />,
+        <TradingTransactionsList deviceKey={selectedDevice.key} />,
     );
 };
 

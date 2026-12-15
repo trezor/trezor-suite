@@ -30,7 +30,7 @@ export const PortfolioAssetsListFooter = ({
             )}
             <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
         </Box>
-        {!isListEmpty && <PortfolioAssetsFeedback />}
+        {!isListEmpty && <PortfolioAssetsFeedback deviceKey={deviceKey} />}
         <ReferAFriendCard deviceKey={deviceKey} />
     </VStack>
 );

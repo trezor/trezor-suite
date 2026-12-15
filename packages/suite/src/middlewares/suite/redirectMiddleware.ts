@@ -13,8 +13,9 @@ import {
 import {
     type DeviceRootState,
     deviceActions,
+    selectDeviceByKey,
     selectDevicesCount,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type Dispatch } from '@trezor/redux-utils';
@@ -44,7 +45,7 @@ const handleDeviceRedirect = (
         dispatch(gotoThunk({ routeName: 'firmware-index' }));
     }
 
-    const selected = selectSelectedDevice(state);
+    const selected = selectDeviceByKey(state, selectSelectedDeviceKey(state));
 
     // reset wallet params if switching from one device to another
     if (

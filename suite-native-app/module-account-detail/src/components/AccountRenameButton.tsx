@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { BottomSheetModal, Box, IconButton, useBottomSheetModal } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -11,13 +11,14 @@ import { AccountRenameForm } from './AccountRenameForm';
 
 type AccountRenameModalProps = {
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AccountRenameButton = ({ accountKey }: AccountRenameModalProps) => {
+export const AccountRenameButton = ({ accountKey, deviceKey }: AccountRenameModalProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
     const { handleAddLabel, isInProgress } = useTurnOnSuiteSyncGuard();
 
@@ -52,7 +53,11 @@ export const AccountRenameButton = ({ accountKey }: AccountRenameModalProps) => 
                     <Translation id="moduleAccountManagement.accountSettingsScreen.renameForm.title" />
                 }
             >
-                <AccountRenameForm accountKey={accountKey} onSubmit={closeModal} />
+                <AccountRenameForm
+                    accountKey={accountKey}
+                    deviceKey={deviceKey}
+                    onSubmit={closeModal}
+                />
             </BottomSheetModal>
         </Box>
     );

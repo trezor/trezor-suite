@@ -8,7 +8,7 @@ import {
     selectRecoveryStatus,
 } from '@suite/recovery';
 import { type AnalyticsRootState, selectIsAnalyticsConfirmed } from '@suite-common/analytics-redux';
-import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { deviceActions, selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { type FirmwareRootState, firmwareActions, selectFirmware } from '@suite-common/firmware';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import { forgetDisconnectedDevicesThunk } from '@suite-common/wallet-core';
@@ -41,7 +41,10 @@ const onboardingMiddleware =
         // relying on the UI not allowing to select a different device while the installation is underway.
         // The logic is duplicated in suite-native/device/src/middlewares/deviceMiddleware.ts for mobile.
         if (isFwInstallationDone) {
-            const deviceId = selectSelectedDevice(api.getState())?.id;
+            const deviceId = selectDeviceByKey(
+                api.getState(),
+                selectSelectedDeviceKey(api.getState()),
+            )?.id;
             api.dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
         }
 
@@ -95,7 +98,10 @@ const onboardingMiddleware =
         }
         if (deviceActions.addButtonRequest.match(action)) {
             // A call running on another device must not drive the selected device's recovery.
-            const selectedDevice = selectSelectedDevice(api.getState());
+            const selectedDevice = selectDeviceByKey(
+                api.getState(),
+                selectSelectedDeviceKey(api.getState()),
+            );
             if (selectedDevice?.path === action.payload.path) {
                 resumeRecoveryIfInProgress(selectedDevice.features);
             }

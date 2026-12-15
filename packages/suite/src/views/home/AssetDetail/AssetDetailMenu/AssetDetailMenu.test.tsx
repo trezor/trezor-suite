@@ -195,7 +195,7 @@ const renderMenu = (
 
     renderWithProviders(
         { ...services, networks: { networkIcon } },
-        <AssetDetailMenu assetKey={assetKey} />,
+        <AssetDetailMenu assetKey={assetKey} deviceKey={initialState.device.selectedDevice?.key} />,
     );
 
     return services;

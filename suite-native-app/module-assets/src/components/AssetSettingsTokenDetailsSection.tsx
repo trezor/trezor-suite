@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -10,16 +10,18 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AssetDetailAddressField } from './AssetDetailAddressField';
 
 type AssetSettingsTokenDetailsSectionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
 };
 
 export const AssetSettingsTokenDetailsSection = ({
+    deviceKey,
     networkSymbol,
     tokenContract,
 }: AssetSettingsTokenDetailsSectionProps) => {
     const tokenInfo = useSelector((state: AssetsRootState) =>
-        selectAssetTokenInfo(state, networkSymbol, tokenContract, selectSelectedDeviceKey(state)),
+        selectAssetTokenInfo(state, networkSymbol, tokenContract, deviceKey),
     );
 
     if (!tokenInfo) return null;

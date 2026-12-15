@@ -50,7 +50,8 @@ export const useTradingExchangeTradeActions = () => {
     const quotesRequest = useSelector(selectTradingExchangeQuotesRequest);
     const trade = useSelector(selectTradingExchangeActiveTrade);
 
-    const { account: formAccount } = useTradingFormAccount('exchange');
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { account: formAccount } = useTradingFormAccount('exchange', selectedDeviceKey);
     const tradeSendAccount = useSelector(
         (state: AccountsRootState) => selectAccountByKey(state, trade?.sendAccountKey) ?? undefined,
     );

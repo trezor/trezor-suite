@@ -73,6 +73,7 @@ export const WalletList = ({ deviceKey, onSelectDevice }: WalletListProps) => {
                     onPress={handlePlaceholderPress}
                     isSelectable
                     isSelected={false}
+                    selectedDeviceKey={deviceKey}
                 />
             )}
             {devices.map(device => {

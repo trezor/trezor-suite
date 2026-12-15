@@ -1,15 +1,15 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { revisionCheckErrorScenarios } from '@suite-common/firmware-authenticity';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type NativeDeviceRootState,
     selectDeviceFirmwareRevisionCheckErrorIfEnabled,
 } from '@suite-native/device';
 
-export const useIsFwRevisionCheckOfflineError = () => {
+export const useIsFwRevisionCheckOfflineError = (deviceKey: DeviceKey | undefined) => {
     const firmwareRevisionCheckError = useSelector((state: NativeDeviceRootState) =>
-        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, selectSelectedDeviceKey(state)),
+        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, deviceKey),
     );
 
     return (

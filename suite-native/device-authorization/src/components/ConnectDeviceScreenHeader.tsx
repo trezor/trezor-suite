@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type DiscoveryRootState,
     selectHasRunningDiscovery,
@@ -26,6 +27,7 @@ import TrezorConnect from '@trezor/connect';
 import { selectDeviceRequestedPin } from '../deviceAuthorizationSlice';
 
 type ConnectDeviceScreenHeaderProps = {
+    deviceKey: DeviceKey | undefined;
     shouldDisplayCancelButton?: boolean;
     onCancelNavigationTarget?: NavigateParameters<RootStackParamList>;
     closeActionType?: CloseActionType;
@@ -39,6 +41,7 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 >;
 
 export const ConnectDeviceScreenHeader = ({
+    deviceKey,
     shouldDisplayCancelButton = true,
     onCancelNavigationTarget,
     closeActionType = 'close',
@@ -48,10 +51,10 @@ export const ConnectDeviceScreenHeader = ({
     const { showAlert, hideAlert } = useAlert();
 
     const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
     const isAddingHiddenWallet = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectIsCreatingNewPassphraseWallet(state, selectSelectedDeviceKey(state)),
+        selectIsCreatingNewPassphraseWallet(state, deviceKey),
     );
     const hasDeviceRequestedPin = useSelector(selectDeviceRequestedPin);
 

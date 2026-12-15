@@ -35,6 +35,7 @@ if (!account) {
 const network = getNetwork(account.symbol);
 
 const selectedDevice = {
+    key: 'device-key',
     path: 'device-path',
     instance: 1,
     state: { staticSessionId: account.deviceState },

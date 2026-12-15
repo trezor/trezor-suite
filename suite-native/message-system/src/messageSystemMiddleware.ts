@@ -2,8 +2,8 @@ import { isAnyOf } from '@reduxjs/toolkit';
 
 import {
     deviceActions,
+    selectDeviceByKey,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDevice,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { geolocationActions, selectCountryCode } from '@suite-common/geolocation';
@@ -39,12 +39,10 @@ export const messageSystemMiddleware = createMiddleware((action, { next, dispatc
 
     if (isAnyOfMessageSystemAffectingActions(action)) {
         const config = selectMessageSystemConfig(getState());
-        const device = selectIsPortfolioTrackerDevice(
-            getState(),
-            selectSelectedDeviceKey(getState()),
-        )
+        const selectedDeviceKey = selectSelectedDeviceKey(getState());
+        const device = selectIsPortfolioTrackerDevice(getState(), selectedDeviceKey)
             ? undefined
-            : selectSelectedDevice(getState());
+            : selectDeviceByKey(getState(), selectedDeviceKey);
         const enabledNetworks = selectDeviceEnabledDiscoveryNetworkSymbols(getState());
         const countryCode = selectCountryCode(getState());
 

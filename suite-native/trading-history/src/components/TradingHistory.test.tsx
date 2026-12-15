@@ -89,7 +89,7 @@ describe('TradingHistoryScreen', () => {
         trades?: TradingTestPreloadedState['wallet']['trading']['trades'];
     } = {}) => {
         const result = renderWithTradingHistoryProvider(
-            <TradingHistory onOpenTradeDetail={mockOpenTradeDetail} />,
+            <TradingHistory deviceKey={DEVICE_KEY} onOpenTradeDetail={mockOpenTradeDetail} />,
             {
                 overrides: getOverrides(trades),
                 services: { networks: mockNetworksServices() },

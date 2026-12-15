@@ -1,6 +1,7 @@
 import type { CryptoId, ExchangeTrade } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
@@ -81,6 +82,7 @@ describe('TradingTransactionReview', () => {
             <TradingTransactionReview
                 orderId="ORDER_ID"
                 accountKey={mockAccountKey({ descriptor: 'accountKey' })}
+                deviceKey={undefined}
                 reportToAnalytics={jest.fn()}
                 tradingType="exchange"
                 isTransactionSendConsentRequested={true}
@@ -237,6 +239,7 @@ describe('TradingTransactionReview', () => {
             <TradingTransactionReview
                 orderId="ORDER_ID"
                 accountKey={btc1NormalAccount.key}
+                deviceKey={asDeviceKey('device-key')}
                 reportToAnalytics={jest.fn()}
                 tradingType="exchange"
                 isTransactionSendConsentRequested={true}
@@ -291,6 +294,7 @@ describe('TradingTransactionReview', () => {
             <TradingTransactionReview
                 orderId="ORDER_ID"
                 accountKey={mockAccountKey({ descriptor: 'accountKey' })}
+                deviceKey={undefined}
                 reportToAnalytics={jest.fn()}
                 tradingType="exchange"
                 isTransactionSendConsentRequested={true}

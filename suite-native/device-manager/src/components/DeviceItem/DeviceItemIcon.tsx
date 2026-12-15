@@ -1,11 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    PORTFOLIO_TRACKER_DEVICE_ID,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState, PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type DiscoveryRootState,
@@ -15,6 +11,7 @@ import { DeviceModelIcon, Icon, type IconSize } from '@suite-native/icons';
 import { type DeviceModelInternal } from '@trezor/device-utils';
 
 type DeviceItemIconProps = {
+    deviceKey: DeviceKey | undefined;
     deviceId?: TrezorDevice['id'];
     deviceModel?: DeviceModelInternal;
     iconSize?: IconSize | number;
@@ -23,13 +20,14 @@ type DeviceItemIconProps = {
 const ICON_SIZE = 28;
 
 export const DeviceItemIcon = ({
+    deviceKey,
     deviceId,
     deviceModel,
     iconSize = ICON_SIZE,
 }: DeviceItemIconProps) => {
     const hasOnlyEmptyPortfolioTracker = useSelector(
         (state: AccountsRootState & DeviceRootState & DiscoveryRootState) =>
-            selectHasOnlyEmptyPortfolioTracker(state, selectSelectedDeviceKey(state)),
+            selectHasOnlyEmptyPortfolioTracker(state, deviceKey),
     );
 
     if (!hasOnlyEmptyPortfolioTracker) {

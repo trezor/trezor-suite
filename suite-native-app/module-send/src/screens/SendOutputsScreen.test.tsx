@@ -96,6 +96,7 @@ const renderScreen = ({
         />,
         {
             preloadedState: {
+                device: { devices: [], selectedDevice: undefined },
                 wallet: {
                     accounts: [account],
                     send: {

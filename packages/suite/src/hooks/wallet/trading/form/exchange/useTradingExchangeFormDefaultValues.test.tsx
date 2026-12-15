@@ -31,7 +31,13 @@ const renderDefaultValues = (receiveCryptoId?: CryptoId) => {
     });
 
     const { result } = renderHookWithStoreProvider(
-        () => useTradingExchangeFormDefaultValues(ETH_ACCOUNT.key, ETH_CRYPTO_ID, receiveCryptoId),
+        () =>
+            useTradingExchangeFormDefaultValues(
+                ETH_ACCOUNT.key,
+                ETH_CRYPTO_ID,
+                receiveCryptoId,
+                undefined,
+            ),
         { services },
     );
 

@@ -1,4 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import { Translation, type TranslationId } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Card,
     Column,
@@ -35,39 +38,49 @@ const LIST_ITEMS: { titleId: TranslationId; descriptionId: TranslationId; icon: 
         },
     ];
 
-export const TradingConciergeDetailPage = () => (
-    <TradingLayout>
-        <TradingAvailabilityGuard type="concierge">
-            <Column width="100%" alignItems="center" gap={24} maxWidth="440px" alignSelf="center">
-                <Card width="100%" paddingType="large">
-                    <H3 typographyStyle="headline-sm">
-                        <Translation id="TR_TRADING_CONCIERGE_TITLE" />
-                    </H3>
+export const TradingConciergeDetailPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
-                    <Paragraph margin={{ bottom: 20 }} typographyStyle="body-sm">
-                        <Translation id="TR_TRADING_CONCIERGE_DESCRIPTION" />
-                    </Paragraph>
+    return (
+        <TradingLayout deviceKey={selectedDeviceKey}>
+            <TradingAvailabilityGuard deviceKey={selectedDeviceKey} type="concierge">
+                <Column
+                    width="100%"
+                    alignItems="center"
+                    gap={24}
+                    maxWidth="440px"
+                    alignSelf="center"
+                >
+                    <Card width="100%" paddingType="large">
+                        <H3 typographyStyle="headline-sm">
+                            <Translation id="TR_TRADING_CONCIERGE_TITLE" />
+                        </H3>
 
-                    <List gap={20} bulletAlignment="start">
-                        {LIST_ITEMS.map(item => (
-                            <List.Item
-                                key={item.titleId}
-                                bulletComponent={<IconCircle icon={item.icon} size={24} />}
-                            >
-                                <Paragraph typographyStyle="body-md-strong">
-                                    <Translation id={item.titleId} />
-                                </Paragraph>
-                                <Paragraph typographyStyle="body-sm" color="contentSecondary">
-                                    <Translation id={item.descriptionId} />
-                                </Paragraph>
-                            </List.Item>
-                        ))}
-                    </List>
-                </Card>
+                        <Paragraph margin={{ bottom: 20 }} typographyStyle="body-sm">
+                            <Translation id="TR_TRADING_CONCIERGE_DESCRIPTION" />
+                        </Paragraph>
 
-                <TradingConciergeForm />
-            </Column>
-            <TradingFooter />
-        </TradingAvailabilityGuard>
-    </TradingLayout>
-);
+                        <List gap={20} bulletAlignment="start">
+                            {LIST_ITEMS.map(item => (
+                                <List.Item
+                                    key={item.titleId}
+                                    bulletComponent={<IconCircle icon={item.icon} size={24} />}
+                                >
+                                    <Paragraph typographyStyle="body-md-strong">
+                                        <Translation id={item.titleId} />
+                                    </Paragraph>
+                                    <Paragraph typographyStyle="body-sm" color="contentSecondary">
+                                        <Translation id={item.descriptionId} />
+                                    </Paragraph>
+                                </List.Item>
+                            ))}
+                        </List>
+                    </Card>
+
+                    <TradingConciergeForm />
+                </Column>
+                <TradingFooter />
+            </TradingAvailabilityGuard>
+        </TradingLayout>
+    );
+};

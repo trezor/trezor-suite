@@ -58,7 +58,7 @@ export const useChangeDeviceLabel = (
     const currentLabel = useWatch({ control, name: 'deviceLabel' });
 
     const onSubmit = form.handleSubmit(({ deviceLabel }) => {
-        dispatch(applySettingsThunk({ label: deviceLabel }));
+        dispatch(applySettingsThunk({ label: deviceLabel, deviceKey }));
         analytics.report({
             type: events.settingsDeviceChangeLabelEvent.name,
         });

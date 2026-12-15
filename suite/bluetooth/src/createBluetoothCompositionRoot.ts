@@ -13,7 +13,7 @@ import {
     selectKnownDevices,
     selectNearbyDevices,
 } from '@suite-common/bluetooth';
-import { selectDevices, selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectDevices, selectSelectedDeviceKey } from '@suite-common/device';
 import { type FirmwareRootState, selectFirmware } from '@suite-common/firmware';
 import { type TrezorConnectPrivilegedAPI } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
@@ -90,6 +90,8 @@ export type BluetoothDep = {
 export const createBluetoothCompositionRoot = (deps: CompositionRootDeps): Bluetooth => {
     const getAdapterStatus = toGetter(deps.getState, selectAdapterStatus);
     const getKnownDevices = toGetter(deps.getState, selectKnownDevices<DesktopBluetoothDevice>);
+    const getSelectedDeviceKey = toGetter(deps.getState, selectSelectedDeviceKey);
+    const getDeviceByKey = toGetter(deps.getState, selectDeviceByKey);
     const openSystemSettings = createOpenSystemSettings(deps);
 
     const backgroundScan = createBackgroundScan({
@@ -145,7 +147,7 @@ export const createBluetoothCompositionRoot = (deps: CompositionRootDeps): Bluet
     });
 
     const unpairCurrentBond = createBluetoothUnpairCurrentBond({
-        getSelectedDevice: toGetter(deps.getState, selectSelectedDevice),
+        getSelectedDevice: () => getDeviceByKey(getSelectedDeviceKey()),
         getTrezorConnect: deps.getTrezorConnect,
     });
 

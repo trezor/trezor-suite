@@ -480,6 +480,7 @@ const init: Fixture<(typeof metadataLabelingActions)['initThunk']>[] = [
         description: 'metadata already enabled',
         initialState: {
             device: {
+                key: 'device-key',
                 state: { staticSessionId: '1stTestnetAddress@device_id:0' },
                 connected: true,
                 metadata: {
@@ -527,6 +528,7 @@ const init: Fixture<(typeof metadataLabelingActions)['initThunk']>[] = [
         description: 'metadata not enabled',
         initialState: {
             device: {
+                key: 'device-key',
                 state: { staticSessionId: '1stTestnetAddress@device_id:0' },
                 connected: true,
                 metadata: {},

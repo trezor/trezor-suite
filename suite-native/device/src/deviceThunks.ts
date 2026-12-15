@@ -1,8 +1,9 @@
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDevicePath,
     selectIsDeviceInitialized,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     Feature,
@@ -67,9 +68,10 @@ export const createAndBackupWalletThunk = createThunk<
     async ({ walletBackupType }, { getState, dispatch, fulfillWithValue, rejectWithValue }) => {
         // The device being set up is the selected one: onboarding follows the selection, as the
         // entry of a device that is not remembered is replaced whenever it reconnects.
-        const device = selectSelectedDevice(getState());
-        const devicePath = selectDevicePath(getState(), device?.key);
-        const isDeviceInitialized = selectIsDeviceInitialized(getState(), device?.key);
+        const deviceKey = selectSelectedDeviceKey(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
+        const devicePath = selectDevicePath(getState(), deviceKey);
+        const isDeviceInitialized = selectIsDeviceInitialized(getState(), deviceKey);
         const isEntropyCheckEnabled = selectIsFeatureEnabled(
             getState(),
             Feature.entropyCheckMobile,
@@ -134,8 +136,9 @@ export const recoverWalletThunk = createThunk<
 >(`${NATIVE_DEVICE_MODULE_PREFIX}/recoverWalletThunk`, async (_, { getState, dispatch }) => {
     // The device being recovered is the selected one: onboarding follows the selection, as the
     // entry of a device that is not remembered is replaced whenever it reconnects.
-    const device = selectSelectedDevice(getState());
-    const devicePath = selectDevicePath(getState(), device?.key);
+    const deviceKey = selectSelectedDeviceKey(getState());
+    const device = selectDeviceByKey(getState(), deviceKey);
+    const devicePath = selectDevicePath(getState(), deviceKey);
 
     const deviceResponse = await requestPrioritizedDeviceAccess(() =>
         TrezorConnect.recoveryDevice({ device: { path: devicePath } }),
@@ -165,7 +168,7 @@ export const rerunFwAuthenticityChecksThunk = createThunk<
     void,
     { state: RerunFwAuthenticityChecksThunkState }
 >(`${NATIVE_DEVICE_MODULE_PREFIX}/rerunFwAuthenticityChecksThunk`, (_, { getState }) => {
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (device === undefined) return;
     // refrain from scheduling multiple tasks (since this runs in a loop)
     if (deviceAccessMutex.taskQueue.length === 0) {

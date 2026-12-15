@@ -53,9 +53,12 @@ describe('useSelectedTradingAsset', () => {
         const { services } = createTestCompositionRoot<void, MockSuiteState>({
             preloadedState: buildState([INELIGIBLE_ACCOUNT]),
         });
-        const { result } = renderHookWithStoreProvider(() => useSelectedTradingAsset('sell'), {
-            services,
-        });
+        const { result } = renderHookWithStoreProvider(
+            () => useSelectedTradingAsset('sell', undefined),
+            {
+                services,
+            },
+        );
 
         expect(result.current).toBeUndefined();
     });
@@ -64,9 +67,12 @@ describe('useSelectedTradingAsset', () => {
         const { services } = createTestCompositionRoot<void, MockSuiteState>({
             preloadedState: buildState([ELIGIBLE_ACCOUNT], ELIGIBLE_ACCOUNT.key),
         });
-        const { result } = renderHookWithStoreProvider(() => useSelectedTradingAsset('sell'), {
-            services,
-        });
+        const { result } = renderHookWithStoreProvider(
+            () => useSelectedTradingAsset('sell', undefined),
+            {
+                services,
+            },
+        );
 
         expect(result.current).toEqual({
             symbol: 'eth',
@@ -86,9 +92,12 @@ describe('useSelectedTradingAsset', () => {
                 cryptoId: TOKEN_CRYPTO_ID,
             }),
         });
-        const { result } = renderHookWithStoreProvider(() => useSelectedTradingAsset('buy'), {
-            services,
-        });
+        const { result } = renderHookWithStoreProvider(
+            () => useSelectedTradingAsset('buy', undefined),
+            {
+                services,
+            },
+        );
 
         expect(result.current?.cryptoId).toBe(TOKEN_CRYPTO_ID);
         expect(result.current?.isToken).toBe(true);

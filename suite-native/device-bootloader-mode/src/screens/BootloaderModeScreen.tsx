@@ -44,8 +44,9 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 export const BootloaderModeScreen = () => {
     const { applyStyle } = useNativeStyles();
     const navigation = useNavigation<NavigationProps>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
-        selectShouldFactoryResetBeVisible(state, selectSelectedDeviceKey(state)),
+        selectShouldFactoryResetBeVisible(state, selectedDeviceKey),
     );
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
@@ -68,7 +69,7 @@ export const BootloaderModeScreen = () => {
     }, [shouldFactoryResetBeVisible, navigateToInitialScreen]);
 
     return (
-        <Screen header={<DeviceManagerScreenHeader />}>
+        <Screen header={<DeviceManagerScreenHeader deviceKey={selectedDeviceKey} />}>
             <VStack spacing="sp24">
                 <Card>
                     <VStack spacing="sp32" style={applyStyle(contentWrapperStyle)}>

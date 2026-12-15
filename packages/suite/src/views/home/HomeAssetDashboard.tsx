@@ -42,7 +42,7 @@ export const HomeAssetDashboard = memo(() => {
 
     return (
         <Column gap={16} data-testid="@dashboard/home-asset">
-            <HomeBalanceCard />
+            <HomeBalanceCard deviceKey={selectedDeviceKey} />
             {hasDiscoveryFailed && (
                 <Card>
                     <HomeAssetDiscoveryException
@@ -53,9 +53,13 @@ export const HomeAssetDashboard = memo(() => {
                 </Card>
             )}
             <DashboardPromoBanner deviceKey={selectedDeviceKey} />
-            <HomeAssetTable />
-            <HomeAssetFeedback />
-            <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />
+            <HomeAssetTable deviceKey={selectedDeviceKey} />
+            <HomeAssetFeedback deviceKey={selectedDeviceKey} />
+            <Nfts
+                deviceKey={selectedDeviceKey}
+                onToggle={reportNftsToggle}
+                onVisibilityChange={changeCollectionVisibility}
+            />
         </Column>
     );
 });

@@ -100,6 +100,7 @@ export const ReceiveAddressDetailScreen = () => {
                         accountDescriptor={accountDescriptor}
                         address={address.address}
                         deviceStaticSessionId={deviceStaticSessionId}
+                        deviceKey={selectedDeviceKey}
                         networkSymbol={networkSymbol}
                     />
                     {isUsed && <ReceiveAddressReuseWarning />}

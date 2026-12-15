@@ -3,8 +3,8 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import { type AssetTableState, selectWalletAssetKey } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useNativeYieldVault } from '@suite-common/earn-stablecoin';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box } from '@suite-native/atoms';
 import { EthEarnPromoBanner } from '@suite-native/banners';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
@@ -16,14 +16,18 @@ import {
     selectWalletAssetStakingBannerAccounts,
 } from '../assetDetailEarnSelectors';
 
-export const AssetDetailStakingBanner = () => {
+type AssetDetailStakingBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailStakingBanner = ({ deviceKey }: AssetDetailStakingBannerProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const accounts = useSelector((state: AssetDetailStakingBannerState) =>
-        selectWalletAssetStakingBannerAccounts(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetStakingBannerAccounts(state, assetKey, deviceKey),
     );
     const account = accounts.at(0);
     const { hasYieldOption } = useNativeYieldVault({ account });

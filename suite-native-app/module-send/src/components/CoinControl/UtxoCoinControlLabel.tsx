@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncOutputLabel } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AddressLabel } from '@suite-native/address';
 import { HStack, Text, type TextProps } from '@suite-native/atoms';
 import { AddressFormatter } from '@suite-native/formatters';
@@ -21,6 +21,7 @@ const LabelText = (props: TextProps) => (
 );
 
 type UtxoCoinControlLabelProps = {
+    deviceKey: DeviceKey | undefined;
     address: string;
     txId: string;
     outputIndex: string;
@@ -28,6 +29,7 @@ type UtxoCoinControlLabelProps = {
 };
 
 export const UtxoCoinControlLabel = ({
+    deviceKey,
     address,
     txId,
     outputIndex,
@@ -36,7 +38,7 @@ export const UtxoCoinControlLabel = ({
     const { applyStyle } = useNativeStyles();
 
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
 
     const outputLabel = useSelector((state: SuiteSyncDataRootState) =>
@@ -50,6 +52,7 @@ export const UtxoCoinControlLabel = ({
             <AddressLabel
                 address={address}
                 deviceStaticSessionId={deviceStaticSessionId}
+                deviceKey={deviceKey}
                 variant="body-sm"
                 color="contentSecondary"
                 style={hasOutputLabel ? undefined : applyStyle(flexStyle)}
@@ -71,6 +74,7 @@ export const UtxoCoinControlLabel = ({
                         txId={txId}
                         outputIndex={outputIndex}
                         deviceStaticSessionId={deviceStaticSessionId}
+                        deviceKey={deviceKey}
                         variant="body-sm"
                         color="contentSecondary"
                         style={applyStyle(flexStyle)}

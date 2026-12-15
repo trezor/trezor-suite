@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     type StakingPositionEntry,
@@ -8,6 +7,7 @@ import {
     selectStakingAccountNotice,
 } from '@suite-common/earn-staking';
 import { hasStakingPositionWarning } from '@suite-common/earn-staking-common';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { CompoundRoundedIcon } from '@suite-native/atoms';
@@ -37,21 +37,22 @@ const hasOutdatedProvider = ({ position }: StakingPositionEntry) =>
 
 type StakingBadgeProps = {
     networkSymbol: NetworkSymbol;
-    accountKey?: AccountKey;
-};
+} & (
+    | { accountKey: AccountKey; deviceKey?: undefined }
+    // Without an account, the badge reflects the staking positions of the whole device.
+    | { accountKey?: undefined; deviceKey: DeviceKey | undefined }
+);
 
-export const StakingBadge = ({ networkSymbol, accountKey }: StakingBadgeProps) => {
+export const StakingBadge = ({ networkSymbol, accountKey, deviceKey }: StakingBadgeProps) => {
     const notice = useSelector((state: StakingDeviceRootState) =>
         accountKey === undefined ? null : selectStakingAccountNotice(state, accountKey),
     );
     const hasNetworkWarning = useSelector(
         (state: StakingDeviceRootState) =>
             accountKey === undefined &&
-            selectDeviceActiveStakingPositionEntriesBySymbol(
-                state,
-                networkSymbol,
-                selectSelectedDeviceKey(state),
-            ).some(hasOutdatedProvider),
+            selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol, deviceKey).some(
+                hasOutdatedProvider,
+            ),
     );
     const hasWarning = hasNetworkWarning || notice?.kind === 'outdated-provider';
 

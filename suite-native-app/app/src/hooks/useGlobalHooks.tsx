@@ -38,6 +38,6 @@ export const useGlobalHooks = () => {
     useHandleDeviceAuthorization();
     useReportDeviceCompromised({ device });
     useRenderDeviceDangerBanner(selectedDeviceKey);
-    useDeviceCompromisedNotification();
+    useDeviceCompromisedNotification(selectedDeviceKey);
     useRetryFwAuthenticityChecks();
 };

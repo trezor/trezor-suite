@@ -6,7 +6,7 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAssetHistoryAccounts,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
@@ -16,25 +16,21 @@ import { MultiAccountTransactionList } from '#src/views/wallet/transactions/Tran
 
 type AssetDetailTransactionsProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsProps) => {
+export const AssetDetailTransactions = ({ assetKey, deviceKey }: AssetDetailTransactionsProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
     const accounts = useSelector(state =>
         networkSymbol === undefined
             ? undefined
-            : selectWalletAssetHistoryAccounts(
-                  state,
-                  networkSymbol,
-                  contractAddress,
-                  selectSelectedDeviceKey(state),
-              ),
+            : selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress, deviceKey),
     );
     const reportTransactionDetailOpen = useCallback(
         (transaction: WalletAccountTransaction) =>

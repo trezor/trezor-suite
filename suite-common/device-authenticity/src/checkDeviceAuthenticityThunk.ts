@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -34,7 +38,7 @@ export const checkDeviceAuthenticityThunk = createThunk<
         { allowDebugKeys, skipSuccessToast },
         { dispatch, getState, fulfillWithValue, rejectWithValue },
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) {
             throw new Error('device is not connected');
         }

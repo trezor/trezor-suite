@@ -7,7 +7,7 @@ import {
     selectWalletAssetHiddenReason,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     DefinitionType,
     type TokenDefinitionsRootState,
@@ -22,14 +22,18 @@ import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const AssetDetailHiddenBanner = () => {
+type AssetDetailHiddenBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailHiddenBanner = ({ deviceKey }: AssetDetailHiddenBannerProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const hiddenReason = useSelector((state: AssetTableState) =>
-        selectWalletAssetHiddenReason(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetHiddenReason(state, assetKey, deviceKey),
     );
     const areCoinDefinitionsLoaded = useSelector((state: TokenDefinitionsRootState) =>
         selectAreCoinDefinitionsLoaded(state, networkSymbol),

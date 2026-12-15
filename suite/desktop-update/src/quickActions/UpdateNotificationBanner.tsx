@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
@@ -67,17 +67,21 @@ export const selectShouldShowUpdateNotificationBanner = (
 };
 
 type UpdateNotificationBannerProps = {
+    deviceKey: DeviceKey | undefined;
     onDismiss: () => void;
 };
 
-export const UpdateNotificationBanner = ({ onDismiss }: UpdateNotificationBannerProps) => {
+export const UpdateNotificationBanner = ({
+    deviceKey,
+    onDismiss,
+}: UpdateNotificationBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const updateStatusData: {
         updateStatus: UpdateStatus;
         updateStatusDevice: UpdateStatusDevice;
         updateStatusSuite: UpdateStatusSuite;
     } = useSelector((state: UpdateNotificationBannerRootState) =>
-        selectUpdateStatus(state, selectSelectedDeviceKey(state)),
+        selectUpdateStatus(state, deviceKey),
     );
 
     const { updateStatus, updateStatusDevice, updateStatusSuite } = updateStatusData;

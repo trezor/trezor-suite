@@ -3,6 +3,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native/navigation';
@@ -13,6 +14,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { AssetDetailEarnSection } from './AssetDetailEarnSection';
 
 const DEVICE_STATE = 'aliceWallet@device:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 const VIEW_ALL_BUTTON = '@assets/asset-detail/earn-view-all-button';
 
 // The staking products of the networks under test; bitcoin has none.
@@ -67,10 +69,10 @@ const renderEarnSection = ({
         isPending: false,
     }));
 
-    return renderWithStoreProvider(<AssetDetailEarnSection />, {
+    return renderWithStoreProvider(<AssetDetailEarnSection deviceKey={DEVICE_KEY} />, {
         preloadedState: {
             device: {
-                selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } },
+                selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } },
             },
             networks: mockNetworksState([networkSymbol]),
             earn: {

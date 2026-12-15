@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingRootState,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -46,6 +47,7 @@ export const StakingFormScreen = () => {
     const { accountKey, pendingTransaction } = route.params;
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.StakingForm>>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const stakingForm = useStakingForm(accountKey);
 
@@ -120,7 +122,7 @@ export const StakingFormScreen = () => {
             limits: stakingLimits,
         })
     ) {
-        return <StakingNoBalanceContent accountKey={accountKey} />;
+        return <StakingNoBalanceContent deviceKey={selectedDeviceKey} accountKey={accountKey} />;
     }
 
     const handleSubmit = form.handleSubmit(() => {

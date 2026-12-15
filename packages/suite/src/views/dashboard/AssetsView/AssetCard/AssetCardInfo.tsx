@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { type AssetFiatBalance } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Network } from '@suite-common/wallet-config';
 import { Row } from '@trezor/components';
 
@@ -8,19 +9,25 @@ import { AssetCoinLogo, AssetCoinLogoSkeleton } from '../AssetCoinLogo';
 import { AssetCoinName, AssetCoinNameSkeleton } from '../AssetCoinName';
 
 type AssetInfoProps = {
+    deviceKey: DeviceKey | undefined;
     network: Network;
     assetsFiatBalances?: AssetFiatBalance[];
     index?: number;
 };
 
-export const AssetCardInfo = ({ network, assetsFiatBalances, index }: AssetInfoProps) => (
+export const AssetCardInfo = ({
+    deviceKey,
+    network,
+    assetsFiatBalances,
+    index,
+}: AssetInfoProps) => (
     <Row gap={12}>
         <AssetCoinLogo
             symbol={network.symbol}
             index={index}
             assetsFiatBalances={assetsFiatBalances}
         />
-        <AssetCoinName network={network} />
+        <AssetCoinName deviceKey={deviceKey} network={network} />
     </Row>
 );
 

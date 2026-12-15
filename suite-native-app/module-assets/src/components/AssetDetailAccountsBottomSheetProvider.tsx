@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { type AssetDetailState, selectWalletAssetAccountKeys } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useBottomSheetModal } from '@suite-native/atoms';
@@ -28,19 +28,21 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 const AssetDetailAccountsModalContext = createContext<(() => void) | null>(null);
 
-export const AssetDetailAccountsBottomSheetProvider = ({ children }: PropsWithChildren) => {
+type AssetDetailAccountsBottomSheetProviderProps = PropsWithChildren<{
+    deviceKey: DeviceKey | undefined;
+}>;
+
+export const AssetDetailAccountsBottomSheetProvider = ({
+    deviceKey,
+    children,
+}: AssetDetailAccountsBottomSheetProviderProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const navigation = useNavigation<NavigationProps>();
     const { analytics } = useServices(injectNativeAnalytics);
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const accountKeys = useSelector((state: AssetDetailState) =>
-        selectWalletAssetAccountKeys(
-            state,
-            networkSymbol,
-            tokenContract,
-            selectSelectedDeviceKey(state),
-        ),
+        selectWalletAssetAccountKeys(state, networkSymbol, tokenContract, deviceKey),
     );
 
     const handleAccountPress = (accountKey: AccountKey) => {

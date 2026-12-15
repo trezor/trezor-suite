@@ -19,11 +19,12 @@ import {
     deviceActions,
     portfolioTrackerDevice,
     selectDeviceById,
+    selectDeviceByKey,
     selectDeviceThunk,
     selectDevices,
     selectNewlyConnectedDeviceThunk,
     selectPhysicalDeviceWallets,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
     shouldDeviceBeRemembered,
     sortDevices,
 } from '@suite-common/device';
@@ -90,7 +91,7 @@ export const handleDeviceDisconnectThunk = createThunk<
     Device | TrezorDevice,
     { state: HandleDeviceDisconnectThunkState }
 >(`${DEVICE_MODULE_PREFIX}/handleDeviceDisconnect`, (device, { dispatch, getState }) => {
-    const selectedDevice = selectSelectedDevice(getState());
+    const selectedDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!selectedDevice) return;
     if (selectedDevice.path !== device.path) return;
 
@@ -171,7 +172,7 @@ export const observeSelectedDeviceThunk = createThunk<
     (_, { dispatch, getState, fulfillWithValue }) => {
         const devices = selectDevices(getState());
 
-        const selectedDevice = selectSelectedDevice(getState());
+        const selectedDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!selectedDevice)
             return fulfillWithValue({
                 isDeviceChanged: false,
@@ -215,7 +216,7 @@ export const initDevicesThunk = createThunk<void, void, { state: InitDevicesThun
     (_, { dispatch, getState }) => {
         const devices = selectDevices(getState());
 
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device && devices?.[0]) {
             dispatch(selectDeviceThunk({ device: sortDevices(devices)[0] }));
@@ -243,7 +244,7 @@ export const createImportedDeviceThunk = createThunk<
         }),
     );
 
-    const selectedDevice = selectSelectedDevice(getState());
+    const selectedDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
     if (selectedDevice === undefined) {
         dispatch(selectDeviceThunk({ device: portfolioTrackerDevice }));
@@ -269,7 +270,7 @@ export const confirmAddressOnDeviceThunk = createThunk<
         { accountKey, addressPath, chunkify, showOnTrezor = true },
         { getState },
     ): Promise<ConnectResponse<Address | CardanoAddress>> => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!device || !account)
@@ -495,7 +496,8 @@ export const forgetDeviceThunk = createThunk<
         const explicitDevice = deviceId
             ? devices.find(candidateDevice => candidateDevice.id === deviceId)
             : undefined;
-        const device = explicitDevice ?? selectSelectedDevice(getState());
+        const device =
+            explicitDevice ?? selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) return;
 
         const deviceInstances = getDeviceInstances(device, devices);
@@ -546,7 +548,7 @@ const handlePostWipeCleanupThunk = createThunk<
         // Accounts data are related to the old device.id; to properly clear reducers and indexed db,
         // we need to retrieve device objects BEFORE and AFTER the wipe process.
         // And call SUITE.FORGET_DEVICE on ALL devices (with old and new device.id)
-        const newDevice = selectSelectedDevice(getState());
+        const newDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const newDevices = selectDevices(getState());
 
         deviceInstances.push(...getDeviceInstances(newDevice!, newDevices));
@@ -588,7 +590,7 @@ export const deviceWipedFromDeviceThunk = createThunk<
         extra: DeviceWipedFromDeviceThunkDeps;
     }
 >(`${DEVICE_MODULE_PREFIX}/deviceWipedFromDeviceThunk`, (_, { dispatch, getState }) => {
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device) return;
     const devices = selectDevices(getState());
     // collect devices with old "device.id" to be removed (see description below)
@@ -614,7 +616,7 @@ export const wipeDeviceThunk = createThunk<
         rejectValue: string;
     }
 >(`${DEVICE_MODULE_PREFIX}/wipeDevice`, async (_, { dispatch, getState, rejectWithValue }) => {
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device) return;
 
     const devices = selectDevices(getState());
@@ -670,7 +672,7 @@ export const showDeviceTutorialThunk = createThunk<
 >(
     `${DEVICE_MODULE_PREFIX}/showDeviceTutorial`,
     async ({ source }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) return;
 
         const response = await TrezorConnect.showDeviceTutorial({

@@ -37,7 +37,7 @@ export const EarnStakingTable = ({ deviceKey, onReady }: EarnStakingTableProps) 
         hasAnyRewardsData,
         hasStakingPosition,
         availableStakingCount,
-    } = useStakingTableData();
+    } = useStakingTableData(deviceKey);
 
     useEffect(() => {
         onReady({ hasStakingPosition, availableStakingCount, hasShowMore: isExpandable });

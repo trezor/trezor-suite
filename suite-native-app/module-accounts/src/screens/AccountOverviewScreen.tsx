@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { type NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { selectAccountListSectionsWithZeroBalanceGroup } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type AccountsRootState,
     type TokensRootState,
@@ -54,8 +55,11 @@ export const AccountOverviewScreen = ({
         }
     }, [tab]);
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
     const accountKey =
         useResolvedAccountKey({
+            deviceKey: selectedDeviceKey,
             accountKey: routeAccountKey,
             networkSymbol,
             accountType,
@@ -94,7 +98,10 @@ export const AccountOverviewScreen = ({
         >
             {isFailed ? (
                 <Box paddingHorizontal="sp16">
-                    <AccountDiscoveryFailedBanner accountKey={accountKey} />
+                    <AccountDiscoveryFailedBanner
+                        deviceKey={selectedDeviceKey}
+                        accountKey={accountKey}
+                    />
                 </Box>
             ) : (
                 <AccountOverviewTabContent

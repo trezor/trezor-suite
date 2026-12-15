@@ -1,7 +1,8 @@
 import {
     type DeviceRootState,
     isApprovalFlowSupported,
-    selectSelectedDevice,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type EvmGasParamsGwei } from '@suite-common/schemas/src/evm';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
@@ -285,7 +286,7 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
         { formState, composeContext, isNetworkReserveEnabled = false },
         { rejectWithValue, getState },
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         const { account, network, feeInfo } = composeContext;
         const { transactionData } = formState;

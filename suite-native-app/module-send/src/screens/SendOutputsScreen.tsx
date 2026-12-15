@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountDetailsCard } from '@suite-native/accounts';
 import { AnimatedView, BannerInline, Box } from '@suite-native/atoms';
 import { Form } from '@suite-native/forms';
@@ -36,6 +37,7 @@ export const SendOutputsScreen = ({
 }: StackProps<SendStackParamList, SendStackRoutes.SendOutputs>) => {
     const { accountKey, tokenContract, postNavigationAction, initialAddress, initialAmount } =
         params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const sendForm = useSendForm(accountKey, tokenContract);
     const { totalSelectedAmount, selectedUtxos } = useUtxoSelection(accountKey);
     const isCardanoTokenSendAdaInsufficient = useSelector((state: CardanoTokenSendRootState) =>
@@ -103,6 +105,7 @@ export const SendOutputsScreen = ({
                     <Box marginTop="sp32">
                         <Form form={form}>
                             <SendOutputFields
+                                deviceKey={selectedDeviceKey}
                                 accountKey={accountKey}
                                 tokenContract={tokenContract}
                                 maxAmount={maxSpendableAmount}

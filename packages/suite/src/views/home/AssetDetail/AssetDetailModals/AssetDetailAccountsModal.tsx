@@ -76,7 +76,9 @@ export const AssetDetailAccountsModal = ({
     return (
         <AssetsModal
             heading={heading ?? <Translation id="TR_ASSET_DETAIL_ACCOUNTS" />}
-            description={<AssetDetailAssetDescription assetKey={assetKey} />}
+            description={
+                <AssetDetailAssetDescription assetKey={assetKey} deviceKey={selectedDeviceKey} />
+            }
             onClose={onClose}
             maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
             padding={16}

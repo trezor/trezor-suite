@@ -180,7 +180,7 @@ const renderActions = (overrides?: StateOverrides) => {
             desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
         }),
     });
-    const { result } = renderHookWithStoreProvider(() => useTradingSellTradeActions(), {
+    const { result } = renderHookWithStoreProvider(() => useTradingSellTradeActions(undefined), {
         services,
     });
 

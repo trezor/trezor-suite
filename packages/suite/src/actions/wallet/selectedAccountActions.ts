@@ -9,7 +9,12 @@ import {
     selectRouterApp,
     selectRouterParams,
 } from '@suite/router';
-import { type DeviceRootState, deviceActions, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    deviceActions,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type DiscoveryRootState,
@@ -45,7 +50,7 @@ type SelectedAccountState = DeviceRootState &
 
 // move to selector!!!!
 const getAccountState = (state: SelectedAccountState): SelectedAccountStatus => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, selectSelectedDeviceKey(state));
 
     // waiting for device
     if (!device) {

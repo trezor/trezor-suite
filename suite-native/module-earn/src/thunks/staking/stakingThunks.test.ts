@@ -146,6 +146,15 @@ const solAccount: Account = {
     visible: true,
 } as unknown as Account;
 
+// The device of the wallet of the accounts, which signs their transactions.
+const device = {
+    key: 'device-key',
+    path: 'device-id:1',
+    instance: 1,
+    state: { sessionId: '1', staticSessionId: STATIC_SESSION_ID },
+    useEmptyPassphrase: true,
+} as unknown as TrezorDevice;
+
 type State = PushSendFormTransactionThunkState & {
     messageSystem: MessageSystemState;
     wallet: { formDrafts: Record<string, FormState> };
@@ -167,12 +176,8 @@ const buildStore = ({
         reducer: combineReducers({
             device: (): State['device'] => ({
                 ...deviceInitialState,
-                selectedDevice: {
-                    path: 'device-id:1',
-                    instance: 1,
-                    state: { sessionId: '1', staticSessionId: STATIC_SESSION_ID },
-                    useEmptyPassphrase: true,
-                } as unknown as TrezorDevice,
+                devices: [device],
+                selectedDevice: device,
             }),
             messageSystem: () => messageSystemInitialState,
             notifications: (): State['notifications'] => [],

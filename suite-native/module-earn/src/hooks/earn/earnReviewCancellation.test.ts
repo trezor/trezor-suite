@@ -46,6 +46,7 @@ jest.mock('../yield/useShowYieldReviewCancellationAlert', () => ({
 
 const useStakingReviewNavigation = () =>
     useEarnReviewBackNavigation({
+        deviceKey: undefined,
         formType: 'stake',
         accountKey: mockAccount.key,
         isPushing: mockIsPushing,

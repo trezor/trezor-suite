@@ -27,7 +27,9 @@ export const HapticFeedback = ({ deviceKey, isDeviceLocked }: DeviceLabelProps) 
     const hapticEnabled = device?.features?.haptic_feedback ?? false;
 
     const handleChange = async () => {
-        const result = await dispatch(applySettingsThunk({ haptic_feedback: !hapticEnabled }));
+        const result = await dispatch(
+            applySettingsThunk({ haptic_feedback: !hapticEnabled, deviceKey }),
+        );
 
         if (result?.success) {
             analytics.report({

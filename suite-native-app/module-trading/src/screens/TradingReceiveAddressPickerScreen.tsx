@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { SearchInput, VStack } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
@@ -18,6 +20,7 @@ export const TradingReceiveAddressPickerScreen = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const { params } =
         useRoute<RouteProp<TradingStackParamList, TradingStackRoutes.TradingReceiveAddress>>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     return (
         <Screen
@@ -43,6 +46,7 @@ export const TradingReceiveAddressPickerScreen = () => {
                 />
                 <AddressList
                     accountKey={params.accountKey}
+                    deviceKey={selectedDeviceKey}
                     searchQuery={searchQuery}
                     tradingType={params.tradingType}
                 />

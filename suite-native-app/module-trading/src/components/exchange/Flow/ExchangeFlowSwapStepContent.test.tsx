@@ -72,6 +72,7 @@ describe('ExchangeFlowSwapStepContent', () => {
     } = {}) =>
         renderWithTradingProvider(
             <ExchangeFlowSwapStepContent
+                deviceKey={undefined}
                 quote={quote}
                 txnErrorString={txnErrorString}
                 onSignTransactionNavigation={jest.fn()}

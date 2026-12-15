@@ -92,7 +92,7 @@ export const PageHeader = ({ children, expandable }: PageHeaderProps) => {
 
     return (
         <Container>
-            <PageName />
+            <PageName deviceKey={selectedDeviceKey} />
 
             {effectiveRouteName === 'suite-index' && (
                 <PageHeaderIndex deviceKey={selectedDeviceKey} />

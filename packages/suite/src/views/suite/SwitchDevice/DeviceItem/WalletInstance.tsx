@@ -6,8 +6,8 @@ import { Labeling } from '@suite/labeling';
 import { selectIsLegacyLabelingVisible, selectMetadataEditing } from '@suite/metadata';
 import { SuiteSyncWalletDebug } from '@suite/suite-sync';
 import { useWalletLabel } from '@suite/wallet';
-import { selectDeviceThunk, selectSelectedDeviceKey } from '@suite-common/device';
-import { type AcquiredDevice } from '@suite-common/suite-types';
+import { selectDeviceThunk } from '@suite-common/device';
+import { type AcquiredDevice, type DeviceKey } from '@suite-common/suite-types';
 import {
     getAccountsByDeviceState,
     selectAccounts,
@@ -43,6 +43,7 @@ import { EjectConfirmation } from './EjectConfirmation';
 
 type WalletInstanceProps = {
     instance: AcquiredDevice;
+    selectedDeviceKey: DeviceKey | undefined;
     isSelected: boolean;
     index: number; // used only in data-test
     onCancel?: ForegroundAppProps['onCancel'];
@@ -50,6 +51,7 @@ type WalletInstanceProps = {
 
 export const WalletInstance = ({
     instance,
+    selectedDeviceKey,
     isSelected,
     index,
     onCancel,
@@ -90,7 +92,7 @@ export const WalletInstance = ({
             // that are currently displayed in the UI
             const unfilteredUIAccountGroups = selectAllAccountsToList(
                 getState(),
-                selectSelectedDeviceKey(getState()),
+                selectedDeviceKey,
             );
             const currentFirstAccount = unfilteredUIAccountGroups[0];
             // NOTE: attempt to determine, if the currently selected account

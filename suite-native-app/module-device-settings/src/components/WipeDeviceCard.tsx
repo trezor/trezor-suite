@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Translation } from '@suite-native/intl';
 import {
     type DeviceSettingsStackParamList,
@@ -14,7 +15,11 @@ type NavigationProp = StackNavigationProps<
     DeviceSettingsStackRoutes.DeviceSettings
 >;
 
-export const WipeDeviceCard = () => {
+type WipeDeviceCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const WipeDeviceCard = ({ deviceKey }: WipeDeviceCardProps) => {
     const navigation = useNavigation<NavigationProp>();
 
     const handleRedirect = () => {
@@ -23,6 +28,7 @@ export const WipeDeviceCard = () => {
 
     return (
         <DeviceSettingsItemCard
+            deviceKey={deviceKey}
             title={<Translation id="moduleDeviceSettings.wipeDevice.title" />}
             icon="warningOctagon"
             subtitle={<Translation id="moduleDeviceSettings.wipeDevice.subtitle" />}

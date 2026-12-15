@@ -8,6 +8,7 @@ import {
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AssetSymbol } from '@suite-native/assets';
@@ -21,10 +22,14 @@ import { EarnNoBalanceCard } from '../earn/EarnNoBalanceCard';
 import { EarnNoBalanceFooter } from '../earn/EarnNoBalanceFooter';
 
 type StakingNoBalanceContentProps = {
+    deviceKey: DeviceKey | undefined;
     accountKey: AccountKey;
 };
 
-export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentProps) => {
+export const StakingNoBalanceContent = ({
+    deviceKey,
+    accountKey,
+}: StakingNoBalanceContentProps) => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
@@ -41,7 +46,10 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
 
     const { rate } = useNetworkStakingRate({ networkSymbol, accountKey });
 
-    const { handleBuyPress, handleReceivePress } = useEarnNoBalanceActions({ accountKey });
+    const { handleBuyPress, handleReceivePress } = useEarnNoBalanceActions({
+        deviceKey,
+        accountKey,
+    });
     const { CryptoAmountFormatter } = useFormatters();
 
     if (!account) {

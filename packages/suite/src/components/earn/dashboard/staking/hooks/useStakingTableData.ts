@@ -1,4 +1,4 @@
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -24,24 +24,25 @@ type UseStakingTableDataResult = {
     availableStakingCount: number;
 };
 
-export const useStakingTableData = (): UseStakingTableDataResult => {
-    const stakedAccounts = useSelector(state =>
-        selectEarnStakingStakedAccounts(state, selectSelectedDeviceKey(state)),
-    );
+export const useStakingTableData = (
+    deviceKey: DeviceKey | undefined,
+): UseStakingTableDataResult => {
+    const stakedAccounts = useSelector(state => selectEarnStakingStakedAccounts(state, deviceKey));
     const stakeableAccounts = useSelector(state =>
-        selectEarnStakingStakeableAccounts(state, selectSelectedDeviceKey(state)),
+        selectEarnStakingStakeableAccounts(state, deviceKey),
     );
     const underfundedAccounts = useSelector(state =>
-        selectEarnStakingUnderfundedAccounts(state, selectSelectedDeviceKey(state)),
+        selectEarnStakingUnderfundedAccounts(state, deviceKey),
     );
     const activateSymbols = useSelector(state =>
-        selectEarnStakingActivateSymbols(state, selectSelectedDeviceKey(state)),
+        selectEarnStakingActivateSymbols(state, deviceKey),
     );
     const availableStakingCount = useSelector(state =>
-        selectEarnStakingAvailableCount(state, selectSelectedDeviceKey(state)),
+        selectEarnStakingAvailableCount(state, deviceKey),
     );
 
     const visibility = useStakingAccountsVisibility({
+        deviceKey,
         stakedAccounts,
         stakeableAccounts,
         underfundedAccounts,

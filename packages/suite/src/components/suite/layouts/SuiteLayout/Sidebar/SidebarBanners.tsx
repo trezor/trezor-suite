@@ -44,7 +44,12 @@ export const SidebarBanners = ({ deviceKey }: SidebarBannersProps) => {
 
     const getActiveSidebarBanner = () => {
         if (shouldShowUpdateBanner && isUpdateBannerVisible) {
-            return <UpdateNotificationBanner onDismiss={() => setIsUpdateBannerVisible(false)} />;
+            return (
+                <UpdateNotificationBanner
+                    deviceKey={deviceKey}
+                    onDismiss={() => setIsUpdateBannerVisible(false)}
+                />
+            );
         }
 
         if (shouldShowSuiteSyncPromoBanner && isSuiteSyncPromoBannerVisible) {

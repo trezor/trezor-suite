@@ -64,14 +64,17 @@ export const AssetDetailScreenHeader = ({ deviceKey }: AssetDetailScreenHeaderPr
             />
             <AssetDetailSignVerifyBottomSheet
                 ref={signVerifyBottomSheetRef}
+                deviceKey={deviceKey}
                 onClose={closeSignVerifyModal}
             />
             <AssetDetailWrapAssetBottomSheet
                 ref={wrapAssetBottomSheetRef}
+                deviceKey={deviceKey}
                 onClose={closeWrapAssetModal}
             />
             <AssetDetailDeactivateTokenBottomSheet
                 ref={deactivateTokenBottomSheetRef}
+                deviceKey={deviceKey}
                 onClose={closeDeactivateTokenModal}
             />
         </>

@@ -38,7 +38,7 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
     return (
         <ScreenPerformanceRoot screen="accounts" isReady={isScreenReady}>
             <Screen
-                header={<DeviceManagerScreenHeader />}
+                header={<DeviceManagerScreenHeader deviceKey={selectedDeviceKey} />}
                 isScrollable={false}
                 noHorizontalPadding
                 noBottomPadding

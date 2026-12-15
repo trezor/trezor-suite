@@ -33,6 +33,7 @@ describe(AddressHistoryRow.name, () => {
             <AddressHistoryRow
                 {...commonProps}
                 {...getReceiveDisabledProps(isReceiveDisabled)}
+                deviceKey={undefined}
                 AmountComponent={() => null}
             />,
         );

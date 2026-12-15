@@ -20,7 +20,8 @@ export const DeviceUnavailable = ({ deviceKey }: DeviceUnavailableProps) => {
         return null;
     }
 
-    const handleButtonClick = () => dispatch(applySettingsThunk({ use_passphrase: true }));
+    const handleButtonClick = () =>
+        dispatch(applySettingsThunk({ use_passphrase: true, deviceKey }));
 
     return (
         <Banner

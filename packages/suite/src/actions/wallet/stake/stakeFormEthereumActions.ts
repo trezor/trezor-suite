@@ -1,7 +1,8 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 import { type ThunkDispatch } from 'redux-thunk';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type EthereumGetCurrentNonceThunkState,
@@ -134,15 +135,16 @@ type SignTransactionThunkParams = {
     account: Account;
     formValues: StakeFormState;
     transactionInfo: PrecomposedTransactionFinal;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const signTransactionThunk =
-    ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
+    ({ account, formValues, transactionInfo, deviceKey }: SignTransactionThunkParams) =>
     async (
         dispatch: ThunkDispatch<SignTransactionThunkState, Record<never, never>, UnknownAction>,
         getState: () => SignTransactionThunkState,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         if (!device || transactionInfo?.type !== 'final') return;
 
         const network = getNetwork(account.symbol);

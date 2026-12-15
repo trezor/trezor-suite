@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import {
@@ -14,14 +15,14 @@ import { useTranslate } from '@suite-native/intl';
 import { useNavigateToInitialScreen } from '@suite-native/navigation';
 import { selectHasPassphraseIncorrectError } from '@suite-native/passphrase';
 
-export const useHandleNavigateToInitialScreenOnIdle = () => {
+export const useHandleNavigateToInitialScreenOnIdle = (deviceKey: DeviceKey | undefined) => {
     const deviceAuthorizationStep = useSelector(selectDeviceAuthorizationStep);
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const hasPassphraseIncorrectError = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasPassphraseIncorrectError(state, selectSelectedDeviceKey(state)),
+        selectHasPassphraseIncorrectError(state, deviceKey),
     );
     const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
     const { showAlert } = useAlert();
     const { translate } = useTranslate();

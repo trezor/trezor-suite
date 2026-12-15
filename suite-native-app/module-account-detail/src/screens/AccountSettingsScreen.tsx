@@ -2,7 +2,11 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { shouldDisplayExportImportBip329Labels } from '@suite-common/bip329';
-import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -65,6 +69,7 @@ export const AccountSettingsScreen = ({
     RootStackParamList
 >) => {
     const { accountKey } = route.params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     // The Remove coin button concerns the wallet that owns the account, whichever is selected.
     const isPortfolioTrackerDevice = useSelector((state: AccountsRootState & DeviceRootState) =>
@@ -97,7 +102,12 @@ export const AccountSettingsScreen = ({
             header={
                 <ScreenHeader
                     customContent={<AccountScreenHeaderContent account={account} />}
-                    rightIcon={<AccountRenameButton accountKey={accountKey} />}
+                    rightIcon={
+                        <AccountRenameButton
+                            accountKey={accountKey}
+                            deviceKey={selectedDeviceKey}
+                        />
+                    }
                 />
             }
         >
@@ -139,12 +149,16 @@ export const AccountSettingsScreen = ({
                             accountDescriptor={account.descriptor}
                             networkSymbol={account.symbol}
                             deviceStaticSessionId={account.deviceState}
+                            deviceKey={selectedDeviceKey}
                         />
                     )}
                 </VStack>
                 <VStack spacing="sp12">
                     {isUtxoBasedAccount && (
-                        <AccountSettingsShowXpubButton accountKey={account.key} />
+                        <AccountSettingsShowXpubButton
+                            accountKey={account.key}
+                            deviceKey={selectedDeviceKey}
+                        />
                     )}
                     {isPortfolioTrackerDevice && (
                         <AccountSettingsRemoveCoinButton accountKey={account.key} />

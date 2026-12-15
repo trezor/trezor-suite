@@ -1,5 +1,9 @@
 import { type SeedStorage } from '@suite/automation-tools';
-import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDevices,
+    selectIsAnyDeviceSelected,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 
@@ -49,7 +53,7 @@ export const createSeedStorage =
         return {
             accounts: selectAccounts(state).length,
             devices: selectDevices(state)?.length ?? 0,
-            selectedDevice: selectSelectedDevice(state) !== undefined,
+            selectedDevice: selectIsAnyDeviceSelected(state),
             filledKeys,
             unknownKeys,
         };

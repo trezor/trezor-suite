@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradeableAssetBalance,
     type TradeableAssetSearchFields,
@@ -35,19 +35,19 @@ const getAssetSearchFields = (asset: TradingAssetOption): TradeableAssetSearchFi
 });
 
 export interface UseBuildTradingAssetOptionsProps {
+    deviceKey: DeviceKey | undefined;
     search: string;
     networkSymbol: NetworkSymbol | undefined;
 }
 
 export function useBuildTradingAssetOptions({
+    deviceKey,
     search,
     networkSymbol,
 }: UseBuildTradingAssetOptionsProps) {
     const { includedCryptoIds } = useAssetsContext();
     const { buildAssetOptions } = useTradingAssets();
-    const balances = useSelector(state =>
-        selectTradeableAssetBalances(state, selectSelectedDeviceKey(state)),
-    );
+    const balances = useSelector(state => selectTradeableAssetBalances(state, deviceKey));
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const preferredCurrencyUsdThreshold = usePreferredCurrencyUsdThreshold();
 

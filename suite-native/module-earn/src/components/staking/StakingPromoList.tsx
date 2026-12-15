@@ -89,6 +89,7 @@ export const StakingPromoList = ({ deviceKey }: StakingPromoListProps) => {
                                 <React.Fragment key={descriptor.id}>
                                     <CardDivider horizontalPadding={0} />
                                     <StakingPromoListItem
+                                        deviceKey={deviceKey}
                                         descriptor={descriptor}
                                         onPress={onItemPress}
                                     />

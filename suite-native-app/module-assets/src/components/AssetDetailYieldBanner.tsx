@@ -9,8 +9,8 @@ import {
     selectWalletAssetTokenDecimals,
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { AssetSymbol } from '@suite-native/assets';
@@ -29,17 +29,21 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useResetToEarn } from './useResetToEarn';
 
-export const AssetDetailYieldBanner = () => {
+type AssetDetailYieldBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailYieldBanner = ({ deviceKey }: AssetDetailYieldBannerProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const tokenSymbol = useSelector((state: AssetTableState) =>
-        selectWalletAssetTokenSymbol(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+        selectWalletAssetTokenSymbol(state, assetKey, undefined, deviceKey),
     );
     const tokenDecimals = useSelector((state: AssetTableState) =>
-        selectWalletAssetTokenDecimals(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+        selectWalletAssetTokenDecimals(state, assetKey, undefined, deviceKey),
     );
     const bannerKey = `${networkSymbol}-${tokenContract?.toLowerCase()}`;
     const isBannerClosed = useSelector((state: BannerFlagsSliceRootState) =>

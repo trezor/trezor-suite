@@ -103,7 +103,10 @@ const renderBanner = ({ symbol, contractAddress, hiddenTokens = [] }: RenderBann
 
     renderWithProviders(
         { ...services, networks: { networkIcon } },
-        <AssetDetailHiddenBanner assetKey={assetKey} />,
+        <AssetDetailHiddenBanner
+            assetKey={assetKey}
+            deviceKey={initialState.device.selectedDevice?.key}
+        />,
     );
 
     return services;

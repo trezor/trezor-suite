@@ -116,10 +116,10 @@ export const YieldPromoList = ({ deviceKey }: YieldPromoListProps) => {
         return vaults.map(item => (
             <React.Fragment key={item.id}>
                 <CardDivider horizontalPadding={0} />
-                <YieldPromoListItem item={item} onPress={onItemPress} />
+                <YieldPromoListItem deviceKey={deviceKey} item={item} onPress={onItemPress} />
             </React.Fragment>
         ));
-    }, [vaults, isDisabled, isLoading, isError, onItemPress, onRetry]);
+    }, [vaults, isDisabled, isLoading, isError, deviceKey, onItemPress, onRetry]);
 
     const isProviderDisplayed = !isDisabled && !isLoading && !isError && vaults.length > 0;
 

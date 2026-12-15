@@ -14,7 +14,7 @@ export const PortfolioAssetsHeader = ({ deviceKey }: PortfolioAssetsHeaderProps)
     <VStack spacing={0} testID="@home/portfolio-assets/header">
         <VStack spacing="sp8">
             <HomescreenAlerts deviceKey={deviceKey} />
-            <PortfolioAssetsTotalBalance />
+            <PortfolioAssetsTotalBalance deviceKey={deviceKey} />
         </VStack>
         <TransferButtons deviceKey={deviceKey} />
         <PortfolioPromoBanners />

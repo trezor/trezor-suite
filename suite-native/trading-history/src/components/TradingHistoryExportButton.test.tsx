@@ -57,7 +57,7 @@ describe('TradingHistoryExportButton', () => {
     }: {
         trades?: TradingTestPreloadedState['wallet']['trading']['trades'];
     } = {}) =>
-        renderWithTradingHistoryProvider(<TradingHistoryExportButton />, {
+        renderWithTradingHistoryProvider(<TradingHistoryExportButton deviceKey={DEVICE_KEY} />, {
             overrides: getOverrides(trades),
         });
 

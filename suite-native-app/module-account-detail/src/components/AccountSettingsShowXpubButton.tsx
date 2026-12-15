@@ -1,11 +1,8 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectIsDeviceBackupRequired,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsDeviceBackupRequired } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -24,7 +21,15 @@ import { SUITE_MOBILE_SUPPORT_URL, useOpenLink } from '@suite-native/link';
 import { XpubQRCodeBottomSheet } from '@suite-native/qr-code';
 import { WalletBackupNotSetWarningBottomSheet } from '@suite-native-app/module-device-onboarding';
 
-export const AccountSettingsShowXpubButton = ({ accountKey }: { accountKey: AccountKey }) => {
+type AccountSettingsShowXpubButtonProps = {
+    accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AccountSettingsShowXpubButton = ({
+    accountKey,
+    deviceKey,
+}: AccountSettingsShowXpubButtonProps) => {
     const openLink = useOpenLink();
     const { showAlert } = useAlert();
     const { translate } = useTranslate();
@@ -44,10 +49,7 @@ export const AccountSettingsShowXpubButton = ({ accountKey }: { accountKey: Acco
     } = useBottomSheetModal();
 
     const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
-        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(
-            state,
-            selectSelectedDeviceKey(state),
-        ),
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, deviceKey),
     );
 
     // The backup of the wallet that owns the account matters, whichever device is selected.

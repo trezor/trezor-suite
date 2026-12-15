@@ -105,6 +105,7 @@ export const AccountsListWithFilter = ({
                 noPaddingTop={noHeaderPaddingTop}
             />
             <AccountsList
+                deviceKey={deviceKey}
                 onSelectAccount={handleSelectAccount}
                 searchValue={searchValue}
                 networkFilter={filteredNetworks}
@@ -120,6 +121,7 @@ export const AccountsListWithFilter = ({
                 ListFooterComponent={
                     hideNetworkFilter ? undefined : (
                         <AccountsListFooter
+                            deviceKey={deviceKey}
                             networkFilterType={networkFilterType}
                             activeFilterCount={filteredNetworks.length}
                             onClearFilters={() => setFilteredNetworks([])}

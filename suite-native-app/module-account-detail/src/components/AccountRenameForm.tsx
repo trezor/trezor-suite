@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { injectUpdateAccountLabel } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     accountsActions,
@@ -31,10 +31,11 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 type AccountRenameFormProps = {
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
     onSubmit: () => void;
 };
 
-export const AccountRenameForm = ({ accountKey, onSubmit }: AccountRenameFormProps) => {
+export const AccountRenameForm = ({ accountKey, deviceKey, onSubmit }: AccountRenameFormProps) => {
     const { translate } = useTranslate();
 
     const { updateAccountLabel, dispatch } = useServices(injectUpdateAccountLabel, injectDispatch);
@@ -44,7 +45,7 @@ export const AccountRenameForm = ({ accountKey, onSubmit }: AccountRenameFormPro
         selectAccountByKey(state, accountKey),
     );
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
     const inputRef = useRef<InputType>(null);
 
@@ -56,7 +57,7 @@ export const AccountRenameForm = ({ accountKey, onSubmit }: AccountRenameFormPro
             account.deviceState,
             account.descriptor,
             account.symbol,
-            selectSelectedDeviceKey(state),
+            deviceKey,
         );
     });
 

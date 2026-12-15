@@ -32,6 +32,7 @@ export const TradingExchangeTransactionReviewScreen = ({
     return (
         <TradingTransactionReview
             accountKey={accountKey}
+            deviceKey={selectedDeviceKey}
             tokenContract={tokenContract}
             orderId={orderId}
             tradingType="exchange"

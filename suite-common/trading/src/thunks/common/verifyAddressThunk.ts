@@ -1,4 +1,4 @@
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { type OpenModalDep } from '@suite-common/suite-types';
 import {
     type ConfirmAddressOnDeviceThunkState,
@@ -38,7 +38,7 @@ export const verifyAddressThunk = createThunk<
 >(
     `${TRADING_THUNK_PREFIX}/verifyAddress`,
     async ({ account, address, path }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const activeSection = selectTradingActiveSection(getState());
 
         if (!device) return;

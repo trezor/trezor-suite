@@ -1,6 +1,6 @@
 import { suiteSettingsInitialState } from '@suite/settings';
 import { suiteLifecycleInitialState } from '@suite/suite-lifecycle';
-import { deviceInitialState } from '@suite-common/device';
+import { deviceInitialState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type MetadataProvider } from '@suite-common/metadata-types';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -78,63 +78,75 @@ const mockState = ({
     };
 };
 
+const selectIsAvailable = (
+    state: MetadataRootState,
+    entityKey: string,
+    deviceStaticSessionId?: StaticSessionId,
+) =>
+    selectIsLabelingAvailableForEntity(
+        state,
+        entityKey,
+        deviceStaticSessionId,
+        selectSelectedDeviceKey(state),
+    );
+
 describe(selectIsLabelingAvailableForEntity.name, () => {
     it('is available for an account of the selected wallet', () => {
         const account = mockLabelableAccount(WALLET, 'accountFile');
         const state = mockState({ accounts: [account] });
 
-        expect(selectIsLabelingAvailableForEntity(state, account.key)).toBe(true);
+        expect(selectIsAvailable(state, account.key)).toBe(true);
     });
 
     it('is not available for an account without a metadata file', () => {
         const account = mockLabelableAccount(WALLET);
         const state = mockState({ accounts: [account] });
 
-        expect(selectIsLabelingAvailableForEntity(state, account.key)).toBe(false);
+        expect(selectIsAvailable(state, account.key)).toBe(false);
     });
 
     it('is not available for an account of another wallet', () => {
         const account = mockLabelableAccount(OTHER_WALLET, 'accountFile');
         const state = mockState({ accounts: [account] });
 
-        expect(selectIsLabelingAvailableForEntity(state, account.key)).toBe(false);
+        expect(selectIsAvailable(state, account.key)).toBe(false);
     });
 
     it('resolves the wallet from the given static session id', () => {
         const account = mockLabelableAccount(OTHER_WALLET, 'accountFile');
         const state = mockState({ accounts: [account] });
 
-        expect(selectIsLabelingAvailableForEntity(state, account.key, OTHER_WALLET)).toBe(true);
+        expect(selectIsAvailable(state, account.key, OTHER_WALLET)).toBe(true);
     });
 
     it('is available for the wallet itself', () => {
         const state = mockState({ accounts: [] });
 
-        expect(selectIsLabelingAvailableForEntity(state, WALLET, WALLET)).toBe(true);
+        expect(selectIsAvailable(state, WALLET, WALLET)).toBe(true);
     });
 
     it('is not available for another wallet than the resolved one', () => {
         const state = mockState({ accounts: [] });
 
-        expect(selectIsLabelingAvailableForEntity(state, OTHER_WALLET, WALLET)).toBe(false);
+        expect(selectIsAvailable(state, OTHER_WALLET, WALLET)).toBe(false);
     });
 
     it('reads the wallet keys from the device list, not the selected device copy', () => {
         const state = mockState({ accounts: [], devices: [mockWallet(WALLET, {})] });
 
-        expect(selectIsLabelingAvailableForEntity(state, WALLET)).toBe(false);
+        expect(selectIsAvailable(state, WALLET)).toBe(false);
     });
 
     it('is not available for an unknown entity', () => {
         const state = mockState({ accounts: [mockLabelableAccount(WALLET, 'accountFile')] });
 
-        expect(selectIsLabelingAvailableForEntity(state, 'unknown')).toBe(false);
+        expect(selectIsAvailable(state, 'unknown')).toBe(false);
     });
 
     it('is not available when legacy labeling is disabled', () => {
         const account = mockLabelableAccount(WALLET, 'accountFile');
         const state = mockState({ accounts: [account], isEnabled: false });
 
-        expect(selectIsLabelingAvailableForEntity(state, account.key)).toBe(false);
+        expect(selectIsAvailable(state, account.key)).toBe(false);
     });
 });

@@ -114,6 +114,7 @@ const renderSellFormInputs = () => {
             });
             const inputs = useSellFormInputs({
                 account: ACCOUNT,
+                deviceKey: undefined,
                 methods,
                 setAmountLimits: jest.fn(),
                 changeFeeLevel: jest.fn(),

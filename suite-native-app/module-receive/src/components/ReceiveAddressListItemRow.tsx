@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { PressableOpacity } from '@suite-native/atoms';
 import { type AccountAddress, type StaticSessionId } from '@trezor/connect';
@@ -17,6 +18,7 @@ type ListItemContainerStyleProps = {
 type ReceiveAddressListItemRowProps = {
     address: AccountAddress;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
     isFresh: boolean;
     isFirst: boolean;
     isLast: boolean;
@@ -56,6 +58,7 @@ const listItemContainerStyle = prepareNativeStyle<ListItemContainerStyleProps>(
 export const ReceiveAddressListItemRow = ({
     address,
     deviceStaticSessionId,
+    deviceKey,
     isFresh,
     isFirst,
     isLast,
@@ -83,6 +86,7 @@ export const ReceiveAddressListItemRow = ({
                 address={address}
                 symbol={symbol}
                 deviceStaticSessionId={deviceStaticSessionId}
+                deviceKey={deviceKey}
             />
         </PressableOpacity>
     );

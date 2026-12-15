@@ -1,7 +1,7 @@
 import { AccountLabeling } from '@suite/account';
 import { Address } from '@suite/address';
 import { AssetItemBalance, AssetItemIdentityLayout } from '@suite/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getUnusedAddressFromAccount } from '@suite-common/trading';
 import { selectFiatFromCryptoValue, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -17,18 +17,18 @@ import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common
 import { useTradingReceiveAddressValues } from '../useTradingReceiveAddressValues';
 
 type TradingReceiveAccountSuiteOptionProps = {
+    deviceKey: DeviceKey | undefined;
     account: Account;
 };
 
 export const TradingReceiveAccountSuiteOption = ({
+    deviceKey,
     account,
 }: TradingReceiveAccountSuiteOptionProps) => {
     const { tradingReceiveAddress } = useTradingReceiveAddressValues();
     const modalControls = useReceiveAddressModalControls();
 
-    const isDiscoveryRunning = useSelector(state =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
-    );
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
 
     const fiatAmount = useSelector(state =>
         selectFiatFromCryptoValue(state, account.formattedBalance, account.symbol),

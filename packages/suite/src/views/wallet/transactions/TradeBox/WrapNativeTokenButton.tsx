@@ -2,6 +2,7 @@ import { type MouseEvent } from 'react';
 
 import { selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getWrappedNativeTokenEntries } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Button, Tooltip } from '@trezor/components';
@@ -13,6 +14,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type WrapNativeTokenButtonProps = {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 };
 
 /**
@@ -20,11 +22,14 @@ type WrapNativeTokenButtonProps = {
  * Rendered in the account TradeBox; hidden outside debug mode, on non-EVM networks, or on networks
  * without a wrapped-native contract configured.
  */
-export const WrapNativeTokenButton = ({ account }: WrapNativeTokenButtonProps) => {
+export const WrapNativeTokenButton = ({ account, deviceKey }: WrapNativeTokenButtonProps) => {
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const { isDisabled: isWrapDisabled, content: wrapDisabledContent } =
         useMessageSystemWrappedNative('wrap');
-    const { startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow('account-tradebox');
+    const { startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow(
+        'account-tradebox',
+        deviceKey,
+    );
 
     const { wrap } = getWrappedNativeTokenEntries({
         isDebugModeActive,

@@ -71,6 +71,7 @@ export const DevicePinProtectionCard = ({ deviceKey }: DevicePinProtectionCardPr
 
     return (
         <DeviceSettingsItemCard
+            deviceKey={deviceKey}
             icon="password"
             title={<Translation id="moduleDeviceSettings.pinProtection.title" />}
             subtitle={

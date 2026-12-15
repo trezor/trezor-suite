@@ -55,12 +55,12 @@ export const BackupStep1Initial = ({ onCancel, backup, deviceKey }: BackupStep1I
                     <Translation id="TR_CREATE_BACKUP" />
                 </Column>
             }
-            description={<BackupStepDescription />}
+            description={<BackupStepDescription deviceKey={deviceKey} />}
             bottomContent={
                 <>
                     <Modal.Button
                         data-testid="@backup/start-button"
-                        onClick={() => dispatch(backupDeviceThunk({ params }))}
+                        onClick={() => dispatch(backupDeviceThunk({ deviceKey, params }))}
                         isDisabled={!canStart(backup.userConfirmed, isDeviceLocked)}
                     >
                         <Translation id="TR_CREATE_BACKUP" />

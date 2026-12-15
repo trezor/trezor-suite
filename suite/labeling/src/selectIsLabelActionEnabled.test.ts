@@ -148,7 +148,12 @@ describe(selectIsLabelActionEnabled.name, () => {
             isSuiteSyncFeatureEnabled,
         );
 
-        return selectIsLabelActionEnabled(state, DEVICE_STATIC_SESSION_ID_123, 'address-123');
+        return selectIsLabelActionEnabled(
+            state,
+            DEVICE_STATIC_SESSION_ID_123,
+            'address-123',
+            undefined,
+        );
     };
 
     it('allows labeling despite update-needed for Suite Sync', () => {

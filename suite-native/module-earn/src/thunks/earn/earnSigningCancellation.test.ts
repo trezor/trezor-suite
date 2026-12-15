@@ -17,7 +17,8 @@ import {
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => mockSuiteDevice(),
+    selectDeviceKeyByStaticSessionId: () => mockSuiteDevice().key,
+    selectDeviceByKey: () => mockSuiteDevice(),
 }));
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),

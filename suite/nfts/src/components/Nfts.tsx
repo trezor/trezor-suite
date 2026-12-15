@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { type SuiteSettingsRootState, selectIsNftSectionEnabled } from '@suite/settings';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Card, Collapsible, Column, Row, SubTabs, Text } from '@trezor/components';
 
@@ -25,21 +25,18 @@ export type NftsToggle = {
 
 type NftsProps = {
     accountKey?: AccountKey;
+    deviceKey: DeviceKey | undefined;
     onToggle?: (toggle: NftsToggle) => void;
     onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) => {
+export const Nfts = ({ accountKey, deviceKey, onToggle, onVisibilityChange }: NftsProps) => {
     const isNftSectionEnabled = useSelector(selectIsNftSectionEnabled);
     const shownCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled
-            ? selectShownNftCollectionCount(state, accountKey, selectSelectedDeviceKey(state))
-            : 0,
+        isNftSectionEnabled ? selectShownNftCollectionCount(state, accountKey, deviceKey) : 0,
     );
     const hiddenCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled
-            ? selectHiddenNftCollectionCount(state, accountKey, selectSelectedDeviceKey(state))
-            : 0,
+        isNftSectionEnabled ? selectHiddenNftCollectionCount(state, accountKey, deviceKey) : 0,
     );
     const [chosenTab, setChosenTab] = useState<NftTab>();
     const [isOpen, setIsOpen] = useState(false);
@@ -116,6 +113,7 @@ export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) =>
                             key={tab}
                             isHidden={tab === 'hidden'}
                             accountKey={accountKey}
+                            deviceKey={deviceKey}
                             onVisibilityChange={onVisibilityChange}
                         />
                     </Column>

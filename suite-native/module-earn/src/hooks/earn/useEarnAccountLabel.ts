@@ -1,12 +1,15 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 
-export const useEarnAccountLabel = (account: Account | null | undefined) => {
+export const useEarnAccountLabel = (
+    account: Account | null | undefined,
+    deviceKey: DeviceKey | undefined,
+) => {
     const customAccountLabel = useSelector((state: CombinedLabelingState) =>
         account
             ? selectAccountLabel(
@@ -14,7 +17,7 @@ export const useEarnAccountLabel = (account: Account | null | undefined) => {
                   account.deviceState,
                   account.descriptor,
                   account.symbol,
-                  selectSelectedDeviceKey(state),
+                  deviceKey,
               )
             : null,
     );

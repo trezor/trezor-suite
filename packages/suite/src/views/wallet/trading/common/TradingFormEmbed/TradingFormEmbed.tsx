@@ -4,6 +4,7 @@ import { ContextMessage } from '@suite/message-system';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { type TradingFlowReturnRoute, TradingFlowReturnRouteContext } from '@suite/trading';
 import { Context, selectIsAllTradingDisabled } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingType, useBoundTradingAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
@@ -21,6 +22,7 @@ type TradingFormOptions = {
 };
 
 type TradingFormEmbedProps = {
+    deviceKey: DeviceKey | undefined;
     type: TradingType;
     account: Account;
     onTypeChange?: (type: TradingType) => void;
@@ -29,10 +31,11 @@ type TradingFormEmbedProps = {
 };
 
 const TradingFormEmbedForm = ({
+    deviceKey,
     type,
     account,
     formOptions,
-}: Pick<TradingFormEmbedProps, 'type' | 'account' | 'formOptions'>) => {
+}: Pick<TradingFormEmbedProps, 'deviceKey' | 'type' | 'account' | 'formOptions'>) => {
     const isBoundToAccount = useBoundTradingAccount(type, account);
 
     if (!isBoundToAccount) {
@@ -41,17 +44,24 @@ const TradingFormEmbedForm = ({
 
     switch (type) {
         case 'buy':
-            return <TradingBuyFormWrapper key={account.key} />;
+            return <TradingBuyFormWrapper key={account.key} deviceKey={deviceKey} />;
         case 'sell':
-            return <TradingSellFormWrapper key={account.key} />;
+            return <TradingSellFormWrapper key={account.key} deviceKey={deviceKey} />;
         case 'exchange':
-            return <TradingExchangeFormWrapper key={account.key} options={formOptions?.exchange} />;
+            return (
+                <TradingExchangeFormWrapper
+                    key={account.key}
+                    deviceKey={deviceKey}
+                    options={formOptions?.exchange}
+                />
+            );
         default:
             return exhaustive(type);
     }
 };
 
 export const TradingFormEmbed = ({
+    deviceKey,
     type,
     account,
     onTypeChange,
@@ -71,9 +81,14 @@ export const TradingFormEmbed = ({
                 <TradingTypeTabs activeType={type} size="large" onTypeChange={onTypeChange} />
             )}
             <ContextMessage context={Context.getTrading(type)} />
-            <TradingAvailabilityGuard type={type}>
+            <TradingAvailabilityGuard deviceKey={deviceKey} type={type}>
                 <TradingFlowReturnRouteContext.Provider value={returnRoute}>
-                    <TradingFormEmbedForm type={type} account={account} formOptions={formOptions} />
+                    <TradingFormEmbedForm
+                        deviceKey={deviceKey}
+                        type={type}
+                        account={account}
+                        formOptions={formOptions}
+                    />
                 </TradingFlowReturnRouteContext.Provider>
             </TradingAvailabilityGuard>
         </Column>

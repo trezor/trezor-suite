@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
@@ -12,6 +13,7 @@ import { ASSET_DETAIL_MODAL_MAX_HEIGHT } from './constants';
 
 type AssetDetailAccountPickerModalProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
     heading: ReactElement;
     accounts: readonly Account[];
     onAccountClick: (account: Account) => void;
@@ -21,6 +23,7 @@ type AssetDetailAccountPickerModalProps = {
 
 export const AssetDetailAccountPickerModal = ({
     assetKey,
+    deviceKey,
     heading,
     accounts,
     onAccountClick,
@@ -29,7 +32,7 @@ export const AssetDetailAccountPickerModal = ({
 }: AssetDetailAccountPickerModalProps) => (
     <AssetsModal
         heading={heading}
-        description={<AssetDetailAssetDescription assetKey={assetKey} />}
+        description={<AssetDetailAssetDescription assetKey={assetKey} deviceKey={deviceKey} />}
         onClose={onClose}
         maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
         padding={16}

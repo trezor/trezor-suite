@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type RouteProp, useIsFocused, useRoute } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { hasYieldDepositableBalance } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
@@ -35,6 +37,7 @@ export const YieldDepositNoBalanceScreen = () => {
     const isFocused = useIsFocused();
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const { analytics } = useServices(injectNativeAnalytics);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const yieldFlowData = useYieldFlowData(route.params);
     const {
@@ -88,6 +91,7 @@ export const YieldDepositNoBalanceScreen = () => {
     };
 
     const { handleBuyPress, handleReceivePress, handleSwapPress } = useEarnNoBalanceActions({
+        deviceKey: selectedDeviceKey,
         accountKey: route.params.accountKey,
         tokenContract: isWrappedNativeVault ? undefined : route.params.tokenContract,
         onActionPress: reportActionPress,

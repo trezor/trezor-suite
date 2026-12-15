@@ -1,6 +1,6 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect, {
     type CallMethodAnyResponse,
@@ -121,7 +121,7 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
     }
 
     protected getSelectedDevice() {
-        const device = selectSelectedDevice(this.getState());
+        const device = selectDeviceByKey(this.getState(), selectSelectedDeviceKey(this.getState()));
         if (!device) throw TypedError('Device_Disconnected');
 
         const { path, instance, state, useEmptyPassphrase } = device;
@@ -282,7 +282,7 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
     }
 
     private async waitForDevice() {
-        let device = selectSelectedDevice(this.getState());
+        let device = selectDeviceByKey(this.getState(), selectSelectedDeviceKey(this.getState()));
         let attempt = 0;
         // more time needed on mobile deeplink, less on desktop
         // todo: be smarter about the timeout based on actual connection events
@@ -290,7 +290,7 @@ export abstract class CommonPopupFlow<M extends HostMethodKeys> implements Popup
         // retry loop to wait for device to reconnect
         while (!device?.connected) {
             await resolveAfter(1000);
-            device = selectSelectedDevice(this.getState());
+            device = selectDeviceByKey(this.getState(), selectSelectedDeviceKey(this.getState()));
             attempt++;
             if (attempt > maxAttempts) {
                 throw TypedError('Device_Disconnected');

@@ -32,11 +32,11 @@ const sendFeedback = async () => {
     const extra = {};
     const { actions, dispatch } = createMockDispatch({ getState, extra });
 
-    await sendHomeAssetTableFeedbackThunk({ rating: '4', description: 'Nice table' })(
-        dispatch,
-        getState,
-        extra,
-    );
+    await sendHomeAssetTableFeedbackThunk({
+        rating: '4',
+        description: 'Nice table',
+        deviceKey: undefined,
+    })(dispatch, getState, extra);
 
     return actions;
 };

@@ -6,9 +6,11 @@
         {
             "path": "../../suite-common/bip329-types"
         },
-        { "path": "../../suite-common/device" },
         {
             "path": "../../suite-common/suite-sync"
+        },
+        {
+            "path": "../../suite-common/suite-types"
         },
         { "path": "../accounts" },
         { "path": "../atoms" },

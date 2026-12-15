@@ -1,7 +1,6 @@
 import { useFormContext } from 'react-hook-form';
 
 import { selectLanguage } from '@suite/settings';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { TRADING_SECTION_CATALOGS, useTradingCatalogStatus } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Spinner } from '@trezor/components';
@@ -26,11 +25,9 @@ export const TradingFormInputAmountPlaceholder = ({
     name,
 }: TradingFormInputAmountPlaceholderProps) => {
     const locale = useSelector(selectLanguage);
-    const { type } = useTradingFormContext();
+    const { type, deviceKey } = useTradingFormContext();
     const { isLoading } = useTradingCatalogStatus(TRADING_SECTION_CATALOGS[type]);
-    const isDiscoveryRunning = useSelector(state =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
-    );
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const isBusy = isLoading || isDiscoveryRunning;
     const { control } = useFormContext<TradingAllFormProps>();
 

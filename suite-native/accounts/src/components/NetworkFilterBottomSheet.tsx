@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     BottomSheetModal,
@@ -26,6 +26,7 @@ import { type NativeAccountsWithNetworksRootState, selectNetworkFilterOptions } 
 import { type NetworkFilterType } from '../types';
 
 type NetworkFilterBottomSheetProps = {
+    deviceKey: DeviceKey | undefined;
     selectedNetworks: NetworkSymbol[];
     onApply: (selected: NetworkSymbol[]) => void;
     onClear: () => void;
@@ -40,7 +41,7 @@ const textContentStyle = prepareNativeStyle(_ => ({
 
 export const NetworkFilterBottomSheet = forwardRef(
     (
-        { selectedNetworks, onApply, onClear, type }: NetworkFilterBottomSheetProps,
+        { deviceKey, selectedNetworks, onApply, onClear, type }: NetworkFilterBottomSheetProps,
         ref: Ref<BottomSheetModalMethods>,
     ) => {
         const { translate } = useTranslate();
@@ -51,7 +52,7 @@ export const NetworkFilterBottomSheet = forwardRef(
         selectedNetworksRef.current = selectedNetworks;
 
         const options = useSelector((state: NativeAccountsWithNetworksRootState) =>
-            selectNetworkFilterOptions(state, type, selectSelectedDeviceKey(state)),
+            selectNetworkFilterOptions(state, type, deviceKey),
         );
 
         useEffect(() => {

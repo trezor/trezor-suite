@@ -111,10 +111,15 @@ export const DeviceItemContent = React.memo(
                         : DEVICE_SWITCHER_ITEM_CONTENT_HEIGHT_LARGE,
                 })}
             >
-                <DeviceItemIcon deviceId={deviceItem.id} deviceModel={deviceItem.model} />
+                <DeviceItemIcon
+                    deviceKey={deviceKey}
+                    deviceId={deviceItem.id}
+                    deviceModel={deviceItem.model}
+                />
                 <Box style={applyStyle(itemStyle, { isCompact })}>
                     {variant === 'simple' ? (
                         <SimpleDeviceItemContent
+                            deviceKey={deviceKey}
                             isConnected={deviceItem.isConnected}
                             headerTextVariant={headerTextVariant}
                             header={deviceHeader}
@@ -130,6 +135,7 @@ export const DeviceItemContent = React.memo(
                             subHeader={
                                 <WalletLabel
                                     deviceStaticSessionId={deviceItem.staticSessionId}
+                                    deviceKey={deviceKey}
                                     fallbackLabel={fallbackLabel}
                                 />
                             }

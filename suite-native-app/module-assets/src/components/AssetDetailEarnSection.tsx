@@ -9,8 +9,8 @@ import {
     selectWalletAssetStakingAmount,
     selectWalletAssetUnstakingAmount,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { isStakeInsideAccountBalance } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Divider, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -23,28 +23,27 @@ import { AssetDetailSectionHeader } from './AssetDetailSectionHeader';
 import { useNavigateToEarn } from './useNavigateToEarn';
 import { selectShouldShowWalletAssetEarnSection } from '../assetDetailEarnSelectors';
 
-export const AssetDetailEarnSection = () => {
+type AssetDetailEarnSectionProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailEarnSection = ({ deviceKey }: AssetDetailEarnSectionProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const availableAmount = useSelector((state: AssetTableState) =>
-        selectWalletAssetAvailableAmount(
-            state,
-            assetKey,
-            undefined,
-            selectSelectedDeviceKey(state),
-        ),
+        selectWalletAssetAvailableAmount(state, assetKey, undefined, deviceKey),
     );
     const stakingAmount = useSelector((state: AssetTableState) =>
-        selectWalletAssetStakingAmount(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetStakingAmount(state, assetKey, deviceKey),
     );
     const unstakingAmount = useSelector((state: AssetTableState) =>
-        selectWalletAssetUnstakingAmount(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetUnstakingAmount(state, assetKey, deviceKey),
     );
     const isEarnAvailable = useSelector((state: AssetTableState) =>
-        selectShouldShowWalletAssetEarnSection(state, assetKey, selectSelectedDeviceKey(state)),
+        selectShouldShowWalletAssetEarnSection(state, assetKey, deviceKey),
     );
     const navigateToEarn = useNavigateToEarn();
 
@@ -69,7 +68,11 @@ export const AssetDetailEarnSection = () => {
                     testID="@assets/asset-detail/earn-view-all-button"
                 />
 
-                <AssetDetailEarnBalanceBar assetKey={assetKey} unstakedType={unstakedType} />
+                <AssetDetailEarnBalanceBar
+                    assetKey={assetKey}
+                    deviceKey={deviceKey}
+                    unstakedType={unstakedType}
+                />
                 <AssetDetailEarnBalanceRow amount={availableAmount} type={unstakedType} />
                 <AssetDetailEarnBalanceRow
                     amount={stakingAmount}

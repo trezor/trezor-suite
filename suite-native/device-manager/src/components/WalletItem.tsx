@@ -48,6 +48,7 @@ export const WalletItem = ({
             isSelectable={isSelectable}
             isSelected={showAsSelected}
             device={device}
+            selectedDeviceKey={selectedDeviceKey}
             baseCurrencyAmount={baseCurrencyAmount}
         />
     );

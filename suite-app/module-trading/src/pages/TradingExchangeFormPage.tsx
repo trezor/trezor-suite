@@ -1,4 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import { ContextMessage } from '@suite/message-system';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Context } from '@suite-common/message-system';
 import { type TradingType } from '@suite-common/trading';
 import {
@@ -9,14 +12,15 @@ import {
 } from '@trezor/suite';
 
 export const TradingExchangeFormPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const type: TradingType = 'exchange';
 
     return (
-        <TradingLayout>
+        <TradingLayout deviceKey={selectedDeviceKey}>
             <ContextMessage context={Context.getTrading(type)} />
-            <TradingAvailabilityGuard type={type}>
+            <TradingAvailabilityGuard deviceKey={selectedDeviceKey} type={type}>
                 <TradingContainer>
-                    <TradingExchangeFormWrapper />
+                    <TradingExchangeFormWrapper deviceKey={selectedDeviceKey} />
                 </TradingContainer>
             </TradingAvailabilityGuard>
         </TradingLayout>

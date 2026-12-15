@@ -1,6 +1,6 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type ComposeYieldWithdrawTransactionThunkState,
     YIELD_PREFIX,
@@ -46,7 +46,7 @@ export const submitYieldWithdrawThunk = createThunk<
     `${YIELD_PREFIX}/thunk/submitWithdraw`,
     async ({ flowKey, flowData, amount, operation }, { dispatch, getState, extra }) => {
         const sessionParams = { flowType: 'withdraw', flowKey } as const;
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const reportSubmitError = (errorMessage = 'submit-failed') =>
             extra.services.analytics.report({
                 type: events.yieldWithdrawEvent.name,

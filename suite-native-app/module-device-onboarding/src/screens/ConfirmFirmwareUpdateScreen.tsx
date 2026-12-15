@@ -75,6 +75,7 @@ export const ConfirmFirmwareUpdateScreen = ({
             screenHeaderSubtitle={<Translation id="firmware.firmwareUpdateScreen.subtitle" />}
             footer={
                 <ConfirmFirmwareUpdateScreenFooter
+                    deviceKey={selectedDeviceKey}
                     onUpdateConfirmation={handleUpdateConfirmation}
                     onSkipUpdate={canSkipFirmwareUpdate ? handleSkipUpdate : undefined}
                 />

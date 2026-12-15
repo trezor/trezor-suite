@@ -1,4 +1,9 @@
-import { type DeviceRootState, deviceActions, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    deviceActions,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { createThunk } from '@trezor/redux-utils';
 
 const NATIVE_FIRMWARE_MODULE_PREFIX = 'nativeFirmware';
@@ -14,7 +19,8 @@ export const setTemporaryRememberedDeviceThunk = createThunk<
 >(
     `${NATIVE_FIRMWARE_MODULE_PREFIX}/setTemporaryRememberedDevice`,
     ({ temporaryRemember }, { getState, rejectWithValue, dispatch }) => {
-        const device = selectSelectedDevice(getState());
+        // The firmware installation reboots the device, so the cleanup follows the selection.
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) {
             return rejectWithValue('Device not found');
         }

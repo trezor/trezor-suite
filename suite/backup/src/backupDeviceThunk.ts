@@ -1,5 +1,6 @@
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect from '@trezor/connect';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -8,6 +9,7 @@ import { actionPrefix, backupActions } from './backupReducer';
 import type { BackupDeviceParams } from './types';
 
 type BackupDeviceThunkParams = {
+    deviceKey: DeviceKey | undefined;
     params?: BackupDeviceParams;
     skipSuccessToast?: boolean;
 };
@@ -22,8 +24,8 @@ export const backupDeviceThunk = createThunk<
     { state: BackupDeviceThunkState; extra: BackupDeviceThunkDeps }
 >(
     `${actionPrefix}/backupDeviceThunk`,
-    async ({ params = {}, skipSuccessToast }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+    async ({ deviceKey, params = {}, skipSuccessToast }, { dispatch, getState, extra }) => {
+        const device = selectDeviceByKey(getState(), deviceKey);
         if (!device) {
             dispatch(
                 notificationsActions.addToast({

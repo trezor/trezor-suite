@@ -140,7 +140,9 @@ export const SearchableAccountsListHeader = ({
                             spacing="sp8"
                             style={applyStyle(sideActionsStyle)}
                         >
-                            {!hideNetworkFilter && <NetworkFilterButton filter={networkFilter} />}
+                            {!hideNetworkFilter && (
+                                <NetworkFilterButton deviceKey={deviceKey} filter={networkFilter} />
+                            )}
                             {flowType && (
                                 <AddAccountButton
                                     deviceKey={deviceKey}

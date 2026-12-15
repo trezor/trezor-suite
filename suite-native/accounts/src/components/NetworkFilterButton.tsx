@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 import type { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { IconButton } from '@suite-native/atoms';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -23,18 +23,20 @@ export type NetworkFilter = {
 };
 
 type NetworkFilterButtonProps = {
+    deviceKey: DeviceKey | undefined;
     filter: NetworkFilter;
     onPress?: () => void;
 };
 
 export const NetworkFilterButton = ({
+    deviceKey,
     filter: { type, filteredNetworks, setFilteredNetworks },
     onPress,
 }: NetworkFilterButtonProps) => {
     const filterBottomSheetRef = useRef<BottomSheetModalMethods>(null);
 
     const isNetworkFilterVisible = useSelector((state: NativeAccountsWithNetworksRootState) =>
-        selectIsAccountsListNetworkFilterVisible(state, type, selectSelectedDeviceKey(state)),
+        selectIsAccountsListNetworkFilterVisible(state, type, deviceKey),
     );
 
     if (!isNetworkFilterVisible) {
@@ -64,6 +66,7 @@ export const NetworkFilterButton = ({
             </View>
             <NetworkFilterBottomSheet
                 ref={filterBottomSheetRef}
+                deviceKey={deviceKey}
                 selectedNetworks={filteredNetworks}
                 onApply={selected => setFilteredNetworks(selected)}
                 onClear={() => setFilteredNetworks([])}

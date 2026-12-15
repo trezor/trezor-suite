@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, CardWithIconLayout, HStack, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { type StaticSessionId } from '@trezor/device-utils';
@@ -11,12 +12,14 @@ type Bip329ManageLabelsCardProps = {
     accountDescriptor: AccountDescriptor;
     networkSymbol: NetworkSymbol;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const Bip329ManageLabelsCard = ({
     accountDescriptor,
     networkSymbol,
     deviceStaticSessionId,
+    deviceKey,
 }: Bip329ManageLabelsCardProps) => (
     <CardWithIconLayout
         icon="fileArrowDown"
@@ -38,6 +41,7 @@ export const Bip329ManageLabelsCard = ({
                         accountDescriptor={accountDescriptor}
                         networkSymbol={networkSymbol}
                         deviceStaticSessionId={deviceStaticSessionId}
+                        deviceKey={deviceKey}
                     />
                 </Box>
             </HStack>

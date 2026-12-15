@@ -27,7 +27,7 @@ export const TransactionReviewModalSell = ({
     precomposedForm,
 }: TransactionReviewModalSellProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { sendTransaction } = useTradingSellTradeActions();
+    const { sendTransaction } = useTradingSellTradeActions(deviceKey);
 
     const handleTryAgainSignTx = async () => {
         dispatch(sendFormActions.discardTransaction());

@@ -26,7 +26,7 @@ import { SkipStepConfirmation } from '#src/components/onboarding/SkipStepConfirm
 import { ConfirmActionModal } from '#src/components/suite/modals/ReduxModal/DeviceContextModal/ConfirmActionModal';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 
-type ResetDeviceParams = NonNullable<Parameters<typeof resetDeviceThunk>[0]>;
+type ResetDeviceParams = Omit<Parameters<typeof resetDeviceThunk>[0], 'deviceKey'>;
 
 export const CreateWalletAndBackupStep = () => {
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
@@ -93,7 +93,9 @@ export const CreateWalletAndBackupStep = () => {
 
         // Wallet creation + backup in one atomic call, same as native device onboarding.
         // If backup fails, the device wipes itself (skip_backup: false).
-        const result = await dispatch(resetDeviceThunk(getResetDeviceParams()));
+        const result = await dispatch(
+            resetDeviceThunk({ ...getResetDeviceParams(), deviceKey: selectedDeviceKey }),
+        );
 
         if (result?.success) {
             dispatch(setSecurityStepStatus('finished'));
@@ -101,7 +103,7 @@ export const CreateWalletAndBackupStep = () => {
             // TODO: why should we go to the default dashboard when there is an error??
             dispatch(gotoThunk({ routeName: 'suite-index' }));
         }
-    }, [dispatch, getResetDeviceParams, updateAnalytics]);
+    }, [dispatch, getResetDeviceParams, selectedDeviceKey, updateAnalytics]);
 
     type HandleSkipBackupParams = { showFinishedScreen?: boolean };
 
@@ -110,7 +112,9 @@ export const CreateWalletAndBackupStep = () => {
             updateAnalytics({ backup: 'skip' });
             setShowSkipConfirmation(false);
             dispatch(setSecurityStepStatus('skipping-backup'));
-            const result = await dispatch(resetDeviceThunk(getResetDeviceParams(true)));
+            const result = await dispatch(
+                resetDeviceThunk({ ...getResetDeviceParams(true), deviceKey: selectedDeviceKey }),
+            );
             if (result?.success) {
                 if (showFinishedScreen) {
                     dispatch(setSecurityStepStatus('finished'));
@@ -121,7 +125,7 @@ export const CreateWalletAndBackupStep = () => {
                 dispatch(gotoThunk({ routeName: 'suite-index' }));
             }
         },
-        [dispatch, getResetDeviceParams, goToNextStep, updateAnalytics],
+        [dispatch, getResetDeviceParams, goToNextStep, selectedDeviceKey, updateAnalytics],
     );
 
     if (status === 'initial') {

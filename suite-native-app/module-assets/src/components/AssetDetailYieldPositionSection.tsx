@@ -7,7 +7,7 @@ import {
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Button, Divider, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import {
@@ -20,14 +20,20 @@ import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navi
 
 import { AssetDetailAccountsBottomSheet } from './AssetDetailAccountsBottomSheet';
 
-export const AssetDetailYieldPositionSection = () => {
+type AssetDetailYieldPositionSectionProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailYieldPositionSection = ({
+    deviceKey,
+}: AssetDetailYieldPositionSectionProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const accountKeys = useSelector((state: AssetTableState) =>
-        selectWalletAssetHoldingAccountKeys(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetHoldingAccountKeys(state, assetKey, deviceKey),
     );
     const vault = useYieldVaultByOutputTokenAddress({
         networkSymbol,

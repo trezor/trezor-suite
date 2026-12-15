@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 import type { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { BottomSheetModal, TextButton, useBottomSheetModal } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useTurnOnSuiteSyncGuard } from '@suite-native/suite-sync';
@@ -14,16 +14,22 @@ import { type CombinedLabelingState, selectIsLabellingAllowed } from './selector
 type EditableLabelLayoutParams = {
     children: (params: { onClose: () => void; ref: Ref<BottomSheetModalMethods> }) => ReactNode;
     label: string | null;
+    deviceKey: DeviceKey | undefined;
     testID?: string;
 };
 
-export const EditableLabelLayout = ({ children, label, testID }: EditableLabelLayoutParams) => {
+export const EditableLabelLayout = ({
+    children,
+    label,
+    deviceKey,
+    testID,
+}: EditableLabelLayoutParams) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
     const { handleAddLabel, isInProgress } = useTurnOnSuiteSyncGuard();
 
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, deviceKey),
     );
 
     if (!isLabellingAllowed) return null;

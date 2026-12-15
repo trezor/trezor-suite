@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     useExtendMerklRewardsWithFiat,
     useGetMerklRewards,
     useGetMerklRewardsQueryEntries,
 } from '@suite-common/earn-stablecoin-api';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import { type CryptoBaseCurrencyPair } from '@suite-common/wallet-types';
@@ -22,10 +23,10 @@ import { type FiatRatesRootState } from '../../fiat-rates/fiatRatesTypes';
 import { useMissingRateTickersQuery } from '../../fiat-rates/useMissingRateTickersQuery';
 import { selectBaseCurrency } from '../../settings/walletSettingsReducer';
 
-export const useYieldClaimRewardsWithFiat = () => {
+export const useYieldClaimRewardsWithFiat = (deviceKey: DeviceKey | undefined) => {
     const baseCurrency = useSelector(selectBaseCurrency);
     const claimAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectYieldClaimAccounts(state, selectSelectedDeviceKey(state)),
+        selectYieldClaimAccounts(state, deviceKey),
     );
 
     const merklRewardsQueryEntries = useGetMerklRewardsQueryEntries(claimAccounts);

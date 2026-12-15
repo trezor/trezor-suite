@@ -155,6 +155,7 @@ const renderEmbed = ({
     renderWithProviders(
         services,
         <TradingFormEmbed
+            deviceKey={undefined}
             type={type}
             account={HOST_ACCOUNT}
             onTypeChange={onTypeChange}
@@ -234,6 +235,7 @@ describe('TradingFormEmbed', () => {
         renderEmbed({ type: 'exchange', exchangeFormOptions });
 
         expect(jest.mocked(TradingExchangeFormWrapper).mock.lastCall?.[0]).toEqual({
+            deviceKey: undefined,
             options: exchangeFormOptions,
         });
     });

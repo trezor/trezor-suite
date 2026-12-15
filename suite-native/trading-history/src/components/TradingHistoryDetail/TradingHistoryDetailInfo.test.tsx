@@ -29,7 +29,10 @@ jest.mock('@suite-native/clipboard', () => ({
 describe('TradingHistoryDetailInfo', () => {
     const renderInfo = (trade?: TradingTransaction, isMevProtectionEnabled = true) =>
         renderWithTradingHistoryProvider(
-            <TradingHistoryDetailInfo orderId={trade?.data.orderId ?? 'missing-order-id'} />,
+            <TradingHistoryDetailInfo
+                deviceKey={undefined}
+                orderId={trade?.data.orderId ?? 'missing-order-id'}
+            />,
             {
                 overrides: {
                     wallet: {

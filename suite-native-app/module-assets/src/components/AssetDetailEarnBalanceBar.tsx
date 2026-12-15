@@ -5,7 +5,7 @@ import {
     selectWalletAssetStakingRatio,
     selectWalletAssetUnstakingRatio,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { Box, HStack } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -24,18 +24,20 @@ const balanceBarSegmentStyle = prepareNativeStyle<{ type: EarnBalanceType }>((ut
 
 type AssetDetailEarnBalanceBarProps = {
     assetKey: WalletAssetKey | undefined;
+    deviceKey: DeviceKey | undefined;
     unstakedType: UnstakedEarnBalanceType;
 };
 
 export const AssetDetailEarnBalanceBar = ({
     assetKey,
+    deviceKey,
     unstakedType,
 }: AssetDetailEarnBalanceBarProps) => {
     const stakingRatio = useSelector((state: AssetTableState) =>
-        selectWalletAssetStakingRatio(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+        selectWalletAssetStakingRatio(state, assetKey, undefined, deviceKey),
     );
     const unstakingRatio = useSelector((state: AssetTableState) =>
-        selectWalletAssetUnstakingRatio(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+        selectWalletAssetUnstakingRatio(state, assetKey, undefined, deviceKey),
     );
     const { applyStyle } = useNativeStyles();
     const availableRatio = 1 - (stakingRatio ?? 0) - (unstakingRatio ?? 0);

@@ -5,8 +5,8 @@ import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column, IconButton, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CaretLeftIcon } from '@trezor/icons';
@@ -37,16 +37,18 @@ const AssetDetailBackButton = () => {
     );
 };
 
-export const AssetDetailName = () => {
-    const assetKey = useSelector(state =>
-        selectRoutedAssetKey(state, selectSelectedDeviceKey(state)),
-    );
+type AssetDetailNameProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailName = ({ deviceKey }: AssetDetailNameProps) => {
+    const assetKey = useSelector(state => selectRoutedAssetKey(state, deviceKey));
     const { NetworkNameFormatter } = useFormatters();
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
 
     return (

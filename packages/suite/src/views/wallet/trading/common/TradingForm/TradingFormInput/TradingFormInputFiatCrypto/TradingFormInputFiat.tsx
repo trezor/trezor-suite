@@ -186,8 +186,8 @@ const TradingFormInputFiatContent = ({
 };
 
 export const TradingFormInputFiat = (props: TradingFormInputFiatCryptoProps) => {
-    const { type } = useTradingFormContext();
-    const asset = useSelectedTradingAsset(type);
+    const { type, deviceKey } = useTradingFormContext();
+    const asset = useSelectedTradingAsset(type, deviceKey);
 
     if (!asset) {
         return <TradingFormInputAmountPlaceholder name={props.fiatInputName} />;

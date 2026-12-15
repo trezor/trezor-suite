@@ -3,12 +3,13 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     injectAddressValidator,
     injectGetNamedAddressSupport,
     selectNetworkSymbolForProtocol,
 } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import { parseTransferUri } from '@suite-common/transfer-uri';
 import {
@@ -64,12 +65,18 @@ type AddressInputNavigationProp = StackToStackCompositeNavigationProps<
 >;
 
 type AddressInputProps = {
+    deviceKey: DeviceKey | undefined;
     index: number;
     accountKey: AccountKey;
     onQrNetworkMismatch?: (qrNetworkSymbol: NetworkSymbol | null) => void;
 };
 
-export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: AddressInputProps) => {
+export const AddressInput = ({
+    deviceKey,
+    index,
+    accountKey,
+    onQrNetworkMismatch,
+}: AddressInputProps) => {
     const addressFieldName = getOutputFieldName(index, 'address');
     const utxoLabelFieldName = getOutputFieldName(index, 'label');
     const tokenFieldName = getOutputFieldName(index, 'token');
@@ -88,7 +95,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         selectAccountByKey(state, accountKey),
     );
     const deviceAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
+        selectVisibleDeviceAccounts(state, deviceKey),
     );
     const navigation = useNavigation<AddressInputNavigationProp>();
 
@@ -264,6 +271,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                 {/* turned off for tokens until it's fixed. */}
                 {!outputToken && (
                     <SendFormLabelEditable
+                        deviceKey={deviceKey}
                         label={utxoLabel ?? null}
                         onLabelChange={newUtxoLabel => {
                             setValue(utxoLabelFieldName, newUtxoLabel, {

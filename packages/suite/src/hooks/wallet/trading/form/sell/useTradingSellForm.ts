@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     TRADING_FORM_AMOUNT_IN_CRYPTO,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -37,7 +37,9 @@ import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes
 import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 
-export const useTradingSellForm = (): TradingSellFormContextProps => {
+export const useTradingSellForm = (
+    deviceKey: DeviceKey | undefined,
+): TradingSellFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it is never recomputed --
     // `isFormInvalid` would miss every error added or cleared between resets. Naming `formState`,
@@ -56,11 +58,12 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
 
-    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
-
-    const account = useSelector(state =>
-        selectTradingSendAccount(state, type, selectSelectedDeviceKey(state)),
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(
+        type,
+        deviceKey,
     );
+
+    const account = useSelector(state => selectTradingSendAccount(state, type, deviceKey));
 
     useServerEnvironment();
 
@@ -141,6 +144,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const helpers = useSellFormInputs({
         account,
+        deviceKey,
         methods,
         setAmountLimits,
         changeFeeLevel,
@@ -179,6 +183,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     return {
         type,
+        deviceKey,
         form: {
             state: {
                 isFormLoading,

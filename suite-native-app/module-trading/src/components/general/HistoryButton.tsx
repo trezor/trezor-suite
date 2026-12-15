@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedBox, HStack, Text, buttonSizeToDimensionsMap } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
@@ -27,6 +28,10 @@ export type NavigationProps = TabToStackCompositeNavigationProp<
     RootStackParamList
 >;
 
+type HistoryButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
 const TRADE_HISTORY_BUTTON_TEST_ID = '@trading/history/button';
 
 const buttonStyle = prepareNativeStyle(utils => ({
@@ -40,13 +45,13 @@ const buttonStyle = prepareNativeStyle(utils => ({
 
 const isAndroid = Platform.OS === 'android';
 
-export const HistoryButton = () => {
+export const HistoryButton = ({ deviceKey }: HistoryButtonProps) => {
     const { applyStyle } = useNativeStyles();
     const navigation = useNavigation<NavigationProps>();
     const activeTradingType = useSelector(selectActiveTradingType);
     const isMountedRecently = useMountedRecentlyFlag(activeTradingType);
 
-    const { totalTrades } = useWatchAllTrades();
+    const { totalTrades } = useWatchAllTrades(deviceKey);
     const shouldHideButton = useSelector(selectIsAmountInputActive);
 
     const handleOnPress = () =>

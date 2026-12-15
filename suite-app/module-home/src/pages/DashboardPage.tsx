@@ -49,7 +49,7 @@ const DashboardAsItWas = ({ deviceKey }: DashboardAsItWasProps) => (
             <OnboardingFeedbackBanner />
         </Column>
         <DashboardPromoBanner deviceKey={deviceKey} />
-        <AssetsView />
+        <AssetsView deviceKey={deviceKey} />
     </Column>
 );
 

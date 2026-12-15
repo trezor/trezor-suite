@@ -1,6 +1,7 @@
 import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type RouterRootState, selectRouterApp } from '@suite/router';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 
 import { SHOULD_ROUTER_APP_START_DISCOVERY } from './config';
@@ -22,8 +23,9 @@ type DeviceReadyRootState = DeviceRootState & DeviceLockRootState;
 export const selectIsDeviceReadyToStartDiscovery = (
     state: DeviceReadyRootState,
     becomesAcquired: boolean,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     const isDeviceLocked = selectIsDeviceLocked(state);
 
     return (

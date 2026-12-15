@@ -71,7 +71,7 @@ describe('useWatchAllTrades', () => {
         });
 
     const renderUseWatchAllTrades = (store: Store<State>) =>
-        renderHookWithTradingProvider(() => useWatchAllTrades(), {
+        renderHookWithTradingProvider(() => useWatchAllTrades(DEVICE_KEY), {
             services: { analytics: mockNativeAnalytics(), store },
         });
 

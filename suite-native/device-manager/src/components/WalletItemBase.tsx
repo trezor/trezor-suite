@@ -1,13 +1,12 @@
 import { Pressable } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type WithSuiteSyncAndDeviceState,
     selectIsSuiteSyncDebugEnabled,
     selectSuiteSyncOwnerForDeviceStaticId,
 } from '@suite-common/suite-sync';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { HStack, Radio, Text } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
@@ -26,6 +25,7 @@ type WalletItemBaseProps = {
     isSelectable: boolean;
     isSelected: boolean;
     device?: TrezorDevice;
+    selectedDeviceKey: DeviceKey | undefined;
     baseCurrencyAmount?: BaseCurrencyAmount;
 };
 
@@ -64,9 +64,14 @@ const labelStyle = prepareNativeStyle(() => ({
     flex: 1,
 }));
 
-const SuiteSyncWalletDebug = ({ device }: { device?: TrezorDevice }) => {
+type SuiteSyncWalletDebugProps = {
+    device?: TrezorDevice;
+    selectedDeviceKey: DeviceKey | undefined;
+};
+
+const SuiteSyncWalletDebug = ({ device, selectedDeviceKey }: SuiteSyncWalletDebugProps) => {
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+        selectIsLabellingAllowed(state, selectedDeviceKey),
     );
     const isSuiteSyncDebugEnabled = useSelector(selectIsSuiteSyncDebugEnabled);
 
@@ -103,6 +108,7 @@ export const WalletItemBase = ({
     isSelected,
     isSelectable,
     device,
+    selectedDeviceKey,
     baseCurrencyAmount,
 }: WalletItemBaseProps) => {
     const { applyStyle } = useNativeStyles();
@@ -130,10 +136,11 @@ export const WalletItemBase = ({
                     >
                         <WalletLabel
                             deviceStaticSessionId={device?.state?.staticSessionId}
+                            deviceKey={selectedDeviceKey}
                             fallbackLabel={fallbackLabel}
                         />
                     </Text>
-                    <SuiteSyncWalletDebug device={device} />
+                    <SuiteSyncWalletDebug device={device} selectedDeviceKey={selectedDeviceKey} />
                 </HStack>
 
                 <HStack alignItems="center" spacing="sp12">

@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Translation } from '@suite-native/intl';
 import {
     type DeviceAuthenticityStackParamList,
@@ -17,7 +18,11 @@ type NavigationProp = StackToStackCompositeNavigationProps<
     DeviceSettingsStackParamList
 >;
 
-export const DeviceAuthenticityCard = () => {
+type DeviceAuthenticityCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceAuthenticityCard = ({ deviceKey }: DeviceAuthenticityCardProps) => {
     const navigation = useNavigation<NavigationProp>();
 
     const handleOnPress = () => {
@@ -26,6 +31,7 @@ export const DeviceAuthenticityCard = () => {
 
     return (
         <DeviceSettingsItemCard
+            deviceKey={deviceKey}
             icon="shield"
             onPress={handleOnPress}
             title={<Translation id="moduleDeviceSettings.authenticity.title" />}

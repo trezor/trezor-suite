@@ -36,6 +36,7 @@ export const BackupAndPassphraseCard = ({ deviceKey }: BackupAndPassphraseCardPr
 
     return (
         <DeviceSettingsItemCard
+            deviceKey={deviceKey}
             icon="wallet"
             title={<Translation id="moduleDeviceSettings.backupAndPassphrase.title" />}
             subtitle={<Translation id="moduleDeviceSettings.backupAndPassphrase.description" />}

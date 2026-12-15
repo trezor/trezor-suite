@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useThrottle } from 'react-use';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { selectVisibleDeviceAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -15,15 +15,16 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { buildSellAssetRows } from '../utils/buildSellAssetRows';
 
 export type UseSellAssetRowsProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbolFilter: NetworkSymbol | undefined;
 };
 
-export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsProps): {
+export function useSellAssetRows({ deviceKey, networkSymbolFilter }: UseSellAssetRowsProps): {
     assetRows: AssetRowOption[];
     networks: NetworkSymbol[];
 } {
     const accounts = useSelector(state =>
-        selectVisibleDeviceAccountsWithSuiteSyncLabel(state, selectSelectedDeviceKey(state)),
+        selectVisibleDeviceAccountsWithSuiteSyncLabel(state, deviceKey),
     );
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const fiatRates = useSelector(selectCurrentFiatRates);

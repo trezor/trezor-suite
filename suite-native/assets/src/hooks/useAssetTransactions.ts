@@ -4,7 +4,7 @@ import { shallowEqual, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { type AssetDetailState, selectWalletAssetAccountKeys } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
@@ -25,11 +25,13 @@ import { getAssetTransactionsView } from '../utils/getAssetTransactionsView';
 type UseAssetTransactionsParams = {
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const useAssetTransactions = ({
     networkSymbol,
     tokenContract,
+    deviceKey,
 }: UseAssetTransactionsParams) => {
     const perPage = getTxsPerPage(getNetworkType(networkSymbol));
 
@@ -40,17 +42,12 @@ export const useAssetTransactions = ({
                 networkSymbol,
                 tokenContract,
                 perPage,
-                selectSelectedDeviceKey(state),
+                deviceKey,
             ),
         shallowEqual,
     );
     const assetAccountKeys = useSelector((state: AssetDetailState) =>
-        selectWalletAssetAccountKeys(
-            state,
-            networkSymbol,
-            tokenContract,
-            selectSelectedDeviceKey(state),
-        ),
+        selectWalletAssetAccountKeys(state, networkSymbol, tokenContract, deviceKey),
     );
 
     const [visibleCount, setVisibleCount] = useState<number>(perPage);
@@ -63,7 +60,7 @@ export const useAssetTransactions = ({
         clearFailedAccountKeys,
         reopenHistories,
     } = useAccountPageFetching(perPage);
-    const refreshAssetPrice = useRefreshAssetPrice({ networkSymbol, tokenContract });
+    const refreshAssetPrice = useRefreshAssetPrice({ networkSymbol, tokenContract, deviceKey });
     const { isRefreshing, refreshAccountsAndLatestTransactions } = useRefreshAccounts({
         accountKeys: accountHistories.map(accountHistory => accountHistory.accountKey),
         perPage,

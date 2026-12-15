@@ -54,6 +54,7 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     const { expandedGroupKeys, toggleGroup } = useExpandableGroups<AssetGroupKey>();
 
     const { listItems, networks } = useBuildTradingAssetOptions({
+        deviceKey: selectedDeviceKey,
         search: throttledSearch,
         networkSymbol: networkFilter,
         expandedGroupKeys,

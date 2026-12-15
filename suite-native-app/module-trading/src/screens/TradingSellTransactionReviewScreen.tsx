@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingStackRoutes } from '@suite-native/navigation';
 import { useSellAnalyticReportCallback } from '@suite-native/trading-analytics';
 import { type TradingStackScreenProps } from '@suite-native/trading-types';
@@ -12,6 +15,7 @@ export const TradingSellTransactionReviewScreen = ({
     route,
 }: TradingSellTransactionReviewScreenProps) => {
     const { accountKey, tokenContract, orderId } = route.params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const {
         signAndSendTransaction,
@@ -24,6 +28,7 @@ export const TradingSellTransactionReviewScreen = ({
     return (
         <TradingTransactionReview
             accountKey={accountKey}
+            deviceKey={selectedDeviceKey}
             tokenContract={tokenContract}
             orderId={orderId}
             tradingType="sell"

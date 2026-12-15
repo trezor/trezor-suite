@@ -1,7 +1,7 @@
 import { type MouseEvent, type ReactNode } from 'react';
 
 import { type Route, gotoThunk } from '@suite/router';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
 import { selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
@@ -20,6 +20,7 @@ type AssetActionButtonRoute = Extract<
 >;
 
 type AssetActionButtonProps = {
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
     onClick?: () => void;
     symbol: NetworkSymbol;
@@ -28,6 +29,7 @@ type AssetActionButtonProps = {
 };
 
 export const AssetActionButton = ({
+    deviceKey,
     children,
     onClick: onButtonClick,
     symbol,
@@ -36,9 +38,7 @@ export const AssetActionButton = ({
 }: AssetActionButtonProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { toggleCoinFilter, setSearchString } = useAccountSearch();
-    const accounts = useSelector(state =>
-        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
-    );
+    const accounts = useSelector(state => selectVisibleDeviceAccounts(state, deviceKey));
 
     const onClick = (e: MouseEvent<HTMLButtonElement>) => {
         onButtonClick?.();

@@ -37,6 +37,7 @@ export const CoinProtocolRenderer = ({
     const { dispatch, addressValidator } = useServices(injectDispatch, injectAddressValidator);
     const selectedAccountSymbol = useSelector(selectSelectedAccountSymbol);
     const routeName = useSelector(selectRouteName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const networkSymbol = useSelector(state =>
         selectNetworkSymbolForProtocol(state, notification.scheme),
@@ -44,7 +45,7 @@ export const CoinProtocolRenderer = ({
     const displaySymbol = networkSymbol && <AssetSymbol networkSymbol={networkSymbol} />;
     const networkName = networkSymbol && getNetworkDisplaySymbolName(networkSymbol);
     const networkAccounts = useSelector(state =>
-        selectDeviceAccountsByNetworkSymbol(state, networkSymbol, selectSelectedDeviceKey(state)),
+        selectDeviceAccountsByNetworkSymbol(state, networkSymbol, selectedDeviceKey),
     ).filter(a => new BigNumber(a.balance).gt(0));
     const isOnSendPage = routeName === 'wallet-send' && selectedAccountSymbol === networkSymbol;
 

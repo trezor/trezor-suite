@@ -3,8 +3,9 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { useAtomValue } from 'jotai';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { selectIsSuiteSyncFeatureAvailable } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { TitledSection } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -19,10 +20,14 @@ import { isDevUtilsEnabledAtom } from '@suite-native/storage';
 import { AppSettingsCardWithIconLayout } from './AppSettingsCardWithIconLayout';
 import { useSettingsNavigateTo } from '../navigation/useSettingsNavigateTo';
 
-export const FeaturesSettings = () => {
+type FeaturesSettingsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FeaturesSettings = ({ deviceKey }: FeaturesSettingsProps) => {
     const isDevUtilsEnabled = useAtomValue(isDevUtilsEnabledAtom);
     const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
     const isSuiteSyncFeatureAvailable = useSelector(selectIsSuiteSyncFeatureAvailable);
 

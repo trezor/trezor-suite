@@ -79,7 +79,7 @@ export const HomeScreen = () => {
     return (
         <ScreenPerformanceRoot screen="home" isReady={isScreenReady}>
             <Screen
-                header={<DeviceManagerScreenHeader />}
+                header={<DeviceManagerScreenHeader deviceKey={selectedDeviceKey} />}
                 isScrollable={isScrollable}
                 noHorizontalPadding={isPortfolioContentVisible}
                 noBottomPadding={!isScrollable}

@@ -3,7 +3,11 @@ import * as Sentry from '@sentry/core';
 
 import { setAnalyticsConfirmedAndEnabled } from '@suite/sentry';
 import { type AnalyticsRootState, selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type LogsSliceRootState,
     redactDevice,
@@ -54,8 +58,9 @@ export const reportToSentryThunk =
     (error: any) => (_: Dispatch<UnknownAction>, getState: () => ReportToSentryThunkState) => {
         const instanceId = selectAnalyticsInstanceId(getState());
         const enabledNetworks = selectEnabledNetworks(getState());
-        const device = selectSelectedDevice(getState());
-        const discovery = selectDiscovery(getState(), device?.key);
+        const deviceKey = selectSelectedDeviceKey(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
+        const discovery = selectDiscovery(getState(), deviceKey);
         const redactedActionsLog = selectRedactedActionsLog(getState(), true);
 
         Sentry.withScope(scope => {

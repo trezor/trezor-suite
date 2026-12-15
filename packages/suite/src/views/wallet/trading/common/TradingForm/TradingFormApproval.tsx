@@ -4,7 +4,8 @@ import { type ExchangeTrade } from 'invity-api';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingFormAccountRootState,
     selectTradingExchangeSelectedQuote,
@@ -26,6 +27,7 @@ import { useExchangeApproval } from '#src/hooks/wallet/trading/form/exchange/use
 import { type GetTradingExchangeCryptoInfo } from '#src/hooks/wallet/trading/form/useTradingExchangeCryptoAndProviderInfo';
 
 type TradingFormApprovalProps = {
+    deviceKey: DeviceKey | undefined;
     isComposing: boolean;
     isFormInvalid: boolean;
     refreshQuotes: () => Promise<void>;
@@ -36,6 +38,7 @@ type TradingFormApprovalProps = {
 };
 
 export const TradingFormApproval = ({
+    deviceKey,
     isComposing,
     isFormInvalid,
     refreshQuotes,
@@ -48,13 +51,13 @@ export const TradingFormApproval = ({
 
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const account = useSelector((reduxState: TradingFormAccountRootState) =>
-        selectTradingSendAccount(reduxState, 'exchange', selectSelectedDeviceKey(reduxState)),
+        selectTradingSendAccount(reduxState, 'exchange', deviceKey),
     );
     const { confirmApproval } = useExchangeApproval({ account });
     const { currentAllowance } = useTradingExchangeAllowance({ account });
 
     const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
     const areFeesLoading = useSelector((state: FeesRootState) =>
         selectAreFeesLoading(state, account?.symbol),

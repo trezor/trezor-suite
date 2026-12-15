@@ -53,7 +53,8 @@ export const TradingOfferSell = ({
     const { analytics } = useServices(injectDesktopAnalytics);
     const { handleClick: handleRequestClick, disabled: isRequesting } = useAsyncClickHandler();
     const { handleClick: handleSendClick, disabled: isSending } = useAsyncClickHandler();
-    const { account, confirmTrade, addBankAccount, sendTransaction } = useTradingSellTradeActions();
+    const { account, confirmTrade, addBankAccount, sendTransaction } =
+        useTradingSellTradeActions(deviceKey);
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account?.deviceState);
     const formStep = useSelector(selectTradingSellFormStep);
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);

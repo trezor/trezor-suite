@@ -16,6 +16,7 @@ import {
     selectIsSuiteSyncEnabled,
     selectIsSuiteSyncInitPossible,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type StaticSessionId } from '@trezor/connect';
 
 export type SelectIsLabelActionEnabledState = WithSuiteSyncAndDeviceState &
@@ -27,6 +28,7 @@ export const selectIsLabelActionEnabled = (
     state: SelectIsLabelActionEnabledState,
     deviceStaticSessionId: StaticSessionId,
     legacyEntityKey: string,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
     const isSuiteSyncEnabled = selectIsSuiteSyncEnabled(state);
 
@@ -47,11 +49,12 @@ export const selectIsLabelActionEnabled = (
 
     const isSuiteSyncInitPossible = selectIsSuiteSyncInitPossible(state, deviceStaticSessionId);
 
-    const isLegacyLabelingInitPossible = selectIsLabelingInitPossible(state);
+    const isLegacyLabelingInitPossible = selectIsLabelingInitPossible(state, deviceKey);
     const isLegacyLabelingEnabled = selectIsLabelingAvailableForEntity(
         state,
         legacyEntityKey,
         deviceStaticSessionId,
+        deviceKey,
     );
 
     return isSuiteSyncInitPossible || isLegacyLabelingEnabled || isLegacyLabelingInitPossible;

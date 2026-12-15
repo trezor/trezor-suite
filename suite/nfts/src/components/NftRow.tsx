@@ -2,8 +2,8 @@ import { shallowEqual, useSelector } from 'react-redux';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -38,6 +38,7 @@ type NftRowProps = {
     assetKey: WalletAssetKey;
     isHidden: boolean;
     accountKey?: AccountKey;
+    deviceKey: DeviceKey | undefined;
     isOpen: boolean;
     onToggle: (assetKey: WalletAssetKey) => void;
     onVisibilityChange: ChangeNftCollectionVisibility;
@@ -47,29 +48,17 @@ export const NftRow = ({
     assetKey,
     isHidden,
     accountKey,
+    deviceKey,
     isOpen,
     onToggle,
     onVisibilityChange,
 }: NftRowProps) => {
     const collection = useSelector(
-        (state: NftState) =>
-            selectNftCollection(
-                state,
-                assetKey,
-                isHidden,
-                accountKey,
-                selectSelectedDeviceKey(state),
-            ),
+        (state: NftState) => selectNftCollection(state, assetKey, isHidden, accountKey, deviceKey),
         shallowEqual,
     );
     const explorerUrl = useSelector((state: NftState) =>
-        selectNftCollectionExplorerUrl(
-            state,
-            assetKey,
-            isHidden,
-            accountKey,
-            selectSelectedDeviceKey(state),
-        ),
+        selectNftCollectionExplorerUrl(state, assetKey, isHidden, accountKey, deviceKey),
     );
     const { NetworkNameFormatter } = useFormatters();
 

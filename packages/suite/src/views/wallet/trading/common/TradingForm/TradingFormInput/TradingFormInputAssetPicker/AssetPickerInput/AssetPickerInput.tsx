@@ -2,7 +2,6 @@ import { memo, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { type TranslationKey, useTranslation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TRADING_FORM_CRYPTO_CURRENCY_SELECT,
     type TRADING_FORM_RECEIVE_CRYPTO_CURRENCY_SELECT,
@@ -50,11 +49,9 @@ export const AssetPickerInput = memo(function AssetPickerInputInner({
     const { watch } = useFormContext<TradingFormValues>();
     const value = watch(name);
     const { translationString } = useTranslation();
-    const { type } = useTradingFormContext();
+    const { type, deviceKey } = useTradingFormContext();
     const { isLoading } = useTradingCatalogStatus(TRADING_SECTION_CATALOGS[type]);
-    const isDiscoveryRunning = useSelector(state =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
-    );
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const isBusy = isLoading || isDiscoveryRunning;
 
     const content = useMemo(() => {

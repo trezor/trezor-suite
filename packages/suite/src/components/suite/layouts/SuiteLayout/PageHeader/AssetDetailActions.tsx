@@ -76,7 +76,7 @@ export const AssetDetailActions = ({ deviceKey }: AssetDetailActionsProps) => {
 
     return (
         <Row gap={12}>
-            <AssetDetailMenu assetKey={assetKey} />
+            <AssetDetailMenu assetKey={assetKey} deviceKey={deviceKey} />
             <TradeActions
                 source={{ from: 'asset/header', networkSymbol, contractAddress }}
                 prefill={{ buy: buyPrefill, sell: sellPrefill }}

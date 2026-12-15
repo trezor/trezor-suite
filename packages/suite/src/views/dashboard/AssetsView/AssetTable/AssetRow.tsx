@@ -7,7 +7,6 @@ import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { type AssetFiatBalance } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -18,6 +17,7 @@ import {
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
 import { type NetworksRootState } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenDefinitionsRootState,
     selectCoinDefinitions,
@@ -52,6 +52,7 @@ import { AssetTableExtraRowsSection as Section } from './AssetTableExtraRowsSect
 import { AssetTokenRow } from './AssetTokenRow';
 
 export interface AssetTableRowProps {
+    deviceKey: DeviceKey | undefined;
     network: Network;
     failed: boolean;
     assetNativeCryptoBalance: AmountUnit;
@@ -64,6 +65,7 @@ export interface AssetTableRowProps {
 
 export const AssetRow = memo(
     ({
+        deviceKey,
         network,
         failed,
         assetNativeCryptoBalance,
@@ -105,7 +107,7 @@ export const AssetRow = memo(
                 selectStakeableStakingProductDescriptorBySymbol(state, symbol) !== null,
         );
         const assetStakingBalance = useSelector((state: StakingDeviceRootState) =>
-            selectDashboardAssetStakingAmount(state, symbol, selectSelectedDeviceKey(state)),
+            selectDashboardAssetStakingAmount(state, symbol, deviceKey),
         );
         const shouldRenderStakingRow = isPositiveBalance(assetStakingBalance);
 
@@ -158,7 +160,7 @@ export const AssetRow = memo(
                         </Section>
                     </Table.Cell>
                     <Table.Cell padding={{ left: 0 }}>
-                        <AssetCoinName network={network} />
+                        <AssetCoinName deviceKey={deviceKey} network={network} />
                     </Table.Cell>
                     <Table.Cell>
                         {!failed ? (
@@ -208,6 +210,7 @@ export const AssetRow = memo(
                         <Row gap={16}>
                             {isStakeNetwork && (
                                 <AssetActionButton
+                                    deviceKey={deviceKey}
                                     symbol={symbol}
                                     onClick={onStakeButtonClick}
                                     routeName="earn-staking-position"
@@ -221,6 +224,7 @@ export const AssetRow = memo(
                                 !isBuyDisabled &&
                                 isBuyAvailable && (
                                     <AssetActionButton
+                                        deviceKey={deviceKey}
                                         symbol={symbol}
                                         routeName="wallet-trading-buy"
                                         data-testid={`@dashboard/asset/${symbol}/buy-button`}

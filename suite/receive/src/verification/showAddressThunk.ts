@@ -5,10 +5,11 @@ import { closeModal, preserveModal, removePreserveModal } from '@suite/modal';
 import {
     type DeviceRootState,
     acquireDeviceThunk,
+    selectDeviceByKey,
     selectIsDevicePinLocked,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type WalletSettingsRootState,
@@ -25,16 +26,16 @@ type ShowAddressThunkState = DeviceRootState &
 
 type ShowAddressThunkDeps = WithServices<DesktopAnalyticsDep>;
 
-type ShowAddressThunkParams = { path: string };
+type ShowAddressThunkParams = { path: string; deviceKey: DeviceKey | undefined };
 
 export const showAddressThunk =
-    ({ path }: ShowAddressThunkParams) =>
+    ({ path, deviceKey }: ShowAddressThunkParams) =>
     async (
         dispatch: Dispatch,
         getState: () => ShowAddressThunkState,
         extra: ShowAddressThunkDeps,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         const account = selectSelectedAccount(getState());
 
         if (!device || !account) return;

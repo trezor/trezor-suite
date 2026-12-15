@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     notificationsActions,
     selectHasUnseenTransactionNotifications,
@@ -18,6 +19,7 @@ type ActivityCenterTab = 'notifications' | 'system' | 'releaseNotes';
 
 export const ActivityCenterScreen = () => {
     const { dispatch } = useServices(injectDispatch);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const hasUnseenNotifications = useSelector(selectHasUnseenTransactionNotifications);
     const [activeTab, setActiveTab] = useState<ActivityCenterTab>('notifications');
 
@@ -56,7 +58,7 @@ export const ActivityCenterScreen = () => {
                     <SubTabs items={tabs} value={activeTab} onChange={setActiveTab} />
                 </Box>
                 <Box flex={1} justifyContent="center">
-                    <ActivityCenterTabContent activeTab={activeTab} />
+                    <ActivityCenterTabContent activeTab={activeTab} deviceKey={selectedDeviceKey} />
                 </Box>
             </VStack>
         </Screen>

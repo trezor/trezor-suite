@@ -1,8 +1,9 @@
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey } from '@suite-common/device';
 import { stakingBroadcastResultSchema } from '@suite-common/earn-staking-common';
 import {
     fetchAndUpdateAccountThunk,
     notifyEarnTransactionBroadcastThunk,
+    selectDeviceKeyByAccountKey,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -112,7 +113,10 @@ export const broadcastStakingStepThunk = createThunk<
         await dispatch(
             notifyEarnTransactionBroadcastThunk({
                 account,
-                device: selectSelectedDevice(getState()),
+                device: selectDeviceByKey(
+                    getState(),
+                    selectDeviceKeyByAccountKey(getState(), account.key),
+                ),
                 txid,
                 flow,
             }),

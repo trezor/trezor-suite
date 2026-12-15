@@ -26,7 +26,7 @@ export const Passphrase = ({ deviceKey, isDeviceLocked }: PassphraseProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const handleChange = () => {
-        dispatch(applySettingsThunk({ use_passphrase: !isDeviceProtectedByPassphrase }));
+        dispatch(applySettingsThunk({ use_passphrase: !isDeviceProtectedByPassphrase, deviceKey }));
         analytics.report({
             type: events.settingsDeviceChangePassphraseProtectionEvent.name,
             payload: {

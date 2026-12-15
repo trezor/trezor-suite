@@ -3,12 +3,9 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import {
-    type DeviceRootState,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { selectCurrentFreshAddress } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectDeviceKeyByAccountKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -38,12 +35,14 @@ import { ReceiveBlockedDeviceCompromisedScreen } from '../screens/ReceiveBlocked
 import { type ReceiveAddressListRootState } from '../selectors';
 
 type ReceiveAddressContentProps = {
+    deviceKey: DeviceKey | undefined;
     accountKey: AccountKey;
     tokenContract?: TokenAddress;
     closeActionType: CloseActionType;
 };
 
 export const ReceiveAddressContent = ({
+    deviceKey,
     accountKey,
     tokenContract,
     closeActionType,
@@ -70,10 +69,7 @@ export const ReceiveAddressContent = ({
     );
 
     const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
-        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(
-            state,
-            selectSelectedDeviceKey(state),
-        ),
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, deviceKey),
     );
     // The device of the account verifies its address, whichever device is selected.
     const isPortfolioTrackerDevice = useSelector((state: AccountsRootState & DeviceRootState) =>
@@ -127,10 +123,14 @@ export const ReceiveAddressContent = ({
             >
                 <VStack marginBottom="sp16" spacing="sp16" flex={1}>
                     {isDiscoveryFailed ? (
-                        <AccountDiscoveryFailedBanner accountKey={accountKey} />
+                        <AccountDiscoveryFailedBanner
+                            deviceKey={deviceKey}
+                            accountKey={accountKey}
+                        />
                     ) : (
                         <>
                             <ReceiveAddressCard
+                                deviceKey={deviceKey}
                                 accountKey={accountKey}
                                 address={currentFreshAddress.address}
                                 tokenContract={tokenContract}

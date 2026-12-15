@@ -12,6 +12,7 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import { transactionsInitialState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -34,6 +35,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { AssetDetailStakingBanner } from './AssetDetailStakingBanner';
 
 const DEVICE_STATE = 'aliceWallet@device:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 const ETH = asNetworkSymbol('eth');
 const SOL = asNetworkSymbol('sol');
 const ADA = asNetworkSymbol('ada');
@@ -167,7 +169,7 @@ const renderStakingBanner = async ({
     const store = createStoreFromPreloadedState({
         networks: mockNetworksState([account.symbol]),
         discreetMode: { isActive: isDiscreetMode },
-        device: { selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } } },
+        device: { selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } } },
         earn: {
             staking: mockStakingState({
                 platform: 'mobile',
@@ -184,7 +186,7 @@ const renderStakingBanner = async ({
     });
     const analyticsServices: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
 
-    await renderWithStoreProvider(<AssetDetailStakingBanner />, {
+    await renderWithStoreProvider(<AssetDetailStakingBanner deviceKey={DEVICE_KEY} />, {
         services: { store, ...analyticsServices },
     });
 

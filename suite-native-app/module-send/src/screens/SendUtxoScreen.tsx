@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFilteredUtxos } from '@suite-common/transaction-search';
 import {
     type AccountsRootState,
@@ -45,6 +46,7 @@ export const SendUtxoScreen = ({
 
     const [tempSelectedUtxos, setTempSelectedUtxos] = useState<Utxo[]>(selectedUtxos ?? []);
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
@@ -131,6 +133,7 @@ export const SendUtxoScreen = ({
 
                 {filteredUtxos.length > 0 ? (
                     <UtxoList
+                        deviceKey={selectedDeviceKey}
                         deviceStaticSessionId={account.deviceState}
                         utxos={filteredUtxos}
                         selectedUtxos={tempSelectedUtxos}

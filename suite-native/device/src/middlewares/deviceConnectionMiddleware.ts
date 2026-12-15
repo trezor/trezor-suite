@@ -5,7 +5,12 @@ import {
     createListenerMiddleware,
 } from '@reduxjs/toolkit';
 
-import { deviceActions, selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    deviceActions,
+    selectDeviceByKey,
+    selectDevices,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import {
@@ -218,7 +223,7 @@ deviceConnectionMiddleware.startListening({
     predicate: action => persistentDeviceDataActions.setDiscoveryEntropyCheckResult.match(action),
     effect: (_action: UnknownAction, { getState }) => {
         if (!navigationContainerRef.isReady()) return;
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) return;
         const failedCheck = selectCompromisedDeviceFailedCheck(getState(), device);
         if (failedCheck !== 'entropy-discovery') return;

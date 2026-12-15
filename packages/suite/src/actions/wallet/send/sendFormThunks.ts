@@ -20,7 +20,11 @@ import {
     preserveModal,
     selectIsTransactionReviewActive,
 } from '@suite/modal';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type MetadataAddPayload } from '@suite-common/metadata-types';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
@@ -297,7 +301,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
         },
         { dispatch, getState, extra },
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device || !selectedAccount) return;
 
         const yieldApproval = selectYieldApprovalInReview(getState());
@@ -318,7 +322,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             }),
         ).unwrap();
 
-        const signingDevice = selectSelectedDevice(getState());
+        const signingDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (
             signingDevice?.path !== device.path ||
             signingDevice.instance !== device.instance ||

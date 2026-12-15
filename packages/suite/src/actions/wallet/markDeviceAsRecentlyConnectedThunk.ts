@@ -1,7 +1,8 @@
 import {
     DEVICE_MODULE_PREFIX,
     type DeviceRootState,
-    selectSelectedDevice,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type Device } from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
@@ -21,7 +22,7 @@ export const markDeviceAsRecentlyConnectedThunk = createThunk<
     Device,
     { state: MarkDeviceAsRecentlyConnectedThunkState }
 >(`${DEVICE_MODULE_PREFIX}/handleDeviceConnect`, (device, { dispatch, getState }) => {
-    const selectedDevice = selectSelectedDevice(getState());
+    const selectedDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
     // Do not show tooltip if it's the first device (selectedDevice undefined), or a physical device matching a currently selected remembered wallet
     if (

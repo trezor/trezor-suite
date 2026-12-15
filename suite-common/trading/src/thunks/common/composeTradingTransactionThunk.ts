@@ -1,6 +1,10 @@
 import { isRejected } from '@reduxjs/toolkit';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeFeeLevelsError,
@@ -90,7 +94,7 @@ export const composeTradingTransactionThunk = createThunk<
         const { composed, selectedFee } = selectTradingComposedTransactionInfo(getState());
         const network = getNetwork(account.symbol);
         const feeInfo = selectConvertedNetworkFeeInfo(getState(), account.symbol);
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!composed || !feeInfo) {
             return rejectWithValue({

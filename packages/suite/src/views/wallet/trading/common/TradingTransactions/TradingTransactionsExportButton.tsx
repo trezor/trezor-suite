@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     selectDeviceHasTradingTrades,
@@ -11,12 +11,19 @@ import { DownloadSimpleIcon } from '@trezor/icons';
 
 import { useTradingHistoryExport } from './useTradingHistoryExport';
 
-export const TradingTransactionsExportButton = () => {
+type TradingTransactionsExportButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingTransactionsExportButton = ({
+    deviceKey,
+}: TradingTransactionsExportButtonProps) => {
     const hasTrades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
-        selectDeviceHasTradingTrades(state, selectSelectedDeviceKey(state)),
+        selectDeviceHasTradingTrades(state, deviceKey),
     );
 
-    const { mutate: exportTradeHistory, isPending: isExporting } = useTradingHistoryExport();
+    const { mutate: exportTradeHistory, isPending: isExporting } =
+        useTradingHistoryExport(deviceKey);
 
     if (!hasTrades) {
         return null;

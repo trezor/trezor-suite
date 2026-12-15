@@ -34,7 +34,7 @@ export const usePasswords = (deviceKey: DeviceKey | undefined) => {
 
     const connect = () => {
         setProviderConnecting(true);
-        dispatch(metadataPasswordsActions.initThunk()).finally(() => {
+        dispatch(metadataPasswordsActions.initThunk({ deviceKey })).finally(() => {
             setProviderConnecting(false);
         });
     };

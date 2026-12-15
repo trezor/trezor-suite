@@ -1,5 +1,5 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
@@ -50,7 +50,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
 >(
     `${UNWRAP_NATIVE_TOKEN_PREFIX}/submit`,
     async ({ account, token, unwrapAmount, yieldFlow }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         // An in-flow unwrap belongs to the withdraw funnel, so its failures are reported there
         // rather than as a standalone yield/unwrap. Only the broadcast unwrap transaction is
         // resolved by `useYieldPendingTransactionTracking`, so these pre-broadcast failures are the

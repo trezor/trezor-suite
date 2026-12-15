@@ -44,7 +44,7 @@ export const DeviceSwitchContent = ({ deviceKey }: DeviceSwitchContentProps) => 
     if (!isAnyDeviceSelected || hasOnlyEmptyPortfolioTracker) {
         return (
             <HStack alignItems="center">
-                <DeviceItemIcon />
+                <DeviceItemIcon deviceKey={deviceKey} />
                 <Text variant="body-md-strong">
                     <Translation id="deviceManager.defaultHeader" />
                 </Text>

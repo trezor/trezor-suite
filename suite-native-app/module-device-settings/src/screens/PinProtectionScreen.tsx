@@ -5,13 +5,18 @@ import {
     selectIsDeviceProtectedByPin,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
 
 import { DevicePinActionButton } from '../components/DevicePinActionButton';
 
-const EnablePinCard = () => (
+type PinCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+const EnablePinCard = ({ deviceKey }: PinCardProps) => (
     <>
         <PictogramTitleHeader
             variant="warning"
@@ -22,6 +27,7 @@ const EnablePinCard = () => (
             }
         />
         <DevicePinActionButton
+            deviceKey={deviceKey}
             type="enable"
             buttonColorProps={{ intent: 'warning', priority: 'primary' }}
         >
@@ -30,7 +36,7 @@ const EnablePinCard = () => (
     </>
 );
 
-const DisableOrChangePinCard = () => (
+const DisableOrChangePinCard = ({ deviceKey }: PinCardProps) => (
     <>
         <PictogramTitleHeader
             variant="success"
@@ -39,12 +45,14 @@ const DisableOrChangePinCard = () => (
         />
         <VStack spacing="sp12">
             <DevicePinActionButton
+                deviceKey={deviceKey}
                 type="change"
                 buttonColorProps={{ intent: 'brand', priority: 'primary' }}
             >
                 <Translation id="moduleDeviceSettings.pinProtection.buttons.changePin" />
             </DevicePinActionButton>
             <DevicePinActionButton
+                deviceKey={deviceKey}
                 type="disable"
                 buttonColorProps={{ intent: 'neutral', priority: 'secondary' }}
             >
@@ -72,7 +80,11 @@ export const PinProtectionScreen = () => {
         >
             <Card>
                 <VStack marginTop="sp16" spacing="sp32">
-                    {isDeviceProtectedByPin ? <DisableOrChangePinCard /> : <EnablePinCard />}
+                    {isDeviceProtectedByPin ? (
+                        <DisableOrChangePinCard deviceKey={selectedDeviceKey} />
+                    ) : (
+                        <EnablePinCard deviceKey={selectedDeviceKey} />
+                    )}
                 </VStack>
             </Card>
         </Screen>

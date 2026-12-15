@@ -1,13 +1,13 @@
 import { TotalBalanceCard, TotalBalanceHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectEarnTotalFiatAmount,
     selectIsEarnFiatTotalIncomplete,
     selectIsEarnFiatTotalUnavailable,
     useEarnMissingRateTickersQuery,
 } from '@suite-common/earn';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useYieldOpportunities } from '@suite-common/wallet-core';
 import { Button, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -19,35 +19,26 @@ import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type EarnBalanceCardProps = {
+    deviceKey: DeviceKey | undefined;
     positionsCount: number;
 };
 
-export const EarnBalanceCard = ({ positionsCount }: EarnBalanceCardProps) => {
+export const EarnBalanceCard = ({ deviceKey, positionsCount }: EarnBalanceCardProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { isDiscoveryRunning } = useDiscovery();
     const { yieldOpportunities } = useYieldOpportunities();
-    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
+    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery(deviceKey);
 
     const totalEarnFiatAmount = useSelector(state =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, deviceKey),
     );
 
     const isFiatTotalIncomplete = useSelector(state =>
-        selectIsEarnFiatTotalIncomplete(
-            state,
-            yieldOpportunities,
-            isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsEarnFiatTotalIncomplete(state, yieldOpportunities, isFiatRatesLoading, deviceKey),
     );
 
     const isFiatTotalUnavailable = useSelector(state =>
-        selectIsEarnFiatTotalUnavailable(
-            state,
-            yieldOpportunities,
-            isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading, deviceKey),
     );
 
     const onMyPositionsClick = () => dispatch(gotoThunk({ routeName: 'earn-positions' }));

@@ -59,6 +59,7 @@ export const DeviceConnectionGuardScreen = ({
         <Screen
             header={
                 <ConnectDeviceScreenHeader
+                    deviceKey={selectedDeviceKey}
                     onCancelNavigationTarget={params?.onCancelNavigationTarget}
                 />
             }

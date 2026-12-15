@@ -58,6 +58,8 @@ type DeviceSettingsAction = ThunkAction<
 const deviceChange = mockSuiteDevice({ path: '1' }, { device_id: 'new-device-id' });
 assert(deviceChange.features !== undefined);
 
+const { key: deviceKey } = mockSuiteDevice();
+
 type Fixture = {
     description: string;
     action: () => DeviceSettingsAction;
@@ -288,7 +290,7 @@ const fixture: Fixture[] = [
     },
     {
         description: 'Apply settings',
-        action: () => deviceSettingsActions.applySettingsThunk({ label: 'foo' }),
+        action: () => deviceSettingsActions.applySettingsThunk({ label: 'foo', deviceKey }),
         mocks: { success: true, payload: { message: 'huraa' } },
         result: {
             actions: [
@@ -302,7 +304,7 @@ const fixture: Fixture[] = [
     },
     {
         description: 'Apply settings - connect error',
-        action: () => deviceSettingsActions.applySettingsThunk({ label: 'foo' }),
+        action: () => deviceSettingsActions.applySettingsThunk({ label: 'foo', deviceKey }),
         mocks: { success: false, error: { message: 'eeeh', code: 'Failure_UnknownCode' } },
         result: {
             actions: [
@@ -354,7 +356,7 @@ const fixture: Fixture[] = [
     },
     {
         description: 'Reset device - Cancel - Entropy check not triggered',
-        action: () => deviceSettingsActions.resetDeviceThunk(),
+        action: () => deviceSettingsActions.resetDeviceThunk({ deviceKey }),
         mocks: { success: false, error: { message: 'Canceled', code: 'Method_Cancel' } },
         result: {
             actions: [
@@ -380,7 +382,7 @@ const fixture: Fixture[] = [
     },
     {
         description: 'Reset device - Entropy check success',
-        action: () => deviceSettingsActions.resetDeviceThunk(),
+        action: () => deviceSettingsActions.resetDeviceThunk({ deviceKey }),
         xpubHashes: { "m/84'/0'/0'": 'hash-84' },
         mocks: { success: true, payload: { message: 'whatever' } },
         result: {
@@ -404,7 +406,7 @@ const fixture: Fixture[] = [
     },
     {
         description: 'Reset device - Entropy check errored - show Device compromised',
-        action: () => deviceSettingsActions.resetDeviceThunk(),
+        action: () => deviceSettingsActions.resetDeviceThunk({ deviceKey }),
         mocks: {
             success: false,
             error: { message: 'Entropy check failed', code: 'Failure_EntropyCheck' },

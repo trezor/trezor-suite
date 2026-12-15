@@ -6,7 +6,7 @@ import {
     selectWalletAssetExplorerUrl,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
@@ -16,12 +16,14 @@ import { AssetSettingsAction } from './AssetSettingsAction';
 import { AssetSettingsDivider } from './AssetSettingsDivider';
 
 type AssetSettingsExplorerActionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
     onClose: () => void;
 };
 
 export const AssetSettingsExplorerAction = ({
+    deviceKey,
     networkSymbol,
     tokenContract,
     onClose,
@@ -30,7 +32,7 @@ export const AssetSettingsExplorerAction = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const explorerUrl = useSelector((state: AssetExplorerState) =>
-        selectWalletAssetExplorerUrl(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetExplorerUrl(state, assetKey, deviceKey),
     );
     const openLink = useOpenLink();
 

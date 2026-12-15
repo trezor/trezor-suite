@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectAllLabelsForAccount } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -18,12 +18,14 @@ type Bip329ExportButtonProps = {
     accountDescriptor: AccountDescriptor;
     networkSymbol: NetworkSymbol;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const Bip329ExportButton = ({
     accountDescriptor,
     networkSymbol,
     deviceStaticSessionId,
+    deviceKey,
 }: Bip329ExportButtonProps) => {
     const { showToast } = useToast();
 
@@ -33,7 +35,7 @@ export const Bip329ExportButton = ({
             deviceStaticSessionId,
             accountDescriptor,
             networkSymbol,
-            selectSelectedDeviceKey(state),
+            deviceKey,
         ),
     );
     const { walletDescriptor } = parseStaticSessionId(deviceStaticSessionId);

@@ -175,7 +175,11 @@ export const ReceiveCrossroadsScreen = () => {
                             maxLength={30}
                         />
                     </Box>
-                    <NetworkFilterButton filter={networkFilter} onPress={reportNetworkFilterOpen} />
+                    <NetworkFilterButton
+                        deviceKey={selectedDeviceKey}
+                        filter={networkFilter}
+                        onPress={reportNetworkFilterOpen}
+                    />
                 </HStack>
                 {!hasBitcoinOnlyFirmware && (
                     <SubTabs items={tabs} onChange={setActiveTabWithAnalytics} value={activeTab} />
@@ -199,6 +203,7 @@ export const ReceiveCrossroadsScreen = () => {
             )}
             {activeTab === 'accounts' && (
                 <AccountsList
+                    deviceKey={selectedDeviceKey}
                     searchValue={searchValue}
                     networkFilter={filteredNetworks}
                     onSelectAccount={navigateToReceiveAddressScreen}

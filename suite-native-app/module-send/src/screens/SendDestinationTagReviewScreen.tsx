@@ -57,6 +57,7 @@ export const SendDestinationTagReviewScreen = ({
         accountKey,
         tokenContract,
         transaction,
+        deviceKey: selectedDeviceKey,
     });
 
     useFocusEffect(

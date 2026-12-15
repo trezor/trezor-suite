@@ -66,7 +66,11 @@ const renderReceiveAddressContent = (hasFirmwareAuthenticityCheckHardFailed: boo
     );
 
     return renderWithStoreProvider(
-        <ReceiveAddressContent accountKey={account.key} closeActionType="back" />,
+        <ReceiveAddressContent
+            deviceKey={undefined}
+            accountKey={account.key}
+            closeActionType="back"
+        />,
         { preloadedState, services },
     );
 };

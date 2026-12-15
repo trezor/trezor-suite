@@ -63,13 +63,23 @@ export const Labeling = ({
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
     const isMetadataEnabled = useSelector(selectIsMetadataEnabled);
     const isLabelActionEnabled = useSelector((state: LabelingState) =>
-        selectIsLabelActionEnabled(state, deviceStaticSessionId, payload.entityKey),
+        selectIsLabelActionEnabled(
+            state,
+            deviceStaticSessionId,
+            payload.entityKey,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const deviceState =
         payload.type === 'walletLabel' ? (payload.entityKey as StaticSessionId) : undefined;
     const isLegacyLabelingEnabled = useSelector((state: LabelingState) =>
-        selectIsLabelingAvailableForEntity(state, payload.entityKey, deviceState),
+        selectIsLabelingAvailableForEntity(
+            state,
+            payload.entityKey,
+            deviceState,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const suiteSyncInteraction = useSelector((state: LabelingState) =>

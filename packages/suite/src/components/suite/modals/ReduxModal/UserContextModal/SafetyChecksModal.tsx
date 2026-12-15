@@ -31,7 +31,8 @@ export const SafetyChecksModal = ({ onCancel }: ModalProps) => {
     const [level, setLevel] = useState(device?.features?.safety_checks || undefined);
     const { dispatch } = useServices(injectDispatch);
 
-    const confirm = () => dispatch(applySettingsThunk({ safety_checks: level }));
+    const confirm = () =>
+        dispatch(applySettingsThunk({ safety_checks: level, deviceKey: selectedDeviceKey }));
 
     return (
         <Modal

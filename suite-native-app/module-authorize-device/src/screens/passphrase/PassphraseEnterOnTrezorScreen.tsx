@@ -19,7 +19,7 @@ export const PassphraseEnterOnTrezorScreen = () => {
     const { analytics } = useServices(injectNativeAnalytics);
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
-    useHandleNavigateToInitialScreenOnIdle();
+    useHandleNavigateToInitialScreenOnIdle(selectedDeviceKey);
 
     const handleCancel = () => {
         analytics.report({

@@ -15,7 +15,11 @@ import {
     selectIsTransactionReviewActive,
 } from '@suite/modal';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type StakingRootState } from '@suite-common/earn-staking';
 import {
     type MevProtectionRootState,
@@ -166,7 +170,7 @@ const pushTransactionThunk =
     ) => {
         const { serializedTx, precomposedTx } = selectStake(getState());
         const account = selectStakeAccount(getState());
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const isMevProtectionEnabled = selectIsMevProtectionEnabled(getState());
         const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
 
@@ -320,7 +324,8 @@ export const signTransactionThunk =
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const deviceKey = selectSelectedDeviceKey(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!device || !account) return;
@@ -353,6 +358,7 @@ export const signTransactionThunk =
                         account,
                         formValues,
                         transactionInfo: enhancedTxInfo,
+                        deviceKey,
                     }),
                 );
             }
@@ -363,6 +369,7 @@ export const signTransactionThunk =
                         account,
                         formValues,
                         transactionInfo: enhancedTxInfo,
+                        deviceKey,
                     }),
                 );
             }
@@ -373,6 +380,7 @@ export const signTransactionThunk =
                         account,
                         formValues,
                         transactionInfo: enhancedTxInfo,
+                        deviceKey,
                     }),
                 );
 

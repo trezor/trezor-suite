@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { AddressLabelEditable } from '@suite-native/address';
 import { Box, VStack } from '@suite-native/atoms';
@@ -18,6 +19,7 @@ import { RECEIVE_QR_CODE_PADDING } from './ReceiveQRCodeCard.styles';
 type ReceiveAddressDetailsProps = {
     address: string;
     deviceStaticSessionId: StaticSessionId;
+    deviceKey: DeviceKey | undefined;
     accountDescriptor: AccountDescriptor;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
@@ -37,6 +39,7 @@ const MAX_RECEIVE_QR_CODE_HEIGHT_RATIO = 0.3;
 export const ReceiveAddressDetails = ({
     address,
     deviceStaticSessionId,
+    deviceKey,
     accountDescriptor,
     networkSymbol,
     tokenContract,
@@ -81,6 +84,7 @@ export const ReceiveAddressDetails = ({
                         accountDescriptor={accountDescriptor}
                         address={address}
                         deviceStaticSessionId={deviceStaticSessionId}
+                        deviceKey={deviceKey}
                         networkSymbol={networkSymbol}
                         testID="@receive/address-label"
                     />

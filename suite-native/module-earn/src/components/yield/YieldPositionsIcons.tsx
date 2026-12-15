@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type EarnListRootState,
     selectYieldListVaultIcons,
@@ -10,11 +10,15 @@ import { TokenIcon } from '@suite-native/icons';
 
 import { EarnPositionsCardIcon, MAX_VISIBLE_POSITION_ICONS } from '../earn/EarnPositionsCardIcon';
 
-export const YieldPositionsIcons = () => {
+type YieldPositionsIconsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldPositionsIcons = ({ deviceKey }: YieldPositionsIconsProps) => {
     const { yieldOpportunities } = useYieldOpportunities();
 
     const vaultIcons = useSelector((state: EarnListRootState) =>
-        selectYieldListVaultIcons(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectYieldListVaultIcons(state, yieldOpportunities, deviceKey),
     );
 
     return (

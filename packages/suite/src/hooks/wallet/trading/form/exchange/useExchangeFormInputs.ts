@@ -1,7 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TRADING_FORM_CRYPTO_TOKEN,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -36,6 +35,7 @@ type UseExchangeFormInputsProps = TradingUseFormActionsProps<TradingExchangeForm
 
 export const useExchangeFormInputs = ({
     account,
+    deviceKey,
     methods,
     setAmountLimits,
     changeFeeLevel,
@@ -49,9 +49,7 @@ export const useExchangeFormInputs = ({
     const { dispatch } = useServices(injectDispatch);
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(account?.symbol);
     const isNetworkReserveEnabled = useSelector(selectIsNetworkReserveEnabled);
-    const accounts = useSelector(state =>
-        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
-    );
+    const accounts = useSelector(state => selectVisibleDeviceAccounts(state, deviceKey));
 
     const { setValue, clearErrors, control } = methods;
 

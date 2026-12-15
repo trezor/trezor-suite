@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useFieldArray } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
 import {
@@ -28,6 +29,7 @@ import { type SendOutputsFormValues } from '../sendOutputsFormSchema';
 import { TronNoteInput } from './TronNoteInput';
 
 type SendOutputFieldsProps = {
+    deviceKey: DeviceKey | undefined;
     accountKey: AccountKey;
     tokenContract?: TokenAddress;
     maxAmount?: string;
@@ -40,6 +42,7 @@ const cardStyle = prepareNativeStyle(utils => ({
 }));
 
 export const SendOutputFields = ({
+    deviceKey,
     accountKey,
     tokenContract,
     maxAmount,
@@ -79,6 +82,7 @@ export const SendOutputFields = ({
                     {outputsFieldArray.fields.map((output, index) => (
                         <RecipientInputs
                             key={output.id}
+                            deviceKey={deviceKey}
                             index={index}
                             accountKey={accountKey}
                             maxSpendableAmount={maxAmount}

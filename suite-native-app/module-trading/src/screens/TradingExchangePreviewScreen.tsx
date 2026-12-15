@@ -55,6 +55,7 @@ export const TradingExchangePreviewScreen = ({
 
     const content = (
         <ExchangeFlowSwapStepContent
+            deviceKey={selectedDeviceKey}
             quote={quote}
             txnErrorString={errorString}
             onSignTransactionNavigation={onSignTransactionNavigation}

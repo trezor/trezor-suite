@@ -35,7 +35,8 @@ describe('useReceiveAccountsListData', () => {
         overrides: PreloadedStatePartial<TradingTestPreloadedState> = defaultOverrides,
     ) =>
         renderHookWithTradingProvider(
-            ({ networkSymbol }) => useReceiveAccountsListData({ symbol: networkSymbol }),
+            ({ networkSymbol }) =>
+                useReceiveAccountsListData({ symbol: networkSymbol, deviceKey: DEVICE_KEY }),
             { overrides, initialProps: { networkSymbol: symbol } },
         );
 

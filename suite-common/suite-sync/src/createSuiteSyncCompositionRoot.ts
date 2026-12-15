@@ -4,8 +4,9 @@ import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type EnsureDelegatedIdentityKeyDep } from '@suite-common/delegated-identity-key-types';
 import {
     selectAllDeviceStaticIds,
+    selectDeviceByKey,
     selectDeviceByStaticSessionId,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
@@ -143,7 +144,8 @@ export const createSuiteSyncCompositionRoot = (
         });
 
     const suiteSyncInternalErrorHandler = createSuiteSyncInternalErrorHandler({
-        getSelectedDevice: toGetter(deps.getState, selectSelectedDevice),
+        getSelectedDevice: () =>
+            selectDeviceByKey(deps.getState(), selectSelectedDeviceKey(deps.getState())),
         suiteSyncStorageRepository,
         allocateOwnerQuota,
         ensureDelegatedIdentityKey: deps.ensureDelegatedIdentityKey,

@@ -194,6 +194,7 @@ export const EarnYieldTable = ({ deviceKey, onReady }: EarnYieldTableProps) => {
                     {(isYieldActive || accountsRewards.length > 0) && (
                         <>
                             <EarnYieldClaimRewardsBanner
+                                deviceKey={deviceKey}
                                 rewards={merklRewardsQuery}
                                 isFiatRateLoading={missingRateTickersQuery.isLoading}
                                 isClaimDisabled={isClaimDisabled}

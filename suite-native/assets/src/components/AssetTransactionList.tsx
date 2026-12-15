@@ -3,6 +3,7 @@ import { RefreshControl } from 'react-native';
 
 import { FlashList } from '@shopify/flash-list';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useScrollDivider } from '@suite-native/atoms';
@@ -69,12 +70,14 @@ const renderItem = ({ item }: RenderItemParams) => {
 type AssetTransactionListProps = {
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
+    deviceKey: DeviceKey | undefined;
     listHeaderComponent: JSX.Element;
 };
 
 export const AssetTransactionList = ({
     networkSymbol,
     tokenContract,
+    deviceKey,
     listHeaderComponent,
 }: AssetTransactionListProps) => {
     const {
@@ -95,7 +98,7 @@ export const AssetTransactionList = ({
         isRefreshing,
         loadMore,
         refresh,
-    } = useAssetTransactions({ networkSymbol, tokenContract });
+    } = useAssetTransactions({ networkSymbol, tokenContract, deviceKey });
 
     return (
         <TokenMetadataProvider sources={tokenMetadataSources}>

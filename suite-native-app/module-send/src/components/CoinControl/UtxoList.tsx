@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { FlashList } from '@shopify/flash-list';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isSameUtxo } from '@suite-common/wallet-utils';
 import { Box } from '@suite-native/atoms';
@@ -19,6 +20,7 @@ const spacerStyle = prepareNativeStyle(utils => ({
 }));
 
 type UtxoListProps = {
+    deviceKey: DeviceKey | undefined;
     deviceStaticSessionId: StaticSessionId;
     accountKey: AccountKey;
     utxos: Utxo[];
@@ -28,6 +30,7 @@ type UtxoListProps = {
 };
 
 export const UtxoList = ({
+    deviceKey,
     deviceStaticSessionId,
     accountKey,
     utxos,
@@ -45,6 +48,7 @@ export const UtxoList = ({
     const renderItem = useCallback(
         ({ item }: { item: Utxo }) => (
             <UtxoCard
+                deviceKey={deviceKey}
                 isSelected={isSelected(item)}
                 onToggle={onUtxoToggle}
                 accountKey={accountKey}
@@ -53,7 +57,7 @@ export const UtxoList = ({
                 deviceStaticSessionId={deviceStaticSessionId}
             />
         ),
-        [accountKey, onUtxoToggle, symbol, isSelected, deviceStaticSessionId],
+        [deviceKey, accountKey, onUtxoToggle, symbol, isSelected, deviceStaticSessionId],
     );
 
     const rowSeparator = useCallback(() => <Box style={applyStyle(spacerStyle)} />, [applyStyle]);

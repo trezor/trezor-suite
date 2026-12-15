@@ -29,7 +29,7 @@ describe('HistoryButton', () => {
     const renderHistoryButton = (
         overrides: PreloadedStatePartial<TradingTestPreloadedState> = {},
     ) =>
-        renderWithTradingProvider(<HistoryButton />, {
+        renderWithTradingProvider(<HistoryButton deviceKey={undefined} />, {
             overrides,
         });
 

@@ -6,29 +6,29 @@ import {
     selectIsDiscoveryEntropyCheckEnabledAndFailed,
     selectIsFirmwareAuthenticityCheckEnabledAndHardFailed,
 } from '@suite/authenticity-checks';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
     selectIsAllTradingDisabled,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingTypeWithConcierge } from '@suite-common/trading';
 
 import { getTradingAvailability } from './getTradingAvailability';
 
-export const useTradingAvailability = (type: TradingTypeWithConcierge) => {
+export const useTradingAvailability = (
+    type: TradingTypeWithConcierge,
+    deviceKey: DeviceKey | undefined,
+) => {
     const isAnyDeviceCheckFailed = useSelector((state: AuthenticityChecksRootState) =>
-        selectIsDeviceCompromised(state, selectSelectedDeviceKey(state)),
+        selectIsDeviceCompromised(state, deviceKey),
     );
     const isFirmwareCheckHardFailed = useSelector((state: AuthenticityChecksRootState) =>
-        selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(
-            state,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(state, deviceKey),
     );
     const isDiscoveryEntropyCheckFailed = useSelector((state: AuthenticityChecksRootState) =>
-        selectIsDiscoveryEntropyCheckEnabledAndFailed(state, selectSelectedDeviceKey(state)),
+        selectIsDiscoveryEntropyCheckEnabledAndFailed(state, deviceKey),
     );
     const isTypeDisabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureDisabled(state, Feature.trading[type]),

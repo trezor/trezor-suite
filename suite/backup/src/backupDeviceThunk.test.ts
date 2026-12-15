@@ -62,7 +62,11 @@ describe('Backup Thunks', () => {
         testMocks.setTrezorConnectFixtures({ success: true });
         const { dispatch, getState, extra } = createThunkDependencies(defaultState);
 
-        await backupDeviceThunk({ params: {} })(dispatch, getState, extra);
+        await backupDeviceThunk({ deviceKey: selectedDevice.key, params: {} })(
+            dispatch,
+            getState,
+            extra,
+        );
 
         expect(dispatch).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -96,7 +100,11 @@ describe('Backup Thunks', () => {
         testMocks.setTrezorConnectFixtures({ success: true });
         const { dispatch, getState, extra } = createThunkDependencies(defaultState);
 
-        await backupDeviceThunk({ params: {}, skipSuccessToast: true })(dispatch, getState, extra);
+        await backupDeviceThunk({
+            deviceKey: selectedDevice.key,
+            params: {},
+            skipSuccessToast: true,
+        })(dispatch, getState, extra);
 
         expect(dispatch).not.toHaveBeenCalledWith(
             expect.objectContaining({
@@ -113,7 +121,11 @@ describe('Backup Thunks', () => {
         });
         const { dispatch, getState, extra } = createThunkDependencies(defaultState);
 
-        await backupDeviceThunk({ params: {} })(dispatch, getState, extra);
+        await backupDeviceThunk({ deviceKey: selectedDevice.key, params: {} })(
+            dispatch,
+            getState,
+            extra,
+        );
 
         expect(dispatch).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -143,7 +155,7 @@ describe('Backup Thunks', () => {
             },
         });
 
-        await backupDeviceThunk({ params: {} })(dispatch, getState, extra);
+        await backupDeviceThunk({ deviceKey: undefined, params: {} })(dispatch, getState, extra);
 
         expect(dispatch).toHaveBeenCalledWith(
             expect.objectContaining({

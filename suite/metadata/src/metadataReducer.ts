@@ -7,10 +7,10 @@ import {
     type DeviceReducerState,
     type DeviceRootState,
     deviceActions,
+    selectDeviceByKey,
     selectDeviceByState,
     selectDeviceByStaticSessionId,
     selectDevices,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import {
     type AccountLabels,
@@ -18,7 +18,7 @@ import {
     type PasswordManagerState,
     type WalletLabels,
 } from '@suite-common/metadata-types';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -317,11 +317,14 @@ export const selectLabelableEntities = (state: MetadataRootState, deviceState: S
  * @deprecated Legacy Labeling
  * Is everything ready to add label?
  */
-export const selectIsLabelingAvailable = (state: MetadataRootState) => {
+export const selectIsLabelingAvailable = (
+    state: MetadataRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
     const enabled = selectMetadataEnabled(state);
     const error = selectMetadataError(state);
     const provider = selectSelectedProviderForLabels(state);
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
 
     return (
         enabled &&
@@ -337,8 +340,11 @@ export const selectIsLabelingAvailable = (state: MetadataRootState) => {
  *
  * It is possible to initiate metadata (labeling)
  */
-export const selectIsLabelingInitPossible = (state: MetadataRootState): boolean => {
-    const device = selectSelectedDevice(state);
+export const selectIsLabelingInitPossible = (
+    state: MetadataRootState,
+    deviceKey: DeviceKey | undefined,
+): boolean => {
+    const device = selectDeviceByKey(state, deviceKey);
 
     return Boolean(
         // device already has keys or it is at least connected and authorized
@@ -355,13 +361,15 @@ export const selectIsLabelingInitPossible = (state: MetadataRootState): boolean 
 export const selectIsLabelingAvailableForEntity = (
     state: MetadataRootState,
     entityKey: string,
-    deviceStaticSessionId?: StaticSessionId,
+    deviceStaticSessionId: StaticSessionId | undefined,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
-    if (!selectIsLabelingAvailable(state)) {
+    if (!selectIsLabelingAvailable(state, deviceKey)) {
         return false;
     }
 
-    const walletId = deviceStaticSessionId ?? selectSelectedDevice(state)?.state?.staticSessionId;
+    const walletId =
+        deviceStaticSessionId ?? selectDeviceByKey(state, deviceKey)?.state?.staticSessionId;
     if (!walletId) {
         return false;
     }

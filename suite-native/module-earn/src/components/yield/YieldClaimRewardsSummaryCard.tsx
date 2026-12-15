@@ -56,7 +56,7 @@ export const YieldClaimRewardsSummaryCard = ({ deviceKey }: YieldClaimRewardsSum
         selectYieldListItems(state, yieldOpportunities, deviceKey),
     );
 
-    const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat();
+    const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat(deviceKey);
 
     const claimItems = useSelector((state: EarnListRootState) =>
         selectYieldClaimListItems(state, claimRewardsWithFiat, deviceKey),

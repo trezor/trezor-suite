@@ -24,7 +24,7 @@ export const WipeCode = ({ deviceKey, isDeviceLocked }: Props) => {
     );
 
     const enableWipeCode = () => {
-        dispatch(changeWipeCodeThunk({ remove: false }));
+        dispatch(changeWipeCodeThunk({ remove: false, deviceKey }));
         analytics.report({
             type: isDeviceProtectedByWipeCode
                 ? events.settingsDeviceChangeWipeCodeEvent.name
@@ -33,7 +33,7 @@ export const WipeCode = ({ deviceKey, isDeviceLocked }: Props) => {
     };
 
     const disableWipeCode = () => {
-        dispatch(changeWipeCodeThunk({ remove: true }));
+        dispatch(changeWipeCodeThunk({ remove: true, deviceKey }));
         analytics.report({
             type: events.settingsDeviceDisableWipeCodeEvent.name,
         });

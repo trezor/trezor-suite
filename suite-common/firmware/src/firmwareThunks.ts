@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type GetLanguageDep } from '@suite-common/locale';
 import {
     type GetBinFilesBaseUrlDep,
@@ -63,7 +67,7 @@ export const firmwareUpdateThunk = createThunk<
             services: { getBinFilesBaseUrl, getLanguage, reportSecurityCheck },
         } = extra;
 
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const binFilesBaseUrl = getBinFilesBaseUrl();
         const suiteLanguage = getLanguage();
         const { cachedDevice } = selectFirmware(getState());

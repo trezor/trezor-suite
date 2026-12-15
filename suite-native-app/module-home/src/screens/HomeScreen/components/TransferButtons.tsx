@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { selectHasDeviceAnySendAvailableAccount } from '@suite-native/accounts';
@@ -21,11 +21,12 @@ import { type HomeScreenRootState, selectAreTransferButtonsEnabled } from '../ho
 import { useReceiveNavigation } from '../useReceiveNavigation';
 
 type TransferButtonProps = {
+    deviceKey: DeviceKey | undefined;
     isDisabled: boolean;
 };
 
-const ReceiveButton = ({ isDisabled }: TransferButtonProps) => {
-    const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation();
+const ReceiveButton = ({ deviceKey, isDisabled }: TransferButtonProps) => {
+    const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation(deviceKey);
 
     if (!isReceiveAvailable) return null;
 
@@ -42,12 +43,12 @@ const ReceiveButton = ({ isDisabled }: TransferButtonProps) => {
     );
 };
 
-export const SendButton = ({ isDisabled }: TransferButtonProps) => {
+export const SendButton = ({ deviceKey, isDisabled }: TransferButtonProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();
     const hasDeviceAnySendAvailableAccount = useSelector(
         (state: AccountsRootState & DeviceRootState) =>
-            selectHasDeviceAnySendAvailableAccount(state, selectSelectedDeviceKey(state)),
+            selectHasDeviceAnySendAvailableAccount(state, deviceKey),
     );
     const showSendButton = hasDeviceAnySendAvailableAccount;
 
@@ -88,8 +89,8 @@ export const TransferButtons = ({ deviceKey }: TransferButtonsProps) => {
     // Rendered disabled rather than hidden while loading, so the list below doesn't jump when discovery ends.
     return (
         <HStack spacing="sp16" justifyContent="space-between">
-            <ReceiveButton isDisabled={!areTransferButtonsEnabled} />
-            <SendButton isDisabled={!areTransferButtonsEnabled} />
+            <ReceiveButton deviceKey={deviceKey} isDisabled={!areTransferButtonsEnabled} />
+            <SendButton deviceKey={deviceKey} isDisabled={!areTransferButtonsEnabled} />
         </HStack>
     );
 };

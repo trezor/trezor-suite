@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -30,7 +30,11 @@ const NUMBER_OF_STEPS = 3;
 
 type RouteProps = StackProps<SendStackParamList, SendStackRoutes.SendAddressReview>['route'];
 
-export const AddressReviewStepList = () => {
+type AddressReviewStepListProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AddressReviewStepList = ({ deviceKey }: AddressReviewStepListProps) => {
     const route = useRoute<RouteProps>();
     const { accountKey, tokenContract, transaction } = route.params;
 
@@ -40,16 +44,11 @@ export const AddressReviewStepList = () => {
         accountKey,
         tokenContract,
         transaction,
+        deviceKey,
     });
     const setWasAppLeftDuringReview = useSetAtom(wasAppLeftDuringReviewAtom);
     const isTransactionReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsTransactionReviewInProgress(
-            state,
-            'send',
-            accountKey,
-            tokenContract,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsTransactionReviewInProgress(state, 'send', accountKey, tokenContract, deviceKey),
     );
 
     useFocusEffect(

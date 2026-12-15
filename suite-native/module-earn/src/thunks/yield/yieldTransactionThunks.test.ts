@@ -1,6 +1,6 @@
 import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
@@ -51,7 +51,9 @@ jest.mock('@trezor/blockchain-core', () => ({
 jest.mock('@suite-common/device', () => ({
     __esModule: true,
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: jest.fn(),
+    selectDeviceByKey: jest.fn(),
+    // The store has no device slice: the device is read through the mocked selectDeviceByKey.
+    selectDeviceKeyByStaticSessionId: jest.fn(),
 }));
 
 jest.mock('@suite-common/wallet-core', () => ({
@@ -136,7 +138,7 @@ const services = (): PushYieldActionReviewThunkDeps['services'] => ({
 const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const ethereumSignTransactionMock = TrezorConnect.ethereumSignTransaction as jest.Mock;
 const synchronizeSentTransactionThunkMock = synchronizeSentTransactionThunk as unknown as jest.Mock;
-const selectSelectedDeviceMock = selectSelectedDevice as jest.Mock;
+const selectDeviceByKeyMock = selectDeviceByKey as jest.Mock;
 
 // Other thunk dependencies are mocked; only the yield reducer is needed for review-state assertions.
 const buildStore = () =>
@@ -367,13 +369,13 @@ describe('pushYieldActionReviewThunk', () => {
 describe('signYieldActionReviewThunk', () => {
     beforeEach(() => {
         ethereumSignTransactionMock.mockClear();
-        selectSelectedDeviceMock.mockReset();
+        selectDeviceByKeyMock.mockReset();
     });
 
     it('rejects a wrapped-native vault deposit on firmware below 2.12.4 without signing on the device', async () => {
         const store = buildStore();
         prepareActionReview({ store, flowType: 'deposit', flowKey: FLOW_KEY });
-        selectSelectedDeviceMock.mockReturnValue(
+        selectDeviceByKeyMock.mockReturnValue(
             mockSuiteDevice({}, { major_version: 2, minor_version: 12, patch_version: 3 }),
         );
 

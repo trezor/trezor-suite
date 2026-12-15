@@ -7,7 +7,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk } from '@suite/router';
 import { leaveTradingFlowThunk } from '@suite/trading';
 import { type EventInstance } from '@suite-common/analytics';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingFormAccountRootState,
@@ -42,10 +42,10 @@ type ManageApprovalAction = Extract<
     'swap' | 'continue' | 'fee-change'
 >;
 
-export const useTradingExchangeAllowanceFlow = () => {
+export const useTradingExchangeAllowanceFlow = (deviceKey: DeviceKey | undefined) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, 'exchange', selectSelectedDeviceKey(state)),
+        selectTradingSendAccount(state, 'exchange', deviceKey),
     );
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const providerInfo = useSelector((state: TradingRootState) =>

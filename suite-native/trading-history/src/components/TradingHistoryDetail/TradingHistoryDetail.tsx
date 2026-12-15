@@ -54,7 +54,7 @@ export const TradingHistoryDetail = ({ deviceKey, orderId }: TradingHistoryDetai
                     receiveCurrency={toCurrency}
                     country={countryOfResidence}
                 />
-                <TradingHistoryDetailInfo orderId={orderId} />
+                <TradingHistoryDetailInfo deviceKey={deviceKey} orderId={orderId} />
                 <TradingHistoryDetailSupportBanner
                     providerName={trade.data.exchange}
                     tradeType={trade.tradeType}

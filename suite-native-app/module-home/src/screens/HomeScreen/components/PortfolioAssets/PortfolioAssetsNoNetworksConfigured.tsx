@@ -12,7 +12,7 @@ export const PortfolioAssetsNoNetworksConfigured = ({
     deviceKey,
 }: PortfolioAssetsNoNetworksConfiguredProps) => (
     <VStack flex={1} spacing={0}>
-        <PortfolioAssetsTotalBalance />
+        <PortfolioAssetsTotalBalance deviceKey={deviceKey} />
         <NoNetworksConfigured deviceKey={deviceKey} />
     </VStack>
 );

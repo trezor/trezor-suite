@@ -22,7 +22,8 @@ jest.mock('../exchange/useExchangeFormContext', () => ({
 describe('useTradingTradeableAssetsFilteredData', () => {
     const renderUseTradingTradeableAssetsFilteredData = () =>
         renderHookWithTradingProvider(
-            () => useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets),
+            () =>
+                useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets, undefined),
             { tradeType: 'exchange' },
         );
 

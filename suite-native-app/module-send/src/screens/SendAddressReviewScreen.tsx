@@ -88,7 +88,7 @@ export const SendAddressReviewScreen = ({
                         accountKey={accountKey}
                         tokenContract={tokenContract}
                     />
-                    <AddressReviewStepList />
+                    <AddressReviewStepList deviceKey={selectedDeviceKey} />
                 </VStack>
             </Box>
         </ConfirmOnTrezorWrapper>

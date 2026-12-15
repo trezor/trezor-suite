@@ -21,7 +21,7 @@ export const AssetDetailScreen = () => {
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     return (
-        <AssetDetailAccountsBottomSheetProvider>
+        <AssetDetailAccountsBottomSheetProvider deviceKey={selectedDeviceKey}>
             <Screen
                 header={<AssetDetailScreenHeader deviceKey={selectedDeviceKey} />}
                 isScrollable={false}
@@ -31,7 +31,8 @@ export const AssetDetailScreen = () => {
                 <AssetTransactionList
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
-                    listHeaderComponent={<AssetDetailHeader />}
+                    deviceKey={selectedDeviceKey}
+                    listHeaderComponent={<AssetDetailHeader deviceKey={selectedDeviceKey} />}
                 />
             </Screen>
         </AssetDetailAccountsBottomSheetProvider>

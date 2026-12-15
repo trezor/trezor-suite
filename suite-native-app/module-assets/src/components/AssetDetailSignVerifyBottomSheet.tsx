@@ -7,7 +7,7 @@ import {
     selectWalletAssetKey,
     selectWalletAssetSignVerifyAccounts,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -29,11 +29,13 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 
 type AssetDetailSignVerifyBottomSheetProps = {
     ref: BottomSheetModalRef;
+    deviceKey: DeviceKey | undefined;
     onClose: () => void;
 };
 
 export const AssetDetailSignVerifyBottomSheet = ({
     ref,
+    deviceKey,
     onClose,
 }: AssetDetailSignVerifyBottomSheetProps) => {
     const { networkSymbol, tokenContract } =
@@ -42,12 +44,7 @@ export const AssetDetailSignVerifyBottomSheet = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const signVerifyAccounts = useSelector((state: AssetTableState) =>
-        selectWalletAssetSignVerifyAccounts(
-            state,
-            assetKey,
-            undefined,
-            selectSelectedDeviceKey(state),
-        ),
+        selectWalletAssetSignVerifyAccounts(state, assetKey, undefined, deviceKey),
     );
     const navigation = useNavigation<NavigationProps>();
 

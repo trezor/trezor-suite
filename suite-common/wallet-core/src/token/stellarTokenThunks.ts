@@ -1,6 +1,10 @@
 import { G } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -46,7 +50,7 @@ const manageTrustline = async (
     rejectWithValue: (value: any) => any,
 ) => {
     const { account, contractAddress, selectedFee, customFeePerUnit } = payload;
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
 
     if (G.isNullable(account) || !device || !rawFeeInfo) {

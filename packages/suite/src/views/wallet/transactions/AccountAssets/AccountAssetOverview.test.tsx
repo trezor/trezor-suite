@@ -48,6 +48,8 @@ global.ResizeObserver = class MockedResizeObserver {
 
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 
+const SELECTED_DEVICE = mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } });
+
 const ETH = asNetworkSymbol('eth');
 const BTC = asNetworkSymbol('btc');
 const ADA = asNetworkSymbol('ada');
@@ -173,7 +175,7 @@ const getState = (
     networks: mockNetworksState(networksOf(accounts)),
     device: {
         ...mockInitialAppState.device,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+        selectedDevice: SELECTED_DEVICE,
     },
     tokenDefinitions: {
         [ETH]: {
@@ -233,7 +235,7 @@ const renderOverview = (
 
     renderWithProviders(
         { ...services, networks: { networkIcon: mockNetworkIcon() } },
-        <AccountAssetOverview accountKey={accounts[0].key} />,
+        <AccountAssetOverview accountKey={accounts[0].key} deviceKey={SELECTED_DEVICE.key} />,
         { queryClient },
     );
 

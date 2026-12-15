@@ -3,7 +3,11 @@ import { type ThunkDispatch } from 'redux-thunk';
 
 import { type SelectedAccountRootState, selectSelectedAccount } from '@suite/account';
 import { closeModal, openModal, preserveModal } from '@suite/modal';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type UserContextPayload } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { showXpubOnDevice } from '@suite-common/wallet-core';
@@ -22,7 +26,7 @@ export const showXpubThunk =
         dispatch: ThunkDispatch<ShowXpubThunkState, unknown, UnknownAction>,
         getState: () => ShowXpubThunkState,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const account = selectSelectedAccount(getState());
 
         if (!device || !account) return;

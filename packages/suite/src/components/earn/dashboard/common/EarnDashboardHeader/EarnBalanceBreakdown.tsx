@@ -1,6 +1,5 @@
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectEarnTotalFiatAmount,
     selectIsEarnFiatTotalIncomplete,
@@ -8,6 +7,7 @@ import {
     useEarnMissingRateTickersQuery,
 } from '@suite-common/earn';
 import { selectDeviceStakingTotalFiatAmount } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectYieldTotalFiatAmount, useYieldOpportunities } from '@suite-common/wallet-core';
 import { Card, Column, SegmentedBar, Text } from '@trezor/components';
 import { type Color } from '@trezor/theme';
@@ -20,38 +20,32 @@ import { EarnBalanceBreakdownRow } from './EarnBalanceBreakdownRow';
 const STAKING_COLOR = 'contentBrand' satisfies Color;
 const YIELD_COLOR = 'elementFillBrandBold' satisfies Color;
 
-export const EarnBalanceBreakdown = () => {
+type EarnBalanceBreakdownProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EarnBalanceBreakdown = ({ deviceKey }: EarnBalanceBreakdownProps) => {
     const { yieldOpportunities } = useYieldOpportunities();
-    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
+    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery(deviceKey);
 
     const totalStakingFiatAmount = useSelector(state =>
-        selectDeviceStakingTotalFiatAmount(state, selectSelectedDeviceKey(state)),
+        selectDeviceStakingTotalFiatAmount(state, deviceKey),
     );
 
     const totalYieldFiatAmount = useSelector(state =>
-        selectYieldTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectYieldTotalFiatAmount(state, yieldOpportunities, deviceKey),
     );
 
     const totalEarnFiatAmount = useSelector(state =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, deviceKey),
     );
 
     const isFiatTotalUnavailable = useSelector(state =>
-        selectIsEarnFiatTotalUnavailable(
-            state,
-            yieldOpportunities,
-            isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading, deviceKey),
     );
 
     const isFiatTotalIncomplete = useSelector(state =>
-        selectIsEarnFiatTotalIncomplete(
-            state,
-            yieldOpportunities,
-            isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
-        ),
+        selectIsEarnFiatTotalIncomplete(state, yieldOpportunities, isFiatRatesLoading, deviceKey),
     );
 
     const ratio = new BigNumber(totalEarnFiatAmount).isZero()

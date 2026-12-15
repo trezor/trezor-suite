@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { hasEip712SignData } from '@suite-common/trading';
 import { Divider, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -19,6 +20,7 @@ import { ExchangePreviewSimulationInfo } from '../ExchangePreview/ExchangePrevie
 import { ExchangeSlippagePicker } from '../ExchangePreview/ExchangeSlippagePicker';
 
 export type ExchangeFlowSwapStepContentProps = {
+    deviceKey: DeviceKey | undefined;
     quote: ExchangeTrade | undefined;
     txnErrorString: ReactNode | null;
     onSignTransactionNavigation: () => void;
@@ -26,13 +28,14 @@ export type ExchangeFlowSwapStepContentProps = {
 };
 
 export const ExchangeFlowSwapStepContent = ({
+    deviceKey,
     quote,
     txnErrorString,
     onSignTransactionNavigation,
     onSlippageConfirmed,
 }: ExchangeFlowSwapStepContentProps) => {
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
-    const { payAsset, getAsset } = useExchangeSwapAssets(quote);
+    const { payAsset, getAsset } = useExchangeSwapAssets(quote, deviceKey);
 
     const isEip712Order = hasEip712SignData(quote);
     // A signed EIP-712 order or an errored quote has no transaction to pay a fee for.

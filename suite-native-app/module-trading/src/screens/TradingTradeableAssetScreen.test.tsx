@@ -94,6 +94,7 @@ describe('TradingTradeableAssetScreen', () => {
 
             expect(mockUseTradingTradeableAssetsFilteredData).toHaveBeenCalledWith(
                 tradingType === 'buy' ? selectBuyTradeableAssets : selectExchangeBuyTradeableAssets,
+                undefined,
             );
 
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {

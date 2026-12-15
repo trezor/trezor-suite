@@ -1,6 +1,6 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     buildClaimCalldata,
     buildClaimTransactionReview,
@@ -72,7 +72,7 @@ export const claimMerklRewardsThunk = createThunk<
 >(
     `${YIELD_PREFIX}/thunk/claimMerklRewards`,
     async ({ account, flowKey, rewards }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device) {
             throw new Error('Device not found.');

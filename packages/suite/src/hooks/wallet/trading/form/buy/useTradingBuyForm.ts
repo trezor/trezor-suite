@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     TRADING_DEFAULT_CRYPTO_CURRENCY,
     TRADING_FORM_CRYPTO_CURRENCY_SELECT,
@@ -38,7 +39,7 @@ import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
-export const useTradingBuyForm = (): TradingBuyFormContextProps => {
+export const useTradingBuyForm = (deviceKey: DeviceKey | undefined): TradingBuyFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed, the freeze the exchange and sell forms opt out
@@ -60,7 +61,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
 
     useServerEnvironment();
 
-    const { defaultCryptoId } = useTradingFormAccount(type);
+    const { defaultCryptoId } = useTradingFormAccount(type, deviceKey);
 
     const fiatTradingValuesParams = selectedQuote
         ? {
@@ -149,6 +150,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
 
     return {
         type,
+        deviceKey,
         form: {
             state: {
                 isFormLoading,

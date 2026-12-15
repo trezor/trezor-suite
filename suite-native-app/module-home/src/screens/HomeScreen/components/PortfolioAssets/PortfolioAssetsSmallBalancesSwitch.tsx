@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type AssetTableState, selectSmallBalanceSummary } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -13,14 +13,16 @@ import { useServices } from '@trezor/dependency-injection';
 import { PortfolioAssetsViewOptionsItem } from './PortfolioAssetsViewOptionsItem';
 
 type PortfolioAssetsSmallBalancesSwitchProps = {
+    deviceKey: DeviceKey | undefined;
     onChange: (areShown: boolean) => void;
 };
 
 export const PortfolioAssetsSmallBalancesSwitch = ({
+    deviceKey,
     onChange,
 }: PortfolioAssetsSmallBalancesSwitchProps) => {
     const smallBalances = useSelector((state: AssetTableState) =>
-        selectSmallBalanceSummary(state, selectSelectedDeviceKey(state)),
+        selectSmallBalanceSummary(state, deviceKey),
     );
     const areSmallBalancesShown = useSelector(selectAreHomeAssetSmallBalancesShown);
     const { analytics } = useServices(injectNativeAnalytics);

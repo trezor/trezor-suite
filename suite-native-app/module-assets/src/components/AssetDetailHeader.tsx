@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { VStack } from '@suite-native/atoms';
 
 import { AssetDetailBalanceSection } from './AssetDetailBalanceSection';
@@ -9,15 +10,19 @@ import { AssetDetailStakingBanner } from './AssetDetailStakingBanner';
 import { AssetDetailYieldBanner } from './AssetDetailYieldBanner';
 import { AssetDetailYieldPositionSection } from './AssetDetailYieldPositionSection';
 
-export const AssetDetailHeader = () => (
+type AssetDetailHeaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailHeader = ({ deviceKey }: AssetDetailHeaderProps) => (
     <VStack spacing="sp20">
-        <AssetDetailDiscoveryFailedBanner />
-        <AssetDetailHiddenBanner />
-        <AssetDetailPriceSection />
-        <AssetDetailBalanceSection />
-        <AssetDetailEarnSection />
-        <AssetDetailYieldPositionSection />
-        <AssetDetailStakingBanner />
-        <AssetDetailYieldBanner />
+        <AssetDetailDiscoveryFailedBanner deviceKey={deviceKey} />
+        <AssetDetailHiddenBanner deviceKey={deviceKey} />
+        <AssetDetailPriceSection deviceKey={deviceKey} />
+        <AssetDetailBalanceSection deviceKey={deviceKey} />
+        <AssetDetailEarnSection deviceKey={deviceKey} />
+        <AssetDetailYieldPositionSection deviceKey={deviceKey} />
+        <AssetDetailStakingBanner deviceKey={deviceKey} />
+        <AssetDetailYieldBanner deviceKey={deviceKey} />
     </VStack>
 );

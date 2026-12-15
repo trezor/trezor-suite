@@ -20,8 +20,9 @@ import {
 import { events as commonEvents } from '@suite-common/analytics';
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectHasBitcoinOnlyFirmware,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type BackupType } from '@suite-common/suite-types';
 import {
@@ -99,7 +100,7 @@ const getAllStepsInPath = (getState: () => GetAllStepsInPathState) => {
     const allSteps = stepCategories.flatMap(({ steps }) => steps);
 
     const isStepUsedProps = {
-        device: selectSelectedDevice(getState()),
+        device: selectDeviceByKey(getState(), selectSelectedDeviceKey(getState())),
         onboardingPath: selectOnboardingPath(getState()),
         isDeviceAuthenticityCheckEnabled: selectIsDeviceAuthenticityCheckEnabled(getState()),
         isUnlockedBootloaderAllowed: selectIsUnlockedBootloaderAllowed(getState()),
@@ -167,7 +168,8 @@ const goToSuiteThunk =
         getState: () => GoToSuiteThunkState,
         extra: GoToSuiteThunkDeps,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const deviceKey = selectSelectedDeviceKey(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         const onboardingAnalytics = selectOnboardingAnalytics(getState());
         // Clear modals that might block navigation. They aren't relevant anyway, as there is no <ModalSwitcher /> in onboarding.
         // After device interaction, Connect sends UI_EVENTS.CLOSE_UI_WINDOW to close any open modal. On Web this is
@@ -186,7 +188,7 @@ const goToSuiteThunk =
         // For Bitcoin-only firmware, pre-activate BTC so the user lands on a populated dashboard
         // instead of the empty "activate assets" state. Only do this on initial setup, when no
         // networks have been explicitly enabled yet, to avoid overriding user's previous choices.
-        const isBitcoinOnlyFirmware = selectHasBitcoinOnlyFirmware(getState(), device?.key);
+        const isBitcoinOnlyFirmware = selectHasBitcoinOnlyFirmware(getState(), deviceKey);
         const enabledNetworks = selectEnabledNetworks(getState());
         if (isBitcoinOnlyFirmware && enabledNetworks.length === 0) {
             dispatch(
@@ -261,7 +263,7 @@ const goToNextStepThunk =
         if (nextStepId) {
             return dispatch(goToOnboardingStepThunk(nextStepId));
         }
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const stepsInPath = getAllStepsInPath(getState);
         const nextStep = findNextStep(
             selectOnboardingActiveStepId(getState()),
@@ -309,7 +311,7 @@ const beginOnboardingTutorialThunk =
         >,
         getState: () => BeginOnboardingTutorialThunkState,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) return;
 
         await TrezorConnect.showDeviceTutorial({ device });
@@ -323,7 +325,7 @@ type ResolveNextAfterSkippedThunkState = DeviceRootState &
 const resolveNextAfterSkippedThunk =
     (skippedToStepId: AnyStepId) =>
     (_dispatch: Dispatch<UnknownAction>, getState: () => ResolveNextAfterSkippedThunkState) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const stepsInPath = getAllStepsInPath(getState);
         const resolvedNextStep = resolveNextAvailableStep(
             skippedToStepId,

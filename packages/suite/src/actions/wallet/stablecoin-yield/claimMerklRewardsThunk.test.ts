@@ -27,7 +27,7 @@ import { type SendEarnTransactionDeps, type SendEarnTransactionState } from '../
 import { claimMerklRewardsThunk } from './claimMerklRewardsThunk';
 
 const mockOpenSimulation = jest.fn();
-const mockSelectSelectedDevice = jest.fn();
+const mockGetSelectedDevice = jest.fn();
 const mockEstimateYieldFeeLevel = jest.fn();
 const mockDevice = mockSuiteDevice({
     path: 'owner',
@@ -81,7 +81,8 @@ jest.mock('@suite-common/earn-stablecoin', () => ({
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => mockSelectSelectedDevice(),
+    selectSelectedDeviceKey: () => mockGetSelectedDevice()?.key,
+    selectDeviceByKey: () => mockGetSelectedDevice(),
 }));
 
 jest.mock('@suite-common/wallet-core', () => ({
@@ -166,7 +167,7 @@ describe('claimMerklRewardsThunk', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        mockSelectSelectedDevice.mockReset().mockReturnValue(mockDevice);
+        mockGetSelectedDevice.mockReset().mockReturnValue(mockDevice);
         mockEstimateYieldFeeLevel.mockResolvedValue({
             success: true,
             payload: { feeLimit: '21000', feePerUnit: '1' },
@@ -234,7 +235,7 @@ describe('claimMerklRewardsThunk', () => {
     it('does not sign if the wallet changes while the claim preview is open', async () => {
         const resolve = jest.fn();
         mockOpenSimulation.mockReturnValueOnce(() => {
-            mockSelectSelectedDevice.mockReturnValue(
+            mockGetSelectedDevice.mockReturnValue(
                 mockSuiteDevice({ state: { staticSessionId: 'other@device:0' } }),
             );
 

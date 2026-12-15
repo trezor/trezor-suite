@@ -11,6 +11,7 @@ import {
     selectCurrentFreshAddress,
     selectTouchedAddresses,
 } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type TransactionsRootState,
@@ -31,6 +32,7 @@ type AddressHistoryRootState = AccountsRootState &
 
 type AddressHistoryProps = {
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
     disabled: boolean;
     isReceiveDisabled: boolean;
     receiveDisabledReason: ReactNode;
@@ -42,6 +44,7 @@ type AddressHistoryProps = {
 
 export const AddressHistory = ({
     accountKey,
+    deviceKey,
     disabled,
     isReceiveDisabled,
     receiveDisabledReason,
@@ -123,6 +126,7 @@ export const AddressHistory = ({
                         <AddressHistoryRow
                             item={item}
                             accountKey={accountKey}
+                            deviceKey={deviceKey}
                             disabled={disabled}
                             isReceiveDisabled={isReceiveDisabled}
                             receiveDisabledReason={receiveDisabledReason}

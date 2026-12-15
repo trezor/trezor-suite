@@ -8,7 +8,11 @@ import {
     preserveModal,
     selectIsTransactionReviewActive,
 } from '@suite/modal';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type BuildEarnTransactionReviewParams,
     type StablecoinYieldTxSimulationParams,
@@ -90,7 +94,7 @@ export const openEarnTransactionSimulationThunk =
         getState: () => OpenEarnTransactionSimulationThunkState,
     ) => {
         const { devicePath } = getEarnSigningDevice(
-            selectSelectedDevice(getState()),
+            selectDeviceByKey(getState(), selectSelectedDeviceKey(getState())),
             owner,
             data.account,
         );
@@ -191,7 +195,7 @@ export const sendEarnTransaction = async (
 
     try {
         const { device, devicePath } = getEarnSigningDevice(
-            selectSelectedDevice(getState()),
+            selectDeviceByKey(getState(), selectSelectedDeviceKey(getState())),
             owner,
             account,
         );

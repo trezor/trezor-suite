@@ -1,6 +1,6 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type ComposeYieldDepositTransactionThunkState,
     YIELD_PREFIX,
@@ -44,7 +44,7 @@ export const submitYieldDepositThunk = createThunk<
 >(
     `${YIELD_PREFIX}/thunk/submitDeposit`,
     async ({ flowKey, flowData, amount }, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const flowType = 'deposit' as const;
 
         try {

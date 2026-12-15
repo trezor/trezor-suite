@@ -1,11 +1,13 @@
 import { type ReactNode } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box } from '@suite-native/atoms';
 import { ConnectDeviceScreenHeader } from '@suite-native/device-authorization';
 import { Screen } from '@suite-native/navigation';
 import { type NativeStyleObject, prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type ConnectDeviceScreenViewProps = {
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
     style?: NativeStyleObject;
     shouldDisplayCancelButton?: boolean;
@@ -16,6 +18,7 @@ const contentStyle = prepareNativeStyle(_ => ({
 }));
 
 export const ConnectDeviceScreenView = ({
+    deviceKey,
     children,
     style,
     shouldDisplayCancelButton,
@@ -25,7 +28,10 @@ export const ConnectDeviceScreenView = ({
     return (
         <Screen
             header={
-                <ConnectDeviceScreenHeader shouldDisplayCancelButton={shouldDisplayCancelButton} />
+                <ConnectDeviceScreenHeader
+                    deviceKey={deviceKey}
+                    shouldDisplayCancelButton={shouldDisplayCancelButton}
+                />
             }
             noHorizontalPadding
             noBottomPadding

@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { selectPhysicalDevicesGrouppedById, shouldDeviceBeRemembered } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Card, Divider, HStack, Text, VStack } from '@suite-native/atoms';
 import { ConnectionDot } from '@suite-native/device-manager';
 import { DeviceModelIcon } from '@suite-native/icons';
@@ -9,7 +10,11 @@ import { Translation } from '@suite-native/intl';
 import { AutoEjectSwitch } from './AutoEjectSwitch';
 import { WalletRow } from './WalletRow';
 
-export const DevicesManagement = () => {
+type DevicesManagementProps = {
+    selectedDeviceKey: DeviceKey | undefined;
+};
+
+export const DevicesManagement = ({ selectedDeviceKey }: DevicesManagementProps) => {
     const deviceGroups = useSelector(selectPhysicalDevicesGrouppedById);
 
     return (
@@ -56,7 +61,11 @@ export const DevicesManagement = () => {
                         </HStack>
                         <Divider />
                         {devices.map(device => (
-                            <WalletRow key={`${device.state?.staticSessionId}`} device={device} />
+                            <WalletRow
+                                key={`${device.state?.staticSessionId}`}
+                                device={device}
+                                selectedDeviceKey={selectedDeviceKey}
+                            />
                         ))}
                     </Card>
                 );

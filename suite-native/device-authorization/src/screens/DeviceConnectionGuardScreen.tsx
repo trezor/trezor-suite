@@ -48,7 +48,12 @@ export const DeviceConnectionGuardScreen = ({ onCancel }: DeviceConnectionGuardS
 
     return (
         <Screen
-            header={<ConnectDeviceScreenHeader onCancel={onCancel ?? defaultOnCancel} />}
+            header={
+                <ConnectDeviceScreenHeader
+                    deviceKey={selectedDeviceKey}
+                    onCancel={onCancel ?? defaultOnCancel}
+                />
+            }
             isScrollable={false}
         >
             {isBluetoothVariantVisible ? (

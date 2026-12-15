@@ -20,6 +20,7 @@ import { mockExtraDependenciesForReducers } from '../../../../../mocks/mockExtra
 const ethSymbol = asNetworkSymbol('eth');
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
+const SELECTED_DEVICE = mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } });
 
 const FIRST_ELIGIBLE_ACCOUNT: Account = mockWalletAccount({
     symbol: ethSymbol,
@@ -68,7 +69,7 @@ const buildState = (
 ): TradingFormAccountRootState => ({
     device: {
         ...deviceReducerInitialState,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+        selectedDevice: SELECTED_DEVICE,
     },
     tokenDefinitions: {},
     wallet: {
@@ -91,9 +92,12 @@ const renderForSell = (
     const { services } = createTestCompositionRoot<void, TradingFormAccountRootState>({
         preloadedState: buildState(accounts, sellTradingAccountKey),
     });
-    const { result } = renderHookWithStoreProvider(() => useTradingFormAccount('sell'), {
-        services,
-    });
+    const { result } = renderHookWithStoreProvider(
+        () => useTradingFormAccount('sell', SELECTED_DEVICE.key),
+        {
+            services,
+        },
+    );
 
     return result;
 };
@@ -169,9 +173,12 @@ describe('useTradingFormAccount – prefilled token', () => {
             }),
             preloadedState: state,
         });
-        const { result } = renderHookWithStoreProvider(() => useTradingFormAccount('exchange'), {
-            services,
-        });
+        const { result } = renderHookWithStoreProvider(
+            () => useTradingFormAccount('exchange', SELECTED_DEVICE.key),
+            {
+                services,
+            },
+        );
 
         expect(services.store.getState().wallet.trading.prefilledFromAccount.key).toBeUndefined();
         expect(result.current.defaultCryptoId).toBe(USDT_CRYPTO_ID);

@@ -25,7 +25,11 @@ export const ConnectingDeviceScreen = () => {
     const { applyStyle } = useNativeStyles();
 
     return (
-        <ConnectDeviceScreenView style={applyStyle(screenStyle)} shouldDisplayCancelButton={false}>
+        <ConnectDeviceScreenView
+            deviceKey={selectedDeviceKey}
+            style={applyStyle(screenStyle)}
+            shouldDisplayCancelButton={false}
+        >
             <VStack spacing="sp16" alignItems="center">
                 <ActivityIndicator size="large" />
                 <Box flexDirection="row" alignItems="center">

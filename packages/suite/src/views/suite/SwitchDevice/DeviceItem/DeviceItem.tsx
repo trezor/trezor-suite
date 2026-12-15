@@ -169,6 +169,7 @@ export const DeviceItem = ({ device, instances, onCancel, selectedDeviceKey }: D
                             >
                                 <WalletInstance
                                     instance={instance}
+                                    selectedDeviceKey={selectedDeviceKey}
                                     isSelected={deviceUtils.isSelectedInstance(
                                         selectedDevice,
                                         instance,

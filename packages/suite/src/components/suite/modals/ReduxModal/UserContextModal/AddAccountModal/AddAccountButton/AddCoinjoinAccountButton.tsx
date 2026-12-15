@@ -69,7 +69,7 @@ export const AddCoinjoinAccountButton = ({
 
     const onCreateCoinjoinAccountClick = async () => {
         const createAccount = async () => {
-            await dispatch(createCoinjoinAccountThunk(network, selectedAccount));
+            await dispatch(createCoinjoinAccountThunk(network, selectedAccount, deviceKey));
             setIsLoading(false);
         };
 

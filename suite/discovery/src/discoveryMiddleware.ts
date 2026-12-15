@@ -7,7 +7,7 @@ import {
 import { type DeviceLockRootState } from '@suite/device';
 import { type RouterRootState } from '@suite/router';
 import { selectDeviceAuthenticityCheckSettings } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { type ThpRootState, selectThpAutoconnectStep } from '@suite-common/thp';
 import {
@@ -39,7 +39,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     // Note: TS says next(action) generally isn't async, but the action may return anything; sometimes it's a Promise → needs to be awaited
     await next(action);
 
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device) return action;
 
     const isObserveSelectedDeviceMatch = observeSelectedDeviceThunk.fulfilled.match(action);
@@ -65,7 +65,11 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     if (!selectShouldRouterAppStartDiscovery(getState())) return action;
 
     // 2. Device must be idle, not locked.
-    const isDeviceReady = selectIsDeviceReadyToStartDiscovery(getState(), isDeviceBecomingAcquired);
+    const isDeviceReady = selectIsDeviceReadyToStartDiscovery(
+        getState(),
+        isDeviceBecomingAcquired,
+        device.key,
+    );
     if (!isDeviceReady) return action;
 
     // 3. Discovery must be blocked while the compromised device warning is shown.

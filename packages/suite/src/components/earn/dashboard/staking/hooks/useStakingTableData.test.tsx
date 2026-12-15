@@ -7,6 +7,7 @@ import { useStakingTableData } from './useStakingTableData';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
 import {
     ADA,
+    DEVICE_KEY,
     ETH,
     SOL,
     TRX,
@@ -37,7 +38,7 @@ const renderTableData = (params: RenderParams) => {
         preloadedState: createEarnStakingTableState(params),
     });
 
-    return renderHookWithStoreProvider(() => useStakingTableData(), { services });
+    return renderHookWithStoreProvider(() => useStakingTableData(DEVICE_KEY), { services });
 };
 
 const eth = (descriptor: string, overrides: Partial<Parameters<typeof mockAccount>[0]> = {}) =>

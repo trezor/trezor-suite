@@ -1,4 +1,3 @@
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingType, selectTradingSendAccount } from '@suite-common/trading';
 import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 
@@ -18,17 +17,16 @@ export const useTradingFormOfferCommon = <T extends TradingType>() => {
     const {
         form: { state },
         type,
+        deviceKey,
     } = context;
     const account = useSelector(reduxState =>
-        selectTradingSendAccount(reduxState, type, selectSelectedDeviceKey(reduxState)),
+        selectTradingSendAccount(reduxState, type, deviceKey),
     );
 
     const areFeesLoading = useSelector(suiteState =>
         selectAreFeesLoading(suiteState, account?.symbol),
     );
-    const isDiscoveryRunning = useSelector(state =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
-    );
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
 
     const quote = useTradingSelectedQuote(type as T);
     const quoteAmounts = useTradingQuoteAmounts(quote, type);

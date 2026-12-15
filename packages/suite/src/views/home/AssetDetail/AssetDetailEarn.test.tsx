@@ -78,15 +78,21 @@ const renderEarn = (
     stakedWei: string,
     { productInfo = { [ETH_PRODUCT.id]: ETH_INFO } }: RenderParams = {},
 ) => {
+    const preloadedState = getInitialState(account, stakedWei);
     const { services } = createTestCompositionRoot<{ services: StakingDep }, MockSuiteState>({
-        preloadedState: getInitialState(account, stakedWei),
+        preloadedState,
         services: () => ({ staking: mockStakingServices() }),
     });
 
     // What the staking API says the network pays, as the Earn badges show it.
-    renderWithProviders(services, <AssetDetailEarn assetKey={ETH_ASSET_KEY} />, {
-        queryClient: mockStakingQueryClient({ productInfo }),
-    });
+    renderWithProviders(
+        services,
+        <AssetDetailEarn
+            assetKey={ETH_ASSET_KEY}
+            deviceKey={preloadedState.device.selectedDevice?.key}
+        />,
+        { queryClient: mockStakingQueryClient({ productInfo }) },
+    );
 };
 
 const intl = createIntl({ locale: 'en' });

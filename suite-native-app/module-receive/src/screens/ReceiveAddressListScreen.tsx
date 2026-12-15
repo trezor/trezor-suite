@@ -5,6 +5,7 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 import { FlashList } from '@shopify/flash-list';
 
 import { getReceiveAddressHistoryList } from '@suite-common/address';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectCurrentFreshAddress } from '@suite-common/receive';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { useBannerAwareSafeAreaInsets } from '@suite-native/atoms';
@@ -57,6 +58,7 @@ export const ReceiveAddressListScreen = () => {
     } = useRoute<RouteProp<ReceiveStackParamList, ReceiveStackRoutes.ReceiveAddressList>>();
 
     const { networkSymbol, deviceStaticSessionId } = parseAccountKey(accountKey);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const account = useSelector((state: ReceiveAddressListRootState) =>
         selectReceiveAccount(state, accountKey),
@@ -106,6 +108,7 @@ export const ReceiveAddressListScreen = () => {
                 address={item}
                 symbol={networkSymbol}
                 deviceStaticSessionId={deviceStaticSessionId}
+                deviceKey={selectedDeviceKey}
                 isFresh={item.path === currentFreshAddress?.path}
                 isFirst={index === 0}
                 isLast={index === addresses.length - 1}
@@ -118,6 +121,7 @@ export const ReceiveAddressListScreen = () => {
             deviceStaticSessionId,
             navigateToAddressDetail,
             networkSymbol,
+            selectedDeviceKey,
         ],
     );
 

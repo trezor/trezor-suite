@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type RevisionCheckErrorWithNotification,
     getIsRevisionCheckErrorWithNotification,
 } from '@suite-common/firmware-authenticity';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
 
@@ -23,11 +23,11 @@ const revisionCheckNotifications: Record<RevisionCheckErrorWithNotification, TxK
  * duplicated with packages/suite/src/components/suite/SecurityCheck/useDeviceCompromisedNotification.ts
  * Because suite-native does not use the suite-common/toast-notification
  */
-export const useDeviceCompromisedNotification = () => {
+export const useDeviceCompromisedNotification = (deviceKey: DeviceKey | undefined) => {
     const { translate } = useTranslate();
     const { showToast } = useToast();
     const revisionCheckError = useSelector((state: NativeDeviceRootState) =>
-        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, selectSelectedDeviceKey(state)),
+        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, deviceKey),
     );
 
     useEffect(() => {

@@ -1,11 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasUnseenNonPhishingTransactionNotifications } from '@suite-common/wallet-core';
 import { ActivityCenterButton } from '@suite-native/activity-center';
 import { HStack, ScreenHeaderWrapper } from '@suite-native/atoms';
@@ -13,21 +13,20 @@ import { HStack, ScreenHeaderWrapper } from '@suite-native/atoms';
 import { DeviceManager } from './DeviceManager';
 
 type DeviceManagerScreenHeaderProps = {
+    deviceKey: DeviceKey | undefined;
     noBottomPadding?: boolean;
 };
 
 export const DeviceManagerScreenHeader = ({
+    deviceKey,
     noBottomPadding,
-}: DeviceManagerScreenHeaderProps = {}) => {
+}: DeviceManagerScreenHeaderProps) => {
     const isActivityCenterEnabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureEnabled(state, Feature.activityCenter, true),
     );
     const hasUnseenNotifications = useSelector(
         (state: Parameters<typeof selectHasUnseenNonPhishingTransactionNotifications>[0]) =>
-            selectHasUnseenNonPhishingTransactionNotifications(
-                state,
-                selectSelectedDeviceKey(state),
-            ),
+            selectHasUnseenNonPhishingTransactionNotifications(state, deviceKey),
     );
 
     return (

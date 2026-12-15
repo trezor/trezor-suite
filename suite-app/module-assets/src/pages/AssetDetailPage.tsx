@@ -49,17 +49,17 @@ export const AssetDetailPage = () => {
 
     return (
         <Column gap={16} alignItems="stretch" data-testid="@asset-detail">
-            <AssetDetailHiddenBanner assetKey={assetKey} />
+            <AssetDetailHiddenBanner assetKey={assetKey} deviceKey={selectedDeviceKey} />
             <AssetDetailMarketPrice symbol={networkSymbol} contractAddress={contractAddress} />
             <Row gap={16} alignItems="stretch" flexWrap="wrap">
                 <Box flex="1" minWidth={280}>
-                    <AssetDetailBalance assetKey={assetKey} />
+                    <AssetDetailBalance assetKey={assetKey} deviceKey={selectedDeviceKey} />
                 </Box>
-                <AssetDetailEarn assetKey={assetKey} />
+                <AssetDetailEarn assetKey={assetKey} deviceKey={selectedDeviceKey} />
             </Row>
-            <AssetDetailStakingBanner assetKey={assetKey} />
-            <AssetDetailYieldBanner assetKey={assetKey} />
-            <AssetDetailTransactions assetKey={assetKey} />
+            <AssetDetailStakingBanner assetKey={assetKey} deviceKey={selectedDeviceKey} />
+            <AssetDetailYieldBanner assetKey={assetKey} deviceKey={selectedDeviceKey} />
+            <AssetDetailTransactions assetKey={assetKey} deviceKey={selectedDeviceKey} />
         </Column>
     );
 };

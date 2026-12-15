@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { type CryptoId } from 'invity-api';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     TRADING_EXCHANGE_FORM,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -60,10 +60,15 @@ export type TradingExchangeFormOptions = {
     receiveCryptoId?: CryptoId;
 };
 
+type UseTradingExchangeFormParams = TradingExchangeFormOptions & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const useTradingExchangeForm = ({
     isDexOnly,
     receiveCryptoId,
-}: TradingExchangeFormOptions = {}): TradingExchangeFormContextProps => {
+    deviceKey,
+}: UseTradingExchangeFormParams): TradingExchangeFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed. A swap amount above the balance would keep the
@@ -82,10 +87,13 @@ export const useTradingExchangeForm = ({
     const exchangeProviders = useSelector(selectTradingExchangeProviders);
     const isCoinInfoSettled = useIsTradingCoinInfoSettled();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
-    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(
+        type,
+        deviceKey,
+    );
 
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, type, selectSelectedDeviceKey(state)),
+        selectTradingSendAccount(state, type, deviceKey),
     );
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
@@ -102,6 +110,7 @@ export const useTradingExchangeForm = ({
         accountKey,
         defaultCryptoId,
         receiveCryptoId,
+        deviceKey,
     );
     const initialValues = savedFormValues ?? defaultValues;
 
@@ -207,6 +216,7 @@ export const useTradingExchangeForm = ({
 
     const helpers = useExchangeFormInputs({
         account,
+        deviceKey,
         methods,
         setAmountLimits,
         changeFeeLevel,
@@ -258,6 +268,7 @@ export const useTradingExchangeForm = ({
 
     return {
         type,
+        deviceKey,
         ...methods,
         // The spread copies react-hook-form's ref object, whose `formState` is replaced by a
         // new proxy on every update. Naming it puts a moving dependency in the compiler's guard,

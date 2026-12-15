@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useThrottle } from 'react-use';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectAccountsWithSuiteSyncLabel,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import {
     type AccountsRootState,
@@ -34,6 +35,7 @@ import {
 } from '#src/utils/wallet/tokenUtils';
 
 export interface UseAccountWithTokensOptionsProps {
+    deviceKey: DeviceKey | undefined;
     networkSymbolFilter: NetworkSymbol | undefined;
     staticSessionId: StaticSessionId | null;
 
@@ -44,12 +46,13 @@ export interface UseAccountWithTokensOptionsProps {
 }
 
 export function useAccountWithTokensOptions({
+    deviceKey,
     networkSymbolFilter,
     expandedHiddenTokensGroups,
     staticSessionId,
 }: UseAccountWithTokensOptionsProps): AccountWithTokensOption[] {
     const baseAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
+        selectVisibleDeviceAccounts(state, deviceKey),
     );
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>

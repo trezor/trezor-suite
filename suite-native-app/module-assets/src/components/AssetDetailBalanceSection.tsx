@@ -11,7 +11,7 @@ import {
     selectWalletAssetFiatValue,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
 import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
@@ -28,31 +28,29 @@ import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native
 import { useOpenAssetDetailAccounts } from './AssetDetailAccountsBottomSheetProvider';
 import { AssetDetailSectionHeader } from './AssetDetailSectionHeader';
 
-export const AssetDetailBalanceSection = () => {
+type AssetDetailBalanceSectionProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailBalanceSection = ({ deviceKey }: AssetDetailBalanceSectionProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const hasWalletAsset = useSelector((state: AssetTableState) =>
-        selectHasWalletAsset(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+        selectHasWalletAsset(state, assetKey, undefined, deviceKey),
     );
     const amount =
         useSelector((state: AssetTableState) =>
-            selectWalletAssetAmount(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+            selectWalletAssetAmount(state, assetKey, undefined, deviceKey),
         ) ?? '0';
     const fiatValue = useSelector(
-        (state: AssetTableState) =>
-            selectWalletAssetFiatValue(state, assetKey, selectSelectedDeviceKey(state)),
+        (state: AssetTableState) => selectWalletAssetFiatValue(state, assetKey, deviceKey),
         areBaseCurrencyAmountsEqual,
     );
     const accountCount = useSelector((state: AssetDetailState) =>
-        selectWalletAssetAccountKeysCount(
-            state,
-            networkSymbol,
-            tokenContract,
-            selectSelectedDeviceKey(state),
-        ),
+        selectWalletAssetAccountKeysCount(state, networkSymbol, tokenContract, deviceKey),
     );
     const isFiatRateDisallowed = useSelector((state: TokenDefinitionsRootState) =>
         selectIsTokenFiatRateDisallowed(state, networkSymbol, tokenContract),

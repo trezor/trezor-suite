@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type FormDraftRootState,
@@ -33,17 +34,20 @@ import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
 type HandleOnEarnTransactionReviewProps = {
+    deviceKey: DeviceKey | undefined;
     accountKey: AccountKey;
     stakeType: EarnFormDraftPrefix;
     isPushing: boolean;
 };
 
 export const useHandleOnEarnTransactionReview = ({
+    deviceKey,
     accountKey,
     stakeType,
     isPushing,
 }: HandleOnEarnTransactionReviewProps) => {
     const { closeReview, markReviewNavigationSuccess } = useEarnReviewBackNavigation({
+        deviceKey,
         formType: stakeType,
         accountKey,
         isPushing,

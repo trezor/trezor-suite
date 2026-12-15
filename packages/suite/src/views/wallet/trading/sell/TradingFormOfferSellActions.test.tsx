@@ -86,6 +86,7 @@ const renderWithNetworkFee = (composed: { fee: string } | undefined) => {
 describe('TradingFormOfferSellActions', () => {
     beforeEach(() => {
         mockUseTradingFormContext.mockReturnValue({
+            deviceKey: DEVICE_KEY,
             watch: () => ({ outputs: [] }),
             shouldSendInSats: false,
             form: { state: { isFormLoading: false } },

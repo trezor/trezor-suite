@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { deviceInitialState, selectSelectedDevice } from '@suite-common/device';
+import { deviceInitialState, selectDeviceByKey } from '@suite-common/device';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import TrezorConnect from '@trezor/connect';
 
@@ -8,7 +8,7 @@ import { type GetNonceThunkState, getNonceThunk } from './getNonce';
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: jest.fn(),
+    selectDeviceByKey: jest.fn(),
 }));
 
 jest.mock('@trezor/connect', () => ({
@@ -44,7 +44,7 @@ describe('getNonce thunk', () => {
         it('should successfully get nonce when device is available', async () => {
             const expectedNonce = 'test-nonce-123456';
 
-            (selectSelectedDevice as jest.Mock).mockReturnValue(mockDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(mockDevice);
             (TrezorConnect.getNonce as jest.Mock).mockResolvedValue({
                 success: true,
                 payload: { nonce: expectedNonce },
@@ -67,7 +67,7 @@ describe('getNonce thunk', () => {
             const expectedNonce1 = 'test-nonce-111';
             const expectedNonce2 = 'test-nonce-222';
 
-            (selectSelectedDevice as jest.Mock).mockReturnValue(mockDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(mockDevice);
 
             // First call
             (TrezorConnect.getNonce as jest.Mock).mockResolvedValueOnce({
@@ -94,7 +94,7 @@ describe('getNonce thunk', () => {
 
     describe('error handling', () => {
         it('should reject when no device is available', async () => {
-            (selectSelectedDevice as jest.Mock).mockReturnValue(null);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(null);
 
             const store = createMockStore();
             const result = await store.dispatch(getNonceThunk());
@@ -110,7 +110,7 @@ describe('getNonce thunk', () => {
         });
 
         it('should reject when device is undefined', async () => {
-            (selectSelectedDevice as jest.Mock).mockReturnValue(undefined);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(undefined);
 
             const store = createMockStore();
             const result = await store.dispatch(getNonceThunk());
@@ -123,7 +123,7 @@ describe('getNonce thunk', () => {
         });
 
         it('should reject when TrezorConnect.getNonce errors', async () => {
-            (selectSelectedDevice as jest.Mock).mockReturnValue(mockDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(mockDevice);
             (TrezorConnect.getNonce as jest.Mock).mockResolvedValue({
                 success: false,
                 error: { message: 'Device communication failed' },
@@ -147,7 +147,7 @@ describe('getNonce thunk', () => {
         });
 
         it('should reject when TrezorConnect.getNonce throws an error', async () => {
-            (selectSelectedDevice as jest.Mock).mockReturnValue(mockDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(mockDevice);
             (TrezorConnect.getNonce as jest.Mock).mockRejectedValue(
                 new Error('Network connection failed'),
             );
@@ -163,7 +163,7 @@ describe('getNonce thunk', () => {
 
     describe('edge cases', () => {
         it('should handle empty nonce response', async () => {
-            (selectSelectedDevice as jest.Mock).mockReturnValue(mockDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(mockDevice);
             (TrezorConnect.getNonce as jest.Mock).mockResolvedValue({
                 success: true,
                 payload: { nonce: '' },
@@ -182,7 +182,7 @@ describe('getNonce thunk', () => {
                 path: 'minimal-path',
             };
 
-            (selectSelectedDevice as jest.Mock).mockReturnValue(minimalDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(minimalDevice);
             (TrezorConnect.getNonce as jest.Mock).mockResolvedValue({
                 success: true,
                 payload: { nonce: 'minimal-nonce' },
@@ -213,7 +213,7 @@ describe('getNonce thunk', () => {
                 },
             };
 
-            (selectSelectedDevice as jest.Mock).mockReturnValue(trezorOneDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(trezorOneDevice);
             (TrezorConnect.getNonce as jest.Mock).mockResolvedValue({
                 success: true,
                 payload: { nonce: 'trezor-one-nonce' },
@@ -238,7 +238,7 @@ describe('getNonce thunk', () => {
         });
 
         it('should handle pending state correctly', async () => {
-            (selectSelectedDevice as jest.Mock).mockReturnValue(mockDevice);
+            (selectDeviceByKey as jest.Mock).mockReturnValue(mockDevice);
             (TrezorConnect.getNonce as jest.Mock).mockImplementation(
                 () =>
                     new Promise(resolve => {

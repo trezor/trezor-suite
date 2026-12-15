@@ -30,7 +30,7 @@ jest.mock('@trezor/connect', () => ({
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => ({ path: '1', instance: 0, useEmptyPassphrase: true }),
+    selectDeviceByKey: () => ({ path: '1', instance: 0, useEmptyPassphrase: true }),
     selectSelectedDeviceKey: () => undefined,
 }));
 

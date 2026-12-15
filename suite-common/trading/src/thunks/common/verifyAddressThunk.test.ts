@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { deviceInitialState, selectSelectedDevice } from '@suite-common/device';
+import { deviceInitialState, selectDeviceByKey } from '@suite-common/device';
 import { type OpenModalDep } from '@suite-common/suite-types';
 import { mockOpenModal } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -55,7 +55,7 @@ const createMockStore = () =>
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: jest.fn(),
+    selectDeviceByKey: jest.fn(),
 }));
 
 jest.mock('@suite-common/wallet-core', () => ({
@@ -87,7 +87,7 @@ describe('verifyAddressThunk', () => {
             path: "m/84'/0'/0'/0/5",
         };
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => ({
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => ({
             connected: true,
             available: true,
             useEmptyPassphrase: true,
@@ -119,7 +119,7 @@ describe('verifyAddressThunk', () => {
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => undefined);
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => undefined);
 
         await store.dispatch(
             tradingThunks.verifyAddressThunk({
@@ -144,7 +144,7 @@ describe('verifyAddressThunk', () => {
         } as unknown as Account;
         const addressData = undefined;
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => ({
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => ({
             connected: true,
             available: true,
             useEmptyPassphrase: true,
@@ -169,7 +169,7 @@ describe('verifyAddressThunk', () => {
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => ({
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => ({
             connected: true,
             available: false,
             useEmptyPassphrase: true,
@@ -202,7 +202,7 @@ describe('verifyAddressThunk', () => {
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => ({
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => ({
             connected: false,
             available: true,
             useEmptyPassphrase: true,
@@ -235,7 +235,7 @@ describe('verifyAddressThunk', () => {
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => ({
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => ({
             connected: true,
             available: true,
             useEmptyPassphrase: true,
@@ -268,7 +268,7 @@ describe('verifyAddressThunk', () => {
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
-        (selectSelectedDevice as jest.Mock).mockImplementation(() => ({
+        (selectDeviceByKey as jest.Mock).mockImplementation(() => ({
             connected: true,
             available: true,
             useEmptyPassphrase: true,

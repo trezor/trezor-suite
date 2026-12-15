@@ -22,7 +22,7 @@ describe('useExchangeSwapAssets', () => {
     let store: Store<TradingRootState>;
 
     const renderSwapAssets = (quote = mercuryoFixedWorstQuote) =>
-        renderHookWithTradingProvider(() => useExchangeSwapAssets(quote), {
+        renderHookWithTradingProvider(() => useExchangeSwapAssets(quote, undefined), {
             services: { store, networks: mockNetworksServices() },
             tradeType: 'exchange',
         });
@@ -63,7 +63,7 @@ describe('useExchangeSwapAssets', () => {
 
     it('returns no assets without a quote', async () => {
         const { result } = await renderHookWithTradingProvider(
-            () => useExchangeSwapAssets(undefined),
+            () => useExchangeSwapAssets(undefined, undefined),
             { services: { store, networks: mockNetworksServices() }, tradeType: 'exchange' },
         );
 

@@ -50,7 +50,11 @@ export const TradingReceiveAccountModal = () => {
                 {hasSuiteAccounts && (
                     <CardList>
                         {suiteReceiveAccounts?.map(account => (
-                            <TradingReceiveAccountSuiteOption key={account.key} account={account} />
+                            <TradingReceiveAccountSuiteOption
+                                key={account.key}
+                                deviceKey={selectedDeviceKey}
+                                account={account}
+                            />
                         ))}
                     </CardList>
                 )}
@@ -67,7 +71,9 @@ export const TradingReceiveAccountModal = () => {
                                     deviceKey={selectedDeviceKey}
                                 />
                             ))}
-                        {canUseNonSuiteAccount && <TradingReceiveAccountNonSuiteButton />}
+                        {canUseNonSuiteAccount && (
+                            <TradingReceiveAccountNonSuiteButton deviceKey={selectedDeviceKey} />
+                        )}
                     </Row>
                 )}
             </Column>

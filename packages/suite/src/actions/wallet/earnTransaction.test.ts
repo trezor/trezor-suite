@@ -42,7 +42,8 @@ jest.mock('@suite-common/earn-stablecoin', () => ({
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => mockDevice,
+    selectSelectedDeviceKey: () => mockDevice.key,
+    selectDeviceByKey: () => mockDevice,
 }));
 
 jest.mock('@suite-common/wallet-core', () => ({

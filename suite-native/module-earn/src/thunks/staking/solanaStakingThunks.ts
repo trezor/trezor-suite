@@ -1,5 +1,9 @@
 import { events } from '@suite-common/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceKeyByStaticSessionId,
+} from '@suite-common/device';
 import {
     type FetchAndUpdateAccountThunkDeps,
     type FetchAndUpdateAccountThunkState,
@@ -92,7 +96,10 @@ export const signSolanaStakingTransactionThunk = createThunk<
             const addressDisplayType = selectAddressDisplayType(getState());
 
             const deviceAccessResponse = await requestPrioritizedDeviceAccess(() => {
-                const device = selectSelectedDevice(getState());
+                const device = selectDeviceByKey(
+                    getState(),
+                    selectDeviceKeyByStaticSessionId(getState(), account.deviceState),
+                );
 
                 return TrezorConnect.solanaSignTransaction({
                     device: device

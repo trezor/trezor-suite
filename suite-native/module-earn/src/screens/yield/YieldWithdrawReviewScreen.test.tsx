@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 
 import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import { selectDeviceByKey, selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
     feesActions,
@@ -71,7 +71,7 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectDeviceByKey: jest.fn(),
-    selectSelectedDevice: jest.fn(),
+    selectDeviceKeyByStaticSessionId: jest.fn(),
     selectSelectedDeviceKey: jest.fn(),
 }));
 jest.mock('@suite-common/wallet-core', () => ({
@@ -117,7 +117,6 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operati
             { major_version: 2, minor_version: 13, patch_version: 0 },
         );
         jest.mocked(selectDeviceByKey).mockReturnValue(device);
-        jest.mocked(selectSelectedDevice).mockReturnValue(device);
     });
     afterEach(() => jest.useRealTimers());
 

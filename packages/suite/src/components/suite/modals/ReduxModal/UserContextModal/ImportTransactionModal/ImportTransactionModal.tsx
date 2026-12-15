@@ -1,6 +1,8 @@
 import { type ReactNode, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type UserContextPayload } from '@suite-common/suite-types';
 import { networksCollection } from '@suite-common/wallet-config';
 import { parseCSV } from '@suite-common/wallet-utils';
@@ -20,7 +22,8 @@ export const ImportTransactionModal = ({ onCancel, decision }: ImportTransaction
     const [mode, setMode] = useState<'upload' | 'manual'>('upload');
     const [delimiter, setDelimiter] = useState<string | undefined>(undefined);
     const [content, setContent] = useState<string>('');
-    const exampleCSV = useExampleCSV();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const exampleCSV = useExampleCSV(selectedDeviceKey);
 
     const onCsvResult = (input: string) => {
         const parsed = parseCSV(input, ['address', 'amount', 'currency', 'label'], delimiter);

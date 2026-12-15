@@ -69,7 +69,7 @@ describe('useRefreshAssetPrice', () => {
                     queryFn: fetchOtherAssetChart,
                 });
 
-                return useRefreshAssetPrice({ networkSymbol: ethSymbol });
+                return useRefreshAssetPrice({ networkSymbol: ethSymbol, deviceKey: undefined });
             },
             { preloadedState },
         );

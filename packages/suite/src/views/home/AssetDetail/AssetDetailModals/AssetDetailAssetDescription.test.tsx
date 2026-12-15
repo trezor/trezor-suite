@@ -48,8 +48,9 @@ const getInitialState = (): MockSuiteState => {
 };
 
 const renderDescription = (symbol: NetworkSymbol, contractAddress?: TokenAddress) => {
+    const initialState = getInitialState();
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
-        preloadedState: getInitialState(),
+        preloadedState: initialState,
     });
     const assetKey = selectWalletAssetKey(services.store.getState(), symbol, contractAddress);
 
@@ -59,7 +60,10 @@ const renderDescription = (symbol: NetworkSymbol, contractAddress?: TokenAddress
 
     const { container } = renderWithProviders(
         services,
-        <AssetDetailAssetDescription assetKey={assetKey} />,
+        <AssetDetailAssetDescription
+            assetKey={assetKey}
+            deviceKey={initialState.device.selectedDevice?.key}
+        />,
     );
 
     return container;

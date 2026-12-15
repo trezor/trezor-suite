@@ -1,7 +1,11 @@
 import { G } from '@mobily/ts-belt';
 import { isRejected } from '@reduxjs/toolkit';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type OnModalCancelDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -512,7 +516,7 @@ export const pushSendFormTransactionThunk = createThunk<
         const precomposedForm = selectPrecomposedSendForm(getState());
         const precomposedTransaction = selectSendPrecomposedTx(getState());
         const serializedTx = selectSendSerializedTx(getState());
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         // Read the signed-with nonce before onModalCancel() so the fake pending tx (added in
         // synchronizeSentTransactionThunk) shows the true nonce rather than a re-derived one.
         const resolvedEthereumNonce = selectResolvedEthereumNonce(getState());
@@ -689,7 +693,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
             dispatch(
                 notificationsActions.addToast({
                     type: 'raw-tx-sent',
-                    device: selectSelectedDevice(getState()),
+                    device: selectDeviceByKey(getState(), selectSelectedDeviceKey(getState())),
                     descriptor: payload.descriptor,
                     symbol: payload.symbol,
                     txid: sentTx.payload.txid,
@@ -749,7 +753,7 @@ export const signTransactionThunk = createThunk<
         { formState, precomposedTransaction, selectedAccount, paymentRequests },
         { dispatch, rejectWithValue, getState },
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device || precomposedTransaction?.type !== 'final')
             return rejectWithValue({
@@ -870,7 +874,7 @@ export const enhancePrecomposedTransactionThunk = createThunk<
         { transactionFormValues: formValues, precomposedTransaction, selectedAccount },
         { getState, dispatch, rejectWithValue, extra },
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const selectedAccountNetwork = getNetwork(selectedAccount.symbol);
         if (!device)
             return rejectWithValue({

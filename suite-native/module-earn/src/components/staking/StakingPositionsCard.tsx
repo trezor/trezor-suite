@@ -1,10 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     selectDeviceStakingPositionEntries,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     Box,
     Card,
@@ -20,11 +20,15 @@ import { Translation } from '@suite-native/intl';
 import { StakingPositionsBottomSheet } from './StakingPositionsBottomSheet';
 import { StakingPositionsIcons } from './StakingPositionsIcons';
 
-export const StakingPositionsCard = () => {
+type StakingPositionsCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const StakingPositionsCard = ({ deviceKey }: StakingPositionsCardProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
     const positionEntries = useSelector((state: StakingDeviceRootState) =>
-        selectDeviceStakingPositionEntries(state, selectSelectedDeviceKey(state)),
+        selectDeviceStakingPositionEntries(state, deviceKey),
     );
 
     if (positionEntries.length === 0) return null;
@@ -41,7 +45,7 @@ export const StakingPositionsCard = () => {
 
                             <HStack spacing="sp12" alignItems="center">
                                 <Box flexDirection="row" alignItems="center">
-                                    <StakingPositionsIcons />
+                                    <StakingPositionsIcons deviceKey={deviceKey} />
                                 </Box>
 
                                 <Icon

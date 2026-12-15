@@ -1,8 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { commonQueryKeys, useQueryClient } from '@suite-common/react-query';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectBaseCurrency, updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { asTimestamp } from '@suite-common/wallet-types';
@@ -16,17 +16,19 @@ import { getAssetTicker } from '../utils/getAssetTicker';
 type UseRefreshAssetPriceParams = {
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const useRefreshAssetPrice = ({
     networkSymbol,
     tokenContract,
+    deviceKey,
 }: UseRefreshAssetPriceParams) => {
     const { dispatch } = useServices(injectDispatch);
     const queryClient = useQueryClient();
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const token = useSelector((state: AssetsRootState) =>
-        selectAssetTokenInfo(state, networkSymbol, tokenContract, selectSelectedDeviceKey(state)),
+        selectAssetTokenInfo(state, networkSymbol, tokenContract, deviceKey),
     );
 
     return () =>

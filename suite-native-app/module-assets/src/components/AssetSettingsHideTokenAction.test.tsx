@@ -62,6 +62,7 @@ const renderAction = async (tokenDefinitions: object = LOADED_DEFINITIONS) => {
 
     await renderWithStoreProvider(
         <AssetSettingsHideTokenAction
+            deviceKey={undefined}
             networkSymbol={ETH}
             tokenContract={TOKEN_CONTRACT}
             onClose={onClose}

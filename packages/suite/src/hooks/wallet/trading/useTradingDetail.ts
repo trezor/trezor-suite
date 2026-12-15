@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingType,
     type TradingUseDetailOutputProps,
@@ -19,10 +20,10 @@ import { useTradingFormAccount } from './form/useTradingFormAccount';
  * Adds platform-specific functionality like server environment setup and trade watching
  */
 export const useTradingDetail = <T extends TradingType>(
-    props: TradingUseDetailPropsWithoutAccount & { tradeType: T },
+    props: TradingUseDetailPropsWithoutAccount & { tradeType: T; deviceKey: DeviceKey | undefined },
 ): TradingUseDetailOutputProps<T> => {
-    const { tradeType } = props;
-    const { account } = useTradingFormAccount(tradeType);
+    const { tradeType, deviceKey } = props;
+    const { account } = useTradingFormAccount(tradeType, deviceKey);
 
     const result = useTradingDetailCommon<T>({ tradeType });
 

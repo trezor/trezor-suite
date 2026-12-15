@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 
+import type { DeviceKey } from '@suite-common/suite-types';
 import type { TradingType } from '@suite-common/trading';
 import type { AccountKey } from '@suite-common/wallet-types';
 import { Divider, Text, VStack } from '@suite-native/atoms';
@@ -27,6 +28,7 @@ import { useTradingReceiveAccountSelection } from '../../../hooks/general/useTra
 
 type AddressListProps = {
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
     searchQuery: string;
     tradingType: Exclude<TradingType, 'sell'>;
 };
@@ -47,7 +49,12 @@ const itemDividerStyle = prepareNativeStyle(({ spacings }) => ({
     marginHorizontal: -spacings.sp12,
 }));
 
-export const AddressList = ({ accountKey, searchQuery, tradingType }: AddressListProps) => {
+export const AddressList = ({
+    accountKey,
+    deviceKey,
+    searchQuery,
+    tradingType,
+}: AddressListProps) => {
     const closeTradingFlow = useCloseTradingFlow();
     const { applyStyle } = useNativeStyles();
     const { bottom: insetBottom } = useSafeAreaInsets();
@@ -58,6 +65,7 @@ export const AddressList = ({ accountKey, searchQuery, tradingType }: AddressLis
 
     const data = useReceiveAddressesListData({
         accountKey,
+        deviceKey,
         searchQuery: debouncedSearchQuery,
     });
 
@@ -77,6 +85,7 @@ export const AddressList = ({ accountKey, searchQuery, tradingType }: AddressLis
         <>
             <AccountListAddressItem
                 receiveAccount={item}
+                deviceKey={deviceKey}
                 isFreshAddress={sectionData === 'unused'}
                 onPress={() => onItemSelect(item)}
             />

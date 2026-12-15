@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -19,6 +20,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { AssetDetailHiddenBanner } from './AssetDetailHiddenBanner';
 
 const DEVICE_STATE = 'aliceWallet@device:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 const ETH = asNetworkSymbol('eth');
 const USDC_CONTRACT = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 
@@ -52,7 +54,7 @@ const createPreloadedState = ({
     knownContracts: TokenAddress[] | undefined;
     hiddenContracts?: TokenAddress[];
 }) => ({
-    device: { selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } } },
+    device: { selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } } },
     wallet: { accounts: [ethereumAccount] },
     tokenDefinitions: {
         [ETH]: { coin: { data: knownContracts, hide: hiddenContracts, show: [] } },
@@ -61,7 +63,7 @@ const createPreloadedState = ({
 
 describe('AssetDetailHiddenBanner', () => {
     it('renders nothing for an asset that is shown', async () => {
-        await renderWithStoreProvider(<AssetDetailHiddenBanner />, {
+        await renderWithStoreProvider(<AssetDetailHiddenBanner deviceKey={DEVICE_KEY} />, {
             preloadedState: createPreloadedState({ knownContracts: [USDC_CONTRACT] }),
         });
 
@@ -70,7 +72,7 @@ describe('AssetDetailHiddenBanner', () => {
     });
 
     it('warns about an unrecognized token', async () => {
-        await renderWithStoreProvider(<AssetDetailHiddenBanner />, {
+        await renderWithStoreProvider(<AssetDetailHiddenBanner deviceKey={DEVICE_KEY} />, {
             preloadedState: createPreloadedState({ knownContracts: [] }),
         });
 
@@ -86,7 +88,7 @@ describe('AssetDetailHiddenBanner', () => {
     });
 
     it('does not warn about a token the user hid before the coin definitions load', async () => {
-        await renderWithStoreProvider(<AssetDetailHiddenBanner />, {
+        await renderWithStoreProvider(<AssetDetailHiddenBanner deviceKey={DEVICE_KEY} />, {
             preloadedState: createPreloadedState({
                 knownContracts: undefined,
                 hiddenContracts: [USDC_CONTRACT],
@@ -106,7 +108,9 @@ describe('AssetDetailHiddenBanner', () => {
         );
         const dispatchSpy = jest.spyOn(store, 'dispatch');
 
-        await renderWithStoreProvider(<AssetDetailHiddenBanner />, { services: { store } });
+        await renderWithStoreProvider(<AssetDetailHiddenBanner deviceKey={DEVICE_KEY} />, {
+            services: { store },
+        });
 
         expect(screen.getByTestId('@asset-detail/hidden-token-banner')).toBeTruthy();
 

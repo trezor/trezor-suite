@@ -5,7 +5,7 @@ import {
     selectWalletAssetHiddenReason,
     selectWalletAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     DefinitionType,
     type TokenDefinitionsRootState,
@@ -26,12 +26,14 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { AssetSettingsAction } from './AssetSettingsAction';
 
 type AssetSettingsHideTokenActionProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
     onClose: () => void;
 };
 
 export const AssetSettingsHideTokenAction = ({
+    deviceKey,
     networkSymbol,
     tokenContract,
     onClose,
@@ -40,7 +42,7 @@ export const AssetSettingsHideTokenAction = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const hiddenReason = useSelector((state: AssetTableState) =>
-        selectWalletAssetHiddenReason(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetHiddenReason(state, assetKey, deviceKey),
     );
     const areCoinDefinitionsLoaded = useSelector((state: TokenDefinitionsRootState) =>
         selectAreCoinDefinitionsLoaded(state, networkSymbol),

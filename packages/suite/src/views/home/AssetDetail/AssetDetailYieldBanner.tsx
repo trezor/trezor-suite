@@ -10,8 +10,8 @@ import {
     selectListedWalletAssetTokenDecimals,
     selectListedWalletAssetTokenSymbol,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
@@ -24,22 +24,23 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AssetDetailYieldBannerProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps) => {
+export const AssetDetailYieldBanner = ({ assetKey, deviceKey }: AssetDetailYieldBannerProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const formatApy = useFormatApy();
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
     const tokenSymbol = useSelector(state =>
-        selectListedWalletAssetTokenSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetTokenSymbol(state, assetKey, deviceKey),
     );
     const tokenDecimals = useSelector(state =>
-        selectListedWalletAssetTokenDecimals(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetTokenDecimals(state, assetKey, deviceKey),
     );
     const bannerKey = `${networkSymbol}-${contractAddress?.toLowerCase()}`;
     const isBannerClosed = useSelector(state => selectIsTokenYieldBannerClosed(state, bannerKey));

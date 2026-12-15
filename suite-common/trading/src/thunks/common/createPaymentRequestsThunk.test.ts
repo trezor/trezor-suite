@@ -222,7 +222,11 @@ describe('createPaymentRequestsThunk', () => {
             reducer: combineReducers({
                 device: (): DeviceReducerState => ({
                     ...deviceInitialState,
-                    selectedDevice: { path: 'device-path', instance: 0 } as unknown as TrezorDevice,
+                    selectedDevice: {
+                        key: 'device-key',
+                        path: 'device-path',
+                        instance: 0,
+                    } as unknown as TrezorDevice,
                 }),
                 wallet: combineReducers({
                     accounts: () => [mockAccount],

@@ -41,6 +41,7 @@ describe('useReceiveAddressesListData', () => {
             ({ query }) =>
                 useReceiveAddressesListData({
                     accountKey: btc1NormalAccount.key,
+                    deviceKey: undefined,
                     searchQuery: query,
                 }),
             { overrides, initialProps: { query: searchQuery } },

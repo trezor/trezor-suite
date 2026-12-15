@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -25,6 +25,7 @@ import {
 export type EarnNoBalanceAction = 'buy' | 'swap' | 'receive';
 
 type UseEarnNoBalanceActionsParams = {
+    deviceKey: DeviceKey | undefined;
     accountKey: AccountKey;
     tokenContract?: TokenAddress;
     onActionPress?: (action: EarnNoBalanceAction) => void;
@@ -33,6 +34,7 @@ type UseEarnNoBalanceActionsParams = {
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const useEarnNoBalanceActions = ({
+    deviceKey,
     accountKey,
     tokenContract,
     onActionPress,
@@ -42,10 +44,7 @@ export const useEarnNoBalanceActions = ({
     const isBuyEnabled = useSelector(selectIsTradingBuyEnabled);
     const isSwapEnabled = useSelector(selectIsTradingExchangeEnabled);
     const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
-        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(
-            state,
-            selectSelectedDeviceKey(state),
-        ),
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, deviceKey),
     );
 
     const navigateToTrading = (tradingType: 'buy' | 'exchange') => {

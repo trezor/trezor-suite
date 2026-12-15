@@ -43,7 +43,12 @@ export const ConnectDeviceScreen = ({ closeActionType, children }: ConnectDevice
 
     return (
         <Screen
-            header={<ConnectDeviceScreenHeader closeActionType={closeActionType} />}
+            header={
+                <ConnectDeviceScreenHeader
+                    deviceKey={selectedDeviceKey}
+                    closeActionType={closeActionType}
+                />
+            }
             isScrollable={false}
         >
             {children}

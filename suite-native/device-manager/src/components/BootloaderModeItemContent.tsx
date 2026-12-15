@@ -32,7 +32,7 @@ export const BootloaderModeItemContent = ({ deviceKey }: BootloaderModeItemConte
         <HStack
             style={applyStyle(contentWrapperStyle, { height: DEVICE_SWITCHER_ITEM_CONTENT_HEIGHT })}
         >
-            <DeviceItemIcon deviceModel={deviceModel} />
+            <DeviceItemIcon deviceKey={deviceKey} deviceModel={deviceModel} />
             <Box style={applyStyle(itemStyle, { isCompact: true })}>
                 <Text
                     variant="body-md-strong"

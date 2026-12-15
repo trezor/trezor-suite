@@ -47,7 +47,8 @@ jest.mock('@suite-common/suite-sync', () => ({
 }));
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => ({ path: mockDevicePath }),
+    selectSelectedDeviceKey: () => 'test-device-key',
+    selectDeviceByKey: () => ({ path: mockDevicePath }),
 }));
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),

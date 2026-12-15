@@ -125,6 +125,7 @@ const renderExchangeFormInputs = () => {
             });
             const inputs = useExchangeFormInputs({
                 account: ACCOUNT,
+                deviceKey: undefined,
                 methods,
                 setAmountLimits: jest.fn(),
                 changeFeeLevel: jest.fn(),

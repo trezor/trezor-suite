@@ -19,7 +19,11 @@ export const TradingTransactionsPage = () => {
 
     return (
         <TradingContainer>
-            {hasTrades ? <TradingTransactionsList /> : <TradingTransactionsEmptyState />}
+            {hasTrades ? (
+                <TradingTransactionsList deviceKey={selectedDeviceKey} />
+            ) : (
+                <TradingTransactionsEmptyState />
+            )}
         </TradingContainer>
     );
 };

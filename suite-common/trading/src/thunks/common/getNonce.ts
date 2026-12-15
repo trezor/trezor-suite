@@ -1,4 +1,8 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import TrezorConnect from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 
@@ -15,7 +19,7 @@ export const getNonceThunk = createThunk<
 >(
     `${TRADING_THUNK_PREFIX}/getNonce`,
     async (_, { getState, rejectWithValue, fulfillWithValue }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device) {
             return rejectWithValue({

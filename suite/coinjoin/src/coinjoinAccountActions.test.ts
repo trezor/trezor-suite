@@ -114,6 +114,7 @@ describe('coinjoinAccountActions', () => {
                 coinjoinAccountActions.createCoinjoinAccountThunk(
                     f.params.network as any,
                     f.params.account as any,
+                    DEVICE.key,
                 ),
             ); // params are incomplete
 

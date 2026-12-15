@@ -29,7 +29,7 @@ export const ChangeLanguage = ({ deviceKey, isDeviceLocked }: ChangeLanguageProp
     type OnChangeParams = { value: Locale };
 
     const onChange = ({ value }: OnChangeParams) => {
-        dispatch(changeLanguageThunk({ device, language: value }));
+        dispatch(changeLanguageThunk({ device, language: value, deviceKey }));
     };
 
     const languageOptions = useMemo(

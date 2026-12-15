@@ -1,8 +1,8 @@
 import { useStore } from 'react-redux';
 
 import { type TranslationFunction, useTranslation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useMutation } from '@suite-common/react-query';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -45,17 +45,14 @@ const getCsvColumnLabels = (
     paymentId: translationString('TR_TRADING_TRADE_HISTORY_EXPORT_COLUMN_PAYMENT_ID'),
 });
 
-export const useTradingHistoryExport = () => {
+export const useTradingHistoryExport = (deviceKey: DeviceKey | undefined) => {
     const store = useStore<TradingRootStateWithDeviceAndAccounts>();
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
 
     const exportTradeHistory = async () => {
         try {
-            const trades = selectDeviceTradingTradesOrderedByDate(
-                store.getState(),
-                selectSelectedDeviceKey(store.getState()),
-            );
+            const trades = selectDeviceTradingTradesOrderedByDate(store.getState(), deviceKey);
             // The provider names come from the catalogs of the trades' sections, which only their pages load.
             await dispatch(
                 tradingThunks.loadTradingCatalogsThunk({

@@ -163,7 +163,10 @@ const TokenRowBasicActions = ({
     // This table renders on both the Tokens and the DeFi tab, so the reported origin has to follow
     // the tab it was rendered for. Unwrap in particular is offered on the Tokens tab.
     const analyticsFrom = type === 'defi' ? 'account-defi-tokens' : 'account-tokens';
-    const { startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow(analyticsFrom);
+    const { startWrappedNativeFlow, firmwareModal } = useStartWrappedNativeFlow(
+        analyticsFrom,
+        deviceKey,
+    );
 
     if (!unusedAddress || !device) return null;
 

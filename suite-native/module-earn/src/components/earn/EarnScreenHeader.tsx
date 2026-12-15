@@ -47,7 +47,8 @@ export const EarnScreenHeader = ({ deviceKey }: EarnScreenHeaderProps) => {
         !isYieldDisabled ? selectYieldListItems(state, yieldOpportunities, deviceKey) : EMPTY_ARRAY,
     );
 
-    const { claimRewardsWithFiat, isClaimLoading, isClaimError } = useYieldClaimRewardsWithFiat();
+    const { claimRewardsWithFiat, isClaimLoading, isClaimError } =
+        useYieldClaimRewardsWithFiat(deviceKey);
 
     const claimItems = useSelector((state: EarnListRootState) =>
         selectYieldClaimListItems(state, claimRewardsWithFiat, deviceKey),
@@ -83,8 +84,8 @@ export const EarnScreenHeader = ({ deviceKey }: EarnScreenHeaderProps) => {
             )}
 
             <VStack spacing="sp12">
-                <EarnBalanceCard />
-                <StakingPositionsCard />
+                <EarnBalanceCard deviceKey={deviceKey} />
+                <StakingPositionsCard deviceKey={deviceKey} />
                 <YieldPositionsCard deviceKey={deviceKey} />
             </VStack>
         </VStack>

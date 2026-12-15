@@ -1,4 +1,5 @@
 import { type useYieldVaultApy } from '@suite-common/earn-stablecoin';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -19,6 +20,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { AssetDetailYieldBanner } from './AssetDetailYieldBanner';
 
 const DEVICE_STATE = 'aliceWallet@device:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 const ETH = asNetworkSymbol('eth');
 const USDC_CONTRACT = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 
@@ -64,7 +66,7 @@ const renderYieldBanner = async ({
     mockRouteParams = { networkSymbol: ETH, tokenContract };
 
     const store = createStoreFromPreloadedState({
-        device: { selectedDevice: { key: 'device-key', state: { staticSessionId: DEVICE_STATE } } },
+        device: { selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } } },
         wallet: { accounts: [ethereumAccount] },
         tokenDefinitions: {
             [ETH]: { coin: { data: [USDC_CONTRACT], hide: [], show: [] } },
@@ -74,7 +76,7 @@ const renderYieldBanner = async ({
     const dispatchSpy = jest.spyOn(store, 'dispatch');
     const analyticsServices: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
 
-    await renderWithStoreProvider(<AssetDetailYieldBanner />, {
+    await renderWithStoreProvider(<AssetDetailYieldBanner deviceKey={DEVICE_KEY} />, {
         services: { store, ...analyticsServices },
     });
 

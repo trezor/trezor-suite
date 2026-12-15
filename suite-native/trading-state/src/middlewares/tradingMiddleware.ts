@@ -1,6 +1,11 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
-import { type DeviceRootState, deviceActions, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    deviceActions,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { formDraftActions } from '@suite-common/wallet-core';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
@@ -20,7 +25,7 @@ export const prepareTradingMiddleware = createMiddlewareWithExtraDeps<
     // we want to skip removing drafts and clearing accounts.
     if (isAnyOf(deviceActions.selectDevice)(action) && action.payload?.connected === true) {
         const { id: nextId, instance: nextInstance } = action.payload;
-        const prevDevice = selectSelectedDevice(getState());
+        const prevDevice = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const isSameWallet =
             prevDevice && nextId === prevDevice.id && nextInstance === prevDevice.instance;
 

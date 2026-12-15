@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingRootStateWithDeviceAndAccounts, tradingThunks } from '@suite-common/trading';
 import { selectTradesToWatchByAccount } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
@@ -11,7 +11,7 @@ import { useReloadTimer } from './useReloadTimer';
 
 const REFRESH_SECONDS = 120;
 
-export const useAllTradesReloadTimer = () => {
+export const useAllTradesReloadTimer = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
 
     // For initial refresh
@@ -22,7 +22,7 @@ export const useAllTradesReloadTimer = () => {
 
     const { tradesByAccount, tradesToWatch } = useSelector(
         (state: TradingRootStateWithDeviceAndAccounts) =>
-            selectTradesToWatchByAccount(state, selectSelectedDeviceKey(state)),
+            selectTradesToWatchByAccount(state, deviceKey),
     );
 
     const { timer, shouldReload, resetCount } = useReloadTimer({

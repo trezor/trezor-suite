@@ -1,5 +1,6 @@
 import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getExchangeAllowanceCoverage } from '@suite-common/trading';
 import { Banner, Card, Column, Spinner, Text } from '@trezor/components';
 
@@ -13,7 +14,11 @@ import {
 } from './exchangeAllowancePageUtils';
 import { useTradingExchangeAllowanceFlow } from './useTradingExchangeAllowanceFlow';
 
-export const TradingExchangeAllowance = () => {
+type TradingExchangeAllowanceProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingExchangeAllowance = ({ deviceKey }: TradingExchangeAllowanceProps) => {
     const {
         isDataMissing,
         account,
@@ -28,7 +33,7 @@ export const TradingExchangeAllowance = () => {
         onRevokeSent,
         continueSwap,
         reportAction,
-    } = useTradingExchangeAllowanceFlow();
+    } = useTradingExchangeAllowanceFlow(deviceKey);
     useTradingPageHeader();
 
     if (isDataMissing || !account || !quote || !token || !provider) {

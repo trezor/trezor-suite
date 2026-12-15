@@ -1,6 +1,6 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 
-import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { deviceActions, selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { periodicCheckTokenDefinitionsThunk } from '@suite-common/token-definitions';
@@ -51,7 +51,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     // We need to wait until `authorizeDeviceThunk` action is fulfilled, because we need
     // to know the device state when starting discovery of newly authorized device.
     next(action);
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device) return action;
 
     const isFirmwareUpdateRequired = selectIsFirmwareUpdateRequiredInApp(getState(), device.key);

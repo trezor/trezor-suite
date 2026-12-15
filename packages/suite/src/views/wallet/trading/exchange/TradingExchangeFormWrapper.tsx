@@ -1,4 +1,5 @@
 import { Form } from '@suite/form';
+import { type DeviceKey } from '@suite-common/suite-types';
 
 import {
     type TradingExchangeFormOptions,
@@ -9,11 +10,15 @@ import { TradingExchangeFormInputs } from '#src/views/wallet/trading/common/Trad
 import { TradingFormLayout } from '#src/views/wallet/trading/common/TradingForm/TradingFormLayout';
 
 type TradingExchangeFormWrapperProps = {
+    deviceKey: DeviceKey | undefined;
     options?: TradingExchangeFormOptions;
 };
 
-export const TradingExchangeFormWrapper = ({ options }: TradingExchangeFormWrapperProps) => {
-    const tradingExchangeContextValue = useTradingExchangeForm(options);
+export const TradingExchangeFormWrapper = ({
+    deviceKey,
+    options,
+}: TradingExchangeFormWrapperProps) => {
+    const tradingExchangeContextValue = useTradingExchangeForm({ ...options, deviceKey });
 
     const { formState } = tradingExchangeContextValue.methods;
 

@@ -1,7 +1,7 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
 import { type StakingCardanoPoolDelegationPayload } from '@suite/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import {
     type StakingRootState,
     getCachedStakingProductInfo,
@@ -10,6 +10,7 @@ import {
 import { type AdaPools } from '@suite-common/earn-staking-api';
 import { type StakingProductTarget } from '@suite-common/earn-staking-common';
 import { type QueryClient, type QueryClientDep } from '@suite-common/react-query';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { EVERSTAKE_POOL_NAMES, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
@@ -484,16 +485,17 @@ type SignTransactionThunkParams = {
     account: Account;
     formValues: StakeFormState;
     transactionInfo: PrecomposedTransactionFinal;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const signTransactionThunk =
-    ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
+    ({ account, formValues, transactionInfo, deviceKey }: SignTransactionThunkParams) =>
     async (
         _: Dispatch<UnknownAction>,
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         if (!device || transactionInfo?.type !== 'final') {
             return;
         }

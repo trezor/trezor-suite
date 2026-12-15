@@ -3,13 +3,18 @@ import { type ThunkDispatch } from 'redux-thunk';
 
 import { openModal } from '@suite/modal';
 import { type SuiteSettingsRootState, selectIsEntropyCheckEnabled } from '@suite/settings';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { FIRMWARE_MODULE_PREFIX } from '@suite-common/firmware';
 import {
     Feature,
     type MessageSystemRootState,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type ResetDeviceWithEntropyCheckThunkDeps,
@@ -28,10 +33,14 @@ import {
 
 type ApplySettingsThunkState = DeviceRootState;
 
+type ApplySettingsThunkParams = Parameters<typeof TrezorConnect.applySettings>[0] & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const applySettingsThunk =
-    (params: Parameters<typeof TrezorConnect.applySettings>[0]) =>
+    ({ deviceKey, ...params }: ApplySettingsThunkParams) =>
     async (dispatch: Dispatch<UnknownAction>, getState: () => ApplySettingsThunkState) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         if (!device) return;
         const result = await TrezorConnect.applySettings({
             device: {
@@ -53,7 +62,7 @@ type ChangePinThunkState = DeviceRootState;
 export const changePinThunk =
     (params: Parameters<typeof TrezorConnect.changePin>[0] = {}, skipSuccessToast?: boolean) =>
     async (dispatch: Dispatch<UnknownAction>, getState: () => ChangePinThunkState) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device) return;
 
@@ -85,10 +94,14 @@ export const changePinThunk =
 
 type ChangeWipeCodeThunkState = DeviceRootState;
 
+type ChangeWipeCodeThunkParams = Parameters<typeof TrezorConnect.changeWipeCode>[0] & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const changeWipeCodeThunk =
-    ({ remove }: Parameters<typeof TrezorConnect.changeWipeCode>[0] = {}) =>
+    ({ remove, deviceKey }: ChangeWipeCodeThunkParams) =>
     async (dispatch: Dispatch<UnknownAction>, getState: () => ChangeWipeCodeThunkState) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
 
         if (!device) return;
 
@@ -117,13 +130,17 @@ export type ResetDeviceThunkState = ResetDeviceWithEntropyCheckThunkState &
 
 type ResetDeviceThunkDeps = ResetDeviceWithEntropyCheckThunkDeps;
 
+type ResetDeviceThunkParams = Parameters<typeof TrezorConnect.resetDevice>[0] & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const resetDeviceThunk =
-    (params: Parameters<typeof TrezorConnect.resetDevice>[0] = {}) =>
+    ({ deviceKey, ...params }: ResetDeviceThunkParams) =>
     async (
         dispatch: ThunkDispatch<ResetDeviceThunkState, ResetDeviceThunkDeps, UnknownAction>,
         getState: () => ResetDeviceThunkState,
     ) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), deviceKey);
         const isEntropyCheckEnabledInSettings = selectIsEntropyCheckEnabled(getState());
         const isEntropyCheckDisabledByMessageSystem = selectIsFeatureDisabled(
             getState(),
@@ -192,12 +209,17 @@ export const resetDeviceThunk =
 
 type ChangeLanguageThunkState = DeviceRootState;
 
+type ChangeLanguageThunkParams = Parameters<typeof TrezorConnect.changeLanguage>[0] & {
+    deviceKey: DeviceKey | undefined;
+};
+
 export const changeLanguageThunk = createThunk<
     Awaited<ReturnType<typeof TrezorConnect.changeLanguage>> | undefined,
-    Parameters<typeof TrezorConnect.changeLanguage>[0],
+    ChangeLanguageThunkParams,
     { state: ChangeLanguageThunkState }
 >(`${FIRMWARE_MODULE_PREFIX}/update-firmware-language`, async (params, { dispatch, getState }) => {
-    const device = selectSelectedDevice(getState());
+    const { deviceKey, ...languageParams } = params;
+    const device = selectDeviceByKey(getState(), deviceKey);
 
     if (!device) return;
 
@@ -205,7 +227,7 @@ export const changeLanguageThunk = createThunk<
         device: {
             path: device.path,
         },
-        ...params,
+        ...languageParams,
     });
 
     if (result.success) {

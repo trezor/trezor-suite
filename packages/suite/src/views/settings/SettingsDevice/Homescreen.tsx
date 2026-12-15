@@ -82,7 +82,7 @@ export const Homescreen = ({ deviceKey, isDeviceLocked }: HomescreenProps) => {
     const onChangeHomescreen = async () => {
         const hex = await imagePathToHex(customHomescreen, deviceModelInternal);
 
-        const result = await dispatch(applySettingsThunk({ homescreen: hex }));
+        const result = await dispatch(applySettingsThunk({ homescreen: hex, deviceKey }));
         if (result?.success) {
             analytics.report({
                 type: events.deviceChangeHomescreenEvent.name,

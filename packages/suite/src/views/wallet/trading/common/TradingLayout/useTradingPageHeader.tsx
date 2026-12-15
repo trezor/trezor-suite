@@ -1,6 +1,7 @@
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { type Route, gotoThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
 import { leaveTradingFlowThunk } from '@suite/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectTradingActiveSection } from '@suite-common/trading';
 import { Box, Button, IconButton, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -29,6 +30,7 @@ const TradingPageHeader = ({ title }: TradingPageHeaderProps) => {
     const currentRouteName = useSelector(selectRouteName);
     const previousRoute = useSelector(selectSettingsBackRoute);
     const activeSection = useSelector(selectTradingActiveSection);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const isTopLevelRoute = isTradingTopLevelRoute(currentRouteName);
     const isTransactionsRoute = isTradingTransactionsRoute(currentRouteName);
@@ -80,7 +82,7 @@ const TradingPageHeader = ({ title }: TradingPageHeaderProps) => {
                 )}
                 {isTransactionsRoute && (
                     <Box margin={{ left: 'auto' }}>
-                        <TradingTransactionsExportButton />
+                        <TradingTransactionsExportButton deviceKey={selectedDeviceKey} />
                     </Box>
                 )}
             </Row>

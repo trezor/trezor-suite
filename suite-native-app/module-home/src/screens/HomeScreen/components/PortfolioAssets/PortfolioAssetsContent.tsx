@@ -85,9 +85,9 @@ export const PortfolioAssetsContent = ({ deviceKey }: PortfolioAssetsContentProp
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
         switch (entry.type) {
             case 'network':
-                return <PortfolioAssetNetworkHeader symbol={entry.symbol} />;
+                return <PortfolioAssetNetworkHeader deviceKey={deviceKey} symbol={entry.symbol} />;
             case 'asset':
-                return <WalletAssetListItem assetKey={entry.assetKey} />;
+                return <WalletAssetListItem assetKey={entry.assetKey} deviceKey={deviceKey} />;
             default:
                 return exhaustive(entry);
         }
@@ -124,7 +124,7 @@ export const PortfolioAssetsContent = ({ deviceKey }: PortfolioAssetsContentProp
         hasSmallBalances && !areSmallBalancesDisplayed ? (
             <PortfolioAssetsSmallBalancesEmptyState onShowSmallBalancesPress={showSmallBalances} />
         ) : (
-            <PortfolioAssetsEmptyState />
+            <PortfolioAssetsEmptyState deviceKey={deviceKey} />
         );
 
     return (
@@ -167,6 +167,7 @@ export const PortfolioAssetsContent = ({ deviceKey }: PortfolioAssetsContentProp
             {isMenuAvailable && (
                 <PortfolioAssetsViewOptionsSheet
                     bottomSheetRef={bottomSheetRef}
+                    deviceKey={deviceKey}
                     onSmallBalancesChange={changeSmallBalances}
                     onHiddenTokensPress={closeModal}
                 />

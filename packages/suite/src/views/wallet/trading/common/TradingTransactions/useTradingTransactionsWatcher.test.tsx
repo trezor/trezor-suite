@@ -117,7 +117,9 @@ const renderWatcher = (trades: TradingTransaction[]) => {
         services: () => ({ analytics: mockDesktopAnalytics() }),
     });
 
-    return renderHookWithStoreProvider(() => useTradingTransactionsWatcher(), { services });
+    return renderHookWithStoreProvider(() => useTradingTransactionsWatcher(selectedDevice.key), {
+        services,
+    });
 };
 
 const getRefreshedTradeKeys = () =>

@@ -5,7 +5,7 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { DEVICE_MODULE_PREFIX } from './deviceConstants';
 import { type DeviceRootState } from './deviceReducer';
-import { selectSelectedDevice } from './deviceSelectors';
+import { selectDeviceByKey, selectSelectedDeviceKey } from './deviceSelectors';
 
 type AcquireDeviceThunkParams = {
     requestedDevice?: TrezorDevice | null;
@@ -24,7 +24,8 @@ export const acquireDeviceThunk = createThunk<
 >(
     `${DEVICE_MODULE_PREFIX}/acquireDeviceThunk`,
     async ({ requestedDevice }, { dispatch, getState, rejectWithValue }) => {
-        const device = requestedDevice ?? selectSelectedDevice(getState());
+        const device =
+            requestedDevice ?? selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device) {
             return rejectWithValue({ error: 'Device_NotFound' });

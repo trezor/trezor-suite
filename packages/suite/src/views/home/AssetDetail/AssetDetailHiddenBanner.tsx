@@ -5,7 +5,7 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAssetHiddenReason,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -21,18 +21,19 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AssetDetailHiddenBannerProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AssetDetailHiddenBanner = ({ assetKey }: AssetDetailHiddenBannerProps) => {
+export const AssetDetailHiddenBanner = ({ assetKey, deviceKey }: AssetDetailHiddenBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const hiddenReason = useSelector(state =>
-        selectWalletAssetHiddenReason(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAssetHiddenReason(state, assetKey, deviceKey),
     );
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
 
     if (

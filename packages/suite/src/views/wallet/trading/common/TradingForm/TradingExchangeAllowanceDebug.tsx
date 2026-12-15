@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingFormAccountRootState,
@@ -19,10 +19,16 @@ import { AllowanceAmount } from '#src/components/wallet/Allowance/AllowanceAmoun
 
 import { TradingExchangeAllowanceSourceInfo } from './TradingExchangeAllowanceSourceInfo';
 
-export const TradingExchangeAllowanceDebug = () => {
+type TradingExchangeAllowanceDebugProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingExchangeAllowanceDebug = ({
+    deviceKey,
+}: TradingExchangeAllowanceDebugProps) => {
     const isDebug = useSelector(selectIsDebugModeActive);
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, 'exchange', selectSelectedDeviceKey(state)),
+        selectTradingSendAccount(state, 'exchange', deviceKey),
     );
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const { allowance, currentAllowance, isFirstReadRunning } = useTradingExchangeAllowance({

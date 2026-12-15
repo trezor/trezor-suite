@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { HStack, Text, VStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
@@ -21,13 +22,13 @@ const contentStyle = prepareNativeStyle<{ topSafeAreaInset: number }>(
     }),
 );
 
-type OfflineBannerProps = { topSafeAreaInset: number };
+type OfflineBannerProps = { deviceKey: DeviceKey | undefined; topSafeAreaInset: number };
 
-export const OfflineBanner = ({ topSafeAreaInset }: OfflineBannerProps) => {
+export const OfflineBanner = ({ deviceKey, topSafeAreaInset }: OfflineBannerProps) => {
     const { applyStyle } = useNativeStyles();
 
-    const isOfflineBannerVisible = useIsOfflineBannerVisible();
-    const isFwRevisionCheckOfflineError = useIsFwRevisionCheckOfflineError();
+    const isOfflineBannerVisible = useIsOfflineBannerVisible(deviceKey);
+    const isFwRevisionCheckOfflineError = useIsFwRevisionCheckOfflineError(deviceKey);
 
     if (!isOfflineBannerVisible) {
         return null;

@@ -1,6 +1,6 @@
 import { Translation } from '@suite/intl';
 import { selectHasHiddenAssets } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -12,12 +12,13 @@ import { NoTokens } from '#src/views/wallet/tokens/common/NoTokens';
 import { HiddenTokensCard } from './HiddenTokensCard';
 
 type HiddenTokensListProps = {
+    deviceKey: DeviceKey | undefined;
     accountKey?: AccountKey;
 };
 
-export const HiddenTokensList = ({ accountKey }: HiddenTokensListProps) => {
+export const HiddenTokensList = ({ deviceKey, accountKey }: HiddenTokensListProps) => {
     const hasHiddenAssets = useSelector(state =>
-        selectHasHiddenAssets(state, accountKey, selectSelectedDeviceKey(state)),
+        selectHasHiddenAssets(state, accountKey, deviceKey),
     );
     const { isDiscoveryRunning } = useDiscovery();
 
@@ -37,12 +38,14 @@ export const HiddenTokensList = ({ accountKey }: HiddenTokensListProps) => {
     return (
         <Column gap={16} data-testid="@hidden-tokens">
             <HiddenTokensCard
+                deviceKey={deviceKey}
                 heading={<Translation id="TR_HIDDEN_TOKENS" />}
                 reason="hiddenByUser"
                 accountKey={accountKey}
                 data-testid="@hidden-tokens/hidden-by-user"
             />
             <HiddenTokensCard
+                deviceKey={deviceKey}
                 heading={<Translation id="TR_TOKEN_UNRECOGNIZED_BY_TREZOR" />}
                 reason="unrecognized"
                 accountKey={accountKey}

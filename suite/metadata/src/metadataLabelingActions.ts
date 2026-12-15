@@ -1,9 +1,10 @@
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import {
+    selectDeviceByKey,
     selectDeviceByStaticSessionId,
     selectDevices,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     type AccountLabels,
@@ -184,7 +185,7 @@ export const fetchAndSaveMetadataThunk =
 
         let device = deviceStateArg
             ? selectDeviceByStaticSessionId(getState(), deviceStateArg)
-            : selectSelectedDevice(getState());
+            : selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (
             !device?.state?.staticSessionId ||
@@ -215,7 +216,7 @@ export const fetchAndSaveMetadataThunk =
 
             device = deviceStateArg
                 ? selectDeviceByStaticSessionId(getState(), deviceStateArg)
-                : selectSelectedDevice(getState());
+                : selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
             if (
                 !device?.state?.staticSessionId ||
                 !device?.metadata?.[METADATA_LABELING.ENCRYPTION_VERSION]
@@ -605,7 +606,7 @@ export const initThunk =
     async (dispatch: Dispatch, getState: () => InitThunkState, extra: InitThunkDeps) => {
         let device = deviceStateArg
             ? selectDeviceByStaticSessionId(getState(), deviceStateArg)
-            : selectSelectedDevice(getState());
+            : selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device?.state?.staticSessionId) {
             return false;
@@ -661,7 +662,7 @@ export const initThunk =
 
         device = deviceStateArg
             ? selectDeviceByStaticSessionId(getState(), deviceStateArg)
-            : selectSelectedDevice(getState());
+            : selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device) return false;
 
@@ -701,7 +702,7 @@ export const initThunk =
         const selectedProvider = selectSelectedProviderForLabels(getState());
         device = deviceStateArg
             ? selectDeviceByStaticSessionId(getState(), deviceStateArg)
-            : selectSelectedDevice(getState());
+            : selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device?.state?.staticSessionId || !selectedProvider) {
             return true;
@@ -718,7 +719,7 @@ export const initThunk =
             // todo: possible race condition that has been around since always
             // user is editing label and at that very moment update arrives. updates to specific entities should be probably discarded in such case?
             metadataProviderActions.fetchIntervals[fetchIntervalTrackingId] = setInterval(() => {
-                const device = selectSelectedDevice(getState());
+                const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
                 if (!selectIsSuiteOnline(getState()) || !device?.state?.staticSessionId) {
                     return;
                 }

@@ -42,6 +42,7 @@ export const ReceiveFreshAddressScreen = () => {
         <ScreenPerformanceRoot screen="receive" isReady={isScreenReady}>
             {accountKey ? (
                 <ReceiveAddressContent
+                    deviceKey={selectedDeviceKey}
                     accountKey={accountKey}
                     tokenContract={tokenContract}
                     closeActionType={closeActionType}

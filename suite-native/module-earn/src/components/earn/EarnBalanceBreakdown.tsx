@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type EarnRootState,
     selectEarnTotalFiatAmount,
@@ -11,6 +10,7 @@ import {
     type StakingFiatRootState,
     selectDeviceStakingTotalFiatAmount,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type EarnListRootState,
     selectYieldTotalFiatAmount,
@@ -81,9 +81,13 @@ const EarnBalanceLegendItem = ({ amount, color, title }: EarnBalanceLegendItemPr
     );
 };
 
-export const EarnBalanceBreakdown = () => {
+type EarnBalanceBreakdownProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EarnBalanceBreakdown = ({ deviceKey }: EarnBalanceBreakdownProps) => {
     const { applyStyle } = useNativeStyles();
-    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
+    const { isFiatRatesLoading } = useEarnMissingRateTickersQuery(deviceKey);
     const { yieldOpportunities } = useYieldOpportunities();
 
     const isBreakdownDisplayed = useSelector((state: EarnRootState) =>
@@ -91,20 +95,20 @@ export const EarnBalanceBreakdown = () => {
             state,
             yieldOpportunities,
             isFiatRatesLoading,
-            selectSelectedDeviceKey(state),
+            deviceKey,
         ),
     );
 
     const totalStakingFiatAmount = useSelector((state: StakingFiatRootState) =>
-        selectDeviceStakingTotalFiatAmount(state, selectSelectedDeviceKey(state)),
+        selectDeviceStakingTotalFiatAmount(state, deviceKey),
     );
 
     const totalYieldFiatAmount = useSelector((state: EarnListRootState) =>
-        selectYieldTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectYieldTotalFiatAmount(state, yieldOpportunities, deviceKey),
     );
 
     const totalEarnFiatAmount = useSelector((state: EarnRootState) =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, deviceKey),
     );
 
     if (!isBreakdownDisplayed) return;

@@ -99,7 +99,9 @@ export const DisplayRotation = ({ deviceKey, isDeviceLocked }: DisplayRotationPr
                                 options={DISPLAY_ROTATIONS}
                                 size="small"
                                 onChange={(value: DisplayRotationType) => {
-                                    dispatch(applySettingsThunk({ display_rotation: value }));
+                                    dispatch(
+                                        applySettingsThunk({ display_rotation: value, deviceKey }),
+                                    );
                                     analytics.report({
                                         type: events.settingsDeviceChangeOrientationEvent.name,
                                         payload: {

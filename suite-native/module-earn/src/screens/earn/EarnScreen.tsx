@@ -17,7 +17,7 @@ type EarnScreenContentProps = {
 };
 
 const EarnScreenContent = ({ deviceKey }: EarnScreenContentProps) => (
-    <Screen header={<DeviceManagerScreenHeader />}>
+    <Screen header={<DeviceManagerScreenHeader deviceKey={deviceKey} />}>
         <VStack spacing="sp24">
             <ContextMessage context={Context.getEarnDashboard('staking')} />
             <ContextMessage context={Context.getEarnDashboard('yield')} />

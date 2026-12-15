@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Translation } from '@suite-native/intl';
 import {
     type DeviceSettingsStackParamList,
@@ -14,7 +15,11 @@ type NavigationProp = StackNavigationProps<
     DeviceSettingsStackRoutes.DeviceSettings
 >;
 
-export const DeviceConnectionCard = () => {
+type DeviceConnectionCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceConnectionCard = ({ deviceKey }: DeviceConnectionCardProps) => {
     const navigation = useNavigation<NavigationProp>();
 
     const navigateToDeviceConnection = () => {
@@ -23,6 +28,7 @@ export const DeviceConnectionCard = () => {
 
     return (
         <DeviceSettingsItemCard
+            deviceKey={deviceKey}
             icon="plugs"
             title={<Translation id="moduleDeviceSettings.connection.title" />}
             subtitle={<Translation id="moduleDeviceSettings.connection.description" />}

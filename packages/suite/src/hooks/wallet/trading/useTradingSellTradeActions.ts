@@ -6,6 +6,7 @@ import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingSignAndPushSendFormTransactionProps,
     isTradingError,
@@ -31,7 +32,7 @@ import { buildSellReturnUrl } from '#src/utils/wallet/trading/buildSellReturnUrl
 
 import { useTradingErrorToast } from './useTradingErrorToast';
 
-export const useTradingSellTradeActions = () => {
+export const useTradingSellTradeActions = (deviceKey: DeviceKey | undefined) => {
     const { desktopApi, analytics, dispatch } = useServices(
         injectDesktopApi,
         injectDesktopAnalytics,
@@ -45,7 +46,7 @@ export const useTradingSellTradeActions = () => {
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const composedInfo = useSelector(selectTradingComposedTransactionInfo);
 
-    const { account: formAccount } = useTradingFormAccount('sell');
+    const { account: formAccount } = useTradingFormAccount('sell', deviceKey);
     const tradeSendAccount = useSelector(
         state => selectAccountByKey(state, trade?.sendAccountKey) ?? undefined,
     );

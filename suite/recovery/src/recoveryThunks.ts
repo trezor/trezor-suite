@@ -1,5 +1,9 @@
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import TrezorConnect, { PROTO, type RecoveryDevice } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
@@ -35,7 +39,8 @@ export const checkSeedThunk = createThunk<
 >(`${actionPrefix}/checkSeedThunk`, async (_, { dispatch, getState, extra }) => {
     const recoveryInputType = selectRecoveryInputType(getState());
     const wordsCount = selectWordsCount(getState());
-    const device = selectSelectedDevice(getState());
+    // Also dispatched by recoveryRerunThunk after a reconnect, so it follows the selection.
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
     if (!device?.features) return;
 
@@ -85,7 +90,8 @@ export const recoverDeviceThunk = createThunk<void, void, { state: RecoverDevice
     async (_, { dispatch, getState }) => {
         const recoveryInputType = selectRecoveryInputType(getState());
         const wordsCount = selectWordsCount(getState());
-        const device = selectSelectedDevice(getState());
+        // Also dispatched by recoveryRerunThunk after a reconnect, so it follows the selection.
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (!device?.features) {
             return;
@@ -143,7 +149,8 @@ export const recoveryRerunThunk = createThunk<
     void,
     { rejectValue: string; state: RecoveryRerunThunkState; extra: RecoveryRerunThunkDeps }
 >(`${actionPrefix}/recoveryRerunThunk`, async (_, { dispatch, getState, rejectWithValue }) => {
-    const device = selectSelectedDevice(getState());
+    // Runs after the device reconnected in recovery mode, so it follows the selection.
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device?.features) {
         return rejectWithValue('no device features');
     }

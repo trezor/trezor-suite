@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     type TradingTransaction,
@@ -43,10 +43,11 @@ const keyExtractor = (item: TradingTransaction) =>
     item.key ?? item.data.orderId ?? `${item.tradeType}-${item.date}`;
 
 export type TradingHistoryProps = {
+    deviceKey: DeviceKey | undefined;
     onOpenTradeDetail: (orderId: string) => void;
 };
 
-export const TradingHistory = ({ onOpenTradeDetail }: TradingHistoryProps) => {
+export const TradingHistory = ({ deviceKey, onOpenTradeDetail }: TradingHistoryProps) => {
     const navigation = useNavigation();
     const { applyStyle, utils } = useNativeStyles();
     const { dispatch } = useServices(injectDispatch);
@@ -55,7 +56,7 @@ export const TradingHistory = ({ onOpenTradeDetail }: TradingHistoryProps) => {
     const flashListRef = useRef<FlashListRef<TradingTransaction>>(null);
     const [activeFilter, setActiveFilter] = useState<TradingHistoryFilter>('all');
     const trades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
-        selectDeviceTradingTradesOrderedByDate(state, selectSelectedDeviceKey(state)),
+        selectDeviceTradingTradesOrderedByDate(state, deviceKey),
     );
 
     const filteredTrades =

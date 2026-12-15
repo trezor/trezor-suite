@@ -4,8 +4,8 @@ import { useSelector } from 'react-redux';
 
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
 import { useIsBottomInsetApplicable } from '@suite-native/navigation';
@@ -23,6 +23,7 @@ import { type OnSelectAccount } from '../../types';
 const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
 
 type AccountsListProps = {
+    deviceKey: DeviceKey | undefined;
     onSelectAccount: OnSelectAccount;
     searchValue?: string;
     isSendFlow?: boolean;
@@ -46,6 +47,7 @@ const footerStyle = prepareNativeStyle<{
 }));
 
 export const AccountsList = ({
+    deviceKey,
     onSelectAccount,
     searchValue = '',
     isSendFlow = false,
@@ -68,7 +70,7 @@ export const AccountsList = ({
             isSendFlow,
             networkFilter,
             tokenContract,
-            selectSelectedDeviceKey(state),
+            deviceKey,
         ),
     );
 

@@ -65,6 +65,7 @@ export const AssetSettingsBottomSheet = ({
                 {tokenInfo && (
                     <VStack spacing="sp6">
                         <AssetSettingsTokenDetailsSection
+                            deviceKey={deviceKey}
                             networkSymbol={networkSymbol}
                             tokenContract={tokenContract}
                         />
@@ -72,6 +73,7 @@ export const AssetSettingsBottomSheet = ({
                     </VStack>
                 )}
                 <AssetSettingsAccountsAction
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onOpenAccounts={onOpenAccounts}
@@ -96,17 +98,20 @@ export const AssetSettingsBottomSheet = ({
                     onClose={onClose}
                 />
                 <AssetSettingsHideTokenAction
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onClose={onClose}
                 />
                 <AssetSettingsDeactivateTokenAction
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onOpenDeactivateTokenAccounts={onOpenDeactivateTokenAccounts}
                     onClose={onClose}
                 />
                 <AssetSettingsExplorerAction
+                    deviceKey={deviceKey}
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     onClose={onClose}

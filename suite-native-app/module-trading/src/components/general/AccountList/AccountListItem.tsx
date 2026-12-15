@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectFormattedAccountType } from '@suite-common/wallet-core';
 import { AccountLabel } from '@suite-native/accounts';
 import { Badge } from '@suite-native/atoms';
@@ -10,10 +11,11 @@ import { AccountListBaseItem } from './AccountListBaseItem';
 
 export type AccountListItemProps = {
     receiveAccount: ReceiveAccount;
+    deviceKey: DeviceKey | undefined;
     onPress: () => void;
 };
 
-export const AccountListItem = ({ receiveAccount, onPress }: AccountListItemProps) => {
+export const AccountListItem = ({ receiveAccount, deviceKey, onPress }: AccountListItemProps) => {
     const { account } = receiveAccount;
     const formattedAccountType = useSelector((state: AccountsRootState) =>
         selectFormattedAccountType(state, account.key),
@@ -34,6 +36,7 @@ export const AccountListItem = ({ receiveAccount, onPress }: AccountListItemProp
     return (
         <AccountListBaseItem
             receiveAccount={receiveAccount}
+            deviceKey={deviceKey}
             label={<AccountLabel account={account} numberOfLines={1} />}
             isAddressDetail={false}
             info={info}

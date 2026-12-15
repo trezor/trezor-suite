@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { AssetPriceChange, useAssetPrice } from '@suite-native/assets';
 import { Text, VStack } from '@suite-native/atoms';
@@ -8,12 +9,18 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 type AssetDetailPriceProps = {
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AssetDetailPrice = ({ networkSymbol, tokenContract }: AssetDetailPriceProps) => {
+export const AssetDetailPrice = ({
+    networkSymbol,
+    tokenContract,
+    deviceKey,
+}: AssetDetailPriceProps) => {
     const { price, sevenDayValueChange, sevenDayPercentageChange } = useAssetPrice({
         networkSymbol,
         tokenContract,
+        deviceKey,
     });
 
     return (

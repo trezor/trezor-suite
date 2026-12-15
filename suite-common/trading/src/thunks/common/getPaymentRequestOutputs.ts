@@ -1,6 +1,10 @@
 import { type PaymentRequestOutput } from 'invity-api';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import type { Network } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
@@ -75,7 +79,7 @@ export const getPaymentRequestOutputsThunk = createThunk<
             }
 
             if ('address_n' in output && output.address_n) {
-                const device = selectSelectedDevice(getState());
+                const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
                 if (!device) {
                     return rejectWithValue({

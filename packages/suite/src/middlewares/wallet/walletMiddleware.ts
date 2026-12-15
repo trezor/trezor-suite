@@ -9,7 +9,7 @@ import {
     selectRouter,
     selectRouterHash,
 } from '@suite/router';
-import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { deviceActions, selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { getTxsPerPage, isSelectedInstance } from '@suite-common/suite-utils';
 import { tradingActions } from '@suite-common/trading';
 import {
@@ -105,7 +105,10 @@ const walletMiddleware =
         const nextRouter = selectRouter(api.getState());
         let resetReducers =
             deviceActions.selectDevice.match(action) &&
-            !isSelectedInstance(selectSelectedDevice(prevState), action.payload);
+            !isSelectedInstance(
+                selectDeviceByKey(prevState, selectSelectedDeviceKey(prevState)),
+                action.payload,
+            );
 
         if (
             deviceActions.forgetDevice.match(action) &&

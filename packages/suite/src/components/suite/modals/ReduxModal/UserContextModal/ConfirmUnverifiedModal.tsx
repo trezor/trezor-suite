@@ -60,7 +60,9 @@ export const ConfirmUnverifiedModal = ({
 
     const enablePassphraseAndContinue = async () => {
         if (!device?.available) {
-            await dispatch(applySettingsThunk({ use_passphrase: true }));
+            await dispatch(
+                applySettingsThunk({ use_passphrase: true, deviceKey: selectedDeviceKey }),
+            );
         }
     };
 

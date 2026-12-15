@@ -146,9 +146,18 @@ const buildComposeFormDraft = (kind: BaseStakeType, amount: string): FormState =
         feeLimit: '',
     }) as FormState;
 
+// The device of the wallet of the accounts, which signs their transactions.
+const device = {
+    key: 'device-key',
+    path: 'device-id:1',
+    instance: 1,
+    state: { sessionId: '1', staticSessionId: STATIC_SESSION_ID },
+    useEmptyPassphrase: true,
+} as unknown as TrezorDevice;
+
 // This integration fixture uses deliberately sparse device and wallet slices across signing paths.
 type State = {
-    device: { selectedDevice: TrezorDevice };
+    device: { devices: TrezorDevice[]; selectedDevice: TrezorDevice };
     messageSystem: MessageSystemState;
     wallet: {
         accounts: Account[];
@@ -173,14 +182,7 @@ const buildStore = ({
     createTestCompositionRoot<WithServices<NativeAnalyticsDep>, State>({
         services: () => ({ analytics: mockNativeAnalytics() }),
         reducer: combineReducers({
-            device: (): { selectedDevice: TrezorDevice } => ({
-                selectedDevice: {
-                    path: 'device-id:1',
-                    instance: 1,
-                    state: { sessionId: '1', staticSessionId: STATIC_SESSION_ID },
-                    useEmptyPassphrase: true,
-                } as unknown as TrezorDevice,
-            }),
+            device: (): State['device'] => ({ devices: [device], selectedDevice: device }),
             messageSystem: () => messageSystemInitialState,
             wallet: combineReducers({
                 accounts: () => accounts,
@@ -258,6 +260,7 @@ describe('signEthereumStakingTransactionThunk', () => {
             expect(pushTransactionMock).not.toHaveBeenCalled();
 
             const signCall = ethereumSignTransactionMock.mock.calls[0][0];
+            expect(signCall.device).toMatchObject({ path: device.path, state: device.state });
             expect(signCall.transaction.to).toBe(to);
             expect(signCall.transaction.value).toBe(value);
             expect(signCall.transaction.data).toBe(buildCalldataForKind(stakeType));

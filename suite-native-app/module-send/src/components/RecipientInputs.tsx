@@ -2,6 +2,7 @@ import React from 'react';
 import { LinearTransition } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AnimatedView, CardDivider, VStack } from '@suite-native/atoms';
@@ -12,12 +13,14 @@ import { AmountInputs } from './AmountInputs';
 import { DestinationTagInput } from './DestinationTagInput';
 
 type RecipientInputsProps = {
+    deviceKey: DeviceKey | undefined;
     index: number;
     accountKey: AccountKey;
     maxSpendableAmount?: string;
     onQrNetworkMismatch?: (qrNetworkSymbol: NetworkSymbol | null) => void;
 };
 export const RecipientInputs = ({
+    deviceKey,
     index,
     accountKey,
     maxSpendableAmount,
@@ -34,6 +37,7 @@ export const RecipientInputs = ({
     return (
         <VStack spacing="sp16">
             <AddressInput
+                deviceKey={deviceKey}
                 index={index}
                 accountKey={accountKey}
                 onQrNetworkMismatch={onQrNetworkMismatch}

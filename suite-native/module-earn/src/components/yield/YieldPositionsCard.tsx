@@ -37,7 +37,7 @@ export const YieldPositionsCard = ({ deviceKey }: YieldPositionsCardProps) => {
     );
 
     const { yieldOpportunities } = useYieldOpportunities();
-    const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat();
+    const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat(deviceKey);
 
     const positions = useSelector((state: EarnListRootState) =>
         selectYieldListItems(state, yieldOpportunities, deviceKey),
@@ -72,7 +72,7 @@ export const YieldPositionsCard = ({ deviceKey }: YieldPositionsCardProps) => {
 
                                 <HStack spacing="sp12" alignItems="center">
                                     <Box flexDirection="row" alignItems="center">
-                                        <YieldPositionsIcons />
+                                        <YieldPositionsIcons deviceKey={deviceKey} />
                                     </Box>
 
                                     <Icon

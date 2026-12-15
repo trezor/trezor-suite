@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { convertCryptoToFiatAmount, useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type FiatRatesRootState,
     type TransactionsRootState,
@@ -44,6 +45,7 @@ const cardStyle = prepareNativeStyle(utils => ({
 }));
 
 export type Props = {
+    deviceKey: DeviceKey | undefined;
     utxo: Utxo;
     deviceStaticSessionId: StaticSessionId;
     onToggle: (utxo: Utxo) => void;
@@ -59,6 +61,7 @@ type TransactionDetailNavigation = StackToStackCompositeNavigationProps<
 >;
 
 export const UtxoCard = ({
+    deviceKey,
     utxo,
     onToggle,
     deviceStaticSessionId,
@@ -141,6 +144,7 @@ export const UtxoCard = ({
                             </HStack>
 
                             <UtxoCoinControlLabel
+                                deviceKey={deviceKey}
                                 address={utxo.address}
                                 txId={utxo.txid}
                                 outputIndex={`${utxo.vout}`}

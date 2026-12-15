@@ -70,6 +70,7 @@ it.each([
         const { result } = await renderHookWithStoreProvider(
             () =>
                 useHandleOnEarnTransactionReview({
+                    deviceKey: undefined,
                     accountKey: account.key,
                     stakeType: 'stake',
                     isPushing: false,

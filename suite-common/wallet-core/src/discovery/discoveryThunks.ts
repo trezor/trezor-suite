@@ -4,9 +4,10 @@ import { type AnalyticsDep } from '@suite-common/analytics';
 import {
     type DeviceRootState,
     deviceActions,
+    selectDeviceByKey,
     selectDeviceByStaticSessionId,
     selectDevices,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
     shouldDeviceBeRemembered,
 } from '@suite-common/device';
 import { selectDeviceThunk } from '@suite-common/device';
@@ -1068,7 +1069,7 @@ export const startOrRestartDiscoveryThunk = createThunk<
     StartOrRestartDiscoveryThunkParams,
     { state: StartOrRestartDiscoveryThunkState; extra: StartOrRestartDiscoveryThunkDeps }
 >(`${DISCOVERY_MODULE_PREFIX}/restart`, ({ trigger }, { dispatch, getState }) => {
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device) return;
     const staticSessionId = device.state?.staticSessionId;
     if (staticSessionId) {
@@ -1098,7 +1099,7 @@ export const switchToDuplicatedWalletThunk = createThunk<
     void,
     { state: SwitchToDuplicatedWalletThunkState; extra: SwitchToDuplicatedWalletThunkDeps }
 >(`${DISCOVERY_MODULE_PREFIX}/switchToDuplicatedWallet`, (_, { dispatch, getState }) => {
-    const device = selectSelectedDevice(getState());
+    const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
     if (!device) return;
 
     const discovery = selectDiscoveryByDevicePath(getState(), device.path);

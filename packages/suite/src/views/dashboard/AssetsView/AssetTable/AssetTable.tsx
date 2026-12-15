@@ -1,5 +1,6 @@
 import { Translation } from '@suite/intl';
 import { type AssetFiatBalance } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type RatesByKey } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { Table } from '@trezor/components';
@@ -9,6 +10,7 @@ import { AssetRowSkeleton } from './AssetRowSkeleton';
 import { type AssetData } from '../AssetData';
 
 interface AssetTableProps {
+    deviceKey: DeviceKey | undefined;
     discoveryInProgress?: boolean;
     assetsData: AssetData[];
     assetsFiatBalances: AssetFiatBalance[];
@@ -17,6 +19,7 @@ interface AssetTableProps {
 }
 
 export const AssetTable = ({
+    deviceKey,
     discoveryInProgress,
     assetsData,
     assetsFiatBalances,
@@ -49,6 +52,7 @@ export const AssetTable = ({
             {assetsData.map((asset, i) => (
                 <AssetRow
                     key={asset.network.symbol + i}
+                    deviceKey={deviceKey}
                     network={asset.network}
                     failed={asset.failed}
                     assetNativeCryptoBalance={asset.assetNativeCryptoBalance}

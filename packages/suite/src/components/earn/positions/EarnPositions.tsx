@@ -52,8 +52,8 @@ export const EarnPositions = ({ deviceKey }: EarnPositionsProps) => {
                     <EarnPositionsEmptyState />
                 ) : (
                     <>
-                        <StakingPositions />
-                        <YieldPositions />
+                        <StakingPositions deviceKey={deviceKey} />
+                        <YieldPositions deviceKey={deviceKey} />
                         {hasPositions && <EarnPositionsFeedback deviceKey={deviceKey} />}
                     </>
                 )}

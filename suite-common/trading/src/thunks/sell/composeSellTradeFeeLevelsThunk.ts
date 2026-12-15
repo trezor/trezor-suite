@@ -1,6 +1,10 @@
 import { isRejected } from '@reduxjs/toolkit';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeSendFormTransactionFeeLevelsThunkState,
@@ -64,7 +68,7 @@ export const composeSellTradeFeeLevelsThunk = createThunk<
 
         const formState = buildTradingComposeFormState({
             account,
-            device: selectSelectedDevice(getState()),
+            device: selectDeviceByKey(getState(), selectSelectedDeviceKey(getState())),
             ...buildRecomposeInputsFromTrade({
                 destinationAddress,
                 cryptoStringAmount: selectedTrade.cryptoStringAmount,

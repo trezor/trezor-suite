@@ -20,7 +20,8 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectDeviceButtonRequestsByPath, selectSelectedDeviceKey } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     isDiscoveryInProgress,
     selectDiscovery,
@@ -40,13 +41,13 @@ const PIN_AND_PASSPHRASE_WINDOW_TYPES = [
     UI_EVENTS.PASSPHRASE_ON_DEVICE,
 ] as const;
 
-export const useConnectPopupModals = () => {
+export const useConnectPopupModals = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
-    const discovery = useSelector(state => selectDiscovery(state, selectSelectedDeviceKey(state)));
+    const discovery = useSelector(state => selectDiscovery(state, deviceKey));
     const isInDiscoveryFlow = isDiscoveryInProgress(discovery);
     const isAddingPassphraseWallet = useSelector(state =>
-        selectIsAddingPassphraseWallet(state, selectSelectedDeviceKey(state)),
+        selectIsAddingPassphraseWallet(state, deviceKey),
     );
 
     // Modal opening control

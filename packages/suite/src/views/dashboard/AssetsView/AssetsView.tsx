@@ -9,7 +9,7 @@ import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { type AssetFiatBalance } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     selectHasTradingBuyProviders,
     selectTradingActiveSection,
@@ -97,7 +97,11 @@ const useAssetsFiatBalances = (
         return [...acc, { fiatBalance, symbol: asset.network.symbol }];
     }, []);
 
-export const AssetsView = () => {
+type AssetsViewProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetsView = ({ deviceKey }: AssetsViewProps) => {
     const dashboardAssetsGridMode = useSelector((state: FlagsRootState) =>
         selectFlag(state, 'dashboardAssetsGridMode'),
     );
@@ -106,10 +110,10 @@ export const AssetsView = () => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { isDiscoveryRunning } = useDiscovery();
     const discoveryStatus = useSelector((state: DiscoveryOverallStatusState) =>
-        selectDiscoveryOverallStatus(state, selectSelectedDeviceKey(state)),
+        selectDiscoveryOverallStatus(state, deviceKey),
     );
     const accounts = useSelector((state: WalletCoreCompoundRootState) =>
-        selectAllAccountsToList(state, selectSelectedDeviceKey(state)),
+        selectAllAccountsToList(state, deviceKey),
     );
     const { supportedMainnets } = useNetworkSupport();
     const { isBelowTablet } = useLayoutSize();
@@ -271,6 +275,7 @@ export const AssetsView = () => {
                             <AssetCard
                                 index={index}
                                 key={asset.network.symbol}
+                                deviceKey={deviceKey}
                                 network={asset.network}
                                 failed={asset.failed}
                                 cryptoValue={asset.assetNativeCryptoBalance}
@@ -300,6 +305,7 @@ export const AssetsView = () => {
             ) : (
                 <Card paddingType="none">
                     <AssetTable
+                        deviceKey={deviceKey}
                         assetsData={assetsData}
                         discoveryInProgress={discoveryInProgress}
                         assetsFiatBalances={assetsFiatBalances}

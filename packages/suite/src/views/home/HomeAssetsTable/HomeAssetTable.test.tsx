@@ -241,9 +241,11 @@ const renderTable = (state: MockSuiteState, { ethStakingApy }: RenderTableOption
                 : { [ETH_PRODUCT.id]: mockStakingProductInfo({ rate: ethStakingApy }) },
     });
 
-    renderWithProviders({ ...services, networks: { networkIcon } }, <HomeAssetTable />, {
-        queryClient,
-    });
+    renderWithProviders(
+        { ...services, networks: { networkIcon } },
+        <HomeAssetTable deviceKey={state.device.selectedDevice?.key} />,
+        { queryClient },
+    );
 
     return services;
 };
@@ -256,7 +258,10 @@ const renderTableWithAnalytics = (state: MockSuiteState) => {
         MockSuiteState
     >({ preloadedState: state, services: () => ({ analytics }) });
 
-    renderWithProviders({ ...services, networks: { networkIcon } }, <HomeAssetTable />);
+    renderWithProviders(
+        { ...services, networks: { networkIcon } },
+        <HomeAssetTable deviceKey={state.device.selectedDevice?.key} />,
+    );
 
     return { analytics };
 };

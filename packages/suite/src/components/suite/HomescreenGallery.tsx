@@ -66,7 +66,7 @@ export const HomescreenGallery = ({ deviceKey, onConfirm }: HomescreenGalleryPro
         const isOriginalImage =
             getDefaultHomeScreenImage({ deviceModelInternal, isBitcoinOnlyFirmware }) === image;
 
-        let homescreenSettings: Parameters<typeof applySettingsThunk>[0];
+        let homescreenSettings: Omit<Parameters<typeof applySettingsThunk>[0], 'deviceKey'>;
         if (isOriginalImage) {
             // Reset homescreen to factory default. Firmware >= 2.9.0 expects
             // homescreen_length: 0; older firmware (e.g. Trezor One 1.x) does
@@ -84,7 +84,9 @@ export const HomescreenGallery = ({ deviceKey, onConfirm }: HomescreenGalleryPro
             homescreenSettings = { homescreen: hex };
         }
 
-        const applySettingsPromise = dispatch(applySettingsThunk(homescreenSettings));
+        const applySettingsPromise = dispatch(
+            applySettingsThunk({ ...homescreenSettings, deviceKey }),
+        );
         onConfirm?.();
 
         const result = await applySettingsPromise;

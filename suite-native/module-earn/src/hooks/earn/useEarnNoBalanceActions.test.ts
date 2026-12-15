@@ -14,16 +14,19 @@ jest.mock('@react-navigation/native', () => ({
 const accountKey = 'eth-account-key' as AccountKey;
 
 const renderNoBalanceActions = (isRegionRestricted: boolean) =>
-    renderHookWithStoreProvider(() => useEarnNoBalanceActions({ accountKey }), {
-        preloadedState: {
-            device: deviceInitialState,
-            messageSystem: mockMessageSystemStateWithFeatureFlags(
-                { [Feature.regions.presenceRestriction]: isRegionRestricted },
-                { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
-            ),
-            wallet: { trading: { residence: { wasOnboardingVisited: false } } },
+    renderHookWithStoreProvider(
+        () => useEarnNoBalanceActions({ deviceKey: undefined, accountKey }),
+        {
+            preloadedState: {
+                device: deviceInitialState,
+                messageSystem: mockMessageSystemStateWithFeatureFlags(
+                    { [Feature.regions.presenceRestriction]: isRegionRestricted },
+                    { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
+                ),
+                wallet: { trading: { residence: { wasOnboardingVisited: false } } },
+            },
         },
-    });
+    );
 
 describe(useEarnNoBalanceActions.name, () => {
     it('offers no buy or swap action when the region is restricted', async () => {

@@ -21,6 +21,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 const DEVICE_STATE = 'aliceWallet@device:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 const BTC = asNetworkSymbol('btc');
 const POL = asNetworkSymbol('pol');
 const USDC_CONTRACT = '0x2791bca1f2de4661ed88a30c99a7a9449aa84174' as TokenAddress;
@@ -78,7 +79,7 @@ const createPreloadedState = (accounts: Account[]) => ({
     networks: mockNetworksState([BTC, POL]),
     device: {
         selectedDevice: {
-            key: asDeviceKey('device-key'),
+            key: DEVICE_KEY,
             state: { staticSessionId: DEVICE_STATE },
         },
     },
@@ -106,10 +107,13 @@ describe('WalletAssetListItem', () => {
     });
 
     it('renders a token with its ticker, network, fiat value and balance', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={usdcOnPolygonKey} />, {
-            preloadedState,
-            services,
-        });
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={usdcOnPolygonKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState,
+                services,
+            },
+        );
 
         // The ticker appears in both the title and the formatted token amount.
         expect(screen.getAllByText('USDC')).toHaveLength(2);
@@ -119,10 +123,13 @@ describe('WalletAssetListItem', () => {
     });
 
     it('does not label the balance of a token without a ticker as the network coin', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={namelessOnPolygonKey} />, {
-            preloadedState,
-            services,
-        });
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={namelessOnPolygonKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState,
+                services,
+            },
+        );
 
         // A token without a ticker still shows a unit: the unknown-token label.
         expect(screen.getByText(/^50(\.00)? Unknown token$/)).toBeTruthy();
@@ -130,23 +137,29 @@ describe('WalletAssetListItem', () => {
     });
 
     it('shows only the balance of an unrecognized token', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={usdcOnPolygonKey} />, {
-            preloadedState: {
-                ...preloadedState,
-                tokenDefinitions: { [POL]: { coin: { data: [], hide: [], show: [] } } },
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={usdcOnPolygonKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState: {
+                    ...preloadedState,
+                    tokenDefinitions: { [POL]: { coin: { data: [], hide: [], show: [] } } },
+                },
+                services,
             },
-            services,
-        });
+        );
 
         expect(screen.getByText(/^720(\.00)? USDC$/)).toBeTruthy();
         expect(screen.queryByText('$720.00')).toBeNull();
     });
 
     it('renders a network coin with its ticker, network, fiat value and balance', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={bitcoinKey} />, {
-            preloadedState,
-            services,
-        });
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={bitcoinKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState,
+                services,
+            },
+        );
 
         expect(screen.getByText('BTC')).toBeTruthy();
         expect(screen.getByText('Bitcoin')).toBeTruthy();
@@ -155,10 +168,13 @@ describe('WalletAssetListItem', () => {
     });
 
     it('opens the asset detail of the token when pressed', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={usdcOnPolygonKey} />, {
-            preloadedState,
-            services,
-        });
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={usdcOnPolygonKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState,
+                services,
+            },
+        );
 
         fireEvent.press(screen.getByTestId(`@assets/wallet-asset/pol/${USDC_CONTRACT}`));
 
@@ -169,10 +185,13 @@ describe('WalletAssetListItem', () => {
     });
 
     it('opens the asset detail of the network coin when pressed', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={bitcoinKey} />, {
-            preloadedState,
-            services,
-        });
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={bitcoinKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState,
+                services,
+            },
+        );
 
         fireEvent.press(screen.getByTestId('@assets/wallet-asset/btc/coin'));
 
@@ -183,14 +202,17 @@ describe('WalletAssetListItem', () => {
     });
 
     it('shows a warning instead of the values when an account of the network failed to load', async () => {
-        await renderWithStoreProvider(<WalletAssetListItem assetKey={bitcoinKey} />, {
-            preloadedState: createPreloadedState([
-                bitcoinAccount,
-                failedBitcoinAccount,
-                polygonAccount,
-            ]),
-            services,
-        });
+        await renderWithStoreProvider(
+            <WalletAssetListItem assetKey={bitcoinKey} deviceKey={DEVICE_KEY} />,
+            {
+                preloadedState: createPreloadedState([
+                    bitcoinAccount,
+                    failedBitcoinAccount,
+                    polygonAccount,
+                ]),
+                services,
+            },
+        );
 
         expect(screen.getByTestId('@assets/wallet-asset/failed-account-warning')).toBeTruthy();
         expect(screen.queryByText('$10,523.80')).toBeNull();

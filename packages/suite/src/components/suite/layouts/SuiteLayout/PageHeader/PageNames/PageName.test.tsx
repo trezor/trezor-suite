@@ -119,7 +119,7 @@ const renderPageName = ({
 
     renderWithProviders(
         { ...services, networks: { networkIcon: mockNetworkIcon() } },
-        <PageName />,
+        <PageName deviceKey={undefined} />,
     );
 };
 

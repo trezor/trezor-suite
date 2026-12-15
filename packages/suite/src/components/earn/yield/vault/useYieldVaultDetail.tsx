@@ -2,7 +2,7 @@ import { type ReactNode, createContext, useContext, useMemo } from 'react';
 
 import { useEarnMissingRateTickersQuery } from '@suite-common/earn';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type Variant } from '@suite-common/suite-types';
+import { type DeviceKey, type Variant } from '@suite-common/suite-types';
 import {
     type TokenAddress,
     type TokenSymbol,
@@ -106,11 +106,13 @@ const YieldVaultDetailContext = createContext<YieldVaultDetailContextType | unde
 interface YieldVaultDetailProviderProps {
     children: ReactNode;
     yieldFlowData: YieldVaultFlowData;
+    deviceKey: DeviceKey | undefined;
 }
 
 export const YieldVaultDetailProvider = ({
     children,
     yieldFlowData,
+    deviceKey,
 }: YieldVaultDetailProviderProps) => {
     const {
         account,
@@ -127,7 +129,7 @@ export const YieldVaultDetailProvider = ({
     const baseCurrencyCode = useSelector(selectBaseCurrency);
 
     // Only for its fetch of the earn fiat rates that are still missing.
-    useEarnMissingRateTickersQuery();
+    useEarnMissingRateTickersQuery(deviceKey);
 
     const vaultContractAddress = getYieldVaultContractAddress(vault);
 

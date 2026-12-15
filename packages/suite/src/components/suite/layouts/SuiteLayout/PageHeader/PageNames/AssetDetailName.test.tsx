@@ -82,7 +82,10 @@ const getInitialState = ({ isTokenRecognized }: GetInitialStateParams): MockSuit
 const renderName = (state: MockSuiteState) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState: state });
 
-    renderWithProviders({ ...services, networks: { networkIcon } }, <AssetDetailName />);
+    renderWithProviders(
+        { ...services, networks: { networkIcon } },
+        <AssetDetailName deviceKey={state.device.selectedDevice?.key} />,
+    );
 };
 
 describe('the name over the asset screen', () => {

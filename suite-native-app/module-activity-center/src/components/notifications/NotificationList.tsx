@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TransactionNotification } from '@suite-common/toast-notifications';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { Box, Card, Text, VStack } from '@suite-native/atoms';
@@ -13,6 +14,7 @@ type SectionProps = {
         | 'moduleActivityCenter.notifications.sectionRead';
     notifications: TransactionNotification[];
     seen: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
 const cardStyle = prepareNativeStyle(utils => ({
@@ -21,7 +23,7 @@ const cardStyle = prepareNativeStyle(utils => ({
     paddingHorizontal: utils.spacings.sp12,
 }));
 
-const NotificationSection = ({ titleId, notifications, seen }: SectionProps) => {
+const NotificationSection = ({ titleId, notifications, seen, deviceKey }: SectionProps) => {
     if (notifications.length === 0) {
         return null;
     }
@@ -37,6 +39,7 @@ const NotificationSection = ({ titleId, notifications, seen }: SectionProps) => 
                     notification={notification}
                     index={index}
                     seen={seen}
+                    deviceKey={deviceKey}
                 />
             ))}
         </Box>
@@ -46,9 +49,10 @@ const NotificationSection = ({ titleId, notifications, seen }: SectionProps) => 
 type Props = {
     unseenNotifications: TransactionNotification[];
     seenNotifications: TransactionNotification[];
+    deviceKey: DeviceKey | undefined;
 };
 
-export const NotificationList = ({ unseenNotifications, seenNotifications }: Props) => {
+export const NotificationList = ({ unseenNotifications, seenNotifications, deviceKey }: Props) => {
     const { applyStyle } = useNativeStyles();
 
     const content = (
@@ -58,11 +62,13 @@ export const NotificationList = ({ unseenNotifications, seenNotifications }: Pro
                     titleId="moduleActivityCenter.notifications.sectionNew"
                     notifications={unseenNotifications}
                     seen={false}
+                    deviceKey={deviceKey}
                 />
                 <NotificationSection
                     titleId="moduleActivityCenter.notifications.sectionRead"
                     notifications={seenNotifications}
                     seen
+                    deviceKey={deviceKey}
                 />
             </VStack>
         </Card>

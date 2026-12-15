@@ -60,7 +60,7 @@ const TradingScreenContent = ({ deviceKey }: TradingScreenContentProps) => {
             <Header />
             <VStack spacing="sp16" paddingHorizontal="sp16" flex={1}>
                 <TradingTabContent deviceKey={deviceKey} />
-                <HistoryButton />
+                <HistoryButton deviceKey={deviceKey} />
                 <Footer />
             </VStack>
         </VStack>
@@ -79,7 +79,7 @@ export const TradingScreen = () => {
         <Screen
             keyboardToolbarHostName={TRADING_KEYBOARD_TOOLBAR_HOST}
             noHorizontalPadding
-            header={<TradingScreenHeader />}
+            header={<TradingScreenHeader deviceKey={selectedDeviceKey} />}
             contentLayoutTransition={TRADING_CONTENT_LAYOUT_TRANSITION}
         >
             <TradingScreenContent deviceKey={selectedDeviceKey} />

@@ -4,6 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 
 import { type AssetTableState } from '@suite-common/assets';
 import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
@@ -31,12 +32,12 @@ const getEntryKey = (entry: HiddenTokensListEntry) => {
 
 const getEntryType = (entry: HiddenTokensListEntry) => entry.type;
 
-const renderEntryContent = (entry: HiddenTokensListEntry) => {
+const renderEntryContent = (entry: HiddenTokensListEntry, deviceKey: DeviceKey | undefined) => {
     switch (entry.type) {
         case 'section-header':
             return <HiddenTokensSectionHeader reason={entry.reason} />;
         case 'asset':
-            return <WalletAssetListItem assetKey={entry.assetKey} />;
+            return <WalletAssetListItem assetKey={entry.assetKey} deviceKey={deviceKey} />;
         default:
             return exhaustive(entry);
     }
@@ -60,7 +61,7 @@ export const HiddenTokensScreen = () => {
 
     const renderEntry = ({ item, index }: RenderEntryParams) => (
         <WalletAssetCardSegment isFirst={index === 0} isLast={index === entries.length - 1}>
-            {renderEntryContent(item)}
+            {renderEntryContent(item, selectedDeviceKey)}
         </WalletAssetCardSegment>
     );
 

@@ -104,6 +104,7 @@ export const DeviceFirmwareCard = ({ deviceKey }: DeviceFirmwareCardProps) => {
 
     return (
         <DeviceSettingsItemCard
+            deviceKey={deviceKey}
             icon="database"
             title={<Translation id="firmware.title" />}
             alertBoxProps={firmwareUpdateProps}

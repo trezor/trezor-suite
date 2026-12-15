@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
@@ -32,10 +33,11 @@ export const StakingPendingTransactionModal = ({
     pendingModal,
     stakeType,
 }: StakingPendingTransactionModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
-    const accountLabel = useEarnAccountLabel(account);
+    const accountLabel = useEarnAccountLabel(account, selectedDeviceKey);
 
     if (!account || !pendingModal) {
         return null;

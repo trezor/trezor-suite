@@ -67,7 +67,7 @@ describe('useAllTradesReloadTimer', () => {
         });
 
     const renderUseAllTradesReloadTimer = (store: Store<State>) =>
-        renderHookWithTradingProvider(() => useAllTradesReloadTimer(), {
+        renderHookWithTradingProvider(() => useAllTradesReloadTimer(DEVICE_KEY), {
             services: { store },
         });
 

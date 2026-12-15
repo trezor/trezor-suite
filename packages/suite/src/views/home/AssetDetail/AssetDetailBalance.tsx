@@ -11,8 +11,8 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAccountsCountByAssetKey,
 } from '@suite-common/assets';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { Card, Column, Row, Skeleton, Text, TextButton } from '@trezor/components';
 import { ArrowRightIcon } from '@trezor/icons';
@@ -26,6 +26,7 @@ const AMOUNT_GAP = 4;
 
 type AssetDetailBalanceProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const AssetDetailBalanceSkeleton = () => {
@@ -54,22 +55,20 @@ export const AssetDetailBalanceSkeleton = () => {
     );
 };
 
-export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
+export const AssetDetailBalance = ({ assetKey, deviceKey }: AssetDetailBalanceProps) => {
     const { BaseCurrencyAmountFormatter } = useFormatters();
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
-    const amount = useSelector(state =>
-        selectListedWalletAssetAmount(state, assetKey, selectSelectedDeviceKey(state)),
-    );
+    const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey, deviceKey));
     const fiatValue = useSelector(state =>
-        selectListedWalletAssetFiatValue(state, assetKey, selectSelectedDeviceKey(state)),
+        selectListedWalletAssetFiatValue(state, assetKey, deviceKey),
     );
     const accountCount = useSelector(state =>
-        selectWalletAccountsCountByAssetKey(state, assetKey, selectSelectedDeviceKey(state)),
+        selectWalletAccountsCountByAssetKey(state, assetKey, deviceKey),
     );
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
 

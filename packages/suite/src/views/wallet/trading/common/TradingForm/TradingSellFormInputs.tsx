@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 
 import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -51,13 +50,14 @@ export const TradingSellFormInputs = () => {
 
     const {
         type,
+        deviceKey,
         form: { helpers },
         shouldSendInSats,
         showReserveBanner,
     } = context;
-    const asset = useSelectedTradingAsset(type);
+    const asset = useSelectedTradingAsset(type, deviceKey);
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, type, selectSelectedDeviceKey(state)),
+        selectTradingSendAccount(state, type, deviceKey),
     );
     const isRefetchDisabled = useIsFeeRefetchDisabled();
 

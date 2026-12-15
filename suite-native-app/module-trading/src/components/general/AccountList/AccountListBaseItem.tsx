@@ -1,11 +1,8 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type DeviceRootState,
-    selectDeviceKeyByStaticSessionId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceKeyByStaticSessionId } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { useCoinLabel } from '@suite-native/device';
@@ -21,6 +18,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 export type AccountListBaseItemProps = {
     receiveAccount: ReceiveAccount;
+    deviceKey: DeviceKey | undefined;
     label: ReactNode;
     info?: ReactNode;
     isAddressDetail: boolean;
@@ -76,6 +74,7 @@ const AccountListLabel = ({ label, flex }: { label: ReactNode; flex: number }) =
 
 export const AccountListBaseItem = ({
     receiveAccount: { account, address },
+    deviceKey,
     label,
     info,
     isAddressDetail,
@@ -101,7 +100,7 @@ export const AccountListBaseItem = ({
                 account.deviceState,
                 account.descriptor,
                 account.symbol,
-                selectSelectedDeviceKey(state),
+                deviceKey,
             ),
         ) ?? undefined;
 

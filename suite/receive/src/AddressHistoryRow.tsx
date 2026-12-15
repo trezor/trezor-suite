@@ -8,6 +8,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { type SelectIsLabelActionEnabledState, selectIsLabelActionEnabled } from '@suite/labeling';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { IconButton, Row, Text, Tooltip } from '@trezor/components';
@@ -76,6 +77,7 @@ const Wrapper = styled.div`
 type AddressHistoryRowProps = {
     item: ReceiveAddressItem;
     accountKey: AccountKey;
+    deviceKey: DeviceKey | undefined;
     disabled: boolean;
     isReceiveDisabled: boolean;
     receiveDisabledReason: ReactNode;
@@ -89,6 +91,7 @@ type AddressHistoryRowProps = {
 export const AddressHistoryRow = ({
     item,
     accountKey,
+    deviceKey,
     disabled,
     isReceiveDisabled,
     receiveDisabledReason,
@@ -102,7 +105,9 @@ export const AddressHistoryRow = ({
         selectAccountByKey(state, accountKey),
     );
     const isLabelActionEnabled = useSelector((state: SelectIsLabelActionEnabledState) =>
-        account ? selectIsLabelActionEnabled(state, account.deviceState, accountKey) : false,
+        account
+            ? selectIsLabelActionEnabled(state, account.deviceState, accountKey, deviceKey)
+            : false,
     );
     const currentFreshAddress = useSelector((state: ReceiveRootState) =>
         selectCurrentFreshAddress(state, accountKey),

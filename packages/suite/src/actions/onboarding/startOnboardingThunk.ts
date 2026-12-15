@@ -2,7 +2,11 @@ import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type ModalRootState, selectHasActiveModal } from '@suite/modal';
 import { type RecoveryRootState, selectRecoveryStatus } from '@suite/recovery';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk, selectRouterApp } from '@suite/router';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type PersistentDeviceDataRootState,
     selectDeviceNeedsManualCheck,
@@ -43,7 +47,7 @@ export const startOnboardingThunk = createThunk<
 >(
     '@suite/onboarding/start',
     async ({ shouldRestart = false } = {}, { dispatch, getState, extra }) => {
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         const isOnboardingRoute = selectRouterApp(getState()) === 'onboarding';
         if (
             !device?.features ||
@@ -76,7 +80,9 @@ export const startOnboardingThunk = createThunk<
             ) {
                 return;
             }
-            if (selectSelectedDevice(getState()) !== device) return;
+            if (selectDeviceByKey(getState(), selectSelectedDeviceKey(getState())) !== device) {
+                return;
+            }
         }
 
         // Recovery middleware owns its timing and resume data.

@@ -18,6 +18,7 @@ const getInitialState = (
         ...deviceInitialState,
         selectedDevice: {
             id: 'device-id',
+            key: 'device-key',
             features: {
                 major_version: 2,
                 internal_model: DeviceModelInternal.T2T1,

@@ -46,6 +46,7 @@ export const ReceiveAccountsScreen = ({
             hasBottomInset={false}
         >
             <AccountsList
+                deviceKey={selectedDeviceKey}
                 onSelectAccount={navigateToReceiveAddressScreen}
                 networkFilter={[asset.networkSymbol]}
                 tokenContract={tokenContract}

@@ -29,7 +29,7 @@ describe('useAssetPrice', () => {
         });
 
         const { result } = await renderHookWithStoreProvider(
-            () => useAssetPrice({ networkSymbol: ethSymbol }),
+            () => useAssetPrice({ networkSymbol: ethSymbol, deviceKey: undefined }),
             {
                 preloadedState: {
                     device: { devices: [], selectedDevice: undefined },
@@ -60,7 +60,7 @@ describe('useAssetPrice', () => {
 
         const { result, rerender } = await renderHookWithStoreProvider(
             () => ({
-                assetPrice: useAssetPrice({ networkSymbol: ethSymbol }),
+                assetPrice: useAssetPrice({ networkSymbol: ethSymbol, deviceKey: undefined }),
                 queryClient: useQueryClient(),
             }),
             {

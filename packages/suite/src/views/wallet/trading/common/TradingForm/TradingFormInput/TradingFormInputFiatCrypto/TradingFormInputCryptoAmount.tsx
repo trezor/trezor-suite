@@ -5,7 +5,6 @@ import { useTheme } from 'styled-components';
 
 import { useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { truncateCryptoAmount, useFormatters } from '@suite-common/formatters';
 import {
     TRADING_FORM_AMOUNT_INPUT_SOURCE,
@@ -293,7 +292,7 @@ export const TradingFormInputCryptoAmount = (props: TradingFormInputCryptoAmount
         selectAccountByKey(state, sendCryptoSelect?.accountKey),
     );
     const sendAccount = useSelector(state =>
-        selectTradingSendAccount(state, context.type, selectSelectedDeviceKey(state)),
+        selectTradingSendAccount(state, context.type, context.deviceKey),
     );
     const validationAccount = selectedSendAccount ?? sendAccount;
 

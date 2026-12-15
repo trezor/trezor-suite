@@ -4,7 +4,8 @@ import {
     type DeviceRootState,
     deviceActions,
     isTrezorDeviceWithState,
-    selectSelectedDevice,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { firmwareActions } from '@suite-common/firmware';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
@@ -112,7 +113,7 @@ export const prepareDeviceMiddleware = createMiddlewareWithExtraDeps<
         // and its path changes with the reconnection during the installation. The selected device is used instead,
         // relying on the UI not allowing to select a different device while the installation is underway.
         // The logic is duplicated in packages/suite/src/middlewares/onboarding/onboardingMiddleware.ts for desktop/web.
-        const deviceId = selectSelectedDevice(getState())?.id;
+        const deviceId = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()))?.id;
         dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
     }
 

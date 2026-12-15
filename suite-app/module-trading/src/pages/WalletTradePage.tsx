@@ -5,6 +5,7 @@ import { selectFullSelectedAccount } from '@suite/account';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { selectSettingsBackRoute } from '@suite/router';
 import { type TradingFlowReturnRoute, getTradingTypeByFlowRoute } from '@suite/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingType,
     getTradingPrefilledFromAccountData,
@@ -20,6 +21,7 @@ import { TradingFormEmbed, WalletLayout } from '@trezor/suite';
 export const WalletTradePage = () => {
     const { dispatch } = useServices(injectDispatch);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const previousRoute = useSelector(selectSettingsBackRoute);
     const [type, setType] = useState<TradingType>(
@@ -70,6 +72,7 @@ export const WalletTradePage = () => {
                 />
                 <TradingFormEmbed
                     key={String(isExchangeDexOnly)}
+                    deviceKey={selectedDeviceKey}
                     type={type}
                     account={account}
                     onTypeChange={setType}

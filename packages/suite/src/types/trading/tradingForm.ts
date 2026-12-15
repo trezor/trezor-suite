@@ -69,6 +69,7 @@ interface TradingFormStateProps {
 }
 
 interface TradingCommonFormProps {
+    deviceKey: DeviceKey | undefined;
     network: Network | undefined;
 }
 
@@ -200,6 +201,7 @@ export type TradingFormInputFiatCryptoProps = {
 
 export interface TradingUseFormActionsProps<T extends TradingSellExchangeFormProps> {
     account: Account | undefined;
+    deviceKey: DeviceKey | undefined;
     methods: UseFormReturn<T>;
     setAmountLimits: (limits?: AmountLimitProps) => void;
     changeFeeLevel: (level: FeeLevel['label']) => void;

@@ -1,4 +1,4 @@
-import { selectDevices, selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectDevices, selectSelectedDeviceKey } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type ForgetDeviceThunkDeps,
@@ -40,7 +40,8 @@ export const suiteForgetDeviceThunk = createThunk<
         const explicitDevice = deviceId
             ? devices.find(candidateDevice => candidateDevice.id === deviceId)
             : undefined;
-        const device = explicitDevice ?? selectSelectedDevice(getState());
+        const device =
+            explicitDevice ?? selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device) return;
 
         await dispatch(

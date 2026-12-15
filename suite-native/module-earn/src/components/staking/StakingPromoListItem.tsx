@@ -1,10 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceRootState } from '@suite-common/device';
 import { useStakingRate } from '@suite-common/earn-staking';
 import { type StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Box, BoxSkeleton, HStack, PressableOpacity, Text } from '@suite-native/atoms';
@@ -33,11 +34,16 @@ const valuesContainerStyle = prepareNativeStyle(utils => ({
 }));
 
 type StakingPromoListItemProps = {
+    deviceKey: DeviceKey | undefined;
     descriptor: StakingProductDescriptor;
     onPress: (symbol: NetworkSymbol) => void;
 };
 
-export const StakingPromoListItem = ({ descriptor, onPress }: StakingPromoListItemProps) => {
+export const StakingPromoListItem = ({
+    deviceKey,
+    descriptor,
+    onPress,
+}: StakingPromoListItemProps) => {
     const { networkSymbol, rateKind } = descriptor;
     const { PercentageFormatter } = useFormatters();
     const { applyStyle } = useNativeStyles();
@@ -45,7 +51,7 @@ export const StakingPromoListItem = ({ descriptor, onPress }: StakingPromoListIt
         selectNativeTokenName(state, networkSymbol),
     );
     const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
-        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+        selectHasRunningDiscovery(state, deviceKey),
     );
 
     const { rate, isPending } = useStakingRate({ productId: descriptor.id });

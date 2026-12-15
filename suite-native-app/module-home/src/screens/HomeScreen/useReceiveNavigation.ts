@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     type NativeDeviceRootState,
@@ -16,14 +16,11 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 
-export const useReceiveNavigation = () => {
+export const useReceiveNavigation = (deviceKey: DeviceKey | undefined) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();
     const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
-        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(
-            state,
-            selectSelectedDeviceKey(state),
-        ),
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, deviceKey),
     );
 
     const navigateToReceive = () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { compareEarnByAmountDesc, sortByCoin } from '@suite-common/wallet-utils';
 
@@ -10,12 +10,14 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectEarnStakingFiatAmountsByAccountKey } from '../earnStakingTableSelectors';
 
 type UseStakingAccountsVisibilityParams = {
+    deviceKey: DeviceKey | undefined;
     stakedAccounts: readonly Account[];
     stakeableAccounts: readonly Account[];
     underfundedAccounts: readonly Account[];
 };
 
 export const useStakingAccountsVisibility = ({
+    deviceKey,
     stakedAccounts,
     stakeableAccounts,
     underfundedAccounts,
@@ -24,7 +26,7 @@ export const useStakingAccountsVisibility = ({
 
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const fiatAmounts = useSelector(state =>
-        selectEarnStakingFiatAmountsByAccountKey(state, selectSelectedDeviceKey(state)),
+        selectEarnStakingFiatAmountsByAccountKey(state, deviceKey),
     );
 
     const toggleExpanded = () => {
