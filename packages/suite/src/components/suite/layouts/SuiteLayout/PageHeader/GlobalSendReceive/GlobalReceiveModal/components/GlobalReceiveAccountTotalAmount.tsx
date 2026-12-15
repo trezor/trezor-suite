@@ -7,7 +7,7 @@ import {
 } from '@suite-common/earn-staking';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { BASE_CURRENCY_ZERO, getAccountFiatBalance } from '@suite-common/wallet-utils';
+import { getAccountFiatBalance } from '@suite-common/wallet-utils';
 
 type GlobalReceiveAccountTotalAmountProps = {
     account: Account;
@@ -32,9 +32,5 @@ export const GlobalReceiveAccountTotalAmount = ({
         stakingBalance,
     });
 
-    return (
-        <AssetItemBalanceLayout
-            primaryContent={<AssetFiatValue amount={fiatAmount ?? BASE_CURRENCY_ZERO} />}
-        />
-    );
+    return <AssetItemBalanceLayout fiatContent={<AssetFiatValue amount={fiatAmount} />} />;
 };

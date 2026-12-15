@@ -6,9 +6,10 @@ import { type AmountUnit } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSymbol } from './AssetSymbol';
+import { UNAVAILABLE_ASSET_VALUE } from './assetConstants';
 
 type AssetValueProps = {
-    amount: AmountUnit;
+    amount: AmountUnit | null;
     networkSymbol: NetworkSymbol;
     contractAddress?: TokenAddress;
     isCompact?: boolean;
@@ -23,6 +24,9 @@ export const AssetValue = ({
 }: AssetValueProps) => {
     const { CryptoAmountFormatter } = useFormatters();
     const token = useTokenMetadata(networkSymbol, contractAddress);
+
+    if (amount === null) return UNAVAILABLE_ASSET_VALUE;
+
     const formatStyle = isCompact ? 'compact-balance' : 'exact';
 
     if (!contractAddress) {

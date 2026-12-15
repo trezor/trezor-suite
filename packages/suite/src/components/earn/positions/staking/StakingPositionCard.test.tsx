@@ -33,6 +33,12 @@ import {
     solProduct,
 } from '../../dashboard/staking/earnStakingTableTestState';
 
+global.ResizeObserver = class MockedResizeObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+};
+
 const ethAccount = mockAccount({ symbol: ETH, descriptor: 'ETH' });
 const position = mockStakedPosition(ethProduct.id, '2000000000000000000');
 

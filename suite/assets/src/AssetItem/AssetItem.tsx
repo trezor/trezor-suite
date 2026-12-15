@@ -1,6 +1,4 @@
-import { type AssetBalance } from '@suite-common/wallet-types';
-
-import { AssetItemBalance } from './AssetItemBalance';
+import { AssetItemBalance, type AssetItemBalanceValue } from './AssetItemBalance';
 import { AssetItemIdentity, type AssetItemIdentityProps } from './AssetItemIdentity';
 import { AssetItemLayout, type AssetItemLayoutProps } from './AssetItemLayout';
 
@@ -9,7 +7,7 @@ export type AssetItemProps = Pick<
     'networkSymbol' | 'contractAddress' | 'badge'
 > &
     Omit<AssetItemLayoutProps, 'children'> & {
-        balance?: AssetBalance;
+        balance?: AssetItemBalanceValue;
     };
 
 export const AssetItem = ({

@@ -14816,10 +14816,6 @@ export const messages = defineMessages({
         id: 'TR_HIDDEN_TOKENS',
         defaultMessage: 'Hidden tokens',
     },
-    TR_HIDDEN_TOKEN_WITHOUT_FIAT: {
-        id: 'TR_HIDDEN_TOKEN_WITHOUT_FIAT',
-        defaultMessage: 'No trading pair',
-    },
     TR_ASSET_PICKER_LOW_BALANCE: {
         id: 'TR_ASSET_PICKER_LOW_BALANCE',
         defaultMessage: 'Low balance',
