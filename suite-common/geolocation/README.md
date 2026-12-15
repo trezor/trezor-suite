@@ -52,3 +52,22 @@ Suite Tor on, the endpoint returns `T1`, a missing IP. When Tor turns on or off,
 pre-toggle response cannot be the latest.
 
 The `geolocation` slice is not persisted, and its values must not reach logs, Sentry or analytics.
+
+## Device signals
+
+`refreshDevicePresenceSignalsThunk` (`@suite-common/regions`) reads them on the IP refresh schedule, in parallel with
+it, whatever the flag, through the injected `readDevicePresenceSignals` service. Each app supplies its reader:
+`createDesktopReadDevicePresenceSignals` and `createWebReadDevicePresenceSignals` (`@suite/regions`),
+`createNativeReadDevicePresenceSignals` (`@suite-native/regions`). Builders are in `@suite-common/regions`
+(`deviceSignals.ts`).
+
+| Platform | Time zone                     | Primary region                           | Secondary regions      |
+| -------- | ----------------------------- | ---------------------------------------- | ---------------------- |
+| Desktop  | `Intl` time zone              | OS region (`desktopApi.getSystemLocale`) | OS preferred languages |
+| Web      | `Intl` time zone              | first browser language                   | later languages        |
+| Mobile   | `getCalendars()`, else `Intl` | `getLocales()[0].regionCode`             | later locales          |
+
+- The OS region does not follow the UI language. The web cannot read it, so it uses the browser languages.
+- Default English (`en`, `en-US`) carries no region.
+- On web, `Atlantic/Reykjavik` counts as missing: privacy browsers (Tor Browser, Mullvad Browser, LibreWolf) report it
+  everywhere.

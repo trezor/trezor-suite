@@ -39,6 +39,7 @@
         "@suite/debug": "workspace:*",
         "@suite/desktop-app-api": "workspace:*",
         "@suite/platform-encryption-webauthn": "workspace:*",
+        "@suite/regions": "workspace:*",
         "@suite/router": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",

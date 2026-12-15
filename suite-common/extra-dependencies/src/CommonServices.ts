@@ -2,6 +2,7 @@ import type { AnalyticsDep } from '@suite-common/analytics';
 import { type Bip329Dep } from '@suite-common/bip329-types';
 import { type EnsureDelegatedIdentityKeyDep } from '@suite-common/delegated-identity-key-types';
 import type { StakingDep } from '@suite-common/earn-staking';
+import { type ReadDevicePresenceSignalsDep } from '@suite-common/geolocation';
 import { type GetLanguageDep } from '@suite-common/locale';
 import type { NetworksDep } from '@suite-common/networks';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
@@ -36,6 +37,7 @@ export type CommonServices = SuiteSyncDep &
     Bip329Dep &
     EnsureDelegatedIdentityKeyDep &
     PlatformEncryptionDep &
+    ReadDevicePresenceSignalsDep &
     AnalyticsDep &
     ConnectInitSettingsDep &
     ConnectInitDeviceEventHooksDep &

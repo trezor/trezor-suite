@@ -2,6 +2,7 @@ import { createMemoryHistory } from 'history';
 
 import { createElectronDesktopApi } from '@suite/desktop-app-api-electron';
 import { createElectronPlatformEncryption } from '@suite/platform-encryption-electron';
+import { createDesktopReadDevicePresenceSignals } from '@suite/regions';
 import {
     createHydrateReduxStore,
     createReduxStore,
@@ -49,6 +50,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         getState: store.getState,
         history,
         platformEncryption,
+        readDevicePresenceSignals: createDesktopReadDevicePresenceSignals({ desktopApi }),
         createLogger: undefined,
         getBinFilesBaseUrl: toGetter(store.getState, state => state.desktop?.paths?.binDir),
         reloadApp,

@@ -8,6 +8,7 @@
             "path": "../delegated-identity-key-types"
         },
         { "path": "../earn-staking" },
+        { "path": "../geolocation" },
         { "path": "../locale" },
         { "path": "../metadata-types" },
         { "path": "../networks" },

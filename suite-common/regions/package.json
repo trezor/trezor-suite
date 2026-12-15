@@ -17,5 +17,8 @@
         "@suite-common/message-system": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*"
+    },
+    "devDependencies": {
+        "@trezor/dependency-injection": "workspace:*"
     }
 }

@@ -42,6 +42,7 @@ import {
     selectActiveKillswitchMessage,
 } from '@suite-common/message-system';
 import {
+    type InitPresenceDetectionThunkDeps,
     type InitPresenceDetectionThunkState,
     initPresenceDetectionThunk,
 } from '@suite-common/regions';
@@ -104,6 +105,7 @@ type InitThunkDeps = ConfigureBlockchainThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
+    InitPresenceDetectionThunkDeps &
     WithServices<InitThunkDesktopApiDep>;
 
 export type InitThunkDesktopApiDep = DesktopApiDep<

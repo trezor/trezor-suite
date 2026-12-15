@@ -12,6 +12,7 @@ import {
     prepareCachedEnvData,
 } from '@suite-common/message-system';
 import {
+    type InitPresenceDetectionThunkDeps,
     type InitPresenceDetectionThunkState,
     initPresenceDetectionThunk,
 } from '@suite-common/regions';
@@ -54,6 +55,7 @@ export type ApplicationInitThunkState = SettingsSliceRootState &
 
 export type ApplicationInitThunkDeps = InitAnalyticsThunkDeps &
     ConfigureBlockchainThunkDeps &
+    InitPresenceDetectionThunkDeps &
     PostOnboardingInitThunkDeps;
 
 export const applicationInitThunk = createThunk<

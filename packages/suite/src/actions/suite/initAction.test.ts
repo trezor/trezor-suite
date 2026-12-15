@@ -52,6 +52,7 @@ import {
 } from '@suite-common/message-system';
 import { validJws } from '@suite-common/message-system/src/__fixtures__/messageSystemActions';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type InitPresenceDetectionThunkDeps } from '@suite-common/regions';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { mockGetAllowPrerelease, mockGetBinFilesBaseUrl } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -325,6 +326,7 @@ type InitActionTestDeps = ConfigureBlockchainThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
+    InitPresenceDetectionThunkDeps &
     WithServices<InitThunkDesktopApiDep>;
 
 const initStore = (state: InitThunkState) => {
@@ -353,6 +355,7 @@ const initStore = (state: InitThunkState) => {
                 store.dispatch(lockDevice(isLocked));
             },
             requestPopupCall: mockNotExpected('requestPopupCall'),
+            readDevicePresenceSignals: mockNotExpected('readDevicePresenceSignals'),
         }),
         middleware: [
             prepareSuiteMiddleware(() => ({ services: { suiteSync: mockSuiteSync() } })),
