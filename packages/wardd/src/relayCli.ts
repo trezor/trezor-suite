@@ -25,6 +25,7 @@ import { createRelay, createRelayDeps } from '@evolu/nodejs';
 import { promises as fs } from 'fs';
 import http from 'http';
 import path from 'path';
+import { parseArgs } from 'util';
 
 import { DevQuotaManager } from './suiteSyncDev';
 
@@ -43,14 +44,6 @@ const onLoopback = async <T>(start: () => Promise<T>): Promise<T> => {
     } finally {
         http.Server.prototype.listen = listen;
     }
-};
-
-const args = process.argv.slice(2);
-const flag = (name: string) => args.includes(`--${name}`);
-const value = (name: string) => {
-    const i = args.indexOf(`--${name}`);
-
-    return i >= 0 ? args[i + 1] : undefined;
 };
 
 const stamp = () => new Date().toISOString();
@@ -122,16 +115,25 @@ const storing =
     };
 
 const main = async () => {
+    const { values } = parseArgs({
+        options: {
+            port: { type: 'string', default: '4000' },
+            'data-dir': { type: 'string', default: 'evolu-relay' },
+            verbose: { type: 'boolean', default: false },
+            'quota-manager-port': { type: 'string' },
+            'device-allowance': { type: 'string', default: String(1024 * 1024) },
+        },
+    });
     // Evolu relies on Map.getOrInsertComputed and friends, which Node does not ship yet.
     installPolyfills();
-    const port = Number(value('port') ?? 4000);
-    const dataDir = path.resolve(value('data-dir') ?? 'evolu-relay');
+    const port = Number(values.port);
+    const dataDir = path.resolve(values['data-dir']);
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
     // The relay opens its SQLite file in the working directory.
     process.chdir(dataDir);
 
     const console = createConsole({
-        level: flag('verbose') ? 'debug' : 'info',
+        level: values.verbose ? 'debug' : 'info',
         formatter: createConsoleFormatter()({ timestampFormat: 'absolute' }),
     });
     const deps = createRelayDeps();
@@ -141,7 +143,7 @@ const main = async () => {
         console,
     });
     await using disposer = new AsyncDisposableStack();
-    const qmPort = value('quota-manager-port');
+    const qmPort = values['quota-manager-port'];
     if (qmPort === undefined) {
         disposer.use(
             await onLoopback(() =>
@@ -161,7 +163,7 @@ const main = async () => {
     } else {
         const log = (line: string) => globalThis.console.log(`${stamp()} ${line}`);
         const qm = await DevQuotaManager.create({
-            deviceAllowance: Number(value('device-allowance') ?? 1024 * 1024),
+            deviceAllowance: Number(values['device-allowance']),
             stateFile: path.join(dataDir, 'quota-manager.json'),
             log,
         });
