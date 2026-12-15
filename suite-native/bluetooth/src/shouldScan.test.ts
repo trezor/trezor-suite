@@ -1,0 +1,31 @@
+import { type ScanConditions, shouldScan } from './shouldScan';
+
+const scanningForKnownDevices: ScanConditions = {
+    isAppActive: true,
+    isPermissionPending: false,
+    hasPermission: true,
+    isAdapterEnabled: true,
+    hasScanFailed: false,
+    isPairingActive: false,
+    hasKnownDevices: true,
+};
+
+describe(shouldScan.name, () => {
+    it.each<[string, Partial<ScanConditions>, boolean]>([
+        ['scans for saved devices', {}, true],
+        [
+            'scans for new devices while pairing',
+            { hasKnownDevices: false, isPairingActive: true },
+            true,
+        ],
+        ['scans while pairing with saved devices', { isPairingActive: true }, true],
+        ['does not scan without saved devices or pairing', { hasKnownDevices: false }, false],
+        ['does not scan in the background', { isAppActive: false }, false],
+        ['does not scan while permission is being queried', { isPermissionPending: true }, false],
+        ['does not scan without permission', { hasPermission: false }, false],
+        ['does not scan with the adapter off', { isAdapterEnabled: false }, false],
+        ['does not retry a failed scan', { hasScanFailed: true, isPairingActive: true }, false],
+    ])('%s', (_, conditions, expected) => {
+        expect(shouldScan({ ...scanningForKnownDevices, ...conditions })).toBe(expected);
+    });
+});

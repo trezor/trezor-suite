@@ -10,6 +10,7 @@ import {
 
 import { updatePermissionStatus } from './bluetoothSlice';
 import { type selectBluetoothDiscovery } from './selectors';
+import { shouldScan } from './shouldScan';
 import { type BluetoothPermissionStatus } from './types';
 
 type Unsubscribe = () => void;
@@ -58,6 +59,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     let unsubscribeAdapter: Unsubscribe | undefined;
     let stopScan: Unsubscribe | undefined;
     let isActive = false;
+    let hasScanFailed = false;
     let pendingPermission: { mode: 'check' | 'request' } | undefined;
     let hasRequestedPermission = false;
 
@@ -82,9 +84,17 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     };
 
     const syncScan = () => {
-        const shouldScan =
-            canConnect() && (onPairingStatus !== undefined || deps.getDiscovery().hasKnownDevices);
-        if (!shouldScan) {
+        const { permission, adapter, hasKnownDevices } = deps.getDiscovery();
+        const isScanNeeded = shouldScan({
+            isAppActive: isActive,
+            isPermissionPending: pendingPermission !== undefined,
+            hasPermission: permission === 'granted',
+            isAdapterEnabled: adapter === 'enabled',
+            hasScanFailed,
+            isPairingActive: onPairingStatus !== undefined,
+            hasKnownDevices,
+        });
+        if (!isScanNeeded) {
             stopScan?.();
 
             return;
@@ -101,6 +111,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             onError: reason => {
                 if (stopScan !== stop) return;
 
+                hasScanFailed = true;
                 stop();
                 if (reason === 'location-disabled') onPairingStatus?.(reason);
             },
@@ -156,6 +167,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             }),
             deps.bluetoothManager.onDeviceConnectionStatusChange(handleConnection),
             deps.bluetoothManager.onAdapterStatusChange(enabled => {
+                hasScanFailed = false;
                 deps.dispatch(
                     bluetoothActions.adapterEventAction({
                         status: enabled ? 'enabled' : 'disabled',
@@ -223,6 +235,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
 
             isActive = active;
             if (active) {
+                hasScanFailed = false;
                 await refreshPermission('check');
             } else {
                 stopScan?.();
@@ -243,6 +256,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
 
     const startPairing: BluetoothService['startPairing'] = listener => {
         onPairingStatus = listener;
+        hasScanFailed = false;
         if (shouldRequestPermission()) {
             void requestPermission();
         } else {
@@ -255,7 +269,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
 
             onPairingStatus = undefined;
             hasRequestedPermission = false;
-            if (!deps.getDiscovery().hasKnownDevices) stopScan?.();
+            syncScan();
         };
     };
 

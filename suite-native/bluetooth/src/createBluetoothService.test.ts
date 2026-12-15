@@ -184,6 +184,21 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
+    it('does not restart a failed scan on store changes until the app resumes', async () => {
+        const { manager, activity, powerOn, setKnownDevices, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        manager.startDeviceScan.mock.calls[0]![0].onError('scan-failed');
+        manager.onNearbyDevicesChange.mock.calls[0]![0]([nearby]);
+        setKnownDevices([known, { ...known, id: asBluetoothDeviceId('other') }]);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
+
+        await activity(false);
+        await activity(true);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(2);
+        dispose();
+    });
+
     it('resumes a failed pairing scan and ignores errors from the previous scan', async () => {
         const { service, manager, powerOn, activity, dispose } = setup();
         await powerOn();
