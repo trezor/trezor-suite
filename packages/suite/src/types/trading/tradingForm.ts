@@ -9,6 +9,7 @@ import { type AmountLimitProps, type CryptoAmountLimitProps } from '@suite/amoun
 import type { TranslationKey } from '@suite/intl';
 import { type OpenModalDep } from '@suite-common/suite-types';
 import type {
+    RequestedAmountShortfall,
     TRADING_FORM_CRYPTO_CURRENCY_SELECT,
     TRADING_FORM_CRYPTO_INPUT,
     TRADING_FORM_FIAT_INPUT,
@@ -70,6 +71,7 @@ interface TradingFormStateProps {
 
 interface TradingCommonFormProps {
     network: Network | undefined;
+    getQuoteShortfall: (quote: TradingTradeType) => RequestedAmountShortfall | null;
 }
 
 interface TradingCommonFormBuySellProps {

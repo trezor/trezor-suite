@@ -4,6 +4,7 @@ import { type ExchangeTrade } from 'invity-api';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
+import { RequestedAmountShortfallNote } from '@suite/trading';
 import {
     type TradingTradeType,
     useTradingExchangeProviders,
@@ -15,7 +16,6 @@ import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTrading
 import { isTradingExchangeContext } from '#src/utils/wallet/trading/tradingTypingUtils';
 
 import { TradingQuoteAmount } from '../TradingQuoteAmount';
-import { TradingRequestedAmountShortfallNote } from '../TradingRequestedAmountShortfallNote';
 import { TradingUtilsProvider } from '../TradingUtils/TradingUtilsProvider';
 import { TradingUtilsProviderKyc } from '../TradingUtils/TradingUtilsProviderKyc';
 import { useTradingQuoteAmounts } from '../hooks/useTradingQuoteAmounts';
@@ -44,6 +44,7 @@ const TradingOffersModalItemInner = ({ quote, onSelect }: TradingOffersModalItem
         },
     } = context;
     const cryptoAmountProps = useTradingQuoteAmounts(quote, context.type);
+    const shortfall = context.getQuoteShortfall(quote);
     const { exchange } = quote;
     const exchangeComparatorProps = isTradingExchangeContext(context)
         ? {
@@ -108,7 +109,7 @@ const TradingOffersModalItemInner = ({ quote, onSelect }: TradingOffersModalItem
                         )}
                     </Column>
                 </ItemWrapper>
-                <TradingRequestedAmountShortfallNote quote={quote} />
+                {shortfall && <RequestedAmountShortfallNote shortfall={shortfall} />}
             </Column>
         </CardList.Item>
     );

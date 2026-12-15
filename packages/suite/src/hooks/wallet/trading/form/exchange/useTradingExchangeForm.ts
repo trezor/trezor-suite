@@ -16,13 +16,16 @@ import {
     type TradingExchangeFormProps,
     type TradingFormAccountRootState,
     getExchangeFromAddress,
+    getExchangeQuoteShortfall,
     hasEip712SignDataType,
     hasTradingExchangeProviders,
+    isExchangeTrade,
     requiresTokenApproval,
     selectTradingComposedTransactionInfo,
     selectTradingExchangeAmountLimits,
     selectTradingExchangeFormValues,
     selectTradingExchangeIsLoading,
+    selectTradingExchangeQuotesRequest,
     selectTradingExchangeSelectedQuote,
     selectTradingSelectedQuoteByFormValues,
     selectTradingSendAccount,
@@ -76,6 +79,7 @@ export const useTradingExchangeForm = ({
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const amountLimits = useSelector(selectTradingExchangeAmountLimits);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
+    const quotesRequest = useSelector(selectTradingExchangeQuotesRequest);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
     const {
         data: exchangeCatalog,
@@ -293,5 +297,7 @@ export const useTradingExchangeForm = ({
         setIsLoadingQuote,
         showReserveBanner,
         setShowReserveBanner,
+        getQuoteShortfall: quote =>
+            isExchangeTrade(quote) ? getExchangeQuoteShortfall(quote, quotesRequest) : null,
     };
 };

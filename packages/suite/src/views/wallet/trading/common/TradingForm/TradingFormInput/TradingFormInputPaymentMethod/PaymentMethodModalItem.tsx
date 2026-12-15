@@ -1,17 +1,22 @@
-import { PaymentMethodIcon } from '@suite/trading';
+import { PaymentMethodIcon, RequestedAmountShortfallNote } from '@suite/trading';
+import { type RequestedAmountShortfall } from '@suite-common/trading';
 import { CardList, Column, Row } from '@trezor/components';
 
 import { type TradingTradeDetailBuySellType } from '#src/types/trading/trading';
 
 import { TradingQuoteAmount } from '../../../TradingQuoteAmount';
-import { TradingRequestedAmountShortfallNote } from '../../../TradingRequestedAmountShortfallNote';
 
 type PaymentMethodModalItemProps = {
     quote: TradingTradeDetailBuySellType;
+    shortfall: RequestedAmountShortfall | null;
     onSelect: (quote: TradingTradeDetailBuySellType) => void;
 };
 
-export const PaymentMethodModalItem = ({ quote, onSelect }: PaymentMethodModalItemProps) => (
+export const PaymentMethodModalItem = ({
+    quote,
+    shortfall,
+    onSelect,
+}: PaymentMethodModalItemProps) => (
     <CardList.Item
         onClick={() => onSelect(quote)}
         data-testid={`@trading/form/payment-method-select/option/${quote.paymentMethod}`}
@@ -23,7 +28,7 @@ export const PaymentMethodModalItem = ({ quote, onSelect }: PaymentMethodModalIt
                     {quote.paymentMethodName}
                     <TradingQuoteAmount quote={quote} />
                 </Row>
-                <TradingRequestedAmountShortfallNote quote={quote} />
+                {shortfall && <RequestedAmountShortfallNote shortfall={shortfall} />}
             </Column>
         </Row>
     </CardList.Item>

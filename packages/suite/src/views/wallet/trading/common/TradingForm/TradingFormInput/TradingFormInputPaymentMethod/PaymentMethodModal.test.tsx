@@ -8,9 +8,11 @@ import { type BuyCryptoPaymentMethod, type BuyTrade, type CryptoId } from 'invit
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
+    type RequestedAmountShortfall,
     TRADING_FORM_PAYMENT_METHOD_SELECT,
     TRADING_FORM_PROVIDER_SELECT,
     type TradingBuyFormProps,
+    type TradingTradeType,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
 
@@ -62,7 +64,13 @@ const quotes: BuyTrade[] = [
     }),
 ];
 
-const PaymentMethodModalTestHarness = () => {
+type PaymentMethodModalTestHarnessProps = {
+    getQuoteShortfall: (quote: TradingTradeType) => RequestedAmountShortfall | null;
+};
+
+const PaymentMethodModalTestHarness = ({
+    getQuoteShortfall,
+}: PaymentMethodModalTestHarnessProps) => {
     const methods = useForm<TradingBuyFormProps>({
         defaultValues: {
             [TRADING_FORM_PAYMENT_METHOD_SELECT]: { value: 'bankTransfer', label: 'Bank Transfer' },
@@ -74,7 +82,11 @@ const PaymentMethodModalTestHarness = () => {
         name: [TRADING_FORM_PAYMENT_METHOD_SELECT, TRADING_FORM_PROVIDER_SELECT],
     });
 
-    mockUseTradingFormContext.mockReturnValue({ ...methods, type: 'buy' });
+    mockUseTradingFormContext.mockReturnValue({
+        ...methods,
+        type: 'buy',
+        getQuoteShortfall,
+    });
 
     return (
         <>
@@ -86,7 +98,9 @@ const PaymentMethodModalTestHarness = () => {
     );
 };
 
-const renderPaymentMethodModal = () => {
+const renderPaymentMethodModal = (
+    getQuoteShortfall: PaymentMethodModalTestHarnessProps['getQuoteShortfall'] = () => null,
+) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: {
             ...mockInitialAppState,
@@ -103,7 +117,10 @@ const renderPaymentMethodModal = () => {
         } satisfies MockSuiteState,
     });
 
-    renderWithProviders(services, <PaymentMethodModalTestHarness />);
+    renderWithProviders(
+        services,
+        <PaymentMethodModalTestHarness getQuoteShortfall={getQuoteShortfall} />,
+    );
 };
 
 describe('PaymentMethodModal', () => {
@@ -121,5 +138,18 @@ describe('PaymentMethodModal', () => {
                 provider: null,
             }),
         );
+    });
+
+    it('shows the shortfall note only for the payment method the form reports a shortfall for', () => {
+        renderPaymentMethodModal(quote =>
+            quote.exchange === 'banxa'
+                ? { shortfallRatio: 0.1, fiatShortfall: { amount: 100, currency: 'czk' } }
+                : null,
+        );
+
+        expect(
+            screen.getByTestId('@trading/form/payment-method-select/option/creditCard'),
+        ).toContainElement(screen.getByTestId('@trading/quote/shortfall-note'));
+        expect(screen.getAllByTestId('@trading/quote/shortfall-note')).toHaveLength(1);
     });
 });

@@ -8,11 +8,14 @@ import {
     TRADING_FORM_OUTPUT_FIAT,
     type TradingAmountLimitProps,
     type TradingSellFormProps,
+    getSellQuoteShortfall,
     hasTradingSellProviders,
+    isSellFiatTrade,
     selectTradingComposedTransactionInfo,
     selectTradingSellAmountLimits,
     selectTradingSellFormValues,
     selectTradingSellIsLoading,
+    selectTradingSellQuotesRequest,
     selectTradingSendAccount,
     tradingSellActions,
     useTradingInfoCatalogQuery,
@@ -55,6 +58,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     } = useTradingSellCatalogQuery();
     const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
+    const quotesRequest = useSelector(selectTradingSellQuotesRequest);
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
 
@@ -200,5 +204,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         setAmountLimits,
         showReserveBanner,
         setShowReserveBanner,
+        getQuoteShortfall: quote =>
+            isSellFiatTrade(quote) ? getSellQuoteShortfall(quote, quotesRequest) : null,
     };
 };

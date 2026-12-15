@@ -26,7 +26,7 @@ interface PaymentMethodModalProps {
 }
 
 export const PaymentMethodModal = ({ onClose, heading }: PaymentMethodModalProps) => {
-    const { type, setValue } = useTradingFormContext<TradingTradeBuySellType>();
+    const { type, setValue, getQuoteShortfall } = useTradingFormContext<TradingTradeBuySellType>();
 
     const quotes: TradingTradeDetailBuySellType[] = useSelector(state =>
         selectTradingQuotesPerPaymentMethodByType(state, type),
@@ -57,6 +57,7 @@ export const PaymentMethodModal = ({ onClose, heading }: PaymentMethodModalProps
                     <PaymentMethodModalItem
                         key={quote.paymentMethod}
                         quote={quote}
+                        shortfall={getQuoteShortfall(quote)}
                         onSelect={selectPaymentMethod}
                     />
                 ))}

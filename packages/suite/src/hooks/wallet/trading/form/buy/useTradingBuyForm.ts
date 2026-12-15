@@ -10,7 +10,9 @@ import {
     TRADING_FORM_FIAT_INPUT,
     type TradingAmountLimitProps,
     type TradingBuyFormProps,
+    getBuyQuoteShortfall,
     hasTradingBuyProviders,
+    isBuyTrade,
     mapFiatCurrencyCodeToBaseCurrencyCode,
     selectTradingBuyAmountLimits,
     selectTradingBuyFormValues,
@@ -163,5 +165,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
         setAmountLimits: (limits: TradingAmountLimitProps | undefined) => {
             dispatch(tradingBuyActions.setAmountLimits(limits));
         },
+        getQuoteShortfall: quote =>
+            isBuyTrade(quote) ? getBuyQuoteShortfall(quote, quotesRequest) : null,
     };
 };
