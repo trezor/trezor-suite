@@ -1,12 +1,40 @@
+import { DeviceModelInternal } from '@trezor/device-utils';
+import type { Capability } from '@trezor/protobuf/src/definitions';
+
 import { AbstractMethod, type MethodContext, type MethodReturnType } from './AbstractMethod';
 import * as enabledNetworksStore from '../data/enabledNetworksStore';
+import type { Device } from '../device/Device';
 
 // Minimal concrete subclass used to exercise resolveCardanoCapability()'s derivation behavior.
 class TestMethod extends AbstractMethod<any> {
+    constructor(message: any, params: any, capabilities: Capability[] = []) {
+        super(message, params);
+        this.requiredDeviceCapabilities = capabilities;
+    }
+
     run(_context: MethodContext): Promise<MethodReturnType<any>> {
         return Promise.resolve(undefined as any);
     }
 }
+
+const withDevice = (
+    required: Capability[],
+    deviceCapabilities: Capability[],
+    model = DeviceModelInternal.T1B1,
+    firmwareType?: 'bitcoin-only',
+) => {
+    const method = new TestMethod(
+        { payload: { method: 'tronGetAddress' } } as any,
+        undefined,
+        required,
+    );
+    method.setDevice({
+        features: { capabilities: deviceCapabilities, internal_model: model },
+        firmwareType,
+    } as unknown as Device);
+
+    return method;
+};
 
 const make = (method: string, params: Record<string, unknown> = {}) =>
     new TestMethod({ payload: { method, ...params } } as any, undefined);
@@ -70,5 +98,40 @@ describe('AbstractMethod Cardano enablement', () => {
             });
             expect(method.useCardanoDerivation).toBe(false);
         });
+    });
+});
+
+describe('AbstractMethod checkDeviceCapability', () => {
+    it('names the coin when Trezor Model One lacks its capability', () => {
+        const method = withDevice(['Capability_Tron'], ['Capability_Bitcoin']);
+
+        expect(() => method.checkDeviceCapability()).toThrow(
+            'Tron is not supported on Trezor Model One.',
+        );
+    });
+
+    it('keeps the generic message on a device that may gain the capability', () => {
+        const method = withDevice(['Capability_Tron'], [], DeviceModelInternal.T2T1);
+
+        expect(() => method.checkDeviceCapability()).toThrow(
+            'Device does not have capability to call this method.',
+        );
+    });
+
+    it('points to the Universal firmware when Bitcoin-only firmware is installed', () => {
+        const method = withDevice(
+            ['Capability_Tron'],
+            [],
+            DeviceModelInternal.T1B1,
+            'bitcoin-only',
+        );
+
+        expect(() => method.checkDeviceCapability()).toThrow('Bitcoin-only firmware');
+    });
+
+    it('passes when the device has every required capability', () => {
+        const method = withDevice(['Capability_Tron'], ['Capability_Tron']);
+
+        expect(() => method.checkDeviceCapability()).not.toThrow();
     });
 });

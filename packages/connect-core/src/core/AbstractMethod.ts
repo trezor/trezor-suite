@@ -12,7 +12,7 @@ import type {
     StaticSessionId,
     UiRequestButtonData,
 } from '@trezor/connect-common';
-import { isStaticSessionId } from '@trezor/device-utils';
+import { DeviceModelInternal, isStaticSessionId, models } from '@trezor/device-utils';
 import type { Capability } from '@trezor/protobuf/src/definitions';
 import { isNotUndefined, isUUID, versionUtils } from '@trezor/utils';
 
@@ -40,6 +40,14 @@ export type MethodContext = {
 export type MethodMessage<Name extends CoreMethodKeys> = {
     id?: string;
     payload: Payload<Name>;
+};
+
+const COIN_CAPABILITY_NAMES: Partial<Record<Capability, string>> = {
+    Capability_Cardano: 'Cardano',
+    Capability_Monero: 'Monero',
+    Capability_Ripple: 'Ripple',
+    Capability_Solana: 'Solana',
+    Capability_Tron: 'Tron',
 };
 
 function validateStaticSessionId(input: unknown): StaticSessionId {
@@ -223,21 +231,34 @@ export abstract class AbstractMethod<Name extends CoreMethodKeys, Params = undef
     }
 
     public checkDeviceCapability() {
-        const deviceHasAllRequiredCapabilities = (this.requiredDeviceCapabilities || []).every(
-            capability => this.getDevice().features.capabilities.includes(capability),
+        const device = this.getDevice();
+        const missingCapabilities = (this.requiredDeviceCapabilities || []).filter(
+            capability => !device.features.capabilities.includes(capability),
         );
-        if (!deviceHasAllRequiredCapabilities) {
-            if (this.getDevice().firmwareType === 'bitcoin-only') {
-                throw ERRORS.TypedError(
-                    'Device_MissingCapabilityBtcOnly',
-                    `Trezor has Bitcoin-only firmware installed, which does not support this operation. Please install Universal firmware through Trezor Suite.`,
-                );
-            }
+        if (!missingCapabilities.length) return;
+
+        if (device.firmwareType === 'bitcoin-only') {
             throw ERRORS.TypedError(
-                'Device_MissingCapability',
-                'Device does not have capability to call this method. Make sure you have the latest firmware installed.',
+                'Device_MissingCapabilityBtcOnly',
+                `Trezor has Bitcoin-only firmware installed, which does not support this operation. Please install Universal firmware through Trezor Suite.`,
             );
         }
+
+        const coin = missingCapabilities
+            .map(capability => COIN_CAPABILITY_NAMES[capability])
+            .find(isNotUndefined);
+
+        if (coin && device.features.internal_model === DeviceModelInternal.T1B1) {
+            throw ERRORS.TypedError(
+                'Device_MissingCapability',
+                `${coin} is not supported on ${models[DeviceModelInternal.T1B1].name}.`,
+            );
+        }
+
+        throw ERRORS.TypedError(
+            'Device_MissingCapability',
+            'Device does not have capability to call this method. Make sure you have the latest firmware installed.',
+        );
     }
 
     public abstract run(context: MethodContext): Promise<MethodReturnType<Name>>;
