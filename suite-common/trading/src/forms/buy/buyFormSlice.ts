@@ -5,7 +5,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
-import { tradingActions } from '../../reducers/tradingCommonReducer';
+import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
     type TradingAmountInputSource,
     type TradingCountryCode,
@@ -89,6 +89,12 @@ const buyFormInitialState: BuyFormState = {
     isFetchingQuotes: false,
 };
 
+const resetForm = (state: BuyFormState): BuyFormState => ({
+    ...buyFormInitialState,
+    isOpen: state.isOpen,
+    isFetchingQuotes: state.isFetchingQuotes,
+});
+
 const buyFormSlice = createSlice({
     name: sliceName,
     initialState: buyFormInitialState,
@@ -170,18 +176,11 @@ const buyFormSlice = createSlice({
         },
     },
     extraReducers: builder => {
+        builder.addCase(tradingBuyActions.clearQuotesAndParams, resetForm);
         builder.addCase(
-            tradingActions.setTradingFromPrefilledAccount,
-            (state: BuyFormState, { payload: { key, cryptoId } }) => {
-                if (!key) {
-                    return;
-                }
-
-                if (cryptoId) {
-                    state.cryptoId = cryptoId;
-                }
-                state.receive = { type: 'account', accountKey: key };
-            },
+            tradingBuyActions.setTradingAccountKey,
+            (state: BuyFormState, { payload }) =>
+                payload === undefined ? resetForm(state) : state,
         );
     },
 });

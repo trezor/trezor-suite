@@ -20,8 +20,10 @@ import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../../constants';
 import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
+    type TradingFormAccountRootState,
     selectTradingBuyAmountLimits,
     selectTradingBuyOfferQuotes,
+    selectTradingFormCryptoId,
     selectTradingSelectedPaymentMethodByType,
     selectTradingSelectedQuoteByFormValues,
 } from '../../selectors/tradingSelectors';
@@ -50,7 +52,9 @@ import { getReceiveExtraField } from '../../utils/receiveSelectionUtils';
 import { type TradingAmountError } from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
 
-export type BuyFormSelectorState = BuyFormRootState &
+export type BuyFormAssetSelectorState = BuyFormRootState & TradingFormAccountRootState;
+
+export type BuyFormSelectorState = BuyFormAssetSelectorState &
     TradingRootState &
     AccountsRootState &
     DeviceRootState &
@@ -77,12 +81,14 @@ export const selectBuyFormAmountInput = (state: BuyFormRootState) =>
 export const selectBuyFormAmountInCrypto = (state: BuyFormRootState) =>
     selectBuyFormAmountInput(state) !== 'fiat';
 
-export const selectBuyFormCryptoId = (state: BuyFormRootState) =>
-    selectBuyForm(state).cryptoId ?? getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY);
+export const selectBuyFormCryptoId = (state: BuyFormAssetSelectorState) =>
+    selectBuyForm(state).cryptoId ??
+    selectTradingFormCryptoId(state, 'buy') ??
+    getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY);
 
 export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(state).receive;
 
-export const selectBuyFormNetworkSymbol = (state: BuyFormRootState) =>
+export const selectBuyFormNetworkSymbol = (state: BuyFormAssetSelectorState) =>
     cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
 
 export const selectBuyFormFiatCurrency = (state: BuyFormSelectorState) =>

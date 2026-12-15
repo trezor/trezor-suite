@@ -1,49 +1,34 @@
 import { type CryptoId } from 'invity-api';
 
-import { type AccountKey } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { getCachedBuyFormAssetDecimals } from './buyFormCatalogs';
-import {
-    selectBuyFormCanUseExternalAddress,
-    selectBuyFormNetworkSymbol,
-    selectBuyFormReceive,
-} from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import {
     type ChangeBuyFormAssetThunkDeps,
-    type OpenBuyFormThunkDeps,
-    type RestoreBuyFormReceiveAddressThunkState,
+    type OpenBuyFormThunkState,
     changeBuyFormAssetThunk,
     openBuyFormThunk,
-    restoreBuyFormReceiveAddressThunk,
 } from './buyFormThunks';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
+import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
-    selectTradingBuyExtraField,
-    selectTradingBuyReceiveAccountKey,
-    selectTradingBuyReceiveAddress,
+    selectTradingAccountKeyByTradeType,
+    selectTradingFormAccount,
 } from '../../selectors/tradingSelectors';
 
 jest.mock('../../selectors/tradingSelectors', () => ({
     ...jest.requireActual('../../selectors/tradingSelectors'),
-    selectTradingBuyExtraField: jest.fn(),
-    selectTradingBuyReceiveAccountKey: jest.fn(),
-    selectTradingBuyReceiveAddress: jest.fn(),
+    selectTradingAccountKeyByTradeType: jest.fn(),
+    selectTradingFormAccount: jest.fn(),
 }));
 
 jest.mock('./buyFormCatalogs', () => ({
     getCachedBuyFormAssetDecimals: jest.fn(),
 }));
-
-jest.mock('./buyFormSelectors', () => ({
-    selectBuyFormCanUseExternalAddress: jest.fn(),
-    selectBuyFormNetworkSymbol: jest.fn(),
-    selectBuyFormReceive: jest.fn(),
-}));
-
-const receiveAccountKey = 'xrp-account-key' as AccountKey;
-const persistedAddress = 'rPersistedAddress';
 
 afterEach(() => {
     jest.clearAllMocks();
@@ -72,126 +57,46 @@ describe(changeBuyFormAssetThunk.typePrefix, () => {
 });
 
 describe(openBuyFormThunk.typePrefix, () => {
-    const openDeps: OpenBuyFormThunkDeps = {
-        services: {
-            networks: {
-                addressValidator: {
-                    isAddressValid: jest.fn(),
-                    getAddressType: jest.fn(),
-                    autocorrectAddress: jest.fn(),
-                },
-            },
-        },
-    };
+    const formAccount = mockWalletAccount({
+        symbol: asNetworkSymbol('eth'),
+        descriptor: asAccountDescriptor('ethFormAccount'),
+    });
 
     const runOpen = async () => {
-        const dispatch = jest.fn();
-        await openBuyFormThunk()(dispatch, jest.fn(), openDeps);
+        const getState = jest.fn<OpenBuyFormThunkState, []>();
+        const extra = {};
+        const { actions, dispatch } = createMockDispatch({ getState, extra });
 
-        return dispatch;
+        await openBuyFormThunk()(dispatch, getState, extra);
+
+        return actions;
     };
-
-    it('restores the receive address before opening the form', async () => {
-        const dispatch = await runOpen();
-
-        const dispatched = dispatch.mock.calls.map(([action]) =>
-            typeof action === 'function' ? 'thunk' : action.type,
-        );
-
-        expect(dispatched).toEqual([
-            openBuyFormThunk.pending.type,
-            'thunk',
-            buyFormActions.opened.type,
-            openBuyFormThunk.fulfilled.type,
-        ]);
-    });
-});
-
-describe(restoreBuyFormReceiveAddressThunk.typePrefix, () => {
-    const isAddressValid = jest.fn();
-    const getAddressType = jest.fn();
-    const autocorrectAddress = jest.fn();
-
-    const runRestore = async () => {
-        const dispatch = jest.fn();
-        const getState = jest.fn<RestoreBuyFormReceiveAddressThunkState, []>();
-
-        await restoreBuyFormReceiveAddressThunk()(dispatch, getState, {
-            services: {
-                networks: {
-                    addressValidator: { isAddressValid, getAddressType, autocorrectAddress },
-                },
-            },
-        });
-
-        return dispatch;
-    };
-
-    const restoredAddressAction = buyFormActions.externalReceiveAddressChanged({
-        address: persistedAddress,
-        extraField: '123',
-    });
 
     beforeEach(() => {
-        jest.mocked(selectBuyFormReceive).mockReturnValue(undefined);
-        jest.mocked(selectBuyFormNetworkSymbol).mockReturnValue(asNetworkSymbol('xrp'));
-        jest.mocked(selectBuyFormCanUseExternalAddress).mockReturnValue(true);
-        jest.mocked(selectTradingBuyReceiveAccountKey).mockReturnValue(undefined);
-        jest.mocked(selectTradingBuyReceiveAddress).mockReturnValue(persistedAddress);
-        jest.mocked(selectTradingBuyExtraField).mockReturnValue('123');
-        isAddressValid.mockReturnValue(true);
+        jest.mocked(selectTradingFormAccount).mockReturnValue(formAccount);
+        jest.mocked(selectTradingAccountKeyByTradeType).mockReturnValue(undefined);
     });
 
-    it('restores a persisted external address valid for the network', async () => {
-        const dispatch = await runRestore();
+    it('sets the form account as the buy trading account before opening the form', async () => {
+        const actions = await runOpen();
 
-        expect(isAddressValid).toHaveBeenCalledWith('xrp', persistedAddress);
-        expect(dispatch).toHaveBeenCalledWith(restoredAddressAction);
+        expect(actions).toEqual([
+            expect.objectContaining({ type: openBuyFormThunk.pending.type }),
+            tradingBuyActions.setTradingAccountKey(formAccount.key),
+            buyFormActions.opened(),
+            expect.objectContaining({ type: openBuyFormThunk.fulfilled.type }),
+        ]);
     });
 
-    it('does not restore an address invalid for the network', async () => {
-        isAddressValid.mockReturnValue(false);
+    it('only opens the form when the buy trading account is already set', async () => {
+        jest.mocked(selectTradingAccountKeyByTradeType).mockReturnValue(formAccount.key);
 
-        const dispatch = await runRestore();
+        const actions = await runOpen();
 
-        expect(dispatch).not.toHaveBeenCalledWith(restoredAddressAction);
-    });
-
-    it('does not restore the address when the validator throws', async () => {
-        isAddressValid.mockImplementation(() => {
-            throw new Error('unsupported network');
-        });
-
-        const dispatch = await runRestore();
-
-        expect(dispatch).not.toHaveBeenCalledWith(restoredAddressAction);
-    });
-
-    it('does not restore the address of a persisted Suite account', async () => {
-        jest.mocked(selectTradingBuyReceiveAccountKey).mockReturnValue(receiveAccountKey);
-
-        const dispatch = await runRestore();
-
-        expect(isAddressValid).not.toHaveBeenCalled();
-        expect(dispatch).not.toHaveBeenCalledWith(restoredAddressAction);
-    });
-
-    it('keeps a receive choice already made in the form', async () => {
-        jest.mocked(selectBuyFormReceive).mockReturnValue({
-            type: 'account',
-            accountKey: receiveAccountKey,
-        });
-
-        const dispatch = await runRestore();
-
-        expect(dispatch).not.toHaveBeenCalledWith(restoredAddressAction);
-    });
-
-    it('does not restore the address when the quote forbids external addresses', async () => {
-        jest.mocked(selectBuyFormCanUseExternalAddress).mockReturnValue(false);
-
-        const dispatch = await runRestore();
-
-        expect(dispatch).not.toHaveBeenCalledWith(restoredAddressAction);
+        expect(actions).toEqual([
+            expect.objectContaining({ type: openBuyFormThunk.pending.type }),
+            buyFormActions.opened(),
+            expect.objectContaining({ type: openBuyFormThunk.fulfilled.type }),
+        ]);
     });
 });

@@ -8,14 +8,14 @@ import { getUnusedAddressFromAccount } from '../utils';
 type GetReceiveAccountKeyParams = {
     receive: ReceiveSelection | undefined;
     receiveAccounts: Account[];
-    persistedAccountKey?: AccountKey;
+    formAccountKey?: AccountKey;
     walletSelectedAccountKey?: AccountKey;
 };
 
 export const getReceiveAccountKey = ({
     receive,
     receiveAccounts,
-    persistedAccountKey,
+    formAccountKey,
     walletSelectedAccountKey,
 }: GetReceiveAccountKeyParams): AccountKey | undefined => {
     if (receive?.type === 'external') {
@@ -25,7 +25,7 @@ export const getReceiveAccountKey = ({
     return getPreferredReceiveAccountKey({
         receiveAccounts,
         chosenAccountKey: receive?.accountKey,
-        persistedAccountKey,
+        persistedAccountKey: formAccountKey,
         walletSelectedAccountKey,
     });
 };
