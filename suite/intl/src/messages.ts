@@ -2074,7 +2074,7 @@ export const messages = defineMessages({
     },
     TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER: {
         defaultMessage:
-            "Move your ADA out of {count, plural, one {your legacy account} other {your legacy accounts}} ({accounts}) by sending it to a default Cardano account. Legacy accounts won't load automatically in future.",
+            "{accounts} {count, plural, one {is an older legacy account} other {are older legacy accounts}} that we'll soon stop supporting. Send your ADA to a “Default” Cardano account to keep it easy to access.",
         id: 'TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER',
     },
     TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE: {
@@ -4706,7 +4706,16 @@ export const messages = defineMessages({
     TR_CARDANO_LEGACY_ACCOUNT_BANNER: {
         id: 'TR_CARDANO_LEGACY_ACCOUNT_BANNER',
         defaultMessage:
-            "Move your ADA out of this legacy account by sending it to a default Cardano account. Legacy accounts won't load automatically in future.",
+            "This is an old legacy Cardano account that we'll soon stop supporting (<details>see details</details>). Send your ADA to a “Default” Cardano account to keep it easy to access.",
+    },
+    TR_CARDANO_LEGACY_ACCOUNT_DETAILS_NOTE: {
+        id: 'TR_CARDANO_LEGACY_ACCOUNT_DETAILS_NOTE',
+        defaultMessage:
+            "We'll soon stop supporting legacy Cardano accounts. Send your ADA to a “Default” Cardano account to keep it easy to access.",
+    },
+    TR_CARDANO_LEGACY_CREATE_DEFAULT_ACCOUNT: {
+        id: 'TR_CARDANO_LEGACY_CREATE_DEFAULT_ACCOUNT',
+        defaultMessage: 'Create default account',
     },
     TR_ACCOUNT_TYPE_XRP_DESC: {
         id: 'TR_ACCOUNT_TYPE_XRP_DESC',

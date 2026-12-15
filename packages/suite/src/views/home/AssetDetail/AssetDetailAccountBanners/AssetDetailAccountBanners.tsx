@@ -1,25 +1,22 @@
-import { useIntl } from 'react-intl';
-
-import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
     selectIsWalletAssetHistoryLimited,
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
-    selectWalletAssetCardanoLegacyAccounts,
     selectWalletAssetHasImportedBalance,
 } from '@suite-common/assets';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
-import { CardanoLegacyBanner } from '#src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyBanner';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
+
+import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
 
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
@@ -27,7 +24,6 @@ type AssetDetailAccountBannersProps = {
 
 /** The banners of the account page, for the accounts that make up the asset. */
 export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBannersProps) => {
-    const intl = useIntl();
     const networkSymbol = useSelector(state =>
         selectListedWalletAssetNetworkSymbol(state, assetKey),
     );
@@ -41,9 +37,6 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
     );
     const hasImportedBalance = useSelector(state =>
         selectWalletAssetHasImportedBalance(state, assetKey),
-    );
-    const cardanoLegacyAccounts = useSelector(state =>
-        selectWalletAssetCardanoLegacyAccounts(state, assetKey),
     );
 
     if (networkSymbol === undefined) {
@@ -73,24 +66,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
                 }
             />
             <EvmExplanationBanner networkSymbol={networkSymbol} />
-            {cardanoLegacyAccounts.length > 0 && (
-                <CardanoLegacyBanner
-                    description={
-                        <Translation
-                            id="TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER"
-                            values={{
-                                count: cardanoLegacyAccounts.length,
-                                accounts: intl.formatList(
-                                    cardanoLegacyAccounts.map(account => (
-                                        <AccountLabelText key={account.key} account={account} />
-                                    )),
-                                    { type: 'conjunction', style: 'narrow' },
-                                ),
-                            }}
-                        />
-                    }
-                />
-            )}
+            <AssetDetailCardanoLegacyBanner assetKey={assetKey} />
             {isHistoryLimited && networkType === 'stellar' && <StellarLimitedHistoryBanner />}
             {isHistoryLimited && networkType === 'solana' && <SolanaLimitedHistoryBanner />}
         </>

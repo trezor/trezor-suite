@@ -2,6 +2,7 @@ import { ContextMessage } from '@suite/message-system';
 import { selectRouteName } from '@suite/router';
 import { Context } from '@suite-common/message-system';
 import { type Account } from '@suite-common/wallet-types';
+import { isCardanoLegacyAccountWithFunds } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -9,7 +10,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { AccountImported } from './AccountImported';
 import { AccountOutOfSync } from './AccountOutOfSync';
 import { BackendDisconnected } from './BackendDisconnected';
-import { CardanoLegacyBanner, isCardanoLegacyAccountWithFunds } from './CardanoLegacyBanner';
+import { CardanoLegacyBanner } from './CardanoLegacyBanner';
 import { CardanoNotEarningBanner } from './CardanoNotEarningBanner';
 import { DeviceUnavailable } from './DeviceUnavailable';
 import { EvmExplanationBanner } from './EvmExplanationBanner';

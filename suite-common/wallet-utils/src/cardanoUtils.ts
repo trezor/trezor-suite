@@ -18,6 +18,14 @@ import {
     networkAmountToSmallestUnit,
     unitsToSubunits,
 } from './amountUtils';
+import { isPositiveBalance } from './balanceUtils';
+
+export const isCardanoLegacyAccountWithFunds = (
+    account: Pick<Account, 'networkType' | 'accountType' | 'balance'>,
+) =>
+    account.networkType === 'cardano' &&
+    account.accountType === 'legacy' &&
+    isPositiveBalance(account.balance);
 
 export const transformUserOutputs = (
     outputs: Output[],
