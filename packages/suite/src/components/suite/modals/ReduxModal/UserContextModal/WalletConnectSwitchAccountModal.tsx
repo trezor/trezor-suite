@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { selectAllAccountsToList } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -28,11 +29,12 @@ interface WalletConnectSwitchAccountModalProps {
 export const WalletConnectSwitchAccountModal = ({
     sessionTopic,
 }: WalletConnectSwitchAccountModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const sessions = useSelector(selectSessions);
     const session = sessions.find(s => s.topic === sessionTopic);
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector(state => selectAllAccountsToList(state, selectedDeviceKey));
 
     const selectableAccounts = useMemo<Account[]>(
         () =>

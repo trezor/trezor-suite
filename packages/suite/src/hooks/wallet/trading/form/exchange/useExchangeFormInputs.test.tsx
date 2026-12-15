@@ -14,7 +14,10 @@ import { toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
 import { useExchangeFormInputs } from './useExchangeFormInputs';
-import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
+import {
+    type MockSuiteState,
+    mockInitialAppState,
+} from '../../../../../../mocks/mockInitialAppState';
 
 jest.mock('@suite/amount', () => ({
     useBitcoinAmountUnit: () => ({ isBtcSatsAmountUnit: false }),
@@ -109,6 +112,7 @@ const mockComposeRequest = jest.fn();
 const renderExchangeFormInputs = () => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: {
+            device: mockInitialAppState.device,
             wallet: { accounts: [ACCOUNT] },
         },
     });

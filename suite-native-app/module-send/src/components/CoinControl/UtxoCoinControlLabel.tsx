@@ -1,10 +1,11 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncOutputLabel } from '@suite-common/suite-sync';
 import { AddressLabel } from '@suite-native/address';
 import { HStack, Text, type TextProps } from '@suite-native/atoms';
 import { AddressFormatter } from '@suite-native/formatters';
-import { selectIsLabellingAllowed } from '@suite-native/labeling';
+import { type CombinedLabelingState, selectIsLabellingAllowed } from '@suite-native/labeling';
 import { TransactionOutputLabel } from '@suite-native/transactions';
 import type { StaticSessionId } from '@trezor/connect';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -34,7 +35,9 @@ export const UtxoCoinControlLabel = ({
 }: UtxoCoinControlLabelProps) => {
     const { applyStyle } = useNativeStyles();
 
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
 
     const outputLabel = useSelector((state: SuiteSyncDataRootState) =>
         selectSuiteSyncOutputLabel(state, txId, outputIndex, deviceStaticSessionId),

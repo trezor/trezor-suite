@@ -2,6 +2,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { removeThpCredentialsThunk, startThpAutoconnectThunk } from '@suite-common/thp';
 import { Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -9,13 +10,14 @@ import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 interface PinProtectionProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const ThpAutoconnect = ({ isDeviceLocked }: PinProtectionProps) => {
+export const ThpAutoconnect = ({ deviceKey, isDeviceLocked }: PinProtectionProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     if (device?.thp?.credentials === undefined) {
         return null;

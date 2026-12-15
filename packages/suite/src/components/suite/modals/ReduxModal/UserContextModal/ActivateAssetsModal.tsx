@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { selectIsActivateAssetsBannerClosed, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { preserveModal, removePreserveModal } from '@suite/modal';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     changeCoinVisibilityThunk,
     selectEnabledNetworks,
@@ -48,6 +49,7 @@ export const ActivateAssetsModal = ({ onCancel }: ActivateAssetsModalProps) => {
     const { dispatch } = useServices(injectDispatch);
     const enabledNetworks = useSelector(selectEnabledNetworks);
     const isActivateAssetsBannerClosed = useSelector(selectIsActivateAssetsBannerClosed);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { supportedMainnets } = useNetworkSupport();
     const { isDiscoveryRunning } = useDiscovery();
 
@@ -177,6 +179,7 @@ export const ActivateAssetsModal = ({ onCancel }: ActivateAssetsModalProps) => {
                     )}
                 </AnimatePresence>
                 <NetworkList
+                    deviceKey={selectedDeviceKey}
                     networks={supportedMainnets}
                     enabledNetworks={pendingNetworks}
                     onClick={handleToggle}

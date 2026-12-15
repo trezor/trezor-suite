@@ -7,13 +7,14 @@ import { OnboardingCard } from '@suite/onboarding-components';
 import {
     type DeviceRootState,
     selectDeviceButtonRequestsByPath,
-    selectSelectedDevice,
+    selectDeviceByKey,
 } from '@suite-common/device';
 import { checkDeviceAuthenticityThunk } from '@suite-common/device-authenticity';
 import {
     type PersistentDeviceDataRootState,
     selectDeviceAuthenticityByDeviceId,
 } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card, Column, Grid, Icon, type IconComponent, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CpuIcon, ListChecksIcon, ShieldCheckIcon } from '@trezor/icons';
@@ -67,14 +68,15 @@ const DeviceAuthenticityCheckFailureCtas = ({
 );
 
 type DeviceAuthenticityCheckProps = {
+    deviceKey: DeviceKey | undefined;
     onSuccess: () => void;
 };
 
 /**
  * Reusable component encapsulating the entire Device Authenticity Check flow.
  */
-export const DeviceAuthenticityCheck = ({ onSuccess }: DeviceAuthenticityCheckProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const DeviceAuthenticityCheck = ({ deviceKey, onSuccess }: DeviceAuthenticityCheckProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const buttonRequests = useSelector((state: DeviceRootState) =>
         selectDeviceButtonRequestsByPath(state, device?.path),
     );

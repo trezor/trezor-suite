@@ -4,6 +4,7 @@ import {
     selectDeviceActiveStakingPositionEntriesBySymbol,
 } from '@suite-common/earn-staking';
 import { getStakingPositionAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -12,8 +13,9 @@ import { BigNumber } from '@trezor/utils';
 export const selectDashboardAssetStakingAmount = (
     state: StakingDeviceRootState,
     networkSymbol: NetworkSymbol,
+    deviceKey: DeviceKey | undefined,
 ): string => {
-    const amount = selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol)
+    const amount = selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol, deviceKey)
         .filter(({ position }) => position.lockup === 'locked')
         .reduce(
             (sum, { position }) => sum.plus(getStakingPositionAmount(position)),

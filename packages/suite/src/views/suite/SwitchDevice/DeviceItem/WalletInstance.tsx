@@ -6,7 +6,7 @@ import { Labeling } from '@suite/labeling';
 import { selectIsLegacyLabelingVisible, selectMetadataEditing } from '@suite/metadata';
 import { SuiteSyncWalletDebug } from '@suite/suite-sync';
 import { useWalletLabel } from '@suite/wallet';
-import { selectDeviceThunk } from '@suite-common/device';
+import { selectDeviceThunk, selectSelectedDeviceKey } from '@suite-common/device';
 import { type AcquiredDevice } from '@suite-common/suite-types';
 import {
     getAccountsByDeviceState,
@@ -88,7 +88,10 @@ export const WalletInstance = ({
 
             // NOTE: to determine which account is the first one, we need to filter out empty accounts
             // that are currently displayed in the UI
-            const unfilteredUIAccountGroups = selectAllAccountsToList(getState());
+            const unfilteredUIAccountGroups = selectAllAccountsToList(
+                getState(),
+                selectSelectedDeviceKey(getState()),
+            );
             const currentFirstAccount = unfilteredUIAccountGroups[0];
             // NOTE: attempt to determine, if the currently selected account
             // has a corresponding account in the next wallet accounts

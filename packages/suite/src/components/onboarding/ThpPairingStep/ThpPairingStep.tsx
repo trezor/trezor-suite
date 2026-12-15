@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectThpStep } from '@suite-common/thp';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -12,8 +13,12 @@ import { ThpPairingConfirmStep } from './ThpPairingConfirmStep';
 import { ThpPairingStartStep } from './ThpPairingStartStep';
 
 // reflection of suite/thp/src/firmware/ThpPairingStep.tsx
-export const ThpPairingStep = () => {
-    const device = useSelector(selectSelectedDevice);
+type ThpPairingStepProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ThpPairingStep = ({ deviceKey }: ThpPairingStepProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const thpStep = useSelector(selectThpStep);
     const prevStepRef = useRef(thpStep);
     if (thpStep) {
@@ -21,7 +26,7 @@ export const ThpPairingStep = () => {
     }
 
     if (!device?.connected) {
-        return <DeviceDisconnectedStep />;
+        return <DeviceDisconnectedStep deviceKey={device?.key} />;
     }
 
     // render thpState if set or last known step. fallback to ThpPairingStartStep with loader

@@ -166,7 +166,7 @@ const createState = ({
 
 describe('selectDeviceStakingFiatPositions', () => {
     it('has one position per entry with its amount in main units', () => {
-        expect(selectDeviceStakingFiatPositions(createState())).toEqual([
+        expect(selectDeviceStakingFiatPositions(createState(), selectedDevice.key)).toEqual([
             { tickerId: { symbol: 'eth' }, fiatRateKey: 'eth-usd', balance: '2.5' },
             { tickerId: { symbol: 'thod' }, fiatRateKey: 'thod-usd', balance: '2.5' },
             { tickerId: { symbol: 'sol' }, fiatRateKey: 'sol-usd', balance: '5' },
@@ -177,27 +177,32 @@ describe('selectDeviceStakingFiatPositions', () => {
 
     it('keys the rates by the base currency', () => {
         expect(
-            selectDeviceStakingFiatPositions(createState({ localCurrency: 'eur' })).map(
-                ({ fiatRateKey }) => fiatRateKey,
-            ),
+            selectDeviceStakingFiatPositions(
+                createState({ localCurrency: 'eur' }),
+                selectedDevice.key,
+            ).map(({ fiatRateKey }) => fiatRateKey),
         ).toEqual(['eth-eur', 'thod-eur', 'sol-eur', 'ada-eur', 'trx-eur']);
     });
 
     it('keeps the references across a recreated state', () => {
-        const first = selectDeviceStakingFiatPositions(createState());
+        const first = selectDeviceStakingFiatPositions(createState(), selectedDevice.key);
 
-        expect(selectDeviceStakingFiatPositions(createState())).toBe(first);
-        expect(selectDeviceStakingFiatPositions(createState())[0]).toBe(first[0]);
+        expect(selectDeviceStakingFiatPositions(createState(), selectedDevice.key)).toBe(first);
+        expect(selectDeviceStakingFiatPositions(createState(), selectedDevice.key)[0]).toBe(
+            first[0],
+        );
     });
 });
 
 describe('selectDeviceStakingFiatValuations', () => {
     it('values every position, with zero on a testnet and null without a rate', () => {
         expect(
-            selectDeviceStakingFiatValuations(createState()).map(({ tickerId, fiatAmount }) => ({
-                symbol: tickerId.symbol,
-                fiatAmount: fiatAmount === null ? null : fiatAmount.toFixed(),
-            })),
+            selectDeviceStakingFiatValuations(createState(), selectedDevice.key).map(
+                ({ tickerId, fiatAmount }) => ({
+                    symbol: tickerId.symbol,
+                    fiatAmount: fiatAmount === null ? null : fiatAmount.toFixed(),
+                }),
+            ),
         ).toEqual([
             { symbol: 'eth', fiatAmount: '5000' },
             { symbol: 'thod', fiatAmount: '0' },
@@ -208,18 +213,22 @@ describe('selectDeviceStakingFiatValuations', () => {
     });
 
     it('keeps the reference across a recreated state', () => {
-        expect(selectDeviceStakingFiatValuations(createState())).toBe(
-            selectDeviceStakingFiatValuations(createState()),
+        expect(selectDeviceStakingFiatValuations(createState(), selectedDevice.key)).toBe(
+            selectDeviceStakingFiatValuations(createState(), selectedDevice.key),
         );
     });
 });
 
 describe('selectDeviceStakingTotalFiatAmount', () => {
     it('sums the valued positions', () => {
-        expect(selectDeviceStakingTotalFiatAmount(createState())).toBe('5497.375');
+        expect(selectDeviceStakingTotalFiatAmount(createState(), selectedDevice.key)).toBe(
+            '5497.375',
+        );
     });
 
     it('is zero without rates', () => {
-        expect(selectDeviceStakingTotalFiatAmount(createState({ rates: {} }))).toBe('0');
+        expect(
+            selectDeviceStakingTotalFiatAmount(createState({ rates: {} }), selectedDevice.key),
+        ).toBe('0');
     });
 });

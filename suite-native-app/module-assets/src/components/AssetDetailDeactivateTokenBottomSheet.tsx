@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import { type AssetDetailState, selectWalletAssetCandidateAccounts } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { BottomSheetModal, type BottomSheetModalRef, Card, VStack } from '@suite-native/atoms';
@@ -24,7 +25,12 @@ export const AssetDetailDeactivateTokenBottomSheet = ({
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const accounts = useSelector((state: AssetDetailState) =>
-        selectWalletAssetCandidateAccounts(state, networkSymbol, tokenContract),
+        selectWalletAssetCandidateAccounts(
+            state,
+            networkSymbol,
+            tokenContract,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const { startDeactivation } = useStartStellarTokenDeactivation();
 

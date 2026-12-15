@@ -37,7 +37,7 @@ export const DeviceAuthenticityStackNavigator = () => {
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
-    const { checkDeviceAuthenticity } = useDeviceAuthenticityCheck();
+    const { checkDeviceAuthenticity } = useDeviceAuthenticityCheck(selectedDeviceKey);
     const [isAuthenticityCheckStarted, setIsAuthenticityCheckStarted] = useState(false);
 
     const handleSuccess = useCallback(() => {

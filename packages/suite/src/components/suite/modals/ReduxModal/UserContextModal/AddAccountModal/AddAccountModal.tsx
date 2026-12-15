@@ -535,6 +535,7 @@ export const AddAccountModal = ({
                       : undefined,
                   bottomContent: (
                       <AddAccountButton
+                          deviceKey={device.key}
                           network={accountTypeSelectionNetwork}
                           selectedAccount={selectedAccount}
                           scopedAccounts={scopedAccounts}
@@ -567,6 +568,7 @@ export const AddAccountModal = ({
                   children: networkPinned ? (
                       <Column gap={24}>
                           <SelectNetwork
+                              deviceKey={device.key}
                               networks={visibleNetworks}
                               enabledNetworkSymbols={enabledNetworkSymbols}
                               accountCounts={accountCounts}
@@ -608,6 +610,7 @@ export const AddAccountModal = ({
                                   </Box>
                               ) : (
                                   <SelectNetwork
+                                      deviceKey={device.key}
                                       networks={filteredNetworks}
                                       enabledNetworkSymbols={enabledNetworkSymbols}
                                       accountCounts={accountCounts}

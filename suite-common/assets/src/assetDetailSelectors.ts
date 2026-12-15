@@ -1,6 +1,7 @@
 import { shallowEqual } from 'react-redux';
 
 import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey, selectAccounts } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { hasAccountOrTokenSpendableBalance } from '@suite-common/wallet-utils';
@@ -16,7 +17,11 @@ const selectState = (state: AssetTableState) => state;
 
 export const selectWalletAssetAccounts = createMemoizedSelector(
     [
-        selectDeviceAssetAccounts,
+        (
+            state: AssetTableState,
+            _assetKey: WalletAssetKey | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAssetAccounts(state, deviceKey),
         selectAccounts,
         (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
     ],
@@ -40,7 +45,14 @@ export const selectWalletAssetHoldingAccountKeys = createMemoizedSelector(
 );
 
 export const selectWalletAssetHasSpendableBalance = createMemoizedSelector(
-    [selectWalletAssetAccounts, selectWalletAssetContractAddress],
+    [
+        selectWalletAssetAccounts,
+        (
+            state: AssetTableState,
+            assetKey: WalletAssetKey | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectWalletAssetContractAddress(state, assetKey, false, deviceKey),
+    ],
     (accounts, contractAddress): boolean =>
         accounts.some(account =>
             hasAccountOrTokenSpendableBalance({ account, tokenContract: contractAddress }),

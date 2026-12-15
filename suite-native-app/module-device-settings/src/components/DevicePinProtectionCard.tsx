@@ -8,7 +8,7 @@ import {
     selectIsDeviceProtectedByPin,
 } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type BannerInlineProps } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -30,7 +30,9 @@ type DevicePinProtectionCardProps = {
 
 export const DevicePinProtectionCard = ({ deviceKey }: DevicePinProtectionCardProps) => {
     const navigation = useNavigation<NavigationProp>();
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceProtectedByPin = useSelector((state: DeviceRootState) =>
         selectIsDeviceProtectedByPin(state, deviceKey),

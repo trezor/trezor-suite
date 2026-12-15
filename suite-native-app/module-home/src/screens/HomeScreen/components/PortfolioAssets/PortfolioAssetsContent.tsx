@@ -64,16 +64,16 @@ export const PortfolioAssetsContent = ({ deviceKey }: PortfolioAssetsContentProp
     // Capping a list no longer than the limit leaves it whole, so no foldability check is needed.
     const rowLimit = isListExpanded ? undefined : ASSET_TABLE_ROW_LIMIT;
     const entries = useSelector((state: AssetTableState) =>
-        selectPortfolioAssetListEntries(state, rowLimit),
+        selectPortfolioAssetListEntries(state, rowLimit, deviceKey),
     );
     const isFoldable = useSelector((state: AssetTableState) =>
-        selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT),
+        selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT, deviceKey),
     );
     const isAssetListLoading = useSelector((state: HomeScreenRootState) =>
         selectIsAssetListLoading(state, deviceKey),
     );
     const hasSmallBalances = useSelector(
-        (state: AssetTableState) => selectSmallBalanceSummary(state) !== undefined,
+        (state: AssetTableState) => selectSmallBalanceSummary(state, deviceKey) !== undefined,
     );
     const areSmallBalancesDisplayed = useSelector(selectAreAssetTableSmallBalancesDisplayed);
     const isMenuAvailable = useSelector(selectIsHomeAssetTableMenuAvailable);

@@ -8,6 +8,7 @@ import { AssetSymbol } from '@suite/assets';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { toTokenAddress } from '@suite-common/tokens';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
@@ -38,6 +39,7 @@ import { useYieldFiatInput } from '../hooks/useYieldFiatInput';
 
 type UnwrapNativeTokenProps = {
     account: Account;
+    deviceKey: DeviceKey | undefined;
     tokenSymbol: string;
     tokenDecimals: number;
     tokenBalance: string;
@@ -54,6 +56,7 @@ type BroadcastUnwrap = {
 
 export const UnwrapNativeToken = ({
     account,
+    deviceKey,
     tokenSymbol,
     tokenDecimals,
     tokenBalance,
@@ -99,6 +102,7 @@ export const UnwrapNativeToken = ({
         status: pendingTxStatus,
         txid: broadcast?.txid ?? null,
         networkSymbol: account.symbol,
+        deviceKey,
     });
 
     const amountInput = useWatch({ control: methods.control, name: 'amountInput' });
@@ -200,6 +204,7 @@ export const UnwrapNativeToken = ({
             return (
                 <WrappedNativeFlowComplete
                     account={account}
+                    deviceKey={deviceKey}
                     flow="unwrap"
                     tokenSymbol={wrappedToken.symbol}
                     heading={<Translation id="TR_UNWRAP_COMPLETE_HEADING" />}

@@ -1,9 +1,10 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { BottomSheetModal, Box, IconButton, useBottomSheetModal } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { selectIsLabellingAllowed } from '@suite-native/labeling';
+import { type CombinedLabelingState, selectIsLabellingAllowed } from '@suite-native/labeling';
 import { useTurnOnSuiteSyncGuard } from '@suite-native/suite-sync';
 
 import { AccountRenameForm } from './AccountRenameForm';
@@ -15,7 +16,9 @@ type AccountRenameModalProps = {
 export const AccountRenameButton = ({ accountKey }: AccountRenameModalProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
     const { handleAddLabel, isInProgress } = useTurnOnSuiteSyncGuard();
 
     const handleTriggerAccountRename = () => {

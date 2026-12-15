@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type EarnRootState,
     selectIsEarnFiatTotalIncomplete,
@@ -14,7 +15,12 @@ export const EarnBalanceIncompleteFiatBanner = () => {
     const { isFiatRatesLoading, onRetry } = useEarnMissingRateTickersQuery();
 
     const isFiatTotalIncomplete = useSelector((state: EarnRootState) =>
-        selectIsEarnFiatTotalIncomplete(state, yieldOpportunities, isFiatRatesLoading),
+        selectIsEarnFiatTotalIncomplete(
+            state,
+            yieldOpportunities,
+            isFiatRatesLoading,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     if (!isFiatTotalIncomplete) return null;

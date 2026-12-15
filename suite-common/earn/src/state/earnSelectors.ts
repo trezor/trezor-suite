@@ -3,6 +3,7 @@ import {
     selectDeviceStakingFiatValuations,
     selectDeviceStakingPositionsCount,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type EarnFiatValuation,
     type EarnListRootState,
@@ -28,7 +29,14 @@ const selectIsFiatRatesLoadingParam = (
 ) => isFiatRatesLoading;
 
 export const selectEarnFiatValuations = createMemoizedSelector(
-    [selectDeviceStakingFiatValuations, selectYieldFiatValuations],
+    [
+        (
+            state: EarnRootState,
+            _yieldOpportunities: readonly YieldOpportunity[],
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceStakingFiatValuations(state, deviceKey),
+        selectYieldFiatValuations,
+    ],
     (stakingFiatValuations, yieldFiatValuations): readonly EarnFiatValuation[] =>
         returnStableArrayIfEmpty([...stakingFiatValuations, ...yieldFiatValuations]),
 );
@@ -44,21 +52,53 @@ export const selectEarnMissingTickerIds = createMemoizedSelector(
 );
 
 export const selectIsEarnFiatTotalIncomplete = createMemoizedSelector(
-    [selectEarnMissingTickerIds, selectHasUnavailableYieldBalance, selectIsFiatRatesLoadingParam],
+    [
+        (
+            state: EarnRootState,
+            yieldOpportunities: readonly YieldOpportunity[],
+            _isFiatRatesLoading: boolean,
+            deviceKey: DeviceKey | undefined,
+        ) => selectEarnMissingTickerIds(state, yieldOpportunities, deviceKey),
+        (
+            state: EarnRootState,
+            yieldOpportunities: readonly YieldOpportunity[],
+            _isFiatRatesLoading: boolean,
+            deviceKey: DeviceKey | undefined,
+        ) => selectHasUnavailableYieldBalance(state, yieldOpportunities, deviceKey),
+        selectIsFiatRatesLoadingParam,
+    ],
     (missingTickerIds, hasUnavailableYieldBalance, isFiatRatesLoading): boolean =>
         hasUnavailableYieldBalance || (missingTickerIds.length > 0 && !isFiatRatesLoading),
 );
 
 export const selectIsEarnFiatTotalUnavailable = createMemoizedSelector(
-    [selectIsEarnFiatTotalIncomplete, selectEarnFiatValuations],
+    [
+        selectIsEarnFiatTotalIncomplete,
+        (
+            state: EarnRootState,
+            yieldOpportunities: readonly YieldOpportunity[],
+            _isFiatRatesLoading: boolean,
+            deviceKey: DeviceKey | undefined,
+        ) => selectEarnFiatValuations(state, yieldOpportunities, deviceKey),
+    ],
     (isFiatTotalIncomplete, valuations): boolean =>
         isFiatTotalIncomplete && !hasAnyEarnFiatRate(valuations),
 );
 
 export const selectIsEarnBalanceBreakdownDisplayed = createMemoizedSelector(
     [
-        selectDeviceStakingPositionsCount,
-        selectYieldPositionsCount,
+        (
+            state: EarnRootState,
+            _yieldOpportunities: readonly YieldOpportunity[],
+            _isFiatRatesLoading: boolean,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceStakingPositionsCount(state, deviceKey),
+        (
+            state: EarnRootState,
+            yieldOpportunities: readonly YieldOpportunity[],
+            _isFiatRatesLoading: boolean,
+            deviceKey: DeviceKey | undefined,
+        ) => selectYieldPositionsCount(state, yieldOpportunities, deviceKey),
         selectIsEarnFiatTotalIncomplete,
         selectIsEarnFiatTotalUnavailable,
     ],
@@ -75,7 +115,14 @@ export const selectIsEarnBalanceBreakdownDisplayed = createMemoizedSelector(
 );
 
 export const selectEarnPositionsCount = createMemoizedSelector(
-    [selectDeviceStakingPositionsCount, selectYieldPositionsCount],
+    [
+        (
+            state: EarnRootState,
+            _yieldOpportunities: readonly YieldOpportunity[],
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceStakingPositionsCount(state, deviceKey),
+        selectYieldPositionsCount,
+    ],
     (stakingPositionsCount, yieldPositionsCount): number =>
         stakingPositionsCount + yieldPositionsCount,
 );

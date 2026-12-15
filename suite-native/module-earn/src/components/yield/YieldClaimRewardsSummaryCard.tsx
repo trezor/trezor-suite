@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
     type EarnListRootState,
@@ -33,11 +34,15 @@ import { YieldClaimRewardsBottomSheet } from './YieldClaimRewardsBottomSheet';
 import { yieldClaimAccountItemsToTokenMetadataSources } from '../../utils/yield/yieldClaimAccountItemsToTokenMetadataSources';
 import { EarnClaimTokenIconSet } from '../earn/EarnClaimTokenIconSet';
 
-export const YieldClaimRewardsSummaryCard = () => {
+type YieldClaimRewardsSummaryCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldClaimRewardsSummaryCard = ({ deviceKey }: YieldClaimRewardsSummaryCardProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const isClaimSelectionPendingRef = useRef(false);
     const { isFirmwareSupported, showFirmwareUpdateAlert } =
-        useStablecoinYieldFirmwareUpdateAlert();
+        useStablecoinYieldFirmwareUpdateAlert(deviceKey);
 
     const {
         isDisabled: isClaimFeatureDisabled,
@@ -48,25 +53,25 @@ export const YieldClaimRewardsSummaryCard = () => {
     const { yieldOpportunities } = useYieldOpportunities();
 
     const positions = useSelector((state: EarnListRootState) =>
-        selectYieldListItems(state, yieldOpportunities),
+        selectYieldListItems(state, yieldOpportunities, deviceKey),
     );
 
     const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat();
 
     const claimItems = useSelector((state: EarnListRootState) =>
-        selectYieldClaimListItems(state, claimRewardsWithFiat),
+        selectYieldClaimListItems(state, claimRewardsWithFiat, deviceKey),
     );
 
     const claimTokens = useSelector((state: EarnListRootState) =>
-        selectYieldClaimTokens(state, claimRewardsWithFiat),
+        selectYieldClaimTokens(state, claimRewardsWithFiat, deviceKey),
     );
 
     const claimAccountItems = useSelector((state: EarnListRootState) =>
-        selectYieldClaimAccountItems(state, claimRewardsWithFiat, yieldOpportunities),
+        selectYieldClaimAccountItems(state, claimRewardsWithFiat, yieldOpportunities, deviceKey),
     );
 
     const totalClaimableFiatAmount = useSelector((state: EarnListRootState) =>
-        selectYieldClaimTotalFiatAmount(state, claimRewardsWithFiat),
+        selectYieldClaimTotalFiatAmount(state, claimRewardsWithFiat, deviceKey),
     );
 
     const {

@@ -1,13 +1,18 @@
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column, H3, Spinner } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CardWithDevice } from '#src/views/suite/SwitchDevice/CardWithDevice';
 import { SwitchDeviceModal } from '#src/views/suite/SwitchDevice/SwitchDeviceModal';
 
-export const DiscoveryLoader = () => {
-    const device = useSelector(selectSelectedDevice);
+type DiscoveryLoaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DiscoveryLoader = ({ deviceKey }: DiscoveryLoaderProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     if (!device) return null;
 
     return (

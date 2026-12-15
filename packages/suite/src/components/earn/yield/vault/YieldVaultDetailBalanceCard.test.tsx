@@ -56,7 +56,7 @@ describe('YieldVaultDetailBalanceCard', () => {
     });
 
     it('promotes a deposit while the vault accepts deposits', () => {
-        render(<YieldVaultDetailBalanceCard />);
+        render(<YieldVaultDetailBalanceCard deviceKey={undefined} />);
 
         expect(screen.getByTestId('promo')).toBeInTheDocument();
     });
@@ -64,7 +64,7 @@ describe('YieldVaultDetailBalanceCard', () => {
     it('hides the deposit promotion when the vault is closed to deposits', () => {
         mockVault = mockYieldVault({ status: { enter: false, exit: true } });
 
-        render(<YieldVaultDetailBalanceCard />);
+        render(<YieldVaultDetailBalanceCard deviceKey={undefined} />);
 
         expect(screen.queryByTestId('promo')).not.toBeInTheDocument();
     });
@@ -72,7 +72,7 @@ describe('YieldVaultDetailBalanceCard', () => {
     it('hides the deposit promotion without anything left to deposit', () => {
         mockHasDepositableBalance = false;
 
-        render(<YieldVaultDetailBalanceCard />);
+        render(<YieldVaultDetailBalanceCard deviceKey={undefined} />);
 
         expect(screen.queryByTestId('promo')).not.toBeInTheDocument();
     });

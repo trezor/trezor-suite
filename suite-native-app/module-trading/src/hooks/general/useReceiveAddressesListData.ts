@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectSuiteSyncAddressLabels,
@@ -31,7 +32,7 @@ export const useReceiveAddressesListData = ({
         selectAccountByKey(state, accountKey),
     );
     const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
-        selectIsLabellingAllowed(state),
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
     );
     const addressLabels = useSelector((state: SuiteSyncDataRootState) =>
         account ? selectSuiteSyncAddressLabels(state, account.deviceState) : EMPTY_ADDRESS_LABELS,

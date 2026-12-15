@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { injectUpdateAccountLabel } from '@suite-common/suite-sync-types';
 import {
     type AccountsRootState,
@@ -42,13 +43,21 @@ export const AccountRenameForm = ({ accountKey, onSubmit }: AccountRenameFormPro
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
     const inputRef = useRef<InputType>(null);
 
     const accountLabel = useSelector((state: CombinedLabelingState) => {
         if (!account) return null;
 
-        return selectAccountLabel(state, account.deviceState, account.descriptor, account.symbol);
+        return selectAccountLabel(
+            state,
+            account.deviceState,
+            account.descriptor,
+            account.symbol,
+            selectSelectedDeviceKey(state),
+        );
     });
 
     const form = useAccountLabelForm(accountLabel ?? undefined);

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import { selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey } from '@suite-native/device';
 import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -26,7 +26,7 @@ jest.mock('@react-navigation/native', () => ({
 
 jest.mock('@suite-native/device', () => ({
     ...jest.requireActual('@suite-native/device'),
-    selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice: jest.fn(),
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey: jest.fn(),
 }));
 
 jest.mock('../receiveThunks', () => ({
@@ -61,7 +61,7 @@ const preloadedState = {
 };
 
 const renderReceiveAddressContent = (hasFirmwareAuthenticityCheckHardFailed: boolean) => {
-    jest.mocked(selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice).mockReturnValue(
+    jest.mocked(selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey).mockReturnValue(
         hasFirmwareAuthenticityCheckHardFailed,
     );
 

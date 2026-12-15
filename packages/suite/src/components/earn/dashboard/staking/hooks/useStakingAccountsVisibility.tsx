@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type Account } from '@suite-common/wallet-types';
 import { compareEarnByAmountDesc, sortByCoin } from '@suite-common/wallet-utils';
@@ -22,7 +23,9 @@ export const useStakingAccountsVisibility = ({
     const [isExpanded, setIsExpanded] = useState(false);
 
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
-    const fiatAmounts = useSelector(selectEarnStakingFiatAmountsByAccountKey);
+    const fiatAmounts = useSelector(state =>
+        selectEarnStakingFiatAmountsByAccountKey(state, selectSelectedDeviceKey(state)),
+    );
 
     const toggleExpanded = () => {
         setIsExpanded(previous => !previous);

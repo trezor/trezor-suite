@@ -2,7 +2,8 @@ import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Network, type NetworkAccount } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 
@@ -11,6 +12,7 @@ import { AddCoinjoinAccountButton } from './AddCoinjoinAccountButton';
 import { verifyAvailability } from '../verifyAvailability';
 
 interface AddAccountButtonProps {
+    deviceKey: DeviceKey | undefined;
     network: Network;
     selectedAccount?: NetworkAccount;
     scopedAccounts: Account[];
@@ -20,6 +22,7 @@ interface AddAccountButtonProps {
 }
 
 const AddDefaultAccountButton = ({
+    deviceKey,
     scopedAccounts,
     onEnableAccount,
     onAddNewAccount,
@@ -28,7 +31,7 @@ const AddDefaultAccountButton = ({
     isLoading,
 }: AddAccountButtonProps) => {
     const defaultAccount = scopedAccounts.at(-1);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const handleClick = useCallback(() => {
         if (defaultAccount) {
@@ -55,6 +58,7 @@ const AddDefaultAccountButton = ({
 };
 
 export const AddAccountButton = ({
+    deviceKey,
     network,
     selectedAccount,
     scopedAccounts,
@@ -64,10 +68,17 @@ export const AddAccountButton = ({
 }: AddAccountButtonProps) => {
     switch (selectedAccount?.accountType) {
         case 'coinjoin':
-            return <AddCoinjoinAccountButton network={network} selectedAccount={selectedAccount} />;
+            return (
+                <AddCoinjoinAccountButton
+                    deviceKey={deviceKey}
+                    network={network}
+                    selectedAccount={selectedAccount}
+                />
+            );
         default:
             return (
                 <AddDefaultAccountButton
+                    deviceKey={deviceKey}
                     network={network}
                     selectedAccount={selectedAccount}
                     scopedAccounts={scopedAccounts}

@@ -1,12 +1,16 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type EarnRootState,
     selectEarnTotalFiatAmount,
     selectIsEarnBalanceBreakdownDisplayed,
     useEarnMissingRateTickersQuery,
 } from '@suite-common/earn';
-import { selectDeviceStakingTotalFiatAmount } from '@suite-common/earn-staking';
+import {
+    type StakingFiatRootState,
+    selectDeviceStakingTotalFiatAmount,
+} from '@suite-common/earn-staking';
 import {
     type EarnListRootState,
     selectYieldTotalFiatAmount,
@@ -83,17 +87,24 @@ export const EarnBalanceBreakdown = () => {
     const { yieldOpportunities } = useYieldOpportunities();
 
     const isBreakdownDisplayed = useSelector((state: EarnRootState) =>
-        selectIsEarnBalanceBreakdownDisplayed(state, yieldOpportunities, isFiatRatesLoading),
+        selectIsEarnBalanceBreakdownDisplayed(
+            state,
+            yieldOpportunities,
+            isFiatRatesLoading,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
-    const totalStakingFiatAmount = useSelector(selectDeviceStakingTotalFiatAmount);
+    const totalStakingFiatAmount = useSelector((state: StakingFiatRootState) =>
+        selectDeviceStakingTotalFiatAmount(state, selectSelectedDeviceKey(state)),
+    );
 
     const totalYieldFiatAmount = useSelector((state: EarnListRootState) =>
-        selectYieldTotalFiatAmount(state, yieldOpportunities),
+        selectYieldTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     const totalEarnFiatAmount = useSelector((state: EarnRootState) =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     if (!isBreakdownDisplayed) return;

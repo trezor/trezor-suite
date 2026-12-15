@@ -6,6 +6,7 @@ import { injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { wipeDeviceThunk } from '@suite-common/wallet-core';
 import { Button, Column, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -13,6 +14,8 @@ import { isDeviceInBootloaderMode } from '@trezor/device-utils';
 import { NewspaperIcon, TrashIcon } from '@trezor/icons';
 import { StepCard } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
+
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type WipeDeviceModalProps = {
     onCancel: () => void;
@@ -23,7 +26,8 @@ export const WipeDeviceModal = ({ onCancel }: WipeDeviceModalProps) => {
     const [isLoading, setIsLoading] = useState(false);
     const [isConfirmed, setIsConfirmed] = useState(false);
 
-    const { device, isLocked } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
 
     const isBootloaderMode = isDeviceInBootloaderMode(device);
 

@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { ContinueOnTrezorScreenContent } from '@suite-native/device';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import {
@@ -19,7 +23,10 @@ import { DeviceOnboardingScreenWithExitButton } from '../components/DeviceOnboar
 export const DeviceTutorialScreen = ({
     navigation,
 }: StackProps<DeviceOnboardingStackParamList, DeviceOnboardingStackRoutes.DeviceTutorial>) => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     useInterceptNativeNavigation();
 
     useFocusEffect(

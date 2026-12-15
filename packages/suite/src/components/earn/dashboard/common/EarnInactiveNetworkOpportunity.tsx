@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card, Column, Paragraph, Row, Table } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -14,6 +15,7 @@ type EarnInactiveNetworkOpportunityProps = {
     rateKind: StakingRateKind | null;
     note?: ReactNode;
     isCardLayout: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const EarnInactiveNetworkOpportunity = ({
@@ -22,6 +24,7 @@ export const EarnInactiveNetworkOpportunity = ({
     rateKind,
     note,
     isCardLayout,
+    deviceKey,
 }: EarnInactiveNetworkOpportunityProps) => {
     const noteParagraph = note && (
         <Paragraph typographyStyle="body-sm" intent="neutral">
@@ -49,7 +52,7 @@ export const EarnInactiveNetworkOpportunity = ({
                     {noteParagraph}
 
                     <Row>
-                        <EarnActivateButton symbol={symbol} />
+                        <EarnActivateButton symbol={symbol} deviceKey={deviceKey} />
                     </Row>
                 </Column>
             </Card>
@@ -74,7 +77,7 @@ export const EarnInactiveNetworkOpportunity = ({
             <Table.Cell colSpan={2}>{noteParagraph}</Table.Cell>
 
             <Table.Cell align="end">
-                <EarnActivateButton symbol={symbol} />
+                <EarnActivateButton symbol={symbol} deviceKey={deviceKey} />
             </Table.Cell>
         </Table.Row>
     );

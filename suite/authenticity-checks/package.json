@@ -16,12 +16,12 @@
         "@suite-common/firmware-authenticity": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/persistent-device-data": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite/router": "workspace:*",
         "@suite/router-config": "workspace:*",
         "@suite/settings": "workspace:*"
     },
     "devDependencies": {
-        "@suite-common/suite-types": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
         "@trezor/device-utils": "workspace:*"
     }

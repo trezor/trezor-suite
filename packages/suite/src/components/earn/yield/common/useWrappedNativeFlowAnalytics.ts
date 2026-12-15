@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { type EventInstance, events } from '@suite-common/analytics';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type EvmPendingTxStatus, type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { useCurrentRef } from '@trezor/react-utils';
@@ -16,6 +17,7 @@ type UseWrappedNativeFlowAnalyticsParams = {
     status: EvmPendingTxStatus | null;
     txid: string | null;
     networkSymbol: string;
+    deviceKey: DeviceKey | undefined;
 };
 
 /**
@@ -28,9 +30,10 @@ export const useWrappedNativeFlowAnalytics = ({
     status,
     txid,
     networkSymbol,
+    deviceKey,
 }: UseWrappedNativeFlowAnalyticsParams) => {
     const { analytics } = useServices(injectDesktopAnalytics);
-    const deviceStatus = useEarnDeviceStatus();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
     const hasReportedResolutionRef = useRef(false);
     const startRef = useRef<{ txid: string; startedAt: number } | null>(null);
 

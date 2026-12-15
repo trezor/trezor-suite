@@ -6,10 +6,14 @@ import {
     type DeviceRootState,
     selectDeviceKeyByStaticSessionId,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { ErrorMessage, ScreenFooterGradient, VStack } from '@suite-native/atoms';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
+} from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
 import {
     type ReceiveStackParamList,
@@ -35,8 +39,9 @@ export const ReceiveAddressDetailScreen = () => {
     const address = useSelector((state: ReceiveAddressRootState) =>
         selectReceiveAccountAddressByPath(state, accountKey, addressPath),
     );
-    const hasFirmwareAuthenticityCheckHardFailed = useSelector(
-        selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, selectedDeviceKey),
     );
     // The device of the account verifies its address, whichever device is selected.
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>

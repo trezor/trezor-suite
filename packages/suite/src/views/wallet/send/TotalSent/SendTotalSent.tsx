@@ -3,6 +3,7 @@ import { useWatch } from 'react-hook-form';
 import styled from 'styled-components';
 
 import { TotalSent } from '@suite/send';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAreFeesLoading } from '@suite-common/wallet-core';
 import { calculateTronFeeBreakdown } from '@suite-common/wallet-utils';
 
@@ -18,7 +19,11 @@ const Container = styled.div`
     top: 80px;
 `;
 
-export const SendTotalSent = () => {
+type SendTotalSentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const SendTotalSent = ({ deviceKey }: SendTotalSentProps) => {
     const {
         account: { symbol, networkType, misc },
         composedLevels,
@@ -53,7 +58,7 @@ export const SendTotalSent = () => {
                     ) : undefined
                 }
             >
-                <ReviewButton />
+                <ReviewButton deviceKey={deviceKey} />
             </TotalSent>
         </Container>
     );

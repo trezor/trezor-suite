@@ -10,7 +10,7 @@ import { Labeling } from '@suite/labeling';
 import { selectIsMetadataEnabled } from '@suite/metadata';
 import { MODAL_CONTEXT_USER, selectModalContext } from '@suite/modal';
 import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { selectDeviceLabelOrName, selectSelectedDeviceKey } from '@suite-common/device';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Account } from '@suite-common/wallet-types';
@@ -74,9 +74,10 @@ export const ConfirmValueModal = ({
     value,
 }: ConfirmValueModalProps) => {
     const [isCopied, setIsCopied] = useState(false);
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const modalContext = useSelector(selectModalContext);
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, selectedDeviceKey));
     const isMetadataEnabled = useSelector(selectIsMetadataEnabled);
     const { openNodeById } = useGuideOpenNode();
     const { translationString } = useTranslation();

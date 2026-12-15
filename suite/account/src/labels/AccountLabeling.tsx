@@ -1,6 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDevices,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { isSelectedDevice } from '@suite-common/suite-utils';
 import { type Account as WalletAccount } from '@suite-common/wallet-types';
 import { findAccountDevice } from '@suite-common/wallet-utils';
@@ -25,7 +30,9 @@ export const AccountLabeling = ({
     accountLabelRowProps,
     typographyStyle,
 }: AccountLabelingProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectSelectedDeviceKey(state)),
+    );
     const devices = useSelector(selectDevices);
 
     const accounts = !Array.isArray(account) ? [account] : account;

@@ -7,6 +7,7 @@ import {
     selectListedWalletAssetContractAddress,
     selectWalletAccountKeysByAssetKey,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
@@ -40,12 +41,13 @@ export const AssetDetailAccountsModal = ({
     onClose,
     'data-testid': dataTestId = '@asset-detail/accounts',
 }: AssetDetailAccountsModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const assetAccountKeys = useSelector(state =>
-        selectWalletAccountKeysByAssetKey(state, assetKey),
+        selectWalletAccountKeysByAssetKey(state, assetKey, selectedDeviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectedDeviceKey),
     );
 
     const openAccount = (account: Account) => {

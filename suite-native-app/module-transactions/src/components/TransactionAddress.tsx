@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type AccountsRootState,
     selectDeviceAccountByDescriptorAndNetworkSymbol,
@@ -12,7 +12,7 @@ import { HStack, Text, VStack } from '@suite-native/atoms';
 import { ClipboardCopyMenu } from '@suite-native/clipboard';
 import { isDebugEnv } from '@suite-native/config';
 import { AddressFormatter } from '@suite-native/formatters';
-import { selectIsLabellingAllowed } from '@suite-native/labeling';
+import { type CombinedLabelingState, selectIsLabellingAllowed } from '@suite-native/labeling';
 import { TransactionOutputLabelEditable } from '@suite-native/transactions';
 import type { StaticSessionId } from '@trezor/connect';
 import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -37,10 +37,17 @@ export const TransactionAddress = ({
     networkSymbol,
     showLabels,
 }: TransactionAddressProps) => {
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
 
     const account = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectDeviceAccountByDescriptorAndNetworkSymbol(state, accountDescriptor, networkSymbol),
+        selectDeviceAccountByDescriptorAndNetworkSymbol(
+            state,
+            accountDescriptor,
+            networkSymbol,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const isUtxoBasedAccount = account !== null && isUtxoBased(account);
 

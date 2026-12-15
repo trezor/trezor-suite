@@ -2,15 +2,20 @@ import { useDevice } from '@suite/device';
 import { setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { SettingsAnchor, gotoThunk } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 import { CurrencyBtcIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const FirmwareTypeSuggestion = () => {
+type FirmwareTypeSuggestionProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FirmwareTypeSuggestion = ({ deviceKey }: FirmwareTypeSuggestionProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     const translationId = hasBitcoinOnlyFirmware(device)
         ? 'TR_SETTINGS_COINS_REGULAR_FIRMWARE_SUGGESTION'

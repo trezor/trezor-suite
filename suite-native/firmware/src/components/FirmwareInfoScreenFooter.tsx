@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { type DeviceRootState, selectHasDeviceFirmwareInstalled } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
@@ -19,7 +19,9 @@ export const FirmwareInfoScreenFooter = ({
     onUpdateConfirmation,
     onCancel,
 }: FirmwareInfoScreenFooterProps) => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
         selectHasDeviceFirmwareInstalled(state, deviceKey),
     );

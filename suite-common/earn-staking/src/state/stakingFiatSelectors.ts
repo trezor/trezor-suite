@@ -1,4 +1,5 @@
 import { getStakingPositionAmount } from '@suite-common/earn-staking-common';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type EarnFiatPosition,
     type EarnFiatValuation,
@@ -64,8 +65,10 @@ const selectDeviceStakingFiatRateKeys = createWeakMapSelector(
         createStableFiatRateKeys(...new Set(positions.map(({ fiatRateKey }) => fiatRateKey))),
 );
 
-const selectDeviceStakingCurrentFiatRates = (state: StakingFiatRootState) =>
-    selectCurrentFiatRatesByFiatRateKeys(state, selectDeviceStakingFiatRateKeys(state));
+const selectDeviceStakingCurrentFiatRates = (
+    state: StakingFiatRootState,
+    deviceKey: DeviceKey | undefined,
+) => selectCurrentFiatRatesByFiatRateKeys(state, selectDeviceStakingFiatRateKeys(state, deviceKey));
 
 export const selectDeviceStakingFiatValuations = createWeakMapSelector(
     [selectDeviceStakingFiatPositions, selectDeviceStakingCurrentFiatRates],

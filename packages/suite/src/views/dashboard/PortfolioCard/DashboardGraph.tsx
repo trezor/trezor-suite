@@ -5,7 +5,8 @@ import styled from 'styled-components';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { calcTicks, calcTicksFromData } from '@suite-common/suite-utils';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -55,14 +56,17 @@ const ErrorMessage = styled.div`
 
 type DashboardGraphProps = {
     accounts: Account[];
+    deviceKey: DeviceKey | undefined;
 };
 
-export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
+export const DashboardGraph = memo(({ accounts, deviceKey }: DashboardGraphProps) => {
     const graph = useSelector(selectGraph);
     const selectedRange = useSelector(selectGraphSelectedRange);
     const graphError = useSelector(selectGraphError);
     const isGraphLoading = useSelector(selectIsGraphLoading);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const { dispatch } = useServices(injectDispatch);
 

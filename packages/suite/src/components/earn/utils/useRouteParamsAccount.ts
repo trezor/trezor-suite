@@ -1,5 +1,5 @@
 import { selectDeviceStaticSessionId, selectSelectedDeviceKey } from '@suite-common/device';
-import { selectDeviceAccounts, selectDiscoveryForSelectedDevice } from '@suite-common/wallet-core';
+import { selectDeviceAccounts, selectDiscovery } from '@suite-common/wallet-core';
 import type { WalletParams } from '@suite-common/wallet-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -12,8 +12,8 @@ export const useRouteParamsAccount = (accountParams: WalletParams): ResolvedRout
     const deviceStaticSessionId = useSelector(state =>
         selectDeviceStaticSessionId(state, selectedDeviceKey),
     );
-    const accounts = useSelector(selectDeviceAccounts);
-    const discoveryStatus = useSelector(state => selectDiscoveryForSelectedDevice(state)?.status);
+    const accounts = useSelector(state => selectDeviceAccounts(state, selectedDeviceKey));
+    const discoveryStatus = useSelector(state => selectDiscovery(state, selectedDeviceKey)?.status);
 
     return resolveRouteAccount({
         matchedAccount: getSelectedAccount(

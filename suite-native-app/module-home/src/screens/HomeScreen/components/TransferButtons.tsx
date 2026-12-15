@@ -2,7 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
+import { type AccountsRootState } from '@suite-common/wallet-core';
 import { selectHasDeviceAnySendAvailableAccount } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Button, HStack } from '@suite-native/atoms';
@@ -43,7 +45,10 @@ const ReceiveButton = ({ isDisabled }: TransferButtonProps) => {
 export const SendButton = ({ isDisabled }: TransferButtonProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();
-    const hasDeviceAnySendAvailableAccount = useSelector(selectHasDeviceAnySendAvailableAccount);
+    const hasDeviceAnySendAvailableAccount = useSelector(
+        (state: AccountsRootState & DeviceRootState) =>
+            selectHasDeviceAnySendAvailableAccount(state, selectSelectedDeviceKey(state)),
+    );
     const showSendButton = hasDeviceAnySendAvailableAccount;
 
     const handleSend = () => {

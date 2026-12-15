@@ -3,9 +3,13 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
+} from '@suite-native/device';
 import {
     AppTabsRoutes,
     ReceiveStackRoutes,
@@ -37,8 +41,11 @@ export const useEarnNoBalanceActions = ({
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
     const isBuyEnabled = useSelector(selectIsTradingBuyEnabled);
     const isSwapEnabled = useSelector(selectIsTradingExchangeEnabled);
-    const hasFirmwareAuthenticityCheckHardFailed = useSelector(
-        selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
+    const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(
+            state,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const navigateToTrading = (tradingType: 'buy' | 'exchange') => {

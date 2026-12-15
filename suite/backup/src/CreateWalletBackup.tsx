@@ -7,7 +7,8 @@ import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { selectIsN4w1BackupEnabled } from '@suite/settings';
 import { hasSlip39Backup, isBackupComplete } from '@suite-common/backup';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -18,11 +19,12 @@ const DisabledWrapper = styled.div<{ $isDisabled: boolean }>`
 `;
 
 type CreateWalletBackupProps = {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 };
 
-export const CreateWalletBackup = ({ isDeviceLocked }: CreateWalletBackupProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const CreateWalletBackup = ({ deviceKey, isDeviceLocked }: CreateWalletBackupProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { dispatch } = useServices(injectDispatch);
     const isN4w1BackupEnabled = useSelector(selectIsN4w1BackupEnabled);
 

@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getNetworkOptional, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FetchAndUpdateAccountThunkDeps,
@@ -49,7 +50,11 @@ export const syncAccountsWithBlockchainThunk = createThunk<
         extra: SyncAccountsWithBlockchainThunkDeps;
     }
 >(`${BLOCKCHAIN_MODULE_PREFIX}/syncAccountsThunk`, async ({ symbol }, { getState, dispatch }) => {
-    const accounts = selectDeviceAccountsByNetworkSymbol(getState(), symbol);
+    const accounts = selectDeviceAccountsByNetworkSymbol(
+        getState(),
+        symbol,
+        selectSelectedDeviceKey(getState()),
+    );
     const accountForRefetch = accounts.filter(({ key }) =>
         shouldRefetchAccount({ accountKey: key }),
     );
@@ -106,7 +111,12 @@ export const onBlockchainNotificationThunk = createThunk<
         return;
     }
 
-    const account = selectDeviceAccountByDescriptorAndNetworkSymbol(getState(), descriptor, symbol);
+    const account = selectDeviceAccountByDescriptorAndNetworkSymbol(
+        getState(),
+        descriptor,
+        symbol,
+        selectSelectedDeviceKey(getState()),
+    );
 
     if (!account) return;
 

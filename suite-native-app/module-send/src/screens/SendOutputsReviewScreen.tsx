@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { isFulfilled } from '@reduxjs/toolkit';
 import { useAtomValue } from 'jotai';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
 import {
@@ -67,14 +68,22 @@ export const SendOutputsReviewScreen = ({ route }: SendOutputsReviewScreenProps)
         isSendInProgress,
     });
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
     const reviewOutputs =
         useSelector((state: TransactionReviewOutputsState) =>
-            selectTransactionReviewOutputsFromDraft(state, 'send', accountKey, tokenContract),
+            selectTransactionReviewOutputsFromDraft(
+                state,
+                'send',
+                accountKey,
+                tokenContract,
+                selectedDeviceKey,
+            ),
         ) || undefined;
 
     const summaryOutput =
         useSelector((state: TransactionReviewOutputsState) =>
-            selectReviewSummaryOutput(state, 'send', accountKey, tokenContract),
+            selectReviewSummaryOutput(state, 'send', accountKey, tokenContract, selectedDeviceKey),
         ) || undefined;
 
     const { isSummaryItemEnabled, isSlidingOverlayEnabled } = getTransactionReviewNetworkOptions(

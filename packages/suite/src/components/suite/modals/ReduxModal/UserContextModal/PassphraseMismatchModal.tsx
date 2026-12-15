@@ -19,7 +19,7 @@ type PassphraseMismatchModalProps = {
 };
 
 export const PassphraseMismatchModal = ({ device, discovery }: PassphraseMismatchModalProps) => {
-    const { isLocked } = useDevice();
+    const { isLocked } = useDevice(device.key);
 
     const isDeviceLocked = isLocked();
 

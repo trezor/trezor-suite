@@ -7,6 +7,7 @@ import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device'
 import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { formatStakingAmount, useStakingAccountPosition } from '@suite-common/earn-staking';
 import { hasStakingPositionWarning } from '@suite-common/earn-staking-common';
 import {
@@ -41,10 +42,11 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
     // `useWatch` or out of render.
     'use no memo';
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const account =
         useSelector(state => selectAccountByKey(state, initialAccount.key)) ?? initialAccount;
-    const deviceStatus = useEarnDeviceStatus();
-    const { device, isLocked } = useDevice();
+    const deviceStatus = useEarnDeviceStatus(selectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { isClaimingDisabled, claimingMessageContent } = useMessageSystemStaking(account.symbol);
 
@@ -96,7 +98,9 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
         selectedPlan?.type !== 'final' ||
         isSubmitting ||
         (isDeviceConnected && isLocked());
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
 
     // The position withholds the reward withdrawal while rewards wait without a delegated DRep.
     const isCardanoDrepDelegationRequired =

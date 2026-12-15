@@ -357,7 +357,12 @@ describe('staking read model on the P0.1 scenarios', () => {
     });
 
     it('lists every account with a counted non-zero position on the device, in coin order', () => {
-        expect(selectDeviceStakingSymbols(state)).toEqual(['eth', 'sol', 'ada', 'trx']);
-        expect(selectDeviceStakingPositionsCount(state)).toBe(26);
+        expect(selectDeviceStakingSymbols(state, selectedDevice.key)).toEqual([
+            'eth',
+            'sol',
+            'ada',
+            'trx',
+        ]);
+        expect(selectDeviceStakingPositionsCount(state, selectedDevice.key)).toBe(26);
     });
 });

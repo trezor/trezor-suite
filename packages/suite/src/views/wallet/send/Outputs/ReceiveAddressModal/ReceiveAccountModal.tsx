@@ -1,5 +1,10 @@
 import { WalletLabeling } from '@suite/account';
-import { selectPhysicalDeviceWallets, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectPhysicalDeviceWallets,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Badge, Column, Modal, Row, Select } from '@trezor/components';
@@ -25,7 +30,10 @@ export const ReceiveAccountModal = ({
     onSelectWallet,
 }: ReceiveAccountModalProps) => {
     const wallets = useSelector(selectPhysicalDeviceWallets);
-    const activeWallet = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const activeWallet = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     return (
         <Modal heading="Receive account" onCancel={onClose} width={600}>

@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { gotoThunk, parseDashboardParams, selectRouterParams } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -8,7 +9,11 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { GlobalSendReceiveView } from './GlobalSendReceiveView';
 import { useGlobalSendReceiveAnalytics } from './hooks/useGlobalSendReceiveAnalytics';
 
-export const DashboardSendReceive = () => {
+type DashboardSendReceiveProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DashboardSendReceive = ({ deviceKey }: DashboardSendReceiveProps) => {
     const routerParams = useSelector(selectRouterParams);
     const { dispatch } = useServices(injectDispatch);
     const { reportOpen } = useGlobalSendReceiveAnalytics();
@@ -26,6 +31,7 @@ export const DashboardSendReceive = () => {
 
     return (
         <GlobalSendReceiveView
+            deviceKey={deviceKey}
             activeModal={activeModal}
             onOpen={handleOpen}
             onClose={handleClose}

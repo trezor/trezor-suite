@@ -4,7 +4,11 @@ import { selectSelectedAccount } from '@suite/account';
 import { messages } from '@suite/intl';
 import { type MODAL_CONTEXT_DEVICE } from '@suite/modal';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import TrezorConnect, { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 import { lazyComponentByName } from '@trezor/lazy-loading';
 
@@ -52,7 +56,10 @@ export const DeviceContextModal = ({
     data,
     name,
 }: ReduxModalProps<typeof MODAL_CONTEXT_DEVICE>) => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const intl = useIntl();
     const selectedAccount = useSelector(selectSelectedAccount);
     const popupCallState = useSelector(state => selectConnectPopupCall(state)?.state);

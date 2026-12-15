@@ -1,5 +1,6 @@
 import { type Store } from '@reduxjs/toolkit';
 
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TradingRootStateWithDeviceAndAccounts } from '@suite-common/trading';
 import { act } from '@suite-native/test-utils-store';
 import {
@@ -18,6 +19,8 @@ import {
     createTradingTestStore,
     renderHookWithTradingProvider,
 } from '../../test-utils/tradingTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 type State = TradingRootState & TradingRootStateWithDeviceAndAccounts;
 
@@ -56,6 +59,7 @@ describe('useAllTradesReloadTimer', () => {
                 },
                 device: {
                     selectedDevice: {
+                        key: DEVICE_KEY,
                         state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
                     },
                 },

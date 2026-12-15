@@ -2,13 +2,18 @@ import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { metadataLabelingActions } from '@suite/metadata';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const ConnectLabelingProvider = () => {
+type ConnectLabelingProviderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ConnectLabelingProvider = ({ deviceKey }: ConnectLabelingProviderProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const isDeviceConnected = device?.connected && device?.available;
     const handleClick = () => dispatch(metadataLabelingActions.initThunk(true));
 

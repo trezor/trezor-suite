@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { useDevice } from '@suite/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { Banner, type BannerIntent } from '@trezor/components';
 import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
@@ -13,6 +14,7 @@ import { selectHasTransportOfType } from '#src/selectors/suite/suiteSelectors';
 import { AcquireDeviceButton } from '../suite/AcquireDeviceButton';
 
 type DeviceBannerProps = {
+    deviceKey: DeviceKey | undefined;
     title: ReactNode;
     description?: ReactNode;
     intent?: BannerIntent;
@@ -20,12 +22,13 @@ type DeviceBannerProps = {
 };
 
 export const DeviceBanner = ({
+    deviceKey,
     title,
     description,
     intent = 'warning',
     rightContent,
 }: DeviceBannerProps) => {
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const isWebUsbTransport = useSelector(selectHasTransportOfType('WebUsbTransport'));
     const deviceConnectedButNotAcquired = device && !isDeviceAcquired(device);
     const selectedDeviceModelInternal = device?.features?.internal_model || DEFAULT_FLAGSHIP_MODEL;
@@ -40,7 +43,9 @@ export const DeviceBanner = ({
             rightContent={
                 rightContent ?? (
                     <>
-                        {deviceConnectedButNotAcquired && <AcquireDeviceButton />}
+                        {deviceConnectedButNotAcquired && (
+                            <AcquireDeviceButton deviceKey={device?.key} />
+                        )}
                         {isWebUsbTransport && !device?.connected && (
                             <WebUsbButton intent={intent} size="small" />
                         )}

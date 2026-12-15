@@ -15,6 +15,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@suite-common/device": "workspace:*",
         "@suite/account": "workspace:*",
         "@suite/router": "workspace:*",
         "@trezor/suite": "workspace:*",

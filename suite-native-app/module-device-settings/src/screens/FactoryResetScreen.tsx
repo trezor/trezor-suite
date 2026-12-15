@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { CardStepper, Text, VStack } from '@suite-native/atoms';
 import { useWipeDevice } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -9,7 +12,8 @@ import { wipeDeviceStepToContentMap } from '../constants';
 
 export const FactoryResetScreen = () => {
     const navigation = useNavigation();
-    const { navigateToWipeDeviceStack } = useWipeDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { navigateToWipeDeviceStack } = useWipeDevice(selectedDeviceKey);
 
     const handleSecondaryButtonPress = () => {
         if (navigation.canGoBack()) {

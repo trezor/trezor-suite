@@ -1,7 +1,8 @@
 import { useDevice } from '@suite/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 
-export const useLabelingDeviceState = () => {
-    const { device, isLocked } = useDevice();
+export const useLabelingDeviceState = (deviceKey: DeviceKey | undefined) => {
+    const { device, isLocked } = useDevice(deviceKey);
 
     // This should ideally not depend on the device so it should never be disabled.
     // But if user have REMEMBERED device DISCONNECTED, he would get to the wrong state where

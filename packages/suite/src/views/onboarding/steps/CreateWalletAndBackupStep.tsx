@@ -9,8 +9,9 @@ import { OnboardingCard } from '@suite/onboarding-components';
 import { gotoThunk } from '@suite/router';
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceBackupRequired,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { Badge, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -38,8 +39,11 @@ export const CreateWalletAndBackupStep = () => {
         backupType,
         backupMedium,
     } = useOnboarding();
-    const { isLocked } = useDevice();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isLocked } = useDevice(selectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const { dispatch } = useServices(injectDispatch);
     const backup = useSelector(selectBackup);
     const isDeviceLocked = isLocked();

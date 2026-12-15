@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TRADING_FORM_AMOUNT_IN_CRYPTO,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -57,7 +58,9 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
-    const account = useSelector(state => selectTradingSendAccount(state, type));
+    const account = useSelector(state =>
+        selectTradingSendAccount(state, type, selectSelectedDeviceKey(state)),
+    );
 
     useServerEnvironment();
 

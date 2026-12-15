@@ -1,7 +1,7 @@
 import { useDevice } from '@suite/device';
 import { Translation, useTranslation } from '@suite/intl';
 import { Anchor, SettingsAnchor, gotoThunk } from '@suite/router';
-import { type AcquiredDevice } from '@suite-common/suite-types';
+import { type AcquiredDevice, type DeviceKey } from '@suite-common/suite-types';
 import { getChangelogUrl } from '@suite-common/suite-utils';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -30,12 +30,13 @@ const getButtonLabelId = ({ device }: GetButtonLabelIdParams) => {
 };
 
 interface FirmwareVersionProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const FirmwareVersion = ({ isDeviceLocked }: FirmwareVersionProps) => {
+export const FirmwareVersion = ({ deviceKey, isDeviceLocked }: FirmwareVersionProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const { translationString } = useTranslation();
 
     if (!device?.features) {

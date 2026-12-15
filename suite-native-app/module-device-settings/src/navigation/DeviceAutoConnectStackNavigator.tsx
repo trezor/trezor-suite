@@ -25,7 +25,7 @@ export const DeviceAutoConnectStackNavigator = () => {
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
     const [isEnableAutoconnectStarted, setIsEnableAutoconnectStarted] = useState(false);
 
-    const { enableAutoConnect } = useDeviceAutoConnect();
+    const { enableAutoConnect } = useDeviceAutoConnect(selectedDeviceKey);
 
     useFocusEffect(
         useCallback(() => {

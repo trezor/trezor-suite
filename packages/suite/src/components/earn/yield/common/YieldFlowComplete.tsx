@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { gotoThunk } from '@suite/router';
 import { type YieldFeedbackContext } from '@suite-common/feedback';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type YieldFlowType } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -11,6 +12,7 @@ import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedba
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
 type YieldFlowCompleteProps = {
+    deviceKey: DeviceKey | undefined;
     type: YieldFlowType;
     heading: ReactNode;
     description: ReactNode;
@@ -19,6 +21,7 @@ type YieldFlowCompleteProps = {
 };
 
 export const YieldFlowComplete = ({
+    deviceKey,
     type,
     heading,
     description,
@@ -38,6 +41,7 @@ export const YieldFlowComplete = ({
             backButtonTestId="@yield/flow-complete/back-to-overview-button"
             feedback={
                 <EarnFlowFeedbackCard
+                    deviceKey={deviceKey}
                     featureTitleId="TR_EARN_DEFI_YIELD"
                     context={type}
                     feedbackContext={feedbackContext}

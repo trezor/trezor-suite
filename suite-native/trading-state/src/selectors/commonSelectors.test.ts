@@ -10,6 +10,7 @@ import {
     type Feature,
     type Message,
     type TrezorDevice,
+    asDeviceKey,
 } from '@suite-common/suite-types';
 import {
     type TradeServerEnvironment,
@@ -63,6 +64,8 @@ import {
     selectTradingProviderConfirmationStatus,
     selectVisibleDeviceAccountsByNetworkSymbolSorted,
 } from './commonSelectors';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const allNetworkSymbols = mockGetSupportedNetworks();
 
@@ -340,16 +343,24 @@ describe('commonSelectors', () => {
                 minor_version: 12,
                 patch_version: 5,
             },
-        ) =>
-            ({
+        ) => {
+            // The selector reads the device of the account, so the device carries its session.
+            const device = {
+                key: DEVICE_KEY,
+                features,
+                state: { staticSessionId: getBtcAccount().deviceState },
+            };
+
+            return {
                 messageSystem: messageSystemState,
                 appSettings: {
                     ...appSettingsInitialState,
                     experimentalFeatures: isExperimentalFeatureEnabled ? ['slip24'] : [],
                 },
-                device: { selectedDevice: { key: 'device-key', features } },
+                device: { devices: [device], selectedDevice: device },
                 wallet: { trading: tradingInitialState },
-            }) as any;
+            } as any;
+        };
 
         it('should be enabled when the experimental feature is on for a supported network and firmware', () => {
             expect(
@@ -638,7 +649,11 @@ describe('commonSelectors', () => {
             } as any;
 
             expect(
-                selectAccountsWithTokensToSellSectionListByTradingType(stateWithDevice, 'exchange'),
+                selectAccountsWithTokensToSellSectionListByTradingType(
+                    stateWithDevice,
+                    'exchange',
+                    undefined,
+                ),
             ).toEqual([]);
         });
 
@@ -661,7 +676,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -673,6 +688,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBeGreaterThan(0);
@@ -706,7 +722,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -716,7 +732,11 @@ describe('commonSelectors', () => {
             } as any;
 
             expect(
-                selectAccountsWithTokensToSellSectionListByTradingType(stateWithDevice, 'exchange'),
+                selectAccountsWithTokensToSellSectionListByTradingType(
+                    stateWithDevice,
+                    'exchange',
+                    DEVICE_KEY,
+                ),
             ).toEqual([]);
         });
 
@@ -762,7 +782,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -786,6 +806,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'sell',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -828,7 +849,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -849,6 +870,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -889,7 +911,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -910,6 +932,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'sell',
+                DEVICE_KEY,
             );
 
             expect(result).toEqual([]); // No sections with assets
@@ -948,7 +971,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -959,6 +982,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -988,7 +1012,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -999,6 +1023,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'buy',
+                DEVICE_KEY,
             );
 
             expect(result).toEqual([]);
@@ -1026,7 +1051,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -1037,6 +1062,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -1060,7 +1086,7 @@ describe('commonSelectors', () => {
                 wallet: getWalletState({ tradeType: 'exchange', deviceState: testDeviceState }),
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -1071,6 +1097,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             const accountAsset = result[3]?.data[0];
@@ -1108,7 +1135,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -1120,6 +1147,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -1159,7 +1187,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -1180,6 +1208,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -1241,7 +1270,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -1268,6 +1297,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -1312,7 +1342,7 @@ describe('commonSelectors', () => {
                 },
                 device: {
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: testDeviceState },
                     },
                 },
@@ -1336,6 +1366,7 @@ describe('commonSelectors', () => {
             const result = selectAccountsWithTokensToSellSectionListByTradingType(
                 stateWithDevice,
                 'exchange',
+                DEVICE_KEY,
             );
 
             expect(result.length).toBe(1);
@@ -1387,7 +1418,7 @@ describe('commonSelectors', () => {
                 device: {
                     ...deviceInitialState,
                     selectedDevice: {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         state: { staticSessionId: 'device1@test:123' },
                     } as TrezorDevice,
                 },
@@ -1406,7 +1437,7 @@ describe('commonSelectors', () => {
             }));
             const state = getStateWithTrades({ trades: tradesWithAccounts });
 
-            const result = selectTradesToWatchByAccount(state);
+            const result = selectTradesToWatchByAccount(state, DEVICE_KEY);
 
             expect(result.tradesToWatch).toHaveLength(2);
             expect(result.tradesToWatch[0]?.data.status).toBe('SUBMITTED');
@@ -1424,7 +1455,7 @@ describe('commonSelectors', () => {
             }));
             const state = getStateWithTrades({ trades: tradesWithAccounts });
 
-            const result = selectTradesToWatchByAccount(state);
+            const result = selectTradesToWatchByAccount(state, DEVICE_KEY);
 
             expect(result.tradesByAccount).toHaveLength(2);
             expect(result.tradesByAccount[0]?.account.key).toBe('btc1');
@@ -1444,7 +1475,7 @@ describe('commonSelectors', () => {
             }));
             const state = getStateWithTrades({ trades: tradesWithAccounts });
 
-            const result = selectTradesToWatchByAccount(state);
+            const result = selectTradesToWatchByAccount(state, DEVICE_KEY);
 
             expect(result.tradesToWatch).toHaveLength(1);
             expect(result.tradesToWatch[0]?.data.status).toBe('CONVERTING');
@@ -1463,7 +1494,7 @@ describe('commonSelectors', () => {
             }));
             const state = getStateWithTrades({ trades: tradesWithoutAccounts });
 
-            const result = selectTradesToWatchByAccount(state);
+            const result = selectTradesToWatchByAccount(state, DEVICE_KEY);
 
             // Trades without account keys should not be grouped
             expect(result.tradesByAccount).toHaveLength(0);
@@ -1498,7 +1529,7 @@ describe('commonSelectors', () => {
             device: {
                 ...deviceInitialState,
                 selectedDevice: {
-                    key: 'device-key',
+                    key: DEVICE_KEY,
                     state: {
                         staticSessionId:
                             'mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q@448CCE89D32A733A1632F345:0',
@@ -1511,6 +1542,7 @@ describe('commonSelectors', () => {
             const result = selectVisibleDeviceAccountsByNetworkSymbolSorted(
                 getStateWithAccounts(),
                 asNetworkSymbol('btc'),
+                DEVICE_KEY,
             );
 
             expect(result).toEqual([
@@ -1527,11 +1559,13 @@ describe('commonSelectors', () => {
                 selectVisibleDeviceAccountsByNetworkSymbolSorted(
                     preloadedState,
                     asNetworkSymbol('btc'),
+                    DEVICE_KEY,
                 ),
             ).toBe(
                 selectVisibleDeviceAccountsByNetworkSymbolSorted(
                     preloadedState,
                     asNetworkSymbol('btc'),
+                    DEVICE_KEY,
                 ),
             );
         });
@@ -1544,11 +1578,13 @@ describe('commonSelectors', () => {
                 selectVisibleDeviceAccountsByNetworkSymbolSorted(
                     preloadedState,
                     asNetworkSymbol('btc'),
+                    DEVICE_KEY,
                 ),
             ).toBe(
                 selectVisibleDeviceAccountsByNetworkSymbolSorted(
                     preloadedState,
                     asNetworkSymbol('btc'),
+                    DEVICE_KEY,
                 ),
             );
         });
@@ -1569,6 +1605,7 @@ describe('commonSelectors', () => {
                     },
                     eth1Account.key,
                     'eth' as CryptoId,
+                    undefined,
                 ),
             ).toBe('Ethereum #1');
         });
@@ -1595,6 +1632,7 @@ describe('commonSelectors', () => {
                         },
                         unknownAccount.key,
                         asset as CryptoId,
+                        undefined,
                     ),
                 ).toBe(expectedLabel);
             },
@@ -1611,6 +1649,7 @@ describe('commonSelectors', () => {
                         appSettings: appSettingsInitialState,
                         messageSystem: messageSystemState,
                     },
+                    undefined,
                     undefined,
                     undefined,
                 ),

@@ -1,6 +1,7 @@
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingAmountSchema } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
@@ -10,6 +11,8 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 
 import { selectAccountSmallBalances } from './accountSmallBalances';
 import { type AssetTableState } from './homeAssetTableSelectors';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 const ETH = asNetworkSymbol('eth');
@@ -68,7 +71,7 @@ const createState = (rates: Record<string, { rate: number; usdRate: number }>) =
         earn: { staking: mockStakingState({ positions: { [adaAccount.key]: [ADA_DELEGATED] } }) },
         device: {
             selectedDevice: {
-                key: 'device-key',
+                key: DEVICE_KEY,
                 state: { staticSessionId: ALICE },
                 firmwareType: FirmwareType.Universal,
             },
@@ -90,7 +93,7 @@ describe('the small balances of an account', () => {
             ...mockRate(1, USDC),
             ...mockRate(20, ENS),
         });
-        const { keys, summary } = selectAccountSmallBalances(state, account.key);
+        const { keys, summary } = selectAccountSmallBalances(state, account.key, DEVICE_KEY);
 
         expect([...keys]).toEqual([ENS]);
         expect(summary?.assetCount).toBe(1);
@@ -100,7 +103,7 @@ describe('the small balances of an account', () => {
     it('never count the coin, which the account overview always lists', () => {
         const state = createState({ ...mockRate(0.5, undefined, 0.5, ADA) });
 
-        expect(selectAccountSmallBalances(state, adaAccount.key)).toEqual({
+        expect(selectAccountSmallBalances(state, adaAccount.key, DEVICE_KEY)).toEqual({
             keys: new Set(),
             summary: undefined,
         });
@@ -109,7 +112,7 @@ describe('the small balances of an account', () => {
     it('never count what has no rate, so nothing is hidden by mistake', () => {
         const state = createState({ ...mockRate(3000), ...mockRate(1, USDC) });
 
-        expect(selectAccountSmallBalances(state, account.key)).toEqual({
+        expect(selectAccountSmallBalances(state, account.key, DEVICE_KEY)).toEqual({
             keys: new Set(),
             summary: undefined,
         });
@@ -118,14 +121,16 @@ describe('the small balances of an account', () => {
     it('are none for an account it does not know', () => {
         const state = createState({ ...mockRate(3000) });
 
-        expect(selectAccountSmallBalances(state, 'unknown' as AccountKey).summary).toBeUndefined();
+        expect(
+            selectAccountSmallBalances(state, 'unknown' as AccountKey, DEVICE_KEY).summary,
+        ).toBeUndefined();
     });
 
     it('keep the result across a recreated state', () => {
         const state = createState({ ...mockRate(3000), ...mockRate(20, ENS) });
 
-        expect(selectAccountSmallBalances(state, account.key)).toBe(
-            selectAccountSmallBalances(state, account.key),
+        expect(selectAccountSmallBalances(state, account.key, DEVICE_KEY)).toBe(
+            selectAccountSmallBalances(state, account.key, DEVICE_KEY),
         );
     });
 
@@ -133,11 +138,13 @@ describe('the small balances of an account', () => {
         const before = selectAccountSmallBalances(
             createState({ ...mockRate(3000), ...mockRate(1, USDC), ...mockRate(20, ENS) }),
             account.key,
+            DEVICE_KEY,
         );
         // The ether moved, the ENS did not: the same small balances, worth the same.
         const after = selectAccountSmallBalances(
             createState({ ...mockRate(3100), ...mockRate(1, USDC), ...mockRate(20, ENS) }),
             account.key,
+            DEVICE_KEY,
         );
 
         expect(after).toBe(before);

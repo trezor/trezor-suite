@@ -1,4 +1,5 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import { type DeviceUniquePath } from '@trezor/connect';
 
@@ -7,10 +8,11 @@ import { type DiscoveryRootState } from './discoveryTypes';
 export const selectDiscoveryByDevicePath = (state: DiscoveryRootState, path?: DeviceUniquePath) =>
     path !== undefined ? state.wallet.discovery[path] : undefined;
 
-export const selectDiscoveryForSelectedDevice = (
+export const selectDiscovery = (
     state: DiscoveryRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
 ): DiscoveryStatus | undefined => {
-    const selectedDevice = selectSelectedDevice(state);
+    const selectedDevice = selectDeviceByKey(state, deviceKey);
 
     return selectDiscoveryByDevicePath(state, selectedDevice?.path);
 };
@@ -32,20 +34,24 @@ export function isDiscoveryInProgress(
     );
 }
 
-export const selectHasRunningDiscovery = (state: DiscoveryRootState & DeviceRootState): boolean => {
-    const discovery = selectDiscoveryForSelectedDevice(state);
+export const selectHasRunningDiscovery = (
+    state: DiscoveryRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
+): boolean => {
+    const discovery = selectDiscovery(state, deviceKey);
 
     return isDiscoveryInProgress(discovery);
 };
 
 /**
- * The discovery of the selected device adds a passphrase wallet. Its passphrase steps show in
- * the add-passphrase-wallet flow, not in a device modal.
+ * The discovery of the device adds a passphrase wallet. Its passphrase steps show in the
+ * add-passphrase-wallet flow, not in a device modal.
  */
 export const selectIsAddingPassphraseWallet = (
     state: DiscoveryRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
-    const discovery = selectDiscoveryForSelectedDevice(state);
+    const discovery = selectDiscovery(state, deviceKey);
 
     return (
         isDiscoveryInProgress(discovery) &&
@@ -64,8 +70,9 @@ export const selectIsDiscoveryStatusConfirmEmptyPassphrase = (
 
 export const selectIsCreatingNewPassphraseWallet = (
     state: DiscoveryRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
-    const discovery = selectDiscoveryForSelectedDevice(state);
+    const discovery = selectDiscovery(state, deviceKey);
 
     return discovery?.isAddingHiddenWallet === true;
 };

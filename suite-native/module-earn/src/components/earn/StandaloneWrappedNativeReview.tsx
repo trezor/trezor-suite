@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type WrappedNativeFlowType,
@@ -13,6 +14,7 @@ import { useWrappedNativeReviewPreview } from '../../hooks/earn/useWrappedNative
 type StandaloneWrappedNativeReviewProps = {
     accountKey: AccountKey;
     amount: string;
+    deviceKey: DeviceKey | undefined;
     flowType: WrappedNativeFlowType;
     unsignedTransaction: string;
 };
@@ -21,6 +23,7 @@ type StandaloneWrappedNativeReviewProps = {
 export const StandaloneWrappedNativeReview = ({
     accountKey,
     amount,
+    deviceKey,
     flowType,
     unsignedTransaction,
 }: StandaloneWrappedNativeReviewProps) => {
@@ -30,6 +33,7 @@ export const StandaloneWrappedNativeReview = ({
     const { preview, spentToken } = useWrappedNativeReviewPreview({
         account,
         amount,
+        deviceKey,
         flowType,
         unsignedTransaction,
     });

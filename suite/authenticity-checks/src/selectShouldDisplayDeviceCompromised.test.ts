@@ -272,7 +272,7 @@ const fixtures: Fixture[] = [
 describe(selectShouldDisplayDeviceCompromised.name, () => {
     fixtures.forEach(f => {
         it(f.description, () => {
-            expect(selectShouldDisplayDeviceCompromised(f.state)).toBe(f.result);
+            expect(selectShouldDisplayDeviceCompromised(f.state, defaultDevice.key)).toBe(f.result);
         });
     });
 });

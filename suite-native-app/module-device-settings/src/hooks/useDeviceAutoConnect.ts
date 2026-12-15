@@ -4,8 +4,9 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { isRejected } from '@reduxjs/toolkit';
 
-import { selectSelectedDevice } from '@suite-common/device';
-import { removeThpCredentialsThunk } from '@suite-common/thp';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
+import { type ThpRootState, removeThpCredentialsThunk } from '@suite-common/thp';
 import { useTranslate } from '@suite-native/intl';
 import {
     type DeviceSettingsStackParamList,
@@ -25,17 +26,19 @@ type NavigationProp = StackNavigationProps<
     DeviceSettingsStackRoutes.DeviceSettings
 >;
 
-export const useDeviceAutoConnect = () => {
+export const useDeviceAutoConnect = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProp>();
 
     const { showToast } = useToast();
     const { translate } = useTranslate();
 
-    const { startThpAutoconnect } = useThpAutoconnectActions();
+    const { startThpAutoconnect } = useThpAutoconnectActions(deviceKey);
 
-    const device = useSelector(selectSelectedDevice);
-    const autoConnectCredentials = useSelector(selectDeviceAutoConnectCredentials);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const autoConnectCredentials = useSelector((state: DeviceRootState & ThpRootState) =>
+        selectDeviceAutoConnectCredentials(state, deviceKey),
+    );
     const isAutoConnectEnabled = autoConnectCredentials.length > 0;
 
     const enableAutoConnect = useCallback(async () => {

@@ -43,7 +43,7 @@ export const useYieldPromoNavigation = (deviceKey: DeviceKey | undefined) => {
     const { showViewOnlyAddAccountAlert } = useAccountAlerts();
     const { isPortfolioTrackerDevice, openPortfolioTrackerSheet } = useEarnPortfolioTrackerGuard();
     const { isFirmwareSupported, showFirmwareUpdateAlert } =
-        useStablecoinYieldFirmwareUpdateAlert();
+        useStablecoinYieldFirmwareUpdateAlert(deviceKey);
 
     const {
         bottomSheetRef: selectAccountSheetRef,
@@ -192,7 +192,7 @@ export const useYieldPromoNavigation = (deviceKey: DeviceKey | undefined) => {
                 return;
             }
 
-            const accounts = selectVisibleDeviceAccounts(store.getState());
+            const accounts = selectVisibleDeviceAccounts(store.getState(), deviceKey);
 
             const accountsForNetwork = accounts.filter(
                 account => account.symbol === item.networkSymbol,
@@ -237,6 +237,7 @@ export const useYieldPromoNavigation = (deviceKey: DeviceKey | undefined) => {
         },
         [
             store,
+            deviceKey,
             isFirmwareSupported,
             isPortfolioTrackerDevice,
             navigation.navigate,

@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -10,10 +11,11 @@ import { TronVoteForm } from './vote/TronVoteForm';
 
 interface TronVoteProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 }
 
-export const TronVote = ({ account }: TronVoteProps) => {
-    const context = useTronStakeFlow({ account, flow: 'vote' });
+export const TronVote = ({ account, deviceKey }: TronVoteProps) => {
+    const context = useTronStakeFlow({ account, deviceKey, flow: 'vote' });
     const { step } = context.actions;
 
     return (
@@ -23,6 +25,7 @@ export const TronVote = ({ account }: TronVoteProps) => {
                     {step === 'complete' ? (
                         <TronStakeComplete
                             account={account}
+                            deviceKey={deviceKey}
                             flow="vote"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_VOTE_COMPLETE" />}

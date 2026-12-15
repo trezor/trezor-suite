@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { leaveTradingFlowThunk } from '@suite/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingFormAccountRootState,
     selectTradingExchangeApprovalFlow,
@@ -13,6 +14,7 @@ import {
     useTradingExchangeAllowance,
     useTradingExchangeWatchApproval,
 } from '@suite-common/trading';
+import { type TransactionsRootState } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { getErc20ApproveSpender } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -25,13 +27,18 @@ import { useResumedApproval } from './useResumedApproval';
 export const useTradingExchangeApprovalFlow = () => {
     const { dispatch } = useServices(injectDispatch);
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, 'exchange'),
+        selectTradingSendAccount(state, 'exchange', selectSelectedDeviceKey(state)),
     );
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const approvalFlow = useSelector(selectTradingExchangeApprovalFlow);
-    const steps = useSelector(selectTradingExchangeApprovalFlowSteps);
+    const steps = useSelector((state: TradingFormAccountRootState & TransactionsRootState) =>
+        selectTradingExchangeApprovalFlowSteps(state, selectSelectedDeviceKey(state)),
+    );
     const formValues = useSelector(selectTradingExchangeFormValues);
-    const pendingApprovalTxid = useSelector(selectTradingExchangePendingApprovalTxid);
+    const pendingApprovalTxid = useSelector(
+        (state: TradingFormAccountRootState & TransactionsRootState) =>
+            selectTradingExchangePendingApprovalTxid(state, selectSelectedDeviceKey(state)),
+    );
     const { confirmApproval } = useExchangeApproval({ account });
     const resumedApproval = useResumedApproval({ quote, pendingApprovalTxid, confirmApproval });
     const { currentAllowance } = useTradingExchangeAllowance({ account });

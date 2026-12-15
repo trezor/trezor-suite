@@ -33,9 +33,13 @@ export const SidebarBanners = ({ deviceKey }: SidebarBannersProps) => {
     const [isUpdateBannerVisible, setIsUpdateBannerVisible] = useState(true);
     const [isSuiteSyncPromoBannerVisible, setIsSuiteSyncPromoBannerVisible] = useState(true);
 
-    const shouldShowUpdateBanner = useSelector(selectShouldShowUpdateNotificationBanner);
+    const shouldShowUpdateBanner = useSelector(state =>
+        selectShouldShowUpdateNotificationBanner(state, deviceKey),
+    );
     const shouldShowFeedbackBanner = useSelector(selectShouldShowFeedbackSidebarBanner);
-    const shouldShowSuiteSyncPromoBanner = useSelector(selectShouldShowSuiteSyncPromoBanner);
+    const shouldShowSuiteSyncPromoBanner = useSelector(state =>
+        selectShouldShowSuiteSyncPromoBanner(state, deviceKey),
+    );
     const shouldShowNoDeviceEshopBanner = useSelector(selectShouldShowNoDeviceEshopSidebarBanner);
 
     const getActiveSidebarBanner = () => {

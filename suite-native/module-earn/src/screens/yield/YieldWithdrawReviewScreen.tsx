@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type YieldActionReviewState,
     type YieldRootState,
@@ -42,7 +46,10 @@ export const YieldWithdrawReviewScreen = () => {
     const yieldFlowData = useYieldFlowData(route.params);
     const { flowData, flowKey, resolutionStatus, vaultName } = yieldFlowData;
 
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const session = useSelector((state: YieldRootState) =>
         selectYieldSessionByFlowKey(state, 'withdraw', flowKey),
     );

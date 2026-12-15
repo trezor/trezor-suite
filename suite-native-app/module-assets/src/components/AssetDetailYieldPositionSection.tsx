@@ -7,6 +7,7 @@ import {
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetKey,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Button, Divider, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import {
@@ -26,7 +27,7 @@ export const AssetDetailYieldPositionSection = () => {
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const accountKeys = useSelector((state: AssetTableState) =>
-        selectWalletAssetHoldingAccountKeys(state, assetKey),
+        selectWalletAssetHoldingAccountKeys(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const vault = useYieldVaultByOutputTokenAddress({
         networkSymbol,

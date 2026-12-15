@@ -2,8 +2,8 @@ import { A, F, G, pipe } from '@mobily/ts-belt';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceKeyByStaticSessionId,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountType, isNetworkWithTokens } from '@suite-common/wallet-config';
@@ -65,7 +65,7 @@ export const selectAccountsByDeviceStateAndNetworkSymbol = createMemoizedSelecto
 );
 
 export const selectDeviceAccounts = createMemoizedSelector(
-    [selectAccounts, selectSelectedDevice],
+    [selectAccounts, selectDeviceByKey],
     (accounts, device) => {
         if (!device?.state?.staticSessionId) return EMPTY_STABLE_ACCOUNTS_ARRAY;
 
@@ -95,12 +95,17 @@ export const selectVisibleDeviceAccountsMap = createMemoizedSelector(
 
 export const selectDeviceAccountsForNetworkSymbolAndAccountType = createMemoizedSelector(
     [
-        selectDeviceAccounts,
-        (_state: AccountsRootState & DeviceRootState, symbol?: NetworkSymbol) => symbol,
+        (
+            state: AccountsRootState & DeviceRootState,
+            _symbol: NetworkSymbol | undefined,
+            _accountType: AccountType | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAccounts(state, deviceKey),
+        (_state: AccountsRootState & DeviceRootState, symbol: NetworkSymbol | undefined) => symbol,
         (
             _state: AccountsRootState & DeviceRootState,
-            _symbol?: NetworkSymbol,
-            accountType?: AccountType,
+            _symbol: NetworkSymbol | undefined,
+            accountType: AccountType | undefined,
         ) => accountType,
     ],
     (accounts, symbol, accountType) => {
@@ -116,12 +121,24 @@ export const selectDeviceAccountsForNetworkSymbolAndAccountType = createMemoized
 
 export const selectDeviceAccountForNetworkSymbolAndAccountTypeWithIndex = createMemoizedSelector(
     [
-        selectDeviceAccountsForNetworkSymbolAndAccountType,
+        (
+            state: AccountsRootState & DeviceRootState,
+            symbol: NetworkSymbol | undefined,
+            accountType: AccountType | undefined,
+            _accountIndex: number | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) =>
+            selectDeviceAccountsForNetworkSymbolAndAccountType(
+                state,
+                symbol,
+                accountType,
+                deviceKey,
+            ),
         (
             _state: AccountsRootState & DeviceRootState,
-            _symbol?: NetworkSymbol,
-            _accountType?: AccountType,
-            accountIndex?: number,
+            _symbol: NetworkSymbol | undefined,
+            _accountType: AccountType | undefined,
+            accountIndex: number | undefined,
         ) => accountIndex,
     ],
     (accounts, accountIndex) => {
@@ -169,7 +186,11 @@ export const selectHasAccountTransactionHistory = createMemoizedSelector(
 
 export const selectDeviceAccountsByNetworkSymbol = createMemoizedSelector(
     [
-        selectDeviceAccounts,
+        (
+            state: AccountsRootState & DeviceRootState,
+            _symbol: NetworkSymbol | null,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAccounts(state, deviceKey),
         (_state: AccountsRootState & DeviceRootState, symbol: NetworkSymbol | null) => symbol,
     ],
     (accounts, symbol) => {
@@ -232,7 +253,12 @@ export const selectAccountsByNetworkAndDeviceState = createMemoizedSelector(
 
 export const selectAccountForNetworkSymbolAndPath = createMemoizedSelector(
     [
-        selectDeviceAccounts,
+        (
+            state: AccountsRootState & DeviceRootState,
+            _networkSymbol: NetworkSymbol,
+            _path: Bip43Path,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAccounts(state, deviceKey),
         (_state: AccountsRootState, networkSymbol: NetworkSymbol) => networkSymbol,
         (_state: AccountsRootState, _networkSymbol: NetworkSymbol, path: Bip43Path) => path,
     ],
@@ -290,13 +316,18 @@ export const selectIsTestnetAccount = createMemoizedSelector([selectAccountByKey
 
 export const selectDeviceAccountByDescriptorAndNetworkSymbol = createMemoizedSelector(
     [
-        selectDeviceAccounts,
-        (_state: AccountsRootState & DeviceRootState, accountDescriptor?: string) =>
+        (
+            state: AccountsRootState & DeviceRootState,
+            _accountDescriptor: string | undefined,
+            _symbol: NetworkSymbol | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAccounts(state, deviceKey),
+        (_state: AccountsRootState & DeviceRootState, accountDescriptor: string | undefined) =>
             accountDescriptor,
         (
             _state: AccountsRootState & DeviceRootState,
-            _accountDescriptor?: string,
-            symbol?: NetworkSymbol,
+            _accountDescriptor: string | undefined,
+            symbol: NetworkSymbol | undefined,
         ) => symbol,
     ],
     (accounts, accountDescriptor, symbol) => {

@@ -5,6 +5,7 @@ import { useDevice } from '@suite/device';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { useReceiveDisabled } from '@suite/receive';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getAccountTypeTech } from '@suite-common/wallet-utils';
 import { Button, Card, Column, InfoItem, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -58,7 +59,8 @@ const DetailsRow = ({ title, description, learnMoreUrl, children }: DetailsRowPr
 };
 
 export const WalletDetailsPage = () => {
-    const { device, isLocked } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const { isReceiveDisabled, ReceiveDisabledWrapper } = useReceiveDisabled(device?.key);
 

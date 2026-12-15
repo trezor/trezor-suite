@@ -1,5 +1,6 @@
 import { gotoThunk } from '@suite/router';
 import { selectWalletAssetKey, selectWalletAssetNetworkSymbol } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -21,7 +22,13 @@ export const useOpenAssetDetail = ({
     const isAssetDetailEnabled = useIsAssetFirstHome();
     const assetKey = useSelector(state => selectWalletAssetKey(state, symbol, contractAddress));
     const isAssetDetailAvailable = useSelector(
-        state => selectWalletAssetNetworkSymbol(state, assetKey) !== undefined,
+        state =>
+            selectWalletAssetNetworkSymbol(
+                state,
+                assetKey,
+                undefined,
+                selectSelectedDeviceKey(state),
+            ) !== undefined,
     );
 
     if (!isAssetDetailEnabled || !isAssetDetailAvailable) {

@@ -2,7 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -22,11 +23,17 @@ type NavigationProp = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const DeviceSettingsButton = () => {
+type DeviceSettingsButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceSettingsButton = ({ deviceKey }: DeviceSettingsButtonProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<NavigationProp>();
     const { setIsDeviceManagerVisible } = useDeviceManager();
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
 
     const handleDeviceRedirect = () => {
         setIsDeviceManagerVisible(false);

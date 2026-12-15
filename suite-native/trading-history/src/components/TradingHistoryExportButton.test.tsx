@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import { act, fireEvent, screen } from '@suite-native/test-utils-store';
 import { accounts, getBuyTrade } from '@suite-native/trading-fixtures';
 
@@ -8,6 +9,8 @@ import {
     type TradingTestPreloadedState,
     renderWithTradingHistoryProvider,
 } from '../test-utils/tradingHistoryTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const mockShowAlert = jest.fn();
 const mockHideAlert = jest.fn();
@@ -34,6 +37,7 @@ const getOverrides = (
     device: {
         devices: [],
         selectedDevice: {
+            key: DEVICE_KEY,
             state: {
                 staticSessionId: '1@2:3',
             },

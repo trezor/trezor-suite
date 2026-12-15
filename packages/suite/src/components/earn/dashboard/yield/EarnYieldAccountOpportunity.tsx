@@ -6,8 +6,9 @@ import { useTranslation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
 import { events as sharedEvents } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import {
     getTradingPrefilledFromAccountData,
@@ -40,17 +41,21 @@ import { useYieldAccountOpportunityAnchor } from './hooks/useYieldAccountOpportu
 type EarnYieldAccountOpportunityProps = {
     opportunity: YieldAccountOpportunity;
     isCardLayout: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const EarnYieldAccountOpportunity = ({
     opportunity,
     isCardLayout,
+    deviceKey,
 }: EarnYieldAccountOpportunityProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { CryptoAmountFormatter } = useFormatters();
     const { translationString } = useTranslation();
     const { isBelowMobile } = useLayoutSize();
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const isFirmwareOutdated = !isYieldSupported(selectedDevice, {
         vaultToken: {
             networkSymbol: opportunity.networkSymbol,

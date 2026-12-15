@@ -2,10 +2,7 @@ import { memo } from 'react';
 
 import { Nfts } from '@suite/nfts';
 import { selectSelectedDeviceKey } from '@suite-common/device';
-import {
-    selectAllAccountsToList,
-    selectDiscoveryForSelectedDevice,
-} from '@suite-common/wallet-core';
+import { selectAllAccountsToList, selectDiscovery } from '@suite-common/wallet-core';
 import { Card, Column } from '@trezor/components';
 
 import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
@@ -27,13 +24,15 @@ import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/Dashboar
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
-    const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasDiscoveryFailed = useSelector(state =>
+        selectHasDiscoveryFailed(state, selectedDeviceKey),
+    );
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
-            accounts: selectAllAccountsToList(state),
-            discoveryStatus: selectDiscoveryOverallStatus(state),
-            discoveryRunStatus: selectDiscoveryForSelectedDevice(state)?.status,
+            accounts: selectAllAccountsToList(state, selectedDeviceKey),
+            discoveryStatus: selectDiscoveryOverallStatus(state, selectedDeviceKey),
+            discoveryRunStatus: selectDiscovery(state, selectedDeviceKey)?.status,
         }),
     );
 
@@ -46,10 +45,14 @@ export const HomeAssetDashboard = memo(() => {
             <HomeBalanceCard />
             {hasDiscoveryFailed && (
                 <Card>
-                    <HomeAssetDiscoveryException type="discovery-failed" hasDetails={false} />
+                    <HomeAssetDiscoveryException
+                        type="discovery-failed"
+                        hasDetails={false}
+                        deviceKey={selectedDeviceKey}
+                    />
                 </Card>
             )}
-            <DashboardPromoBanner />
+            <DashboardPromoBanner deviceKey={selectedDeviceKey} />
             <HomeAssetTable />
             <HomeAssetFeedback />
             <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />

@@ -3,7 +3,7 @@ import {
     deviceInitialState,
     portfolioTrackerDevice,
 } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type TrezorDevice, asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type FeesState } from '@suite-common/wallet-types';
 import { DeviceModelInternal } from '@trezor/device-utils';
@@ -23,23 +23,32 @@ import {
 } from './yieldSelectors';
 import { type FeesRootState } from '../fees/feesSelectors';
 
+const DEVICE_KEY = asDeviceKey('device-key');
+
 const createState = (selectedDevice?: TrezorDevice): DeviceRootState => ({
     device: { ...deviceInitialState, selectedDevice },
 });
 
 const createStateWithFirmware = ([major, minor, patch]: [number, number, number]) =>
     createState(
-        mockSuiteDevice({}, { major_version: major, minor_version: minor, patch_version: patch }),
+        mockSuiteDevice(
+            { key: DEVICE_KEY },
+            { major_version: major, minor_version: minor, patch_version: patch },
+        ),
     );
 
 describe('selectIsWrappedNativeFlowSupported', () => {
     it('returns false when no device is selected', () => {
-        expect(selectIsWrappedNativeFlowSupported(createState())).toBe(false);
+        expect(selectIsWrappedNativeFlowSupported(createState(), undefined)).toBe(false);
     });
 
     it('requires firmware 2.12.4', () => {
-        expect(selectIsWrappedNativeFlowSupported(createStateWithFirmware([2, 12, 3]))).toBe(false);
-        expect(selectIsWrappedNativeFlowSupported(createStateWithFirmware([2, 12, 4]))).toBe(true);
+        expect(
+            selectIsWrappedNativeFlowSupported(createStateWithFirmware([2, 12, 3]), DEVICE_KEY),
+        ).toBe(false);
+        expect(
+            selectIsWrappedNativeFlowSupported(createStateWithFirmware([2, 12, 4]), DEVICE_KEY),
+        ).toBe(true);
     });
 
     it('returns true for T1B1 regardless of firmware version', () => {
@@ -53,11 +62,16 @@ describe('selectIsWrappedNativeFlowSupported', () => {
             },
         );
 
-        expect(selectIsWrappedNativeFlowSupported(createState(device))).toBe(true);
+        expect(selectIsWrappedNativeFlowSupported(createState(device), device.key)).toBe(true);
     });
 
     it('returns false for the portfolio-tracker device', () => {
-        expect(selectIsWrappedNativeFlowSupported(createState(portfolioTrackerDevice))).toBe(false);
+        expect(
+            selectIsWrappedNativeFlowSupported(
+                createState(portfolioTrackerDevice),
+                portfolioTrackerDevice.key,
+            ),
+        ).toBe(false);
     });
 });
 

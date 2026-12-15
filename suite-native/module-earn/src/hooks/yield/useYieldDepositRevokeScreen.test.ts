@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -55,7 +56,7 @@ const renderRevoke = async (connected = true) => {
         services,
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
-            device: { selectedDevice: { connected } },
+            device: { selectedDevice: { key: asDeviceKey('device-key'), connected } },
         },
     });
 

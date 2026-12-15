@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getYieldClaimFeedbackContext } from '@suite-common/feedback';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
@@ -40,6 +41,7 @@ export const YieldClaimCompleteScreen = () => {
     const navigation = useNavigation<NavigationProps>();
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const { accountKey } = route.params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const session = useSelector((state: YieldRootState) =>
         selectYieldSessionByFlowKey(state, 'claim', accountKey),
     );
@@ -86,6 +88,7 @@ export const YieldClaimCompleteScreen = () => {
 
     const content = (
         <EarnCompleteScreenContent
+            deviceKey={selectedDeviceKey}
             type="claim"
             feedbackContext={getYieldClaimFeedbackContext(completedRewards, networkSymbol)}
             buttonTranslationId="earn.yieldCompleteScreen.backToOverview"

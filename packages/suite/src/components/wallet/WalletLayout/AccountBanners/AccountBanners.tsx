@@ -1,6 +1,7 @@
 import { ContextMessage } from '@suite/message-system';
 import { selectRouteName } from '@suite/router';
 import { Context } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -21,15 +22,16 @@ import { TorDisconnected } from './TorDisconnected';
 
 type AccountBannersProps = {
     account?: Account;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AccountBanners = ({ account }: AccountBannersProps) => {
+export const AccountBanners = ({ account, deviceKey }: AccountBannersProps) => {
     const routeName = useSelector(selectRouteName);
 
     return (
         <Column gap={12}>
             <BackendDisconnected />
-            <DeviceUnavailable />
+            <DeviceUnavailable deviceKey={deviceKey} />
             <TorDisconnected accountType={account?.accountType} />
             <ReserveBanner account={account} />
             <AccountImported account={account} />

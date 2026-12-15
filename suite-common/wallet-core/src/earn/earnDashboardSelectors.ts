@@ -1,6 +1,7 @@
 import { type DeviceRootState } from '@suite-common/device';
 import { type ChainRewardsWithFiat, type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenAddress,
     type TokenSymbol,
@@ -143,7 +144,11 @@ const isYieldPositionAccount = (
 
 const selectYieldPositionAccounts = createMemoizedSelector(
     [
-        selectVisibleDeviceAccounts,
+        (
+            state: EarnListRootState,
+            _yieldOpportunities: readonly YieldOpportunity[],
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccounts(state, deviceKey),
         (_state: EarnListRootState, yieldOpportunities: readonly YieldOpportunity[]) =>
             yieldOpportunities,
     ],
@@ -393,7 +398,11 @@ const createYieldClaimListItem = weakMapMemoize(
 
 export const selectYieldClaimListItems = createMemoizedSelector(
     [
-        selectYieldClaimAccounts,
+        (
+            state: EarnListRootState,
+            _chainsRewardsWithFiat: readonly ChainRewardsWithFiat[],
+            deviceKey: DeviceKey | undefined,
+        ) => selectYieldClaimAccounts(state, deviceKey),
         (_state: EarnListRootState, chainsRewardsWithFiat: readonly ChainRewardsWithFiat[]) =>
             chainsRewardsWithFiat,
     ],
@@ -454,12 +463,18 @@ export const selectYieldClaimTotalFiatAmount = createMemoizedSelector(
 
 export const selectYieldClaimAccountItems = createMemoizedSelector(
     [
-        selectYieldClaimListItems,
+        (
+            state: EarnListRootState,
+            chainsRewardsWithFiat: readonly ChainRewardsWithFiat[],
+            _yieldOpportunities: readonly YieldOpportunity[],
+            deviceKey: DeviceKey | undefined,
+        ) => selectYieldClaimListItems(state, chainsRewardsWithFiat, deviceKey),
         (
             state: EarnListRootState,
             _chainsRewardsWithFiat: readonly ChainRewardsWithFiat[],
             yieldOpportunities: readonly YieldOpportunity[],
-        ) => selectYieldListItems(state, yieldOpportunities),
+            deviceKey: DeviceKey | undefined,
+        ) => selectYieldListItems(state, yieldOpportunities, deviceKey),
     ],
     (claimItems, yieldPositions): YieldClaimAccountItem[] =>
         returnStableArrayIfEmpty(
@@ -576,8 +591,12 @@ export const selectYieldFiatRateKeys = createMemoizedSelector(
 export const selectYieldCurrentFiatRates = (
     state: EarnListRootState,
     yieldOpportunities: readonly YieldOpportunity[],
+    deviceKey: DeviceKey | undefined,
 ) =>
-    selectCurrentFiatRatesByFiatRateKeys(state, selectYieldFiatRateKeys(state, yieldOpportunities));
+    selectCurrentFiatRatesByFiatRateKeys(
+        state,
+        selectYieldFiatRateKeys(state, yieldOpportunities, deviceKey),
+    );
 
 const createEarnFiatValuations = (
     positions: readonly EarnFiatPosition[],

@@ -1,7 +1,9 @@
 import { Translation } from '@suite/intl';
-import { BasicName, PageHeader, PasswordManager, useLayout } from '@trezor/suite';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { BasicName, PageHeader, PasswordManager, useLayout, useSelector } from '@trezor/suite';
 
 export const PasswordManagerPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     useLayout(
         'Password manager',
         <PageHeader>
@@ -11,5 +13,5 @@ export const PasswordManagerPage = () => {
         </PageHeader>,
     );
 
-    return <PasswordManager />;
+    return <PasswordManager deviceKey={selectedDeviceKey} />;
 };

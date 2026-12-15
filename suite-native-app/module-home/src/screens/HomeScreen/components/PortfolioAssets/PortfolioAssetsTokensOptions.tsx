@@ -1,6 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectHiddenWalletAssetCount, selectSmallBalanceSummary } from '@suite-common/assets';
+import {
+    type AssetTableState,
+    selectHiddenWalletAssetCount,
+    selectSmallBalanceSummary,
+} from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Divider } from '@suite-native/atoms';
 
 import { PortfolioAssetsHiddenTokensOption } from './PortfolioAssetsHiddenTokensOption';
@@ -16,8 +21,12 @@ export const PortfolioAssetsTokensOptions = ({
     onSmallBalancesChange,
     onHiddenTokensPress,
 }: PortfolioAssetsTokensOptionsProps) => {
-    const smallBalances = useSelector(selectSmallBalanceSummary);
-    const hiddenTokenCount = useSelector(selectHiddenWalletAssetCount);
+    const smallBalances = useSelector((state: AssetTableState) =>
+        selectSmallBalanceSummary(state, selectSelectedDeviceKey(state)),
+    );
+    const hiddenTokenCount = useSelector((state: AssetTableState) =>
+        selectHiddenWalletAssetCount(state, selectSelectedDeviceKey(state)),
+    );
 
     const hasHiddenTokens = hiddenTokenCount > 0;
 

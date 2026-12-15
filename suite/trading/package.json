@@ -22,6 +22,7 @@
         "@suite-common/icons": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/networks": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
         "@suite-common/trading": "workspace:*",
         "@suite-common/transfer-uri": "workspace:*",

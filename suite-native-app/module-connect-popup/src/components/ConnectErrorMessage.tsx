@@ -3,17 +3,24 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { connectPopupCallInnerThunk, selectConnectPopupCall } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Button, Card, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const ConnectErrorMessage = () => {
+type ConnectErrorMessageProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ConnectErrorMessage = ({ deviceKey }: ConnectErrorMessageProps) => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation();
     const popupCall = useSelector(selectConnectPopupCall);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
 
     if (popupCall?.state !== 'call-error' && popupCall?.state !== 'error') return null;
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountType } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -43,6 +43,7 @@ export const useResolvedAccountKey = ({
             networkSymbol,
             accountType,
             accountIndex,
+            selectSelectedDeviceKey(state),
         ),
     );
 

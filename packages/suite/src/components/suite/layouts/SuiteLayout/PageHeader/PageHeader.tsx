@@ -9,6 +9,8 @@ import {
     resolveEffectiveBackgroundRouteName,
     selectRoute,
 } from '@suite/router';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAccounts } from '@suite-common/wallet-core';
 import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -47,7 +49,11 @@ const Container = styled.div<{ $expandable?: boolean }>`
         `}
 `;
 
-const PageHeaderIndex = () => {
+type PageHeaderIndexProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+const PageHeaderIndex = ({ deviceKey }: PageHeaderIndexProps) => {
     const hasAccounts = useSelector(state => selectAccounts(state).length > 0);
 
     if (!hasAccounts) return null;
@@ -56,7 +62,7 @@ const PageHeaderIndex = () => {
         <Row gap={12}>
             <HeaderDropdown />
             <TradeActions source={{ from: 'dashboard/header' }} />
-            <DashboardSendReceive />
+            <DashboardSendReceive deviceKey={deviceKey} />
         </Row>
     );
 };
@@ -68,6 +74,7 @@ interface PageHeaderProps {
 
 export const PageHeader = ({ children, expandable }: PageHeaderProps) => {
     const selectedAccountKey = useSelector(selectSelectedAccountKey);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const route = useSelector(selectRoute);
     const { suiteRouterHistory } = useServices(injectSuiteRouterHistory);
     const effectiveRouteName = resolveEffectiveBackgroundRouteName(
@@ -87,9 +94,15 @@ export const PageHeader = ({ children, expandable }: PageHeaderProps) => {
         <Container>
             <PageName />
 
-            {effectiveRouteName === 'suite-index' && <PageHeaderIndex />}
-            {effectiveRouteName === 'suite-asset' && <AssetDetailActions />}
-            {!!selectedAccountKey && isAccountTabPage && <HeaderActions />}
+            {effectiveRouteName === 'suite-index' && (
+                <PageHeaderIndex deviceKey={selectedDeviceKey} />
+            )}
+            {effectiveRouteName === 'suite-asset' && (
+                <AssetDetailActions deviceKey={selectedDeviceKey} />
+            )}
+            {!!selectedAccountKey && isAccountTabPage && (
+                <HeaderActions deviceKey={selectedDeviceKey} />
+            )}
         </Container>
     );
 };

@@ -4,7 +4,8 @@ import { getEarnDeviceStatus } from '@suite-common/analytics';
 import {
     type DeviceRootState,
     selectDeviceButtonRequestsByPath,
-    selectSelectedDevice,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
     DeviceAuthorizationStep,
@@ -12,7 +13,10 @@ import {
 } from '@suite-native/device-authorization';
 
 export const useEarnDeviceStatus = () => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const authorizationStep = useSelector(selectDeviceAuthorizationStep);
     const buttonRequests = useSelector((state: DeviceRootState) =>
         selectDeviceButtonRequestsByPath(state, device?.path),

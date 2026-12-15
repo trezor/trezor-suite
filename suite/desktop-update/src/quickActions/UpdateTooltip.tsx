@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column, Icon } from '@trezor/components';
 import { getFirmwareVersion } from '@trezor/device-utils';
 import { isDesktop } from '@trezor/env-utils';
@@ -27,12 +28,13 @@ const mapUpdateStatusToTranslation: Record<UpdateStatus, TranslationKey> = {
 };
 
 type DeviceRowProps = {
+    deviceKey: DeviceKey | undefined;
     updateStatus: UpdateStatusDevice;
     onClick?: () => void;
 };
 
-const DeviceRow = ({ updateStatus, onClick }: DeviceRowProps) => {
-    const device = useSelector(selectSelectedDevice);
+const DeviceRow = ({ deviceKey, updateStatus, onClick }: DeviceRowProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     if (device?.features === undefined) {
         return null;
@@ -88,6 +90,7 @@ const SuiteRow = ({ updateStatus, onClick }: SuiteRowProps) => {
 };
 
 type UpdateTooltipProps = {
+    deviceKey: DeviceKey | undefined;
     displayDeviceUpdateStatus: boolean;
     updateStatusDevice: UpdateStatusDevice;
     onClickDevice?: () => void;
@@ -96,6 +99,7 @@ type UpdateTooltipProps = {
 };
 
 export const UpdateTooltip = ({
+    deviceKey,
     displayDeviceUpdateStatus,
     updateStatusDevice,
     onClickDevice,
@@ -107,7 +111,11 @@ export const UpdateTooltip = ({
     return (
         <Column gap={16} padding={4} alignItems="start">
             {displayDeviceUpdateStatus && (
-                <DeviceRow updateStatus={updateStatusDevice} onClick={onClickDevice} />
+                <DeviceRow
+                    deviceKey={deviceKey}
+                    updateStatus={updateStatusDevice}
+                    onClick={onClickDevice}
+                />
             )}
             {isDesktopSuite && <SuiteRow updateStatus={updateStatusSuite} onClick={onClickSuite} />}
         </Column>

@@ -2,6 +2,7 @@ import { useDevice } from '@suite/device';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor, gotoThunk } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getCheckBackupUrl } from '@suite-common/suite-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
@@ -10,12 +11,13 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { preloadForegroundApp } from '#src/components/suite/modals/ModalSwitcher/lazyForegroundApps';
 
 interface CheckRecoverySeedProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const CheckRecoverySeed = ({ isDeviceLocked }: CheckRecoverySeedProps) => {
+export const CheckRecoverySeed = ({ deviceKey, isDeviceLocked }: CheckRecoverySeedProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     const needsBackup = device?.features?.backup_availability === 'Required';
     const learnMoreUrl = getCheckBackupUrl(device);

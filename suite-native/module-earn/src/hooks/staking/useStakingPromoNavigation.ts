@@ -230,7 +230,7 @@ export const useStakingPromoNavigation = (deviceKey: DeviceKey | undefined) => {
                     descriptor === null
                         ? null
                         : selectStakingProductAccess(state, descriptor.id, deviceKey).access,
-                accounts: selectVisibleDeviceAccounts(state),
+                accounts: selectVisibleDeviceAccounts(state, deviceKey),
                 isAccountStakingActive: account => selectIsStakingAccountActive(state, account.key),
                 isDeviceInViewOnlyMode,
             });

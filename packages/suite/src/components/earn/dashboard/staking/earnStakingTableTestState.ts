@@ -11,7 +11,7 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { Feature, type MessageSystemState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type TrezorDevice, asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type Account, type AccountKey, type CurrentRate } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -23,6 +23,7 @@ import { type VersionArray } from '@trezor/utils';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
 
 export const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
+export const DEVICE_KEY = asDeviceKey('device-key');
 
 export const ETH = asNetworkSymbol('eth');
 export const SOL = asNetworkSymbol('sol');
@@ -171,6 +172,7 @@ const createDevice = (
     unavailableCapabilities: UnavailableCapabilities,
 ): TrezorDevice => {
     const device = mockSuiteDevice({
+        key: DEVICE_KEY,
         state: { staticSessionId: DEVICE_STATE },
         unavailableCapabilities,
     });

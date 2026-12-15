@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetIcon } from '@suite/assets';
 import { TokenName } from '@suite/token';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type TokenInfo,
@@ -57,7 +61,9 @@ export const TokenRow = ({
     yieldOpportunities,
 }: TokenRowProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectSelectedDeviceKey(state)),
+    );
     const isTokenKnown = useSelector(state =>
         selectIsSpecificCoinDefinitionKnown(state, account.symbol, token.contract as TokenAddress),
     );
@@ -189,6 +195,7 @@ export const TokenRow = ({
                         isUnverifiedTable={isUnverifiedTable}
                         isRemovableContractToken={isRemovableContractToken}
                         onDeactivateToken={handleDeactivateToken}
+                        deviceKey={device.key}
                     />
                 </Table.Cell>
             </Table.Row>

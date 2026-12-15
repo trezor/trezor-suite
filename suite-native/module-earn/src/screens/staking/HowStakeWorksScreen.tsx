@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingRootState,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -49,6 +49,7 @@ import { StakingRateBreakdownBottomSheet } from '../../components/staking/Stakin
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 
 export const HowStakeWorksScreen = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const route = useRoute<RouteProp<RootStackParamList, RootStackRoutes.HowStakeWorksScreen>>();
     const { symbol, accountKey } = route.params;
     const navigation =
@@ -57,7 +58,7 @@ export const HowStakeWorksScreen = () => {
         >();
 
     const accounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectDeviceAccountsByNetworkSymbol(state, symbol),
+        selectDeviceAccountsByNetworkSymbol(state, symbol, selectedDeviceKey),
     );
 
     const resolvedAccountKey = accountKey || accounts[0]?.key;

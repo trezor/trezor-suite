@@ -1,12 +1,13 @@
 import { useDevice } from '@suite/device';
 import { selectDeviceContextWindowType } from '@suite/modal';
 import { getEarnDeviceStatus } from '@suite-common/analytics';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const useEarnDeviceStatus = () => {
-    const { device } = useDevice();
+export const useEarnDeviceStatus = (deviceKey: DeviceKey | undefined) => {
+    const { device } = useDevice(deviceKey);
     const windowType = useSelector(selectDeviceContextWindowType);
 
     return getEarnDeviceStatus(device, {

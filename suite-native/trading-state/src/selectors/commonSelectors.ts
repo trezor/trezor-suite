@@ -7,6 +7,7 @@ import {
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenDefinitionsRootState,
     filterKnownTokens,
@@ -209,7 +210,11 @@ export const selectFiatRateByTradeableAsset = (
 export const selectAccountsWithTokensToSellSectionListByTradingType =
     createCombinedMemoizedSelector(
         [
-            selectVisibleDeviceAccounts,
+            (
+                state: CombinedSelectorsRootState,
+                _tradingType: TradingType,
+                deviceKey: DeviceKey | undefined,
+            ) => selectVisibleDeviceAccounts(state, deviceKey),
             selectTokenDefinitions,
             selectCurrentFiatRates,
             selectBaseCurrency,
@@ -384,8 +389,9 @@ export const selectVisibleDeviceAccountsByNetworkSymbolSorted = createWeakMapSel
 
 export const selectAccountLabelWithNetworkFallback = (
     state: AccountsRootState & CombinedLabelingState,
-    accountKey?: AccountKey,
-    cryptoId?: CryptoId,
+    accountKey: AccountKey | undefined,
+    cryptoId: CryptoId | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
     if (accountKey) {
         const {
@@ -399,6 +405,7 @@ export const selectAccountLabelWithNetworkFallback = (
             deviceStaticSessionId,
             accountDescriptor,
             accountNetworkSymbol,
+            deviceKey,
         );
 
         if (accountLabel) {

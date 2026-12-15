@@ -1,5 +1,7 @@
 import { ContextMessage } from '@suite/message-system';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Context } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column } from '@trezor/components';
 import {
     AssetFirstHomeExperiment,
@@ -13,7 +15,12 @@ import {
     PortfolioCard,
     useLayout,
     useNotificationForDisconnectedDevice,
+    useSelector,
 } from '@trezor/suite';
+
+type DashboardNoticesProps = {
+    deviceKey: DeviceKey | undefined;
+};
 
 /**
  * What Home says regardless of which Home the user got.
@@ -23,35 +30,40 @@ import {
  * stop hearing about either, but `OnboardingFeedbackBanner` — and anything added here later — has
  * not been decided on, so it still shows only in the dashboard as it was.
  */
-const DashboardNotices = () => (
+const DashboardNotices = ({ deviceKey }: DashboardNoticesProps) => (
     <>
-        <OutOfQuotaBanner />
+        <OutOfQuotaBanner deviceKey={deviceKey} />
         <ContextMessage context={Context.getGeneral('dashboard')} />
     </>
 );
 
-const DashboardAsItWas = () => (
+type DashboardAsItWasProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+const DashboardAsItWas = ({ deviceKey }: DashboardAsItWasProps) => (
     <Column gap={48} data-testid="@dashboard/index">
         <Column gap={24}>
-            <DashboardNotices />
-            <PortfolioCard />
+            <DashboardNotices deviceKey={deviceKey} />
+            <PortfolioCard deviceKey={deviceKey} />
             <OnboardingFeedbackBanner />
         </Column>
-        <DashboardPromoBanner />
+        <DashboardPromoBanner deviceKey={deviceKey} />
         <AssetsView />
     </Column>
 );
 
 export const DashboardPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     useLayout('Home', <PageHeader />, <DashboardFooter />);
-    useNotificationForDisconnectedDevice();
+    useNotificationForDisconnectedDevice(selectedDeviceKey);
 
     return (
         <AssetFirstHomeExperiment
-            original={<DashboardAsItWas />}
+            original={<DashboardAsItWas deviceKey={selectedDeviceKey} />}
             assetFirst={
                 <Column gap={24} data-testid="@dashboard/index">
-                    <DashboardNotices />
+                    <DashboardNotices deviceKey={selectedDeviceKey} />
                     <HomeAssetDashboard />
                 </Column>
             }

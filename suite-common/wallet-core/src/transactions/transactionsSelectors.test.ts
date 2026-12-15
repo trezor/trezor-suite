@@ -1,4 +1,5 @@
 import { type DeviceRootState } from '@suite-common/device';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { testMocks } from '@suite-common/test-utils';
 import {
     type NotificationsRootState,
@@ -32,6 +33,8 @@ import {
 import { type AccountsRootState, accountsInitialState } from '../accounts/accountsReducer';
 import { type FiatRatesRootState } from '../fiat-rates/fiatRatesTypes';
 import { type PhishingRootState } from '../phishing/phishingReducerTypes';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ACCOUNT_KEY = 'descriptor-eth-device' as AccountKey;
 const LOCAL_CURRENCY = 'usd' as BaseCurrencyCode;
@@ -193,7 +196,9 @@ describe('selectNonPhishingTransactionNotifications', () => {
     }: GetPhishingStateParams): PhishingState =>
         ({
             notifications: [receivedNotification],
-            device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+            device: {
+                selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } },
+            },
             // ETH declares the coin-definitions feature, so an entry is required here or
             // phishing detection bails out early.
             tokenDefinitions: { eth: {} },
@@ -216,15 +221,17 @@ describe('selectNonPhishingTransactionNotifications', () => {
     it('omits a notification whose transaction moves a dust-sized amount', () => {
         const state = getPhishingState({ amount: DUST_AMOUNT_IN_WEI });
 
-        expect(selectNonPhishingTransactionNotifications(state)).toEqual([]);
-        expect(selectHasUnseenNonPhishingTransactionNotifications(state)).toBe(false);
+        expect(selectNonPhishingTransactionNotifications(state, DEVICE_KEY)).toEqual([]);
+        expect(selectHasUnseenNonPhishingTransactionNotifications(state, DEVICE_KEY)).toBe(false);
     });
 
     it('keeps a notification whose transaction moves a meaningful amount', () => {
         const state = getPhishingState({ amount: MEANINGFUL_AMOUNT_IN_WEI });
 
-        expect(selectNonPhishingTransactionNotifications(state)).toEqual([receivedNotification]);
-        expect(selectHasUnseenNonPhishingTransactionNotifications(state)).toBe(true);
+        expect(selectNonPhishingTransactionNotifications(state, DEVICE_KEY)).toEqual([
+            receivedNotification,
+        ]);
+        expect(selectHasUnseenNonPhishingTransactionNotifications(state, DEVICE_KEY)).toBe(true);
     });
 
     it('keeps a dust notification when the user turned dust phishing detection off', () => {
@@ -233,8 +240,10 @@ describe('selectNonPhishingTransactionNotifications', () => {
             isDustPhishingEnabled: false,
         });
 
-        expect(selectNonPhishingTransactionNotifications(state)).toEqual([receivedNotification]);
-        expect(selectHasUnseenNonPhishingTransactionNotifications(state)).toBe(true);
+        expect(selectNonPhishingTransactionNotifications(state, DEVICE_KEY)).toEqual([
+            receivedNotification,
+        ]);
+        expect(selectHasUnseenNonPhishingTransactionNotifications(state, DEVICE_KEY)).toBe(true);
     });
 });
 

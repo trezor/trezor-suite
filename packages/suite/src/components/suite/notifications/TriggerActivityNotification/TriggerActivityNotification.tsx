@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { AUTH_DEVICE, notificationsActions } from '@suite-common/toast-notifications';
 import { Checkbox, Column } from '@trezor/components';
 import { DEVICE } from '@trezor/connect';
@@ -357,9 +357,13 @@ const PRESETS: Preset[] = [
 
 const options = PRESETS.map(({ value, label }) => ({ value, label }));
 
-export const TriggerActivityNotification = () => {
+type TriggerActivityNotificationProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TriggerActivityNotification = ({ deviceKey }: TriggerActivityNotificationProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const [selectedValue, setSelectedValue] = useState<string>(PRESETS[0]?.value ?? '');
     const [addAsUnseen, setAddAsUnseen] = useState(true);
 

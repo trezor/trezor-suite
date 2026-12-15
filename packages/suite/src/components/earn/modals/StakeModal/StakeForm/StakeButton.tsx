@@ -1,6 +1,7 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { EarnFlow, type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import {
     isCardanoDrepIdCip129,
@@ -22,16 +23,17 @@ import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
 
 type StakeButtonProps = {
     flow: StakeModalFlow;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const StakeButton = ({ flow }: StakeButtonProps) => {
+export const StakeButton = ({ flow, deviceKey }: StakeButtonProps) => {
     // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to
     // `useWatch` or out of render.
     'use no memo';
 
-    const deviceStatus = useEarnDeviceStatus();
-    const { device, isLocked } = useDevice();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
+    const { device, isLocked } = useDevice(deviceKey);
     const {
         account,
         network,
@@ -48,7 +50,7 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
     } = useStakeFormContext();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { isStakingDisabled, stakingMessageContent } = useMessageSystemStaking(network.symbol);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const areFeesLoading = useSelector(state => selectAreFeesLoading(state, network.symbol));
     const selectedVotingDelegation = useSelector(state =>
         selectVotingDelegationOption(state, account.key),

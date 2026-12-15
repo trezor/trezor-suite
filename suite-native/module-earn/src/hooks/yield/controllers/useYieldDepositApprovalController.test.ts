@@ -2,6 +2,7 @@ import { Keyboard } from 'react-native';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { asDeviceKey } from '@suite-common/suite-types';
 import { yieldActions } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -107,7 +108,9 @@ const renderApprovalController = () => {
     const store = createLightStore({
         reducer: {
             deviceAuthorization: deviceAuthorizationReducer,
-            device: createStaticReducer({ selectedDevice: { connected: true } }),
+            device: createStaticReducer({
+                selectedDevice: { key: asDeviceKey('device-key'), connected: true },
+            }),
             locale: createStaticReducer({
                 appLocaleCode: 'en-US',
                 systemLocaleCode: 'en-US',

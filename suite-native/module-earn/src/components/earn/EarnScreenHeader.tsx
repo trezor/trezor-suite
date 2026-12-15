@@ -40,23 +40,24 @@ export const EarnScreenHeader = ({ deviceKey }: EarnScreenHeaderProps) => {
     } = useYieldOpportunities();
 
     const stakingPositionEntries = useSelector((state: StakingDeviceRootState) =>
-        isStakingDisabled ? EMPTY_ARRAY : selectDeviceStakingPositionEntries(state),
+        isStakingDisabled ? EMPTY_ARRAY : selectDeviceStakingPositionEntries(state, deviceKey),
     );
 
     const yieldPositions = useSelector((state: EarnListRootState) =>
-        !isYieldDisabled ? selectYieldListItems(state, yieldOpportunities) : EMPTY_ARRAY,
+        !isYieldDisabled ? selectYieldListItems(state, yieldOpportunities, deviceKey) : EMPTY_ARRAY,
     );
 
     const { claimRewardsWithFiat, isClaimLoading, isClaimError } = useYieldClaimRewardsWithFiat();
 
     const claimItems = useSelector((state: EarnListRootState) =>
-        selectYieldClaimListItems(state, claimRewardsWithFiat),
+        selectYieldClaimListItems(state, claimRewardsWithFiat, deviceKey),
     );
 
     const outdatedProviderAccountKey = useSelector((state: StakingDeviceRootState) =>
         isStakingDisabled
             ? null
-            : (selectDeviceStakingEntryByWarning(state, 'outdated-provider')?.accountKey ?? null),
+            : (selectDeviceStakingEntryByWarning(state, 'outdated-provider', deviceKey)
+                  ?.accountKey ?? null),
     );
 
     const hasEarnPositions = stakingPositionEntries.length > 0 || yieldPositions.length > 0;

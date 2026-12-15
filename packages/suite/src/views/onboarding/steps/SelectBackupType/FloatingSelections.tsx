@@ -4,7 +4,7 @@ import styled from 'styled-components';
 
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { type BackupType } from '@suite-common/suite-types';
+import { type BackupType, type DeviceKey } from '@suite-common/suite-types';
 import { Banner, CollapsibleBox, Column, Divider, Text, variables } from '@trezor/components';
 import { zIndices } from '@trezor/theme';
 import { HELP_CENTER_MULTI_SHARE_BACKUP_URL } from '@trezor/urls';
@@ -53,6 +53,7 @@ type FloatingSelectionsProps = {
     onSelect: (value: BackupType) => void;
     style: CSSProperties;
     defaultType: BackupType;
+    deviceKey: DeviceKey | undefined;
 };
 
 const DividerWrapper = styled.div`
@@ -93,7 +94,7 @@ const LegacyWarning = () => (
 );
 
 export const FloatingSelections = forwardRef<HTMLDivElement, FloatingSelectionsProps>(
-    ({ selected, onSelect, style, defaultType }, ref) => {
+    ({ selected, onSelect, style, defaultType, deviceKey }, ref) => {
         const isShamirBackupDefault = isShamirBackupType(defaultType);
         const legacyOptionsRef = useRef<HTMLDivElement>(null);
 
@@ -109,6 +110,7 @@ export const FloatingSelections = forwardRef<HTMLDivElement, FloatingSelectionsP
                         defaultType={defaultType}
                         onSelect={onSelect}
                         selected={selected}
+                        deviceKey={deviceKey}
                     />
                     <DividerWrapper>
                         <Divider margin={{ top: 0, bottom: 0 }} />

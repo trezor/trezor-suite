@@ -4,11 +4,7 @@ import { useSelector } from 'react-redux';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import {
-    type DeviceRootState,
-    selectDeviceModel,
-    selectSelectedDevice,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey, selectDeviceModel } from '@suite-common/device';
 import { HAS_BRANDED_PLASTIC_WRAP_PACKAGING } from '@suite-common/device-authenticity';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import { type DeviceKey } from '@suite-common/suite-types';
@@ -64,7 +60,7 @@ The complexity is there because of the overlap:
   C) shows suspicious UI, goes to suite.
 */
 
-type CommonManualDeviceCheckProps = { onSuccess: () => void };
+type CommonManualDeviceCheckProps = { deviceKey: DeviceKey | undefined; onSuccess: () => void };
 
 const firmwareInstalledConfirmationItems = [
     {
@@ -74,7 +70,11 @@ const firmwareInstalledConfirmationItems = [
     },
 ] as const satisfies SecurityConfirmationItem[];
 
-const getNoFirmwareConfirmationItems = (isBelowTablet: boolean, hasBrandedPlasticWrap: boolean) =>
+const getNoFirmwareConfirmationItems = (
+    isBelowTablet: boolean,
+    hasBrandedPlasticWrap: boolean,
+    deviceKey: DeviceKey | undefined,
+) =>
     [
         {
             id: 'shop',
@@ -118,7 +118,7 @@ const getNoFirmwareConfirmationItems = (isBelowTablet: boolean, hasBrandedPlasti
                                 content={
                                     <Column>
                                         <Translation id="TR_HOLOGRAM_STEP_HEADING" />
-                                        <Hologram />
+                                        <Hologram deviceKey={deviceKey} />
                                     </Column>
                                 }
                                 display="inline-flex"
@@ -141,7 +141,7 @@ type CommonUILayoutProps = {
     dataTestId: string;
 };
 
-type BaseLayoutWithFlowProps = Omit<CommonUILayoutProps, 'deviceKey'> & {
+type BaseLayoutWithFlowProps = CommonUILayoutProps & {
     heading: ReactNode;
     description?: ReactNode;
     secondaryButtonLabel: ReactNode;
@@ -156,6 +156,7 @@ type BaseLayoutWithFlowProps = Omit<CommonUILayoutProps, 'deviceKey'> & {
  * The "failed" step has always the same UI.
  */
 const BaseLayoutWithFlow = ({
+    deviceKey,
     heading,
     description,
     secondaryButtonLabel,
@@ -167,7 +168,7 @@ const BaseLayoutWithFlow = ({
     PrimaryButtonWrapper,
     dataTestId,
 }: BaseLayoutWithFlowProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const [isFailed, setIsFailed] = useState(false);
     const [confirmedItemIds, setConfirmedItemIds] = useState<string[]>([]);
@@ -301,12 +302,14 @@ const UILayoutWithoutFirmware = ({
 
     return (
         <BaseLayoutWithFlow
+            deviceKey={deviceKey}
             heading={<Translation id="TR_ONBOARDING_SECURITY_CHECK" />}
             secondaryButtonLabel={<Translation id="TR_I_HAVE_DOUBTS" />}
             supportUrl={TREZOR_SUPPORT_IS_MY_DEVICE_SAFE}
             confirmationItems={getNoFirmwareConfirmationItems(
                 isBelowTablet,
                 HAS_BRANDED_PLASTIC_WRAP_PACKAGING[deviceModel],
+                deviceKey,
             )}
             confirmationTooltip={<Translation id="TR_ONBOARDING_SECURITY_CHECK_CONFIRM_TOOLTIP" />}
             primaryButtonLabel={<Translation id="TR_SETUP_MY_TREZOR" />}
@@ -321,11 +324,13 @@ const UILayoutWithoutFirmware = ({
  * UI Layout with a more severe wording to raise suspicion, because the device already has a firmware.
  */
 const UILayoutWithFirmware = ({
+    deviceKey,
     onPrimaryButtonClick,
     PrimaryButtonWrapper,
     dataTestId,
 }: CommonUILayoutProps) => (
     <BaseLayoutWithFlow
+        deviceKey={deviceKey}
         heading={<Translation id="TR_USED_TREZOR_BEFORE" />}
         description={<Translation id="TR_ONBOARDING_SECURITY_CHECK_FIRMWARE_INSTALLED" />}
         secondaryButtonLabel={<Translation id="TR_I_HAVE_DOUBTS" />}
@@ -362,9 +367,9 @@ const TakesManyMinutesTooltip = ({ children }: PropsWithChildren) => {
 /**
  * Manual Device Check for an uninitialized device during onboarding.
  */
-const UninitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProps) => {
+const UninitializedManualDeviceCheck = ({ deviceKey, onSuccess }: CommonManualDeviceCheckProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const deviceId = device?.id;
     const isFirmwareInstalled = device?.firmware !== 'none';
 
@@ -389,9 +394,9 @@ const UninitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckPr
 /**
  * Manual Device Check for an already initialized device, which is simply dismissed on success.
  */
-const InitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProps) => {
+const InitializedManualDeviceCheck = ({ deviceKey, onSuccess }: CommonManualDeviceCheckProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const deviceId = device?.id;
 
     const handleContinueButtonClick = () => {
@@ -413,14 +418,14 @@ const InitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProp
 /**
  * Manual Device Check either for uninitialized, or initialized device (see subcomponents for their different behaviors).
  */
-export const ManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const ManualDeviceCheck = ({ deviceKey, onSuccess }: CommonManualDeviceCheckProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const initialized = !!device?.features?.initialized;
 
     return initialized ? (
-        <InitializedManualDeviceCheck onSuccess={onSuccess} />
+        <InitializedManualDeviceCheck deviceKey={deviceKey} onSuccess={onSuccess} />
     ) : (
-        <UninitializedManualDeviceCheck onSuccess={onSuccess} />
+        <UninitializedManualDeviceCheck deviceKey={deviceKey} onSuccess={onSuccess} />
     );
 };

@@ -3,6 +3,7 @@ import { getSuiteFirmwareTypeString } from '@suite/firmware-upgrade';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor, gotoThunk } from '@suite/router';
 import { firmwareActions } from '@suite-common/firmware';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import {
@@ -15,12 +16,13 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { HELP_FIRMWARE_TYPE } from '@trezor/urls';
 
 interface FirmwareTypeProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const FirmwareTypeChange = ({ isDeviceLocked }: FirmwareTypeProps) => {
+export const FirmwareTypeChange = ({ deviceKey, isDeviceLocked }: FirmwareTypeProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     if (!device?.features) {
         return null;

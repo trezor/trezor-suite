@@ -1,4 +1,5 @@
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isLinux } from '@trezor/env-utils';
 
 import { TroubleshootingTips } from '#src/components/suite/troubleshooting/TroubleshootingTips';
@@ -10,14 +11,21 @@ import {
     TROUBLESHOOTING_TIP_UNREADABLE_HID,
 } from '#src/components/suite/troubleshooting/tips/troubleshootingTipItems';
 import { useSelector } from '#src/hooks/suite/useSelector';
+
+type DeviceUnreadableProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
 /**
  * Device was detected but @trezor/connect was not able to communicate with it. Reasons could be:
  * - initial read from device (GetFeatures) failed because of some de-synchronization or clash with another application
  * - device can't be communicated with using currently used transport (eg. hid / node bridge + webusb)
  * - missing udev rule on linux
  */
-export const DeviceUnreadable = () => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+export const DeviceUnreadable = ({ deviceKey }: DeviceUnreadableProps) => {
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     // generic troubleshooting tips
     const items = [];
 

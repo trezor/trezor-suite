@@ -79,7 +79,7 @@ describe('selectTradeableAssetBalances', () => {
             ),
         });
 
-        const balances = selectTradeableAssetBalances(state);
+        const balances = selectTradeableAssetBalances(state, SELECTED_DEVICE.key);
 
         expect(balances.get(ethAsset.cryptoId)).toMatchObject({ cryptoAmount: '3' });
         expect(balances.get(ethAsset.cryptoId)?.fiatAmount?.toString()).toBe('6000');
@@ -105,6 +105,6 @@ describe('selectTradeableAssetBalances', () => {
         });
         const state = createState([visibleAccount, hiddenAccount]);
 
-        expect(selectTradeableAssetBalances(state).size).toBe(0);
+        expect(selectTradeableAssetBalances(state, SELECTED_DEVICE.key).size).toBe(0);
     });
 });

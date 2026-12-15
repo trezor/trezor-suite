@@ -1,7 +1,8 @@
 import { setConnectionModal, setConnectionMode } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { cryptoIdToNetworkSymbol } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
@@ -14,13 +15,19 @@ import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common
 
 import { useTradingReceiveAddressValues } from '../useTradingReceiveAddressValues';
 
-export const TradingReceiveAccountAddSuiteButton = () => {
+type TradingReceiveAccountAddSuiteButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingReceiveAccountAddSuiteButton = ({
+    deviceKey,
+}: TradingReceiveAccountAddSuiteButtonProps) => {
     const { cryptoId } = useTradingReceiveAddressValues();
     const modalControls = useReceiveAddressModalControls();
 
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
 
     const symbol = cryptoIdToNetworkSymbol(cryptoId);
 

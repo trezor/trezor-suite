@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { Translation } from '@suite/intl';
-import { selectDevices, selectSelectedDevice } from '@suite-common/device';
-import { type FirmwareStatus } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey, selectDevices } from '@suite-common/device';
+import { type DeviceKey, type FirmwareStatus } from '@suite-common/suite-types';
 import { Modal, Tooltip } from '@trezor/components';
 import { unique } from '@trezor/utils';
 
@@ -17,6 +17,7 @@ type StepInitialProps = {
     install: () => void;
     isCustomFirmwareUploaded?: boolean;
     modalHeading: ReactNode;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const StepInitial = ({
@@ -26,8 +27,9 @@ export const StepInitial = ({
     install,
     isCustomFirmwareUploaded,
     modalHeading,
+    deviceKey,
 }: StepInitialProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const devices = useSelector(selectDevices);
     const devicesConnected = devices.filter(device => device?.connected);
@@ -35,7 +37,7 @@ export const StepInitial = ({
     const shouldCheckSeed = device?.mode !== 'initialize';
 
     if (!device?.connected || !device?.features) {
-        return <PrerequisitesGuide />;
+        return <PrerequisitesGuide deviceKey={device?.key} />;
     }
 
     const handleInstall = () => {

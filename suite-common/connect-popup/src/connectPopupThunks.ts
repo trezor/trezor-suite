@@ -387,7 +387,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
             // Redux discovery only knows about the network's built-in types — a custom bip43Path
             // tab has no existing accounts to reuse, everything is derived fresh.
             const existingAccounts = activeTab.accountType
-                ? selectDeviceAccountsByNetworkSymbol(getState(), symbol).filter(
+                ? selectDeviceAccountsByNetworkSymbol(getState(), symbol, activeDevice.key).filter(
                       a => a.backendType !== 'coinjoin' && a.accountType === activeTab.accountType,
                   )
                 : [];
@@ -608,7 +608,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
             // Paint it immediately (avoids a blank page while the device round-trip below is in
             // flight) but always reconcile with a fresh, authoritative getAccountInfo call.
             const existingAccount = activeTab.accountType
-                ? selectDeviceAccountsByNetworkSymbol(getState(), symbol).find(
+                ? selectDeviceAccountsByNetworkSymbol(getState(), symbol, activeDevice.key).find(
                       a =>
                           a.backendType !== 'coinjoin' &&
                           a.accountType === activeTab.accountType &&

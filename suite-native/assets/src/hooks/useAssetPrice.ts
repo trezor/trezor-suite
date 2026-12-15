@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { type AssetsRootState, selectAssetTokenInfo } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { fetchErc4626UnderlyingAsset } from '@suite-common/fiat-services';
 import { SILENT_QUERY_META, commonQueryKeys, useQuery } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -55,7 +56,14 @@ export const useAssetPrice = ({
 }: UseAssetPriceParams) => {
     const fiatCurrencyCode = useSelector(selectBaseCurrency);
     const token = useSelector((state: AssetsRootState) =>
-        networkSymbol ? selectAssetTokenInfo(state, networkSymbol, tokenContract) : null,
+        networkSymbol
+            ? selectAssetTokenInfo(
+                  state,
+                  networkSymbol,
+                  tokenContract,
+                  selectSelectedDeviceKey(state),
+              )
+            : null,
     );
     const isErc4626Token = providedIsErc4626Token ?? isErc4626(token);
     const backendType = useSelector((state: BlockchainRootState) =>

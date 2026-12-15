@@ -1,16 +1,17 @@
 import { useCallback, useState } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { useTranslate } from '@suite-native/intl';
 
 import { useThpAutoconnectActions } from './useThpAutoconnectActions';
 
-export const useThpAutoconnectAlert = () => {
+export const useThpAutoconnectAlert = (deviceKey: DeviceKey | undefined) => {
     const [wasAlertShown, setWasAlertShown] = useState(false);
     const { showAlert } = useAlert();
     const { translate } = useTranslate();
 
-    const { startThpAutoconnect, ignoreThpAutoconnect } = useThpAutoconnectActions();
+    const { startThpAutoconnect, ignoreThpAutoconnect } = useThpAutoconnectActions(deviceKey);
 
     const showEnableThpAutoconnectAlert = useCallback(() => {
         // Make sure the alert cannot accidentally reappear once dismissed.

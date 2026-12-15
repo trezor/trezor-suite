@@ -12,7 +12,7 @@ import { selectAllAccountsToList } from '@suite-common/wallet-core';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export function useAccountsOptions(deviceKey: DeviceKey | undefined) {
-    const baseAccounts = useSelector(selectAllAccountsToList);
+    const baseAccounts = useSelector(state => selectAllAccountsToList(state, deviceKey));
     const deviceStaticSessionId = useSelector(state =>
         selectDeviceStaticSessionId(state, deviceKey),
     );

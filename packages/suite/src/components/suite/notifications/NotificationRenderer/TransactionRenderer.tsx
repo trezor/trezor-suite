@@ -4,7 +4,13 @@ import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { getTxAnchor, gotoThunk, selectRouteName, selectRouterApp } from '@suite/router';
-import { selectDeviceThunk, selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceThunk,
+    selectDevices,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     selectAccounts,
     selectNetworkBlockchainInfo,
@@ -42,7 +48,10 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
     const transactions = useSelector(selectTransactions);
     const blockchain = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
     const devices = useSelector(selectDevices);
-    const currentDevice = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const currentDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const routeName = useSelector(selectRouteName);
     const routerApp = useSelector(selectRouterApp);
     const { dispatch } = useServices(injectDispatch);

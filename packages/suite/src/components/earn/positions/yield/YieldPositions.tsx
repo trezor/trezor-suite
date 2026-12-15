@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useEarnMissingRateTickersQuery } from '@suite-common/earn';
 import {
     type EarnListRootState,
@@ -17,7 +18,7 @@ export const YieldPositions = () => {
     useEarnMissingRateTickersQuery();
 
     const positions = useSelector((state: EarnListRootState) =>
-        selectYieldListItems(state, yieldOpportunities),
+        selectYieldListItems(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     const render = (position: YieldListItem) => (

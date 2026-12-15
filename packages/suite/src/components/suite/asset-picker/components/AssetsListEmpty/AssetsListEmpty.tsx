@@ -2,8 +2,9 @@ import { type ReactNode } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, Column, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -16,6 +17,7 @@ import {
 } from '#src/selectors/suite/protocolSelectors';
 
 interface AssetsListEmptyProps {
+    deviceKey: DeviceKey | undefined;
     heading: TranslationKey;
     description?: TranslationKey;
     isEmpty: boolean;
@@ -24,6 +26,7 @@ interface AssetsListEmptyProps {
 }
 
 export const AssetsListEmpty = ({
+    deviceKey,
     heading,
     description,
     isEmpty,
@@ -33,8 +36,8 @@ export const AssetsListEmpty = ({
     const { NetworkNameFormatter } = useFormatters();
     const { dispatch } = useServices(injectDispatch);
     const protocolScheme = useSelector(selectProtocolSendFormScheme);
-    const device = useSelector(selectSelectedDevice);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
 
     const protocolSymbol = useSelector(selectProtocolSendFormNetworkSymbol);
     const network = protocolSymbol ? <NetworkNameFormatter value={protocolSymbol} /> : undefined;

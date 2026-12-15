@@ -1,10 +1,14 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState } from '@suite-common/device';
 import {
+    type StakingDeviceRootState,
     selectDeviceStakingPositionsCount,
     useRefreshStakingProductInfo,
 } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
+    type DiscoveryRootState,
     type EarnListRootState,
     selectHasRunningDiscovery,
     selectYieldPositionsCount,
@@ -17,18 +21,26 @@ import { EarnPositionsFeedback } from './EarnPositionsFeedback';
 import { StakingPositions } from './staking/StakingPositions';
 import { YieldPositions } from './yield/YieldPositions';
 
-export const EarnPositions = () => {
+type EarnPositionsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const EarnPositions = ({ deviceKey }: EarnPositionsProps) => {
     useRefreshStakingProductInfo();
 
     const { yieldOpportunities, isLoading, isError } = useYieldOpportunities();
 
-    const stakingPositionsCount = useSelector(selectDeviceStakingPositionsCount);
-
-    const yieldPositionsCount = useSelector((state: EarnListRootState) =>
-        selectYieldPositionsCount(state, yieldOpportunities),
+    const stakingPositionsCount = useSelector((state: StakingDeviceRootState) =>
+        selectDeviceStakingPositionsCount(state, deviceKey),
     );
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const yieldPositionsCount = useSelector((state: EarnListRootState) =>
+        selectYieldPositionsCount(state, yieldOpportunities, deviceKey),
+    );
+
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
 
     const hasPositions = stakingPositionsCount > 0 || yieldPositionsCount > 0;
     const isEmpty = !hasPositions && !isLoading && !isError && !isDiscoveryRunning;
@@ -42,7 +54,7 @@ export const EarnPositions = () => {
                     <>
                         <StakingPositions />
                         <YieldPositions />
-                        {hasPositions && <EarnPositionsFeedback />}
+                        {hasPositions && <EarnPositionsFeedback deviceKey={deviceKey} />}
                     </>
                 )}
             </Column>

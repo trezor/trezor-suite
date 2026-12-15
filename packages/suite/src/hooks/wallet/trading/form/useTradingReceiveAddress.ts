@@ -6,7 +6,11 @@ import { type CryptoId } from 'invity-api';
 
 import { selectSelectedAccountKey } from '@suite/account';
 import { selectIsDebugModeActive } from '@suite/debug';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { injectAddressValidator, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type TradingType,
@@ -50,7 +54,9 @@ export const useTradingReceiveAddress = ({
     const { addressValidator, dispatch } = useServices(injectAddressValidator, injectDispatch);
     const accounts = useSelector(selectAccounts);
     const walletSelectedAccountKey = useSelector(selectSelectedAccountKey);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectSelectedDeviceKey(state)),
+    );
     const sendAccountKey = useSelector(selectTradingExchangeAccountKey);
 
     const persistedExchangeReceiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);

@@ -9,6 +9,7 @@ import {
     selectWalletAssetStakingAmount,
     selectWalletAssetUnstakingAmount,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { isStakeInsideAccountBalance } from '@suite-common/earn-staking';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Divider, VStack } from '@suite-native/atoms';
@@ -29,16 +30,21 @@ export const AssetDetailEarnSection = () => {
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const availableAmount = useSelector((state: AssetTableState) =>
-        selectWalletAssetAvailableAmount(state, assetKey),
+        selectWalletAssetAvailableAmount(
+            state,
+            assetKey,
+            undefined,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const stakingAmount = useSelector((state: AssetTableState) =>
-        selectWalletAssetStakingAmount(state, assetKey),
+        selectWalletAssetStakingAmount(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const unstakingAmount = useSelector((state: AssetTableState) =>
-        selectWalletAssetUnstakingAmount(state, assetKey),
+        selectWalletAssetUnstakingAmount(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const isEarnAvailable = useSelector((state: AssetTableState) =>
-        selectShouldShowWalletAssetEarnSection(state, assetKey),
+        selectShouldShowWalletAssetEarnSection(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const navigateToEarn = useNavigateToEarn();
 

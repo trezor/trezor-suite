@@ -1,4 +1,5 @@
 import { mockNetworksServices, mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -75,7 +76,12 @@ const namelessOnPolygonKey = getWalletAssetKey({
 
 const createPreloadedState = (accounts: Account[]) => ({
     networks: mockNetworksState([BTC, POL]),
-    device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+    device: {
+        selectedDevice: {
+            key: asDeviceKey('device-key'),
+            state: { staticSessionId: DEVICE_STATE },
+        },
+    },
     wallet: {
         accounts,
         fiat: {

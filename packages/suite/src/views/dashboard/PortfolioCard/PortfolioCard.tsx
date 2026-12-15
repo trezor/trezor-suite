@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 import { useDevice } from '@suite/device';
 import { selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { networksCollection } from '@suite-common/wallet-config';
 import {
     selectAllAccountsToList,
@@ -45,17 +46,21 @@ import { PortfolioCardException } from './PortfolioCardException';
 import { PortfolioCardHeader } from './PortfolioCardHeader';
 import { UnsupportedAssetsMessage, useUnsupportedNetworkMessage } from './UnsupportedAssetsMessage';
 
-export const PortfolioCard = memo(() => {
+type PortfolioCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PortfolioCard = memo(({ deviceKey }: PortfolioCardProps) => {
     const currentFiatRates = useSelector(selectCurrentFiatRates);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const { discovery, isDiscoveryRunning } = useDiscovery();
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
+    const discoveryStatus = useSelector(state => selectDiscoveryOverallStatus(state, deviceKey));
     const enabledNetworks = useSelector(selectEnabledNetworks);
 
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector(state => selectAllAccountsToList(state, deviceKey));
     const dashboardGraphHidden = useSelector(state => selectFlag(state, 'dashboardGraphHidden'));
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const isBelowLaptop = useIsContentBelowBreakpoint(breakpoints.laptop);
     const isDeviceEmpty = useMemo(() => accounts.every(a => a.empty), [accounts]);
     const failedAccounts = useMemo(() => accounts.filter(isAccountFailed), [accounts]);
@@ -86,6 +91,7 @@ export const PortfolioCard = memo(() => {
                 exception={discoveryStatus}
                 discovery={discovery}
                 failed={failedAccounts}
+                deviceKey={deviceKey}
             />
         );
     } else if (passphraseEntryCanceled) {
@@ -97,13 +103,14 @@ export const PortfolioCard = memo(() => {
                 }}
                 discovery={discovery}
                 failed={failedAccounts}
+                deviceKey={deviceKey}
             />
         );
     } else if (discoveryStatus?.status === 'loading') {
         if (isDeviceEmpty) {
             body = <EmptyWalletSkeleton />;
         } else if (hasLoadedNonEmptyAccount && hasNetworkWithEnabledGraph) {
-            body = <DashboardGraph accounts={accounts} />;
+            body = <DashboardGraph accounts={accounts} deviceKey={deviceKey} />;
         } else if (hasNetworkWithEnabledGraph) {
             body = (
                 <Column height={320}>
@@ -114,7 +121,7 @@ export const PortfolioCard = memo(() => {
     } else if (isDeviceEmpty) {
         body = <EmptyWallet deviceKey={device?.key} />;
     } else if (hasNetworkWithEnabledGraph) {
-        body = <DashboardGraph accounts={accounts} />;
+        body = <DashboardGraph accounts={accounts} deviceKey={deviceKey} />;
     }
 
     const isWalletEmpty = !discoveryStatus && isDeviceEmpty;

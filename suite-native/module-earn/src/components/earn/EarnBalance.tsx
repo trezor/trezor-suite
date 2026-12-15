@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type EarnRootState,
     selectEarnTotalFiatAmount,
@@ -19,15 +20,25 @@ export const EarnBalance = () => {
     const { yieldOpportunities } = useYieldOpportunities();
 
     const isFiatTotalIncomplete = useSelector((state: EarnRootState) =>
-        selectIsEarnFiatTotalIncomplete(state, yieldOpportunities, isFiatRatesLoading),
+        selectIsEarnFiatTotalIncomplete(
+            state,
+            yieldOpportunities,
+            isFiatRatesLoading,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const isFiatTotalUnavailable = useSelector((state: EarnRootState) =>
-        selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading),
+        selectIsEarnFiatTotalUnavailable(
+            state,
+            yieldOpportunities,
+            isFiatRatesLoading,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const totalEarnFiatAmount = useSelector((state: EarnRootState) =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     return (

@@ -89,6 +89,7 @@ describe('TradingMyAssetScreen', () => {
             expect(selectAccountsWithTokensToSellSectionListByTradingType).toHaveBeenCalledWith(
                 expect.anything(),
                 tradingType,
+                undefined,
             );
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.Trading,

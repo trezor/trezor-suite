@@ -15,6 +15,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@suite-common/device": "workspace:*",
         "@suite/intl": "workspace:*",
         "@trezor/suite": "workspace:*",
         "react": "19.3.0"

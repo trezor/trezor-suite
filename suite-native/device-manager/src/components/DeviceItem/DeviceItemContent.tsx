@@ -3,10 +3,10 @@ import React from 'react';
 import {
     type DeviceRootState,
     PORTFOLIO_TRACKER_DEVICE_ID,
+    selectDeviceByKey,
     selectDeviceLabelOrNameById,
-    selectSelectedDevice,
 } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { ACCESSIBILITY_FONTSIZE_MULTIPLIER, Box, HStack } from '@suite-native/atoms';
 import { selectShouldFactoryResetBeVisible } from '@suite-native/device';
@@ -27,6 +27,7 @@ export type DeviceItemContentVariant = 'simple' | 'walletDetail';
 
 export type DeviceItemContentProps = {
     device?: TrezorDevice;
+    deviceKey: DeviceKey | undefined;
     headerTextVariant?: NativeTypographyStyle;
     variant?: DeviceItemContentVariant;
     isCompact?: boolean;
@@ -53,6 +54,7 @@ export const itemStyle = prepareNativeStyle<{ isCompact: boolean }>((utils, { is
 export const DeviceItemContent = React.memo(
     ({
         device,
+        deviceKey,
         headerTextVariant = 'body-md',
         variant = 'simple',
         isCompact = true,
@@ -62,7 +64,7 @@ export const DeviceItemContent = React.memo(
         const { applyStyle } = useNativeStyles();
 
         const deviceItem = useSelectorDeepComparison((state: DeviceRootState) => {
-            const d = device ?? selectSelectedDevice(state);
+            const d = device ?? selectDeviceByKey(state, deviceKey);
 
             if (!d) return null;
 

@@ -2,12 +2,14 @@ import { memo, useCallback, useState } from 'react';
 
 import { ASSET_ITEM_HEIGHT, AssetItem } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { Column } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useSearchFilter } from '#src/components/suite/asset-picker/hooks/useSearchFilter';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import {
     type TradingAssetListItem,
@@ -29,6 +31,7 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     heading,
     onAssetSelect,
 }: AssetPickerModalProps) {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { search, throttledSearch, setSearch } = useSearchFilter();
     const [networkSymbol, setNetworkSymbol] = useState<NetworkSymbol | undefined>(undefined);
 
@@ -73,6 +76,7 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
                 />
 
                 <AssetListWrapper
+                    deviceKey={selectedDeviceKey}
                     renderItem={renderItem}
                     listItems={listItems}
                     getItemHeight={getItemHeight}

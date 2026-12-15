@@ -2,6 +2,7 @@ import { AssetSymbol } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -23,11 +24,12 @@ import { useTradeBoxEarnOptions } from './hooks/useTradeBoxEarnOptions';
 
 type TradeBoxProps = {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const TradeBox = ({ account }: TradeBoxProps) => {
+export const TradeBox = ({ account, deviceKey }: TradeBoxProps) => {
     const { isBelowTablet, isBelowMobile } = useLayoutSize();
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(account.symbol);
     const { hasEarnOption, yieldBadge } = useTradeBoxEarnOptions(account);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);

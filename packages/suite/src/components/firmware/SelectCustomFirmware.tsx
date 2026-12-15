@@ -3,16 +3,21 @@ import { type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useDevice } from '@suite/device';
 import { validateFirmware } from '@suite/firmware-upgrade';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Row, StepList } from '@trezor/components';
 import { DropZone } from '@trezor/product-components';
 import { GITHUB_FW_BINARIES_URL } from '@trezor/urls';
 
 type SelectCustomFirmwareProps = {
+    deviceKey: DeviceKey | undefined;
     setFirmwareBinary: Dispatch<SetStateAction<ArrayBuffer | undefined>>;
 };
 
-export const SelectCustomFirmware = ({ setFirmwareBinary }: SelectCustomFirmwareProps) => {
-    const { device } = useDevice();
+export const SelectCustomFirmware = ({
+    deviceKey,
+    setFirmwareBinary,
+}: SelectCustomFirmwareProps) => {
+    const { device } = useDevice(deviceKey);
 
     const deviceModel = device?.features?.internal_model;
     const githubUrl = deviceModel

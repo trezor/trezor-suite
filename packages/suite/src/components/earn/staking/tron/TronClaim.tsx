@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -10,10 +11,11 @@ import { useTronStakeFlow } from './hooks/useTronStakeFlow';
 
 interface TronClaimProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 }
 
-export const TronClaim = ({ account }: TronClaimProps) => {
-    const context = useTronStakeFlow({ account, flow: 'claim' });
+export const TronClaim = ({ account, deviceKey }: TronClaimProps) => {
+    const context = useTronStakeFlow({ account, deviceKey, flow: 'claim' });
     const { step } = context.actions;
 
     return (
@@ -23,6 +25,7 @@ export const TronClaim = ({ account }: TronClaimProps) => {
                     {step === 'complete' ? (
                         <TronStakeComplete
                             account={account}
+                            deviceKey={deviceKey}
                             flow="claim"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_CLAIM_COMPLETE" />}

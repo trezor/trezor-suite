@@ -4,11 +4,13 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 
 import {
+    type AssetTableState,
     HOME_ASSET_TABLE_FEEDBACK_CATEGORY,
     HOME_ASSET_TABLE_FEEDBACK_CONTEXT,
     selectHasShownWalletAssets,
     sendHomeAssetTableFeedbackThunk,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Rating } from '@suite-common/feedback';
 import {
     closeHomeAssetTableFeedback,
@@ -23,7 +25,9 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 export const PortfolioAssetsFeedback = () => {
     const isClosed = useSelector(selectIsHomeAssetTableFeedbackClosed);
-    const hasAssets = useSelector(selectHasShownWalletAssets);
+    const hasAssets = useSelector((state: AssetTableState) =>
+        selectHasShownWalletAssets(state, selectSelectedDeviceKey(state)),
+    );
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const [isSubmitted, setIsSubmitted] = useState(false);
 

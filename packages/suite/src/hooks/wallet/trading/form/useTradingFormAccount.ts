@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingType,
     selectTradingAccountKeyByTradeType,
@@ -19,8 +20,12 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 export const useTradingFormAccount = (tradingType: TradingType) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const account = useSelector(state => selectTradingFormAccount(state, tradingType));
-    const cryptoId = useSelector(state => selectTradingFormCryptoId(state, tradingType));
+    const account = useSelector(state =>
+        selectTradingFormAccount(state, tradingType, selectSelectedDeviceKey(state)),
+    );
+    const cryptoId = useSelector(state =>
+        selectTradingFormCryptoId(state, tradingType, selectSelectedDeviceKey(state)),
+    );
     const accountKey = useSelector(state => selectTradingAccountKeyByTradeType(state, tradingType));
     const prefilled = useSelector(selectTradingPrefilledFromAccount);
     const [defaultCryptoId, setDefaultCryptoId] = useState(cryptoId);

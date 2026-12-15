@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useAlert } from '@suite-native/alerts';
 import { Button, IconList, IconListTextItem, TitleHeader, VStack } from '@suite-native/atoms';
 import { useWipeDevice } from '@suite-native/device';
@@ -13,7 +15,8 @@ const BACKUP_FAILED_SUPPORT_URL = `${HELP_CENTER_RECOVERY_ISSUES_URL}#open-chat`
 export const BackupFailedModalScreen = () => {
     const openLink = useOpenLink();
     const { showAlert } = useAlert();
-    const { navigateToWipeDeviceStack } = useWipeDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { navigateToWipeDeviceStack } = useWipeDevice(selectedDeviceKey);
 
     const handleSecondaryButtonPress = () => openLink(BACKUP_FAILED_SUPPORT_URL);
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type NotificationsState,
     isTransactionNotification,
@@ -29,12 +30,17 @@ type NotificationsViewState = {
 const selectSuiteNotifications = (state: NotificationsViewState) => state.notifications;
 
 export const NotificationPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const [selectedTab, setSelectedTab] = useState<ActivityTab>('transactions');
 
     const notifications = useSelector(selectSuiteNotifications);
-    const hasUnseenNotifications = useSelector(selectHasUnseenNonPhishingTransactionNotifications);
-    const transactionNotifications = useSelector(selectNonPhishingTransactionNotifications);
+    const hasUnseenNotifications = useSelector(state =>
+        selectHasUnseenNonPhishingTransactionNotifications(state, selectedDeviceKey),
+    );
+    const transactionNotifications = useSelector(state =>
+        selectNonPhishingTransactionNotifications(state, selectedDeviceKey),
+    );
     const activityNotifications = notifications.filter(
         notification => !isTransactionNotification(notification),
     );
@@ -112,7 +118,7 @@ export const NotificationPage = () => {
                         </Row>
                     }
                 >
-                    <TriggerActivityNotification />
+                    <TriggerActivityNotification deviceKey={selectedDeviceKey} />
                 </CollapsibleBox>
             )}
         </Column>

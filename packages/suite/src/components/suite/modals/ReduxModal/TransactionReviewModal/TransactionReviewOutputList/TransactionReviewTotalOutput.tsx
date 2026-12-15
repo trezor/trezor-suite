@@ -1,8 +1,9 @@
 import { Translation, useTranslation } from '@suite/intl';
 import {
+    type DeviceRootState,
     isApprovalFlowSupported,
+    selectDeviceByKey,
     selectDeviceKeyByStaticSessionId,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type NetworkType } from '@suite-common/wallet-config';
@@ -207,9 +208,11 @@ export const TransactionReviewTotalOutput = ({
     stakeType,
     isRbf,
 }: TransactionReviewTotalOutputProps) => {
-    const device = useSelector(selectSelectedDevice);
     const accountDeviceKey = useSelector(state =>
         selectDeviceKeyByStaticSessionId(state, account.deviceState),
+    );
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, accountDeviceKey),
     );
     const { translationString } = useTranslation();
 

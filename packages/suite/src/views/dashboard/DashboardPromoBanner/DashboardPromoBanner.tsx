@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectFlags, setFlag } from '@suite/flags';
 import { selectIsRegionRestricted } from '@suite/regions';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { Feature, selectFeaturesConfig } from '@suite-common/message-system';
-import { type Feature as MessageFeature } from '@suite-common/suite-types';
+import { type DeviceKey, type Feature as MessageFeature } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -20,14 +20,22 @@ import { bannerAnimationConfig } from '../banner-animations';
 
 const isCarouselBannerKey = (key: string): key is DashboardBannerType => isDashboardBannerType(key);
 
-export const DashboardPromoBanner = () => {
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
+type DashboardPromoBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DashboardPromoBanner = ({ deviceKey }: DashboardPromoBannerProps) => {
+    const discoveryStatus = useSelector(state => selectDiscoveryOverallStatus(state, deviceKey));
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const isDiscoveryEmpty = discoveryStatus?.type === 'discovery-empty';
     const flags = useSelector(selectFlags);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
-    const isOnboardingFeedbackBannerShown = useSelector(selectShouldShowOnboardingFeedbackBanner);
+    const isOnboardingFeedbackBannerShown = useSelector(state =>
+        selectShouldShowOnboardingFeedbackBanner(state, deviceKey),
+    );
 
     const allPromoBanners = useSelector(state =>
         selectFeaturesConfig(state, Feature.banners.dashboard.promo),

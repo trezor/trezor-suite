@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingType } from '@suite-common/trading';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Text, VStack } from '@suite-native/atoms';
@@ -96,8 +97,13 @@ export const ReceiveAccountPicker = ({
 
     const accountLabel = useSelector((state: CombinedLabelingState) =>
         account !== undefined
-            ? (selectAccountLabel(state, account.deviceState, account.descriptor, account.symbol) ??
-              '') // important to be `''` there is logic that relays on it
+            ? (selectAccountLabel(
+                  state,
+                  account.deviceState,
+                  account.descriptor,
+                  account.symbol,
+                  selectSelectedDeviceKey(state),
+              ) ?? '') // important to be `''` there is logic that relays on it
             : undefined,
     );
 

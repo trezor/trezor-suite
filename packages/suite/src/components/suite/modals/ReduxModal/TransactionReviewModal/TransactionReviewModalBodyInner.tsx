@@ -138,9 +138,12 @@ export const TransactionReviewModalBodyInner = ({
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
-    // The button requests come from the device that signs, which is the device of `account`.
+    // The device that signs is the device of `account`, and the button requests come from it.
+    const accountDeviceKey = useSelector((state: DeviceRootState) =>
+        selectDeviceKeyByStaticSessionId(state, account.deviceState),
+    );
     const devicePath = useSelector((state: DeviceRootState) =>
-        selectDevicePath(state, selectDeviceKeyByStaticSessionId(state, account.deviceState)),
+        selectDevicePath(state, accountDeviceKey),
     );
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
         selectSendFormReviewButtonRequestsCount(
@@ -190,7 +193,7 @@ export const TransactionReviewModalBodyInner = ({
     ]);
 
     const isInternalTransfer = useSelector((state: WalletCoreCompoundRootState) =>
-        selectIsTxOutputInternal(state, account?.symbol, outputs[0]),
+        selectIsTxOutputInternal(state, account?.symbol, outputs[0], accountDeviceKey),
     );
 
     const stakeType = getStakeType(precomposedForm);
@@ -258,6 +261,7 @@ export const TransactionReviewModalBodyInner = ({
         <ConnectModalBackdrop canSwitchDevice>
             {!isRbfConfirmedError && (
                 <TransactionReviewModalConfirmOnDevice
+                    deviceKey={accountDeviceKey}
                     totalSteps={
                         isDeviceOnlyReview ? undefined : outputs.length + (showSummary ? 1 : 0)
                     }
@@ -323,6 +327,7 @@ export const TransactionReviewModalBodyInner = ({
                 width={isDeviceOnlyReview ? 480 : 600}
             >
                 <TransactionReviewModalContent
+                    deviceKey={accountDeviceKey}
                     account={account}
                     precomposedTx={precomposedTx}
                     precomposedForm={precomposedForm}

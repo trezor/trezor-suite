@@ -3,8 +3,10 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
+    type DiscoveryRootState,
     cancelDiscoveryForRestartThunk,
     cancelDiscoveryThunk,
     runDiscoveryThunk,
@@ -32,15 +34,22 @@ type NavigationProp = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const PassphraseMismatchAlert = ({ children }: { children?: React.ReactNode }) => {
+type PassphraseMismatchAlertProps = {
+    deviceKey: DeviceKey | undefined;
+    children?: React.ReactNode;
+};
+
+export const PassphraseMismatchAlert = ({ deviceKey, children }: PassphraseMismatchAlertProps) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const navigation = useNavigation<NavigationProp>();
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
     const { showAlert } = useAlert();
 
-    const hasPassphraseMismatchError = useSelector(selectHasPassphraseMismatchError);
+    const hasPassphraseMismatchError = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasPassphraseMismatchError(state, deviceKey),
+    );
 
     useEffect(() => {
         // Wrong passphrase was entered during verifying empty wallet

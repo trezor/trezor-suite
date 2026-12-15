@@ -2,6 +2,7 @@ import { shallowEqual, useSelector } from 'react-redux';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -51,11 +52,24 @@ export const NftRow = ({
     onVisibilityChange,
 }: NftRowProps) => {
     const collection = useSelector(
-        (state: NftState) => selectNftCollection(state, assetKey, isHidden, accountKey),
+        (state: NftState) =>
+            selectNftCollection(
+                state,
+                assetKey,
+                isHidden,
+                accountKey,
+                selectSelectedDeviceKey(state),
+            ),
         shallowEqual,
     );
     const explorerUrl = useSelector((state: NftState) =>
-        selectNftCollectionExplorerUrl(state, assetKey, isHidden, accountKey),
+        selectNftCollectionExplorerUrl(
+            state,
+            assetKey,
+            isHidden,
+            accountKey,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const { NetworkNameFormatter } = useFormatters();
 

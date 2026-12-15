@@ -1,7 +1,11 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectDeviceKeyByStaticSessionId } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceKeyByStaticSessionId,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectAccountLabel } from '@suite-native/accounts';
 import { Box, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { useCoinLabel } from '@suite-native/device';
@@ -92,7 +96,13 @@ export const AccountListBaseItem = ({
 
     const accountLabel =
         useSelector((state: CombinedLabelingState) =>
-            selectAccountLabel(state, account.deviceState, account.descriptor, account.symbol),
+            selectAccountLabel(
+                state,
+                account.deviceState,
+                account.descriptor,
+                account.symbol,
+                selectSelectedDeviceKey(state),
+            ),
         ) ?? undefined;
 
     return (

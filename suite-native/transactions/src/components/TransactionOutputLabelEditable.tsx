@@ -1,11 +1,13 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncOutputLabel } from '@suite-common/suite-sync';
 import { injectUpdateOutputLabel } from '@suite-common/suite-sync-types';
 import { isTokenTargetId } from '@suite-common/wallet-core';
 import { type TxTargetId } from '@suite-common/wallet-types';
 import { featureUsed } from '@suite-native/feature-feedback';
 import {
+    type CombinedLabelingState,
     EditableLabelLayout,
     LabelEditForm,
     selectIsLabellingAllowed,
@@ -32,7 +34,9 @@ export const TransactionOutputLabelEditable = ({
     accountDescriptor,
     networkSymbol,
 }: TransactionOutputLabelEditableProps) => {
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
 
     const { updateOutputLabel, dispatch } = useServices(injectUpdateOutputLabel, injectDispatch);
 

@@ -2,6 +2,7 @@ import { type AssetAccountsRootState } from '@suite-common/assets';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey, getWalletAssetKey } from '@suite-common/wallet-core';
@@ -11,6 +12,8 @@ import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectAssetSendTargets } from './selectAssetSendTargets';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ethSymbol = asNetworkSymbol('eth');
 const btcSymbol = asNetworkSymbol('btc');
@@ -33,7 +36,10 @@ const buildState = (
     device: {
         devices: [],
         buttonRequestsByPath: {},
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: deviceState } }),
+        selectedDevice: mockSuiteDevice({
+            key: DEVICE_KEY,
+            state: { staticSessionId: deviceState },
+        }),
     },
     tokenDefinitions: {},
 });
@@ -56,7 +62,11 @@ describe('selectAssetSendTargets', () => {
         const otherNetwork = mockWalletAccount({ symbol: btcSymbol, balance: '1' });
 
         expect(
-            selectAssetSendTargets(buildState([funded, empty, hidden, otherNetwork]), ethKey),
+            selectAssetSendTargets(
+                buildState([funded, empty, hidden, otherNetwork]),
+                ethKey,
+                DEVICE_KEY,
+            ),
         ).toEqual([{ account: funded, contractAddress: undefined }]);
     });
 
@@ -70,7 +80,11 @@ describe('selectAssetSendTargets', () => {
         const notHolding = ethAccount(2);
 
         expect(
-            selectAssetSendTargets(buildState([holding, zeroBalance, notHolding]), usdcKey),
+            selectAssetSendTargets(
+                buildState([holding, zeroBalance, notHolding]),
+                usdcKey,
+                DEVICE_KEY,
+            ),
         ).toEqual([{ account: holding, contractAddress: usdcAddress }]);
     });
 
@@ -82,6 +96,7 @@ describe('selectAssetSendTargets', () => {
             selectAssetSendTargets(
                 buildState([stakedOnly, funded], { [stakedOnly.key]: [mockStakingPosition()] }),
                 ethKey,
+                DEVICE_KEY,
             ),
         ).toEqual([{ account: funded, contractAddress: undefined }]);
     });
@@ -92,6 +107,6 @@ describe('selectAssetSendTargets', () => {
             device: { devices: [], buttonRequestsByPath: {} },
         };
 
-        expect(selectAssetSendTargets(state, ethKey)).toEqual([]);
+        expect(selectAssetSendTargets(state, ethKey, DEVICE_KEY)).toEqual([]);
     });
 });

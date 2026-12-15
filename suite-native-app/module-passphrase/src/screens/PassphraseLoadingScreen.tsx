@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DiscoveryRootState } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Spinner, type SpinnerLoadingState, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -9,7 +11,10 @@ import { PassphraseScreenHeader, selectPassphraseDeviceNotEmpty } from '@suite-n
 import { useServices } from '@trezor/dependency-injection';
 
 export const PassphraseLoadingScreen = () => {
-    const isDeviceNotEmpty = useSelector(selectPassphraseDeviceNotEmpty);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceNotEmpty = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectPassphraseDeviceNotEmpty(state, selectedDeviceKey),
+    );
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const { analytics } = useServices(injectNativeAnalytics);
     const [loadingResult, setLoadingResult] = useState<SpinnerLoadingState>('idle');
@@ -31,7 +36,7 @@ export const PassphraseLoadingScreen = () => {
     };
 
     return (
-        <Screen header={<PassphraseScreenHeader />}>
+        <Screen header={<PassphraseScreenHeader deviceKey={selectedDeviceKey} />}>
             <VStack flex={1} justifyContent="center" alignItems="center" spacing="sp32">
                 <Spinner loadingState={loadingResult} onComplete={handleSuccess} />
                 <VStack spacing="sp4">

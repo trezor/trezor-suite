@@ -4,6 +4,7 @@ import { type ExchangeTrade } from 'invity-api';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingFormAccountRootState,
     selectTradingExchangeSelectedQuote,
@@ -11,6 +12,7 @@ import {
     useTradingExchangeAllowance,
 } from '@suite-common/trading';
 import {
+    type DiscoveryRootState,
     type FeesRootState,
     selectAreFeesLoading,
     selectHasRunningDiscovery,
@@ -46,12 +48,14 @@ export const TradingFormApproval = ({
 
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const account = useSelector((reduxState: TradingFormAccountRootState) =>
-        selectTradingSendAccount(reduxState, 'exchange'),
+        selectTradingSendAccount(reduxState, 'exchange', selectSelectedDeviceKey(reduxState)),
     );
     const { confirmApproval } = useExchangeApproval({ account });
     const { currentAllowance } = useTradingExchangeAllowance({ account });
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
     const areFeesLoading = useSelector((state: FeesRootState) =>
         selectAreFeesLoading(state, account?.symbol),
     );

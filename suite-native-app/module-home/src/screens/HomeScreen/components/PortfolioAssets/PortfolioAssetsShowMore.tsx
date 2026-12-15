@@ -19,7 +19,11 @@ type PortfolioAssetsShowMoreProps = {
 
 export const PortfolioAssetsShowMore = ({ isExpanded, onPress }: PortfolioAssetsShowMoreProps) => {
     const isFoldable = useSelector((state: AssetTableState) =>
-        selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT),
+        selectIsHomeAssetTableFoldable(
+            state,
+            ASSET_TABLE_ROW_LIMIT,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const isAssetListLoading = useSelector((state: HomeScreenRootState) =>
         selectIsAssetListLoading(state, selectSelectedDeviceKey(state)),

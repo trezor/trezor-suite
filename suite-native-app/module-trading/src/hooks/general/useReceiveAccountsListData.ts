@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type SectionListData } from '@suite-native/trading-atoms';
@@ -15,7 +15,11 @@ type UseReceiveAccountsListDataProps = {
 
 export const useReceiveAccountsListData = ({ symbol }: UseReceiveAccountsListDataProps) => {
     const accounts = useSelector((state: AccountsRootState & DeviceRootState & NetworksRootState) =>
-        selectVisibleDeviceAccountsByNetworkSymbolSorted(state, symbol),
+        selectVisibleDeviceAccountsByNetworkSymbolSorted(
+            state,
+            symbol,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     return useMemo<SectionListData<ReceiveAccount>>(() => {

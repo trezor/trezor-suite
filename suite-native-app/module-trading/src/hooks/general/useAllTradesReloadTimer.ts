@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { tradingThunks } from '@suite-common/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type TradingRootStateWithDeviceAndAccounts, tradingThunks } from '@suite-common/trading';
 import { selectTradesToWatchByAccount } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -19,7 +20,10 @@ export const useAllTradesReloadTimer = () => {
     // For preventing multiple calls to refreshAllTrades
     const isFetchingRef = useRef(false);
 
-    const { tradesByAccount, tradesToWatch } = useSelector(selectTradesToWatchByAccount);
+    const { tradesByAccount, tradesToWatch } = useSelector(
+        (state: TradingRootStateWithDeviceAndAccounts) =>
+            selectTradesToWatchByAccount(state, selectSelectedDeviceKey(state)),
+    );
 
     const { timer, shouldReload, resetCount } = useReloadTimer({
         isEnabled: tradesToWatch.length > 0,

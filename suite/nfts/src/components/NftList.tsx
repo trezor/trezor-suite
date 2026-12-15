@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { shallowEqual, useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Box, Column, Divider, Row, Text, VirtualizedList } from '@trezor/components';
@@ -54,8 +55,8 @@ type NftListProps = {
 export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListProps) => {
     const assetKeys = useSelector((state: NftState) =>
         isHidden
-            ? selectHiddenNftCollectionKeys(state, accountKey)
-            : selectShownNftCollectionKeys(state, accountKey),
+            ? selectHiddenNftCollectionKeys(state, accountKey, selectSelectedDeviceKey(state))
+            : selectShownNftCollectionKeys(state, accountKey, selectSelectedDeviceKey(state)),
     );
     const [openKeys, setOpenKeys] = useState<ReadonlySet<WalletAssetKey>>(() => new Set());
 
@@ -63,7 +64,13 @@ export const NftList = ({ isHidden, accountKey, onVisibilityChange }: NftListPro
         (state: NftState) =>
             assetKeys.map(assetKey =>
                 openKeys.has(assetKey)
-                    ? (selectNftCollectionItems(state, assetKey, isHidden, accountKey) ?? NO_ITEMS)
+                    ? (selectNftCollectionItems(
+                          state,
+                          assetKey,
+                          isHidden,
+                          accountKey,
+                          selectSelectedDeviceKey(state),
+                      ) ?? NO_ITEMS)
                     : NO_ITEMS,
             ),
         shallowEqual,

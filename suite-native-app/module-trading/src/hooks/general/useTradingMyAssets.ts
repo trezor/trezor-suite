@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingType } from '@suite-common/trading';
 import {
     type CombinedSelectorsRootState,
@@ -8,5 +9,9 @@ import {
 
 export const useTradingMyAssets = (tradingType: TradingType) =>
     useSelector((state: CombinedSelectorsRootState) =>
-        selectAccountsWithTokensToSellSectionListByTradingType(state, tradingType),
+        selectAccountsWithTokensToSellSectionListByTradingType(
+            state,
+            tradingType,
+            selectSelectedDeviceKey(state),
+        ),
     );

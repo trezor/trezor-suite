@@ -6,7 +6,7 @@ import { type ThunkDispatch } from 'redux-thunk';
 import { useDevice } from '@suite/device';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { closeModal } from '@suite/modal';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { selectDeviceLabelOrName, selectSelectedDeviceKey } from '@suite-common/device';
 import { H3, Modal, Paragraph, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ShieldWarningIcon } from '@trezor/icons';
@@ -34,10 +34,11 @@ export const ConfirmUnverifiedModal = ({
     warningText,
     verifyProcess,
 }: ConfirmUnverifiedModalProps) => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, selectedDeviceKey));
+    const { device } = useDevice(selectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
-    const { isLocked } = useDevice();
+    const { isLocked } = useDevice(selectedDeviceKey);
 
     const isDeviceLocked = isLocked();
     const isPassphraseRequired = device?.connected && !device.available;

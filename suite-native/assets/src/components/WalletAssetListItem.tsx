@@ -11,6 +11,7 @@ import {
     selectWalletAssetTokenDecimals,
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type WalletAssetKey, selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
@@ -53,24 +54,30 @@ type WalletAssetListItemProps = {
 
 export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
     const networkSymbol = useSelector((state: AssetTableState) =>
-        selectWalletAssetNetworkSymbol(state, assetKey),
+        selectWalletAssetNetworkSymbol(state, assetKey, undefined, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector((state: AssetTableState) =>
-        selectWalletAssetContractAddress(state, assetKey),
+        selectWalletAssetContractAddress(
+            state,
+            assetKey,
+            undefined,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const tokenSymbol = useSelector((state: AssetTableState) =>
-        selectWalletAssetTokenSymbol(state, assetKey),
+        selectWalletAssetTokenSymbol(state, assetKey, undefined, selectSelectedDeviceKey(state)),
     );
     const tokenDecimals = useSelector((state: AssetTableState) =>
-        selectWalletAssetTokenDecimals(state, assetKey),
+        selectWalletAssetTokenDecimals(state, assetKey, undefined, selectSelectedDeviceKey(state)),
     );
     const amount = useSelector((state: AssetTableState) =>
-        selectWalletAssetAmount(state, assetKey),
+        selectWalletAssetAmount(state, assetKey, undefined, selectSelectedDeviceKey(state)),
     );
     // Compared by value: one selector serves every row, so it can't keep each amount referentially stable.
     const fiatValue = useSelector(
-        (state: AssetTableState) => selectWalletAssetFiatValue(state, assetKey),
+        (state: AssetTableState) =>
+            selectWalletAssetFiatValue(state, assetKey, selectSelectedDeviceKey(state)),
         areBaseCurrencyAmountsEqual,
     );
 
@@ -82,7 +89,11 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
     const hasAnyFailedAccount = useSelector(
         (state: NativeAccountsRootState) =>
             networkSymbol !== undefined &&
-            selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
+            selectHasDeviceAnyFailedAccountForNetworkSymbol(
+                state,
+                networkSymbol,
+                selectSelectedDeviceKey(state),
+            ),
     );
 
     const { applyStyle } = useNativeStyles();

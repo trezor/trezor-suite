@@ -1,5 +1,6 @@
 import { shallowEqual } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectIsSpecificCoinDefinitionKnown } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -40,11 +41,19 @@ const selectNetworkSymbolParam = (_state: AssetDetailState, networkSymbol: Netwo
 const selectTokenContractParam = (
     _state: AssetDetailState,
     _networkSymbol: NetworkSymbol,
-    tokenContract?: TokenAddress,
+    tokenContract: TokenAddress | undefined,
 ) => tokenContract;
 
 export const selectWalletAssetCandidateAccounts = createMemoizedSelector(
-    [selectVisibleDeviceAccountsByNetworkSymbol, selectTokenContractParam],
+    [
+        (
+            state: AssetDetailState,
+            networkSymbol: NetworkSymbol,
+            _tokenContract: TokenAddress | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol, deviceKey),
+        selectTokenContractParam,
+    ],
     (accounts, tokenContract) =>
         returnStableArrayIfEmpty(
             accounts.filter(
@@ -68,7 +77,12 @@ export const selectWalletAssetCandidateAccountKeys = createMemoizedSelector(
 export const selectWalletAssetAccountKeys = createMemoizedSelector(
     [
         selectWalletAssetCandidateAccounts,
-        selectDeviceAssetAccounts,
+        (
+            state: AssetDetailState,
+            _networkSymbol: NetworkSymbol,
+            _tokenContract: TokenAddress | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAssetAccounts(state, deviceKey),
         selectTransactions,
         selectIsAccountTransactionPhishing,
         selectIsSpecificCoinDefinitionKnown,
@@ -136,25 +150,29 @@ export const selectWalletAssetHistoryAccounts = createMemoizedSelector(
 export const selectWalletAssetAccountKeysCount = (
     state: AssetDetailState,
     networkSymbol: NetworkSymbol,
-    tokenContract?: TokenAddress,
-) => selectWalletAssetAccountKeys(state, networkSymbol, tokenContract).length;
+    tokenContract: TokenAddress | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAssetAccountKeys(state, networkSymbol, tokenContract, deviceKey).length;
 
 export const selectWalletAccountKeysByAssetKey = (
     state: AssetDetailState & AssetTableState,
     assetKey: WalletAssetKey,
+    deviceKey: DeviceKey | undefined,
 ): readonly AccountKey[] => {
-    const networkSymbol = selectListedWalletAssetNetworkSymbol(state, assetKey);
+    const networkSymbol = selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey);
 
     return networkSymbol === undefined
         ? returnStableArrayIfEmpty([])
         : selectWalletAssetAccountKeys(
               state,
               networkSymbol,
-              selectListedWalletAssetContractAddress(state, assetKey),
+              selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
+              deviceKey,
           );
 };
 
 export const selectWalletAccountsCountByAssetKey = (
     state: AssetDetailState & AssetTableState,
     assetKey: WalletAssetKey,
-) => selectWalletAccountKeysByAssetKey(state, assetKey).length;
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAccountKeysByAssetKey(state, assetKey, deviceKey).length;

@@ -2,6 +2,7 @@ import { type Store } from '@reduxjs/toolkit';
 import type { ExchangeTrade } from 'invity-api';
 
 import { joinAmountWithSymbol } from '@suite-common/formatters';
+import { asDeviceKey } from '@suite-common/suite-types';
 import {
     exchangeThunks,
     selectTradingProviderMetadata,
@@ -34,6 +35,8 @@ import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useExchangeForm } from './useExchangeForm';
 import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -93,6 +96,7 @@ describe('useExchangeForm', () => {
             overrides: {
                 device: {
                     selectedDevice: {
+                        key: DEVICE_KEY,
                         state: {
                             staticSessionId: accountDeviceState,
                         },
@@ -605,6 +609,7 @@ describe('useExchangeForm', () => {
                 overrides: {
                     device: {
                         selectedDevice: {
+                            key: DEVICE_KEY,
                             state: {
                                 staticSessionId: accountDeviceState,
                             },

@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialState as tradingInitialState } from '@suite-common/trading';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -51,6 +52,7 @@ jest.mock(
 );
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const account = mockWalletAccount({
     symbol: asNetworkSymbol('btc'),
@@ -64,7 +66,9 @@ const renderWithNetworkFee = (composed: { fee: string } | undefined) => {
     >({
         preloadedState: {
             ...mockInitialAppState,
-            device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+            device: {
+                selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } },
+            },
             wallet: {
                 ...mockInitialAppState.wallet,
                 accounts: [account],

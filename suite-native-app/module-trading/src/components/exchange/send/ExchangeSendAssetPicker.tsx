@@ -2,6 +2,7 @@ import { type RefObject, useCallback, useRef } from 'react';
 import { type TextInputInstance } from 'react-native';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Account } from '@suite-common/wallet-types';
 import { HStack } from '@suite-native/atoms';
 import {
@@ -27,7 +28,11 @@ export const ExchangeSendAssetPicker = () => {
     const form = useExchangeFormContext();
     const { requestInputFocus, focusRequestedInput } = useAssetSelectInputFocus();
     const myAssets = useSelector((state: CombinedSelectorsRootState) =>
-        selectAccountsWithTokensToSellSectionListByTradingType(state, 'exchange'),
+        selectAccountsWithTokensToSellSectionListByTradingType(
+            state,
+            'exchange',
+            selectSelectedDeviceKey(state),
+        ),
     );
     const { selectedAsset: selectedValue, changeAsset } = useExchangeSendAssetChange(form);
 

@@ -4,6 +4,7 @@ import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { EarnAnchor, useAnchor } from '@suite/router';
 import { Context } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Card, Column, Table } from '@trezor/components';
 import { OutlineHighlight } from '@trezor/product-components';
 
@@ -18,10 +19,11 @@ import { EarnDashboardTableHeader } from '../common/EarnDashboardTableHeader';
 import { type StakingDashboardReadyPayload } from '../useReportEarnDashboardReadyEvent';
 
 type EarnStakingTableProps = {
+    deviceKey: DeviceKey | undefined;
     onReady: (payload: StakingDashboardReadyPayload) => void;
 };
 
-export const EarnStakingTable = ({ onReady }: EarnStakingTableProps) => {
+export const EarnStakingTable = ({ deviceKey, onReady }: EarnStakingTableProps) => {
     const { anchorRef, shouldHighlight } = useAnchor(EarnAnchor.Staking);
     const { isBelowLaptop } = useLayoutSize();
     const isCardLayout = isBelowLaptop;
@@ -73,6 +75,7 @@ export const EarnStakingTable = ({ onReady }: EarnStakingTableProps) => {
                                         symbol={symbol}
                                         key={symbol}
                                         isCardLayout
+                                        deviceKey={deviceKey}
                                     />
                                 ))}
                             </Column>
@@ -97,6 +100,7 @@ export const EarnStakingTable = ({ onReady }: EarnStakingTableProps) => {
                                                 symbol={symbol}
                                                 key={symbol}
                                                 isCardLayout={false}
+                                                deviceKey={deviceKey}
                                             />
                                         ))}
                                     </Table.Body>

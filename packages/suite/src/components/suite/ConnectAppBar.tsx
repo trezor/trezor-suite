@@ -7,7 +7,11 @@ import {
     connectPopupActions,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Icon, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CaretCircleDownIcon, PlugsIcon, WalletConnectIcon } from '@trezor/icons';
@@ -34,7 +38,10 @@ interface ConnectAppBarProps {
 export const ConnectAppBar = ({ canSwitchDevice }: ConnectAppBarProps) => {
     const connectPopupCall = useSelector(selectConnectPopupCall);
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     if (!connectPopupCall || connectPopupCall.state === 'finished') return null;
 

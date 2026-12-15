@@ -56,7 +56,7 @@ export const EarnYieldTable = ({ deviceKey, onReady }: EarnYieldTableProps) => {
     const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
     const claimMessageSystem = useMessageSystemYield('claim');
 
-    const visibleAccounts = useSelector(selectVisibleDeviceAccounts);
+    const visibleAccounts = useSelector(state => selectVisibleDeviceAccounts(state, deviceKey));
     const visibleAccountSymbols = useMemo(() => {
         const normalAccounts = visibleAccounts.filter(
             account => account.accountType === NORMAL_ACCOUNT_TYPE,
@@ -223,6 +223,7 @@ export const EarnYieldTable = ({ deviceKey, onReady }: EarnYieldTableProps) => {
                                 yieldAccountOpportunities={displayedYieldAccountOpportunities}
                                 yieldInactiveVaultOpportunities={yieldInactiveVaultOpportunities}
                                 isCardLayout={isCardLayout}
+                                deviceKey={deviceKey}
                             />
                         </Column>
                     ) : (
@@ -242,6 +243,7 @@ export const EarnYieldTable = ({ deviceKey, onReady }: EarnYieldTableProps) => {
                                         yieldInactiveVaultOpportunities
                                     }
                                     isCardLayout={isCardLayout}
+                                    deviceKey={deviceKey}
                                 />
                             </Table>
                         </Card>

@@ -4,7 +4,8 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { ExchangeTrade } from 'invity-api';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingError,
     exchangeThunks,
@@ -38,9 +39,10 @@ export type TradingExchangeSignAndSendTransactionProps = {
 
 export type UseExchangeFlowProps = {
     flowType?: ExchangeFlowType;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const useExchangeFlow = ({ flowType }: UseExchangeFlowProps = {}) => {
+export const useExchangeFlow = ({ flowType, deviceKey }: UseExchangeFlowProps) => {
     const navigation =
         useNavigation<
             TradingStackNavigationProp<
@@ -50,7 +52,7 @@ export const useExchangeFlow = ({ flowType }: UseExchangeFlowProps = {}) => {
         >();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const quote = useSelector(selectTradingExchangeSelectedQuote);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
 
     const { openBrowserForFormData } = useBrowserAuth('exchange');

@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { selectModal, selectModalRequestId } from '@suite/modal';
 import { OnboardingCard, type OnboardingCardProps } from '@suite/onboarding-components';
-import { selectDeviceButtonRequestsByPath, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceButtonRequestsByPath,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Column } from '@trezor/components';
 import TrezorConnect, { UI_RESPONSE } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
@@ -89,7 +94,10 @@ export const PinStep = () => {
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
     const [status, setStatus] = useState<PinSetupStatus | 'success'>('initial');
     const [pin, setPin] = useState('');
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const buttonRequests = useSelector(state =>
         selectDeviceButtonRequestsByPath(state, device?.path),
     );

@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { selectShouldRouterAppSkipInteractiveDeviceChecks } from '@suite/authenticity-checks';
 import type { RouterRootState } from '@suite/router';
 import { selectDeviceAuthenticityCheckSettings } from '@suite/settings';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import {
     getIsDeviceAuthenticityCheckSupportedAndEnabled,
     selectIsDeviceAuthenticityCheckRequired,
@@ -13,6 +13,7 @@ import {
     type PersistentDeviceDataRootState,
     selectDeviceNeedsManualCheck,
 } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Card } from '@trezor/components';
 
 import type { SuiteRootState } from '#src/reducers/suite/suiteReducer';
@@ -23,8 +24,9 @@ import { ManualDeviceCheck } from './ManualDeviceCheck';
 
 const selectAreDeviceChecksExcludedByPrerequisite = (
     state: SuiteRootState & RouterRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
-    const prerequisite = selectPrerequisite(state);
+    const prerequisite = selectPrerequisite(state, deviceKey);
     if (prerequisite === null) return false; // no prerequisite – checks are not excluded.
     const allowedPrerequisites = ['device-initialize', 'firmware-missing'];
 
@@ -36,8 +38,10 @@ const selectAreDeviceChecksExcludedByPrerequisite = (
  * The current step (`isAuthenticityCheckStepActive`) has to be lifted up and exposed here
  * to allow for stickiness – display it declaratively, but with persistence until user progresses the UX.
  */
-export const useInteractiveDeviceChecksFlowState = () => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+export const useInteractiveDeviceChecksFlowState = (deviceKey: DeviceKey | undefined) => {
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     // `selectDeviceNeedsInteractiveDeviceChecks` is not used, because we need granular information about MDC | DAC.
     const deviceNeedsManualCheck = useSelector((state: PersistentDeviceDataRootState) =>
@@ -88,7 +92,8 @@ export const useInteractiveDeviceChecksFlowState = () => {
     ]);
 
     const areDeviceChecksExcludedByPrerequisite = useSelector(
-        selectAreDeviceChecksExcludedByPrerequisite,
+        (state: SuiteRootState & RouterRootState & DeviceRootState) =>
+            selectAreDeviceChecksExcludedByPrerequisite(state, deviceKey),
     );
 
     // The flow is displayed (entered) when the checks are still required, but the DAC success screen is sticky,
@@ -107,6 +112,7 @@ export const useInteractiveDeviceChecksFlowState = () => {
 };
 
 type InteractiveDeviceChecksFlowProps = {
+    deviceKey: DeviceKey | undefined;
     isAuthenticityCheckStepActive: boolean;
     setIsAuthenticityCheckStepActive: Dispatch<SetStateAction<boolean>>;
 };
@@ -120,10 +126,13 @@ type InteractiveDeviceChecksFlowProps = {
  * The failure case for non-interactive checks is handled by `DeviceCompromisedScreen`.
  */
 export const InteractiveDeviceChecksFlow = ({
+    deviceKey,
     isAuthenticityCheckStepActive,
     setIsAuthenticityCheckStepActive,
 }: InteractiveDeviceChecksFlowProps) => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const deviceNeedsManualCheck = useSelector((state: PersistentDeviceDataRootState) =>
         selectDeviceNeedsManualCheck(state, selectedDevice),
@@ -150,7 +159,7 @@ export const InteractiveDeviceChecksFlow = ({
     if (isAuthenticityCheckStepActive) {
         return (
             <Box padding={{ top: 40 }} width="100%">
-                <DeviceAuthenticityCheck onSuccess={handleFinishWholeFlow} />
+                <DeviceAuthenticityCheck deviceKey={deviceKey} onSuccess={handleFinishWholeFlow} />
             </Box>
         );
     }
@@ -165,7 +174,7 @@ export const InteractiveDeviceChecksFlow = ({
 
     return (
         <Card paddingType="large">
-            <ManualDeviceCheck onSuccess={handleFinishManualDeviceCheck} />
+            <ManualDeviceCheck deviceKey={deviceKey} onSuccess={handleFinishManualDeviceCheck} />
         </Card>
     );
 };

@@ -20,10 +20,10 @@ import {
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectDeviceButtonRequestsByPath } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     isDiscoveryInProgress,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
     selectIsAddingPassphraseWallet,
 } from '@suite-common/wallet-core';
 import TrezorConnect, { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
@@ -43,9 +43,11 @@ const PIN_AND_PASSPHRASE_WINDOW_TYPES = [
 export const useConnectPopupModals = () => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
-    const discovery = useSelector(selectDiscoveryForSelectedDevice);
+    const discovery = useSelector(state => selectDiscovery(state, selectSelectedDeviceKey(state)));
     const isInDiscoveryFlow = isDiscoveryInProgress(discovery);
-    const isAddingPassphraseWallet = useSelector(selectIsAddingPassphraseWallet);
+    const isAddingPassphraseWallet = useSelector(state =>
+        selectIsAddingPassphraseWallet(state, selectSelectedDeviceKey(state)),
+    );
 
     // Modal opening control
     const modalContext = useSelector(selectModalContext);

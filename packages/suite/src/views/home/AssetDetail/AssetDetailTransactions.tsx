@@ -6,6 +6,7 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAssetHistoryAccounts,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
@@ -20,15 +21,20 @@ type AssetDetailTransactionsProps = {
 export const AssetDetailTransactions = ({ assetKey }: AssetDetailTransactionsProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const accounts = useSelector(state =>
         networkSymbol === undefined
             ? undefined
-            : selectWalletAssetHistoryAccounts(state, networkSymbol, contractAddress),
+            : selectWalletAssetHistoryAccounts(
+                  state,
+                  networkSymbol,
+                  contractAddress,
+                  selectSelectedDeviceKey(state),
+              ),
     );
     const reportTransactionDetailOpen = useCallback(
         (transaction: WalletAccountTransaction) =>

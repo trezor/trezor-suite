@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceLabelOrName,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Card, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -19,7 +23,10 @@ export const FirmwareUpgradeNeededModal = ({
     onUpdate,
 }: FirmwareUpgradeNeededModalProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceLabel = useSelector((state: DeviceRootState) =>
+        selectDeviceLabelOrName(state, selectedDeviceKey),
+    );
 
     const onClick = () => {
         if (onUpdate) {

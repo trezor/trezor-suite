@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenInfoBranded, toTokenAddress, toTokenSymbol } from '@suite-common/tokens';
 import {
@@ -60,11 +61,13 @@ type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes.
 
 interface YieldVaultDetailScreenContentProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
     yieldToken: TokenInfoBranded;
 }
 
 export const YieldVaultDetailScreenContent = ({
     account,
+    deviceKey,
     yieldToken,
 }: YieldVaultDetailScreenContentProps) => {
     const { applyStyle } = useNativeStyles();
@@ -73,7 +76,7 @@ export const YieldVaultDetailScreenContent = ({
 
     const { PercentageFormatter } = useFormatters();
     const { isFirmwareSupported, showFirmwareUpdateAlert } =
-        useStablecoinYieldFirmwareUpdateAlert();
+        useStablecoinYieldFirmwareUpdateAlert(deviceKey);
 
     const yieldFlowData = useYieldFlowData({
         accountKey: account.key,

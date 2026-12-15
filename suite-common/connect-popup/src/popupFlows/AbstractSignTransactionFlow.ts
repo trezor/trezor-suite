@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     accountsActions,
@@ -66,7 +67,12 @@ export abstract class AbstractSignTransactionFlow<
         const bip43Path = getSerializedPath(validatePath(path)) as Bip43Path;
         const existingAccount = network.isHidden
             ? undefined
-            : selectAccountForNetworkSymbolAndPath(this.getState(), network.symbol, bip43Path);
+            : selectAccountForNetworkSymbolAndPath(
+                  this.getState(),
+                  network.symbol,
+                  bip43Path,
+                  selectSelectedDeviceKey(this.getState()),
+              );
         const account = existingAccount ?? this.createPlaceholderAccount(bip43Path, network);
 
         this.dispatch(

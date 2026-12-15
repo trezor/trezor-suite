@@ -3,7 +3,11 @@ import { useRef } from 'react';
 import styled, { css } from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Icon, Row, ShortcutBadge, TOOLTIP_DELAY_LONG, Tooltip } from '@trezor/components';
 import { commonFocusStyles, focusStyleTransition } from '@trezor/components/src/utils/utils';
 import { useServices } from '@trezor/dependency-injection';
@@ -96,7 +100,10 @@ type DeviceSelectorProps = {
 };
 
 export const DeviceSelector = ({ isInteractive = true }: DeviceSelectorProps) => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const recentlyConnectedDevice = useSelector(selectRecentlyConnectedDevice);
     const { dispatch } = useServices(injectDispatch);
 
@@ -138,7 +145,10 @@ export const DeviceSelector = ({ isInteractive = true }: DeviceSelectorProps) =>
                         data-testid="@menu/switch-device"
                     >
                         <Box flex="1" minWidth="0" overflow="hidden">
-                            <SidebarDeviceStatus isSwitchShortcutVisible={isInteractive} />
+                            <SidebarDeviceStatus
+                                deviceKey={selectedDeviceKey}
+                                isSwitchShortcutVisible={isInteractive}
+                            />
                         </Box>
 
                         <ExpandedSidebarOnly>

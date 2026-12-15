@@ -7,6 +7,7 @@ import {
     type DeviceRootState,
     acquireDeviceThunk,
     deviceActions,
+    selectDeviceByKey,
     selectHasDeviceFirmwareInstalled,
     selectIsConnectedDeviceUninitialized,
     selectIsDevicePinLocked,
@@ -14,9 +15,8 @@ import {
     selectIsNoPhysicalDeviceConnected,
     selectIsPortfolioTrackerDevice,
     selectIsUnacquiredDevice,
-    selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { startDiscoveryThunk } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -55,14 +55,16 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const useDetectDeviceError = () => {
+export const useDetectDeviceError = (deviceKey: DeviceKey | undefined) => {
     const [wasDeviceEjectedByUser, setWasDeviceEjectedByUser] = useState(false);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const { hideAlert, showAlert } = useAlert();
     const openLink = useOpenLink();
     const navigation = useNavigation<NavigationProps>();
 
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const isUnacquiredDevice = useSelector((state: DeviceRootState) =>
         selectIsUnacquiredDevice(state, selectedDevice?.key),
     );
@@ -77,7 +79,7 @@ export const useDetectDeviceError = () => {
     );
     const isNoPhysicalDeviceConnected = useSelector(selectIsNoPhysicalDeviceConnected);
     const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
-        selectShouldFactoryResetBeVisible(state, selectSelectedDeviceKey(state)),
+        selectShouldFactoryResetBeVisible(state, deviceKey),
     );
     const isFirmwareInstallationRunning = useSelector(selectIsFirmwareInstallationRunning);
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
@@ -85,7 +87,7 @@ export const useDetectDeviceError = () => {
     );
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
     const isDeviceSetupSupported = useSelector((state: NativeDeviceRootState) =>
-        selectIsDeviceSetupSupported(state, selectSelectedDeviceKey(state)),
+        selectIsDeviceSetupSupported(state, deviceKey),
     );
     const shouldShowAutoEjectAlert = useSelector(selectShouldShowAutoEjectAlert);
     const isDevicePinLocked = useSelector((state: DeviceRootState) =>
@@ -93,9 +95,11 @@ export const useDetectDeviceError = () => {
     );
 
     const isFirmwareUpdateRequired = useSelector((state: NativeDeviceRootState) =>
-        selectIsFirmwareUpdateRequiredInApp(state, selectSelectedDeviceKey(state)),
+        selectIsFirmwareUpdateRequiredInApp(state, deviceKey),
     );
-    const deviceError = useSelector(selectDeviceError);
+    const deviceError = useSelector((state: NativeDeviceRootState) =>
+        selectDeviceError(state, selectedDevice?.key),
+    );
 
     const handleDisconnect = useCallback(() => {
         if (selectedDevice) {

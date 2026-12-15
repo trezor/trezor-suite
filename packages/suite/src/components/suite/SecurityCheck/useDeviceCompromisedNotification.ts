@@ -6,6 +6,7 @@ import {
     type RevisionCheckErrorWithNotification,
     getIsRevisionCheckErrorWithNotification,
 } from '@suite-common/firmware-authenticity';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
@@ -20,8 +21,8 @@ const revisionCheckNotifications: Record<RevisionCheckErrorWithNotification, Tra
  * duplicated with suite-native/device/src/hooks/useDeviceCompromisedNotification.ts
  * Because suite-native does not use the suite-common/toast-notification
  */
-export const useDeviceCompromisedNotification = () => {
-    const { device } = useDevice();
+export const useDeviceCompromisedNotification = (deviceKey: DeviceKey | undefined) => {
+    const { device } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     const revCheck = isDeviceAcquired(device) ? device.authenticityChecks?.firmwareRevision : null;

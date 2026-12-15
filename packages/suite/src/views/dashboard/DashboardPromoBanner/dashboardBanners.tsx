@@ -1,5 +1,5 @@
 import { type BooleanFlagKey } from '@suite/flags';
-import { type selectSelectedDevice } from '@suite-common/device';
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { DeviceModelInternal, hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 
@@ -16,7 +16,7 @@ export type BannerHandlers = {
 };
 
 export type BannerEligibilityContext = {
-    selectedDevice: ReturnType<typeof selectSelectedDevice>;
+    selectedDevice: TrezorDevice | undefined;
     isRegionRestricted: boolean;
 };
 

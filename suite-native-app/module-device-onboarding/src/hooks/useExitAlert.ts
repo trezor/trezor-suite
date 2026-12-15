@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectIsAnyDeviceSelected } from '@suite-common/device';
 import { useAlert } from '@suite-native/alerts';
 import { setWasDeviceOnboardingCancelled } from '@suite-native/device-onboarding';
 import { useFirmware } from '@suite-native/firmware';
@@ -35,7 +35,7 @@ export const useExitAlert = (handleContinueButtonPress?: () => void) => {
 
     const { translate } = useTranslate();
 
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const isAnyDeviceSelected = useSelector(selectIsAnyDeviceSelected);
     const { setIsFirmwareInstallationRunning } = useFirmware();
 
     const handleExitButtonPress = useCallback(() => {
@@ -51,7 +51,7 @@ export const useExitAlert = (handleContinueButtonPress?: () => void) => {
             ),
             secondaryButtonColorProps: { intent: 'critical', priority: 'secondary' },
             onPressPrimaryButton: () => {
-                if (selectedDevice) {
+                if (isAnyDeviceSelected) {
                     setIsFirmwareInstallationRunning(false);
                     dispatch(setWasDeviceOnboardingCancelled(true));
                     navigation.popTo(RootStackRoutes.AppTabs, {
@@ -70,8 +70,8 @@ export const useExitAlert = (handleContinueButtonPress?: () => void) => {
     }, [
         dispatch,
         handleContinueButtonPress,
+        isAnyDeviceSelected,
         navigation,
-        selectedDevice,
         setIsFirmwareInstallationRunning,
         showAlert,
         translate,

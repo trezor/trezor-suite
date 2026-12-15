@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
@@ -67,6 +68,7 @@ export const AccountsList = ({
             isSendFlow,
             networkFilter,
             tokenContract,
+            selectSelectedDeviceKey(state),
         ),
     );
 

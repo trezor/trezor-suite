@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { type CryptoId } from 'invity-api';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getCryptoId, parseCryptoId } from '@suite-common/trading';
 import { selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
@@ -18,7 +19,9 @@ export interface UseTradingFindAccountOrTokenProps {
  * Based on `accountKey` and `cryptoId` find corresponding account or its token
  */
 export function useTradingFindAccountOrToken() {
-    const accounts = useSelector(selectVisibleDeviceAccounts);
+    const accounts = useSelector(state =>
+        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
+    );
     const findAccountOrToken = useCallback(
         ({ accountKey, cryptoId }: UseTradingFindAccountOrTokenProps) => {
             const account = accounts.find(account => account.key === accountKey);

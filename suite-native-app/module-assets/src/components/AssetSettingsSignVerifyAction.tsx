@@ -47,7 +47,7 @@ export const AssetSettingsSignVerifyAction = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const signVerifyAccounts = useSelector((state: AssetTableState) =>
-        selectWalletAssetSignVerifyAccounts(state, assetKey),
+        selectWalletAssetSignVerifyAccounts(state, assetKey, undefined, deviceKey),
     );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, deviceKey),

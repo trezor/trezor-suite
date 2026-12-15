@@ -93,7 +93,7 @@ export const PassphraseModal = ({ device }: PassphraseModalProps) => {
 
     switch (discovery.status) {
         case 'progress':
-            return <DiscoveryLoader />;
+            return <DiscoveryLoader deviceKey={device.key} />;
 
         case 'passphrase-duplicate':
             return <PassphraseDuplicateModal device={device} discovery={discovery} />;

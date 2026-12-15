@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectTransactionConfirmations } from '@suite-common/wallet-core';
 import { type Account, type ChainedTransactions } from '@suite-common/wallet-types';
 import { type PendingEvmNonceStatus } from '@suite-common/wallet-utils';
@@ -34,6 +35,7 @@ export const BumpFeeModal = ({
     nonceStatus,
     nextNonce,
 }: BumpFeeModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const contextValues = useRbf({ rbfParams: tx.rbfParams, chainedTxs, account });
 
     const confirmations = useSelector(state =>
@@ -54,7 +56,7 @@ export const BumpFeeModal = ({
                             <Translation id="TR_CLOSE_WINDOW" />
                         </Modal.Button>
                     ) : (
-                        <ReplaceTxButton />
+                        <ReplaceTxButton deviceKey={selectedDeviceKey} />
                     )
                 }
                 onBackClick={onBackClick}

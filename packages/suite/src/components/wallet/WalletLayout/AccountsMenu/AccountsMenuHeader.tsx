@@ -4,7 +4,8 @@ import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
 import { selectIsCoinsFilterVisible, suiteSettingsActions } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAllAccountsToList, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Box, Column, Divider, Icon, Row, Skeleton, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -36,16 +37,20 @@ const RelativeWrapper = styled.div`
     position: relative;
 `;
 
-export const AccountsMenuHeader = () => {
+type AccountsMenuHeaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AccountsMenuHeader = ({ deviceKey }: AccountsMenuHeaderProps) => {
     const { coinFilter } = useAccountSearch();
 
-    const device = useSelector(selectSelectedDevice);
-    const accounts = useSelector(selectAllAccountsToList);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const accounts = useSelector(state => selectAllAccountsToList(state, deviceKey));
     const [isHovered, setIsHovered] = useState(false);
 
     const isEmpty = accounts.length === 0;
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const isCoinsFilterVisible = useSelector(selectIsCoinsFilterVisible);
     const { dispatch } = useServices(injectDispatch);
     const availableNetworksSymbols = useAvailableNetworkSymbols();

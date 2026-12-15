@@ -1,4 +1,4 @@
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import {
     type SuiteSyncDataRootState,
@@ -7,6 +7,7 @@ import {
     selectIsSuiteSyncFeatureAvailable,
     selectSuiteSyncInteraction,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type SettingsSliceRootState } from '@suite-native/settings';
 
@@ -18,14 +19,14 @@ export type CombinedLabelingState = SuiteSyncDataRootState &
 
 export const selectIsLabellingAllowed = (
     state: WithSuiteSyncAndDeviceState & SettingsSliceRootState & MessageSystemRootState,
+    deviceKey: DeviceKey | undefined,
 ) => {
     const isSuiteSyncFeatureAvailable = selectIsSuiteSyncFeatureAvailable(state);
-    const device = selectSelectedDevice(state);
 
     if (isSuiteSyncFeatureAvailable) {
         const suiteSyncInteraction = selectSuiteSyncInteraction(
             state,
-            device?.state?.staticSessionId ?? null,
+            selectDeviceStaticSessionId(state, deviceKey),
         );
 
         return getIsSuiteSyncLabelingActionEnabled(suiteSyncInteraction);

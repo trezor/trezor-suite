@@ -9,7 +9,11 @@ import {
     metadataLabelingActions,
     selectSelectedProviderForLabels,
 } from '@suite/metadata';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type MetadataProviderType } from '@suite-common/metadata-types';
 import { injectEnsureWalletSuiteSyncOn } from '@suite-common/suite-sync-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -42,7 +46,10 @@ export const LegacyLabelingMigrationModal = ({
     );
     const { ensureWalletSuiteSyncOn } = useServices(injectEnsureWalletSuiteSyncOn);
     const selectedProvider = useSelector(selectSelectedProviderForLabels);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const [providerLoading, setProviderLoading] = useState<MetadataProviderType | null>(null);
     const [error, setError] = useState('');
 

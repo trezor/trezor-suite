@@ -3,6 +3,7 @@ import { A } from '@mobily/ts-belt';
 import {
     type DeviceRootState,
     getIsDeviceIdValid,
+    selectDeviceByKey,
     selectDeviceFirmwareVersionArray,
     selectDeviceInstances,
     selectDeviceModel,
@@ -18,7 +19,6 @@ import {
     selectIsFirmwareUpdateRequired,
     selectIsPortfolioTrackerDevice,
     selectIsUnacquiredDevice,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import {
     type StakingRootState,
@@ -121,8 +121,7 @@ export const selectIsDeviceReadyToUseAndAuthorized = (
 ) => {
     const isDeviceReadyToUse = selectIsDeviceReadyToUse(state, deviceKey);
     const isDeviceConnectedAndAuthorized = selectIsDeviceConnectedAndAuthorized(state, deviceKey);
-    // The accounts and the discovery are those of the selected device, whatever `deviceKey` names.
-    const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state);
+    const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state, deviceKey);
 
     return isDeviceReadyToUse && isDeviceConnectedAndAuthorized && !isDiscoveredDeviceAccountless;
 };
@@ -142,13 +141,14 @@ export const selectIsDeviceConnectedAndThpUnlocked = createMemoizedSelector(
 
 export const selectDeviceError = (
     state: DeviceRootState & AccountsRootState & DiscoveryRootState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
 
     return device?.error;
 };
 
-export const selectSelectedDeviceTotalFiatBalance = createMemoizedSelector(
+export const selectDeviceTotalFiatBalance = createMemoizedSelector(
     [
         selectDeviceAccounts,
         selectCurrentFiatRates,
@@ -216,19 +216,21 @@ export const selectFirmwareRevisionCheckErrorIfEnabled = (
 
     return isCheckEnabled ? revisionCheckError : null;
 };
-export const selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled = (
+export const selectDeviceFirmwareRevisionCheckErrorIfEnabled = (
     state: FwAuthenticityCheckState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     if (!device) return null;
 
     return selectFirmwareRevisionCheckErrorIfEnabled(state, device);
 };
 export const selectShouldRetryFirmwareRevisionCheckError = (
     state: FwAuthenticityCheckState,
+    deviceKey: DeviceKey | undefined,
 ): boolean =>
     getIsRetriableRevisionCheckError(
-        selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled(state),
+        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, deviceKey),
     );
 
 /**
@@ -239,10 +241,11 @@ export const selectHasFirmwareAuthenticityCheckHardFailed = createMemoizedSelect
     revisionError => getIsHardRevisionCheckError(revisionError), // FW hash check to be implemented
 );
 
-export const selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice = (
+export const selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey = (
     state: FwAuthenticityCheckState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     if (!device) return false;
 
     return selectHasFirmwareAuthenticityCheckHardFailed(state, device);
@@ -256,10 +259,11 @@ export const selectIsEntropyCheckEnabledAndFailed = createMemoizedSelector(
     ],
     (isFeatureEnabled, isEntropyCheckFailed) => isFeatureEnabled && isEntropyCheckFailed,
 );
-export const selectIsEntropyCheckEnabledAndFailedForSelectedDevice = (
+export const selectIsEntropyCheckEnabledAndFailedByDeviceKey = (
     state: FwAuthenticityCheckState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     if (!device) return false;
 
     return selectIsEntropyCheckEnabledAndFailed(state, device.id);

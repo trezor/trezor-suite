@@ -4,22 +4,31 @@ import { type CryptoId } from 'invity-api';
 
 import { setConnectionModal, setConnectionMode } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { cryptoIdToNetworkSymbol, parseCryptoId, useTradingUtils } from '@suite-common/trading';
-import { changeCoinVisibilityThunk, selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import {
+    type DiscoveryRootState,
+    changeCoinVisibilityThunk,
+    selectHasRunningDiscovery,
+} from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 type ReceiveAccountActivateNetworkButtonProps = {
+    deviceKey: DeviceKey | undefined;
     cryptoId: CryptoId;
 };
 
 export const ReceiveAccountActivateNetworkButton = ({
+    deviceKey,
     cryptoId,
 }: ReceiveAccountActivateNetworkButtonProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
 
     const { dispatch } = useServices(injectDispatch);
     const { cryptoIdToPlatformName, cryptoIdToCoinName } = useTradingUtils();

@@ -58,14 +58,15 @@ export const AssetSettingsWrapAssetAction = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const holdingAccountKeys = useSelector((state: AssetTableState) =>
-        selectWalletAssetHoldingAccountKeys(state, assetKey),
+        selectWalletAssetHoldingAccountKeys(state, assetKey, deviceKey),
     );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, deviceKey),
     );
     const isDevUtilsEnabled = useAtomValue(isDevUtilsEnabledAtom);
     const { isDisabled, content, variant } = useMessageSystemWrappedNative(flow);
-    const { isFirmwareSupported, showFirmwareUpdateAlert } = useWrappedNativeFirmwareUpdateAlert();
+    const { isFirmwareSupported, showFirmwareUpdateAlert } =
+        useWrappedNativeFirmwareUpdateAlert(deviceKey);
     const navigateToWrapFlow = useNavigateToWrappedNativeFlow(networkSymbol);
 
     const wrappedNativeFlowEntry = getWrappedNativeTokenEntries({

@@ -16,7 +16,7 @@ type DeviceLabelProps = {
 };
 
 export const DeviceLabel = ({ deviceKey, isDeviceLocked }: DeviceLabelProps) => {
-    const { form, handleSubmit } = useChangeDeviceLabel();
+    const { form, handleSubmit } = useChangeDeviceLabel(deviceKey);
 
     const onSubmit = useCallback(
         (event: React.MouseEvent<HTMLButtonElement>) => {

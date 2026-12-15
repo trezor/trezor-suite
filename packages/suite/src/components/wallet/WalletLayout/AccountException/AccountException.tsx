@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type SelectedAccountException } from '@suite-common/wallet-types';
 import { Column, H2 } from '@trezor/components';
 
@@ -10,6 +11,7 @@ import { DiscoveryFailed } from './DiscoveryFailed';
 const getExceptionPage = (
     loader: SelectedAccountException['loader'],
     network: SelectedAccountException['network'],
+    deviceKey: DeviceKey | undefined,
 ) => {
     switch (loader) {
         case 'discovery-error':
@@ -17,9 +19,9 @@ const getExceptionPage = (
         case 'discovery-empty':
             return <DiscoveryEmpty />;
         case 'account-not-enabled':
-            return <AccountNotEnabled network={network!} />;
+            return <AccountNotEnabled network={network!} deviceKey={deviceKey} />;
         case 'account-not-loaded':
-            return <AccountNotLoaded />;
+            return <AccountNotLoaded deviceKey={deviceKey} />;
         case 'account-not-exists':
             return <AccountNotExists />;
         // no default
@@ -29,10 +31,11 @@ const getExceptionPage = (
 interface AccountExceptionProps {
     loader: SelectedAccountException['loader'];
     network: SelectedAccountException['network'];
+    deviceKey: DeviceKey | undefined;
 }
 
-export const AccountException = ({ loader, network }: AccountExceptionProps) => {
-    const page = getExceptionPage(loader, network);
+export const AccountException = ({ loader, network, deviceKey }: AccountExceptionProps) => {
+    const page = getExceptionPage(loader, network, deviceKey);
 
     if (page) {
         return (

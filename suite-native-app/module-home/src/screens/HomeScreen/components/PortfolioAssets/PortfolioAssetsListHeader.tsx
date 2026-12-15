@@ -19,7 +19,7 @@ export const PortfolioAssetsListHeader = ({
     <>
         <PortfolioAssetsHeader deviceKey={deviceKey} />
         <PortfolioAssetsSectionHeader onViewOptionsPress={onViewOptionsPress} />
-        <AccountsRediscoveryNeededWarning marginBottom="sp16" />
+        <AccountsRediscoveryNeededWarning deviceKey={deviceKey} marginBottom="sp16" />
         {isNewBannerVisible && <PortfolioAssetsNewBanner />}
     </>
 );

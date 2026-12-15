@@ -9,6 +9,7 @@ import {
     type MessageSystemRootState,
     selectIsFeatureEnabled,
 } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     getProviderTransactionDeadline,
     getSimulatedReceiveAmount,
@@ -48,10 +49,11 @@ import { TradingInfoItem } from '../TradingInfo/TradingInfoItem';
 import { getTradingNetworkFeeEdit } from '../TradingInfo/getTradingNetworkFeeEdit';
 
 type TradingOfferExchangeProps = {
+    deviceKey: DeviceKey | undefined;
     stepLabel?: ReactNode;
 };
 
-export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) => {
+export const TradingOfferExchange = ({ deviceKey, stepLabel }: TradingOfferExchangeProps) => {
     const { handleClick, disabled } = useAsyncClickHandler();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const formStep = useSelector(selectTradingExchangeFormStep);
@@ -70,7 +72,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
     const ensureDeviceReady = useDeviceReadyGuardWithToast(sendAccount?.deviceState);
 
     const { feeInfo, composeFormState, applySelectedFee, composableFeeLevels } =
-        useTradingExchangeConfirmFees(sendAccount);
+        useTradingExchangeConfirmFees(sendAccount, deviceKey);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);

@@ -1,6 +1,7 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -13,14 +14,18 @@ import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStakin
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
 
-export const UnstakeButton = () => {
+type UnstakeButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const UnstakeButton = ({ deviceKey }: UnstakeButtonProps) => {
     // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to
     // `useWatch` or out of render.
     'use no memo';
 
-    const deviceStatus = useEarnDeviceStatus();
-    const { device, isLocked } = useDevice();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
+    const { device, isLocked } = useDevice(deviceKey);
     const {
         account,
         network,
@@ -53,7 +58,7 @@ export const UnstakeButton = () => {
         isCardanoBalanceEmpty ||
         isTransactionMissing ||
         (isDeviceConnected && isLocked());
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const areFeesLoading = useSelector(state => selectAreFeesLoading(state, network.symbol));
 
     const onWithdrawalClick = () => {

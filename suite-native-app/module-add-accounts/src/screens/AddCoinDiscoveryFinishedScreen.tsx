@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -28,11 +28,12 @@ export const AddCoinDiscoveryFinishedScreen = ({
     AddCoinAccountStackParamList,
     AddCoinAccountStackRoutes.AddCoinDiscoveryFinished
 >) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { networkSymbol, flowType, earnFlowParams } = route.params;
 
     const { applyStyle } = useNativeStyles();
     const accounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectDeviceAccountsByNetworkSymbol(state, networkSymbol),
+        selectDeviceAccountsByNetworkSymbol(state, networkSymbol, selectedDeviceKey),
     ).filter(a => !a.empty);
     const {
         navigateToSuccessorScreen,
@@ -42,7 +43,7 @@ export const AddCoinDiscoveryFinishedScreen = ({
         handleAccountTypeSelection,
         getAccountTypeToBeAddedName,
         bottomSheetRef,
-    } = useAddCoinAccount();
+    } = useAddCoinAccount(selectedDeviceKey);
 
     const handleSelectedAccount = (account: Account) =>
         navigateToSuccessorScreen({

@@ -1,5 +1,5 @@
 import { torActions } from '@suite/tor';
-import { deviceActions } from '@suite-common/device';
+import { deviceActions, selectSelectedDeviceKey } from '@suite-common/device';
 import { geolocationActions } from '@suite-common/geolocation';
 import {
     categorizeMessages,
@@ -34,7 +34,10 @@ const messageSystemMiddleware = createMiddleware((action, { next, dispatch, getS
 
     if (actions.includes(action.type)) {
         const config = selectMessageSystemConfig(getState());
-        const validationParams = selectMessageSystemValidationParams(getState());
+        const validationParams = selectMessageSystemValidationParams(
+            getState(),
+            selectSelectedDeviceKey(getState()),
+        );
 
         const validMessages = getValidMessages(config, validationParams);
         const validExperimentIds = getValidExperimentIds(config, validationParams);

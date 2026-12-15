@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box } from '@suite-native/atoms';
 import {
     ConfirmOnTrezorWrapper,
@@ -11,7 +12,13 @@ import { DeviceManager } from '@suite-native/device-manager';
 
 import { AddressConfirmation } from './AddressConfirmation';
 
-export const AddressConfirmationScreenContent = () => {
+type AddressConfirmationScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AddressConfirmationScreenContent = ({
+    deviceKey,
+}: AddressConfirmationScreenContentProps) => {
     const popupCall = useSelector(selectConnectPopupCall);
     const { confirmOnTrezorRef, revealConfirmOnTrezorSheet, closeSheet } =
         useConfirmOnTrezorController();
@@ -38,7 +45,7 @@ export const AddressConfirmationScreenContent = () => {
                 <DeviceManager />
             </Box>
             <Box paddingTop="sp16" flex={1}>
-                <AddressConfirmation />
+                <AddressConfirmation deviceKey={deviceKey} />
             </Box>
         </ConfirmOnTrezorWrapper>
     );

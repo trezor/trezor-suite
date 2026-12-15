@@ -1,16 +1,18 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 
 interface DeviceLabelProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const Brightness = ({ isDeviceLocked }: DeviceLabelProps) => {
-    const { device } = useDevice();
+export const Brightness = ({ deviceKey, isDeviceLocked }: DeviceLabelProps) => {
+    const { device } = useDevice(deviceKey);
     const { analytics } = useServices(injectDesktopAnalytics);
     const isSupportedDevice = device?.features?.capabilities?.includes('Capability_Brightness');
 

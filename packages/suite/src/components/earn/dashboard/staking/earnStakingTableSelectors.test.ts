@@ -13,6 +13,7 @@ import {
 import {
     ADA,
     BTC,
+    DEVICE_KEY,
     ETH,
     SOL,
     THOD,
@@ -64,7 +65,7 @@ const createState = (overrides: Parameters<typeof createEarnStakingTableState>[0
 
 describe('selectEarnStakingStakedAccounts', () => {
     it('lists the accounts with an active mainnet position', () => {
-        expect(selectEarnStakingStakedAccounts(createState())).toEqual([ethStaked]);
+        expect(selectEarnStakingStakedAccounts(createState(), DEVICE_KEY)).toEqual([ethStaked]);
     });
 
     it('lists an account whose position is active on unclaimed rewards alone', () => {
@@ -81,15 +82,15 @@ describe('selectEarnStakingStakedAccounts', () => {
             },
         });
 
-        expect(selectEarnStakingStakedAccounts(state)).toEqual([trxRewardsOnly]);
-        expect(selectEarnStakingUnderfundedAccounts(state)).toEqual([]);
+        expect(selectEarnStakingStakedAccounts(state, DEVICE_KEY)).toEqual([trxRewardsOnly]);
+        expect(selectEarnStakingUnderfundedAccounts(state, DEVICE_KEY)).toEqual([]);
     });
 
     it('keeps its reference while its content is the same', () => {
         const state = createState();
 
-        expect(selectEarnStakingStakedAccounts({ ...state })).toBe(
-            selectEarnStakingStakedAccounts(state),
+        expect(selectEarnStakingStakedAccounts({ ...state }, DEVICE_KEY)).toBe(
+            selectEarnStakingStakedAccounts(state, DEVICE_KEY),
         );
     });
 
@@ -109,6 +110,7 @@ describe('selectEarnStakingStakedAccounts', () => {
                         ],
                     },
                 }),
+                DEVICE_KEY,
             ),
         ).toEqual([ethStaked]);
     });
@@ -118,27 +120,31 @@ describe('the accounts without a position', () => {
     it('splits them on the dashboard minimum of the network product', () => {
         const state = createState();
 
-        expect(selectEarnStakingStakeableAccounts(state)).toEqual([ethStakeable]);
-        expect(selectEarnStakingUnderfundedAccounts(state)).toEqual([ethUnderfunded, solEmpty]);
+        expect(selectEarnStakingStakeableAccounts(state, DEVICE_KEY)).toEqual([ethStakeable]);
+        expect(selectEarnStakingUnderfundedAccounts(state, DEVICE_KEY)).toEqual([
+            ethUnderfunded,
+            solEmpty,
+        ]);
     });
 
     it('leaves out testnets and networks without a product', () => {
         const state = createState({ accounts: [thodStaked, btcAccount], positions: {} });
 
-        expect(selectEarnStakingStakeableAccounts(state)).toEqual([]);
-        expect(selectEarnStakingUnderfundedAccounts(state)).toEqual([]);
+        expect(selectEarnStakingStakeableAccounts(state, DEVICE_KEY)).toEqual([]);
+        expect(selectEarnStakingUnderfundedAccounts(state, DEVICE_KEY)).toEqual([]);
     });
 });
 
 describe('selectEarnStakingActivateSymbols', () => {
     it('names the supported mainnet networks without an account, in network order', () => {
-        expect(selectEarnStakingActivateSymbols(createState())).toEqual([ADA, TRX]);
+        expect(selectEarnStakingActivateSymbols(createState(), DEVICE_KEY)).toEqual([ADA, TRX]);
     });
 
     it('leaves out a network the device does not support', () => {
         expect(
             selectEarnStakingActivateSymbols(
                 createState({ unavailableCapabilities: { [ADA]: 'no-support' } }),
+                DEVICE_KEY,
             ),
         ).toEqual([TRX]);
     });
@@ -147,6 +153,7 @@ describe('selectEarnStakingActivateSymbols', () => {
         expect(
             selectEarnStakingActivateSymbols(
                 createState({ messageSystem: messageSystemWithStakeOff('ada.staking.stake') }),
+                DEVICE_KEY,
             ),
         ).toEqual([TRX]);
     });
@@ -154,7 +161,7 @@ describe('selectEarnStakingActivateSymbols', () => {
 
 describe('selectEarnStakingAvailableCount', () => {
     it('counts each mainnet network the device supports or has an account on once', () => {
-        expect(selectEarnStakingAvailableCount(createState())).toBe(4);
+        expect(selectEarnStakingAvailableCount(createState(), DEVICE_KEY)).toBe(4);
     });
 
     it('still counts a network the device cannot activate while an account exists', () => {
@@ -167,6 +174,7 @@ describe('selectEarnStakingAvailableCount', () => {
                         [TRX]: 'no-support',
                     },
                 }),
+                DEVICE_KEY,
             ),
         ).toBe(2);
     });
@@ -174,7 +182,7 @@ describe('selectEarnStakingAvailableCount', () => {
 
 describe('selectEarnStakingFiatAmountsByAccountKey', () => {
     it('values the stake of a staked account and the balance of the others', () => {
-        expect(selectEarnStakingFiatAmountsByAccountKey(createState())).toEqual({
+        expect(selectEarnStakingFiatAmountsByAccountKey(createState(), DEVICE_KEY)).toEqual({
             [ethStaked.key]: '6000',
             [ethStakeable.key]: '1500',
             [ethUnderfunded.key]: '30',
@@ -185,8 +193,8 @@ describe('selectEarnStakingFiatAmountsByAccountKey', () => {
     it('keeps its reference while its content is the same', () => {
         const state = createState();
 
-        expect(selectEarnStakingFiatAmountsByAccountKey({ ...state })).toBe(
-            selectEarnStakingFiatAmountsByAccountKey(state),
+        expect(selectEarnStakingFiatAmountsByAccountKey({ ...state }, DEVICE_KEY)).toBe(
+            selectEarnStakingFiatAmountsByAccountKey(state, DEVICE_KEY),
         );
     });
 
@@ -203,9 +211,15 @@ describe('selectEarnStakingFiatAmountsByAccountKey', () => {
             },
         });
 
-        const valuedAt3000 = selectEarnStakingFiatAmountsByAccountKey(state);
-        const valuedAt3100 = selectEarnStakingFiatAmountsByAccountKey(withEthRate(3100));
-        const valuedAt3000Again = selectEarnStakingFiatAmountsByAccountKey(withEthRate(3000));
+        const valuedAt3000 = selectEarnStakingFiatAmountsByAccountKey(state, DEVICE_KEY);
+        const valuedAt3100 = selectEarnStakingFiatAmountsByAccountKey(
+            withEthRate(3100),
+            DEVICE_KEY,
+        );
+        const valuedAt3000Again = selectEarnStakingFiatAmountsByAccountKey(
+            withEthRate(3000),
+            DEVICE_KEY,
+        );
 
         expect(valuedAt3100[ethStaked.key]).toBe('6200');
         expect(valuedAt3000Again).toEqual(valuedAt3000);

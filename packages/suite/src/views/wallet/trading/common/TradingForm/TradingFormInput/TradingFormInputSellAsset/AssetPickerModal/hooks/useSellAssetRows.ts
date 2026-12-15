@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useThrottle } from 'react-use';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { selectVisibleDeviceAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
@@ -21,7 +22,9 @@ export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsProps)
     assetRows: AssetRowOption[];
     networks: NetworkSymbol[];
 } {
-    const accounts = useSelector(selectVisibleDeviceAccountsWithSuiteSyncLabel);
+    const accounts = useSelector(state =>
+        selectVisibleDeviceAccountsWithSuiteSyncLabel(state, selectSelectedDeviceKey(state)),
+    );
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const fiatRates = useSelector(selectCurrentFiatRates);
     const baseCurrencyCode = useSelector(selectBaseCurrency);

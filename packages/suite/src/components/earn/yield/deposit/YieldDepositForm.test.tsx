@@ -84,7 +84,7 @@ jest.mock('../common/YieldApproveStep', () => ({
 const renderDepositForm = () =>
     render(
         <ServicesProvider services={services}>
-            <YieldDepositForm />
+            <YieldDepositForm deviceKey={undefined} />
         </ServicesProvider>,
     );
 

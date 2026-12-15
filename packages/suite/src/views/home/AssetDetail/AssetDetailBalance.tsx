@@ -11,6 +11,7 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAccountsCountByAssetKey,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { Card, Column, Row, Skeleton, Text, TextButton } from '@trezor/components';
@@ -56,14 +57,20 @@ export const AssetDetailBalanceSkeleton = () => {
 export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
     const { BaseCurrencyAmountFormatter } = useFormatters();
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
     );
-    const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey));
-    const fiatValue = useSelector(state => selectListedWalletAssetFiatValue(state, assetKey));
-    const accountCount = useSelector(state => selectWalletAccountsCountByAssetKey(state, assetKey));
+    const amount = useSelector(state =>
+        selectListedWalletAssetAmount(state, assetKey, selectSelectedDeviceKey(state)),
+    );
+    const fiatValue = useSelector(state =>
+        selectListedWalletAssetFiatValue(state, assetKey, selectSelectedDeviceKey(state)),
+    );
+    const accountCount = useSelector(state =>
+        selectWalletAccountsCountByAssetKey(state, assetKey, selectSelectedDeviceKey(state)),
+    );
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
 
     if (networkSymbol === undefined || amount === undefined) {

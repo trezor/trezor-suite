@@ -2,6 +2,7 @@ import { injectDesktopAnalytics } from '@suite/analytics';
 import { type TranslationKey } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type WrappedNativeFlowType,
     selectIsWrappedNativeFlowSupported,
@@ -40,7 +41,9 @@ export type WrappedNativeFirmwareModal = {
 /** Opens the Wrap or Unwrap form of an account, or asks for newer firmware where it cannot sign it. */
 export const useStartWrappedNativeFlow = (from: WrappedNativeFlowOrigin) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const isFlowSupported = useSelector(selectIsWrappedNativeFlowSupported);
+    const isFlowSupported = useSelector(state =>
+        selectIsWrappedNativeFlowSupported(state, selectSelectedDeviceKey(state)),
+    );
     const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
         useFirmwareUpgradeModal();
 

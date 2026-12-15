@@ -2,7 +2,11 @@ import { type ReactNode, useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { gotoThunk, selectRouterApp } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectThpStep } from '@suite-common/thp';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -35,7 +39,10 @@ export const Onboarding = ({ sidebar }: OnboardingProps) => {
     const { dispatch } = useServices(injectDispatch);
 
     const { activeStepId, isActive } = useOnboarding();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const routerApp = useSelector(selectRouterApp);
     const canStartOnboarding = useSelector(selectCanStartOnboarding);
     const thpStep = useSelector(selectThpStep);
@@ -99,7 +106,7 @@ export const Onboarding = ({ sidebar }: OnboardingProps) => {
 
     return (
         <OnboardingLayout sidebar={sidebar}>
-            <UnexpectedState>
+            <UnexpectedState deviceKey={selectedDeviceKey}>
                 <StepComponent />
             </UnexpectedState>
         </OnboardingLayout>

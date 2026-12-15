@@ -9,6 +9,7 @@ import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { type AssetFiatBalance } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectHasTradingBuyProviders,
     selectTradingActiveSection,
@@ -16,6 +17,7 @@ import {
 } from '@suite-common/trading';
 import { getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import {
+    type WalletCoreCompoundRootState,
     selectAllAccountsToList,
     selectBaseCurrency,
     selectCurrentFiatRates,
@@ -52,7 +54,10 @@ import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
-import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import {
+    type DiscoveryOverallStatusState,
+    selectDiscoveryOverallStatus,
+} from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { AssetCard, AssetCardSkeleton } from './AssetCard/AssetCard';
 import { type AssetData } from './AssetData';
@@ -100,8 +105,12 @@ export const AssetsView = () => {
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { isDiscoveryRunning } = useDiscovery();
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
-    const accounts = useSelector(selectAllAccountsToList);
+    const discoveryStatus = useSelector((state: DiscoveryOverallStatusState) =>
+        selectDiscoveryOverallStatus(state, selectSelectedDeviceKey(state)),
+    );
+    const accounts = useSelector((state: WalletCoreCompoundRootState) =>
+        selectAllAccountsToList(state, selectSelectedDeviceKey(state)),
+    );
     const { supportedMainnets } = useNetworkSupport();
     const { isBelowTablet } = useLayoutSize();
 

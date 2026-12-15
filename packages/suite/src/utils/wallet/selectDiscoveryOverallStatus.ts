@@ -1,10 +1,6 @@
-import {
-    type DeviceRootState,
-    selectSelectedDevice,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     type DiscoveryRootState,
@@ -12,7 +8,7 @@ import {
     isDiscoveryInProgress,
     selectAccountsByDeviceState,
     selectDeviceSupportedNetworks,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
     selectWalletSettings,
 } from '@suite-common/wallet-core';
 import { type Account, type DiscoveryStatus } from '@suite-common/wallet-types';
@@ -103,10 +99,11 @@ const getDiscoveryStatus = ({
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<DiscoveryOverallStatusState>();
 
-const selectSelectedDeviceAccounts = (
+const selectDeviceAccountsByDeviceKey = (
     state: DiscoveryOverallStatusState,
+    deviceKey: DeviceKey | undefined,
 ): Account[] | undefined => {
-    const deviceState = selectSelectedDevice(state)?.state;
+    const deviceState = selectDeviceByKey(state, deviceKey)?.state;
 
     return deviceState && selectAccountsByDeviceState(state, deviceState);
 };
@@ -114,11 +111,10 @@ const selectSelectedDeviceAccounts = (
 // TODO move this selector somewhere more sensible
 export const selectDiscoveryOverallStatus = createMemoizedSelector(
     [
-        selectSelectedDevice,
-        (state: DeviceRootState & NetworksRootState) =>
-            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
-        selectSelectedDeviceAccounts,
-        selectDiscoveryForSelectedDevice,
+        selectDeviceByKey,
+        selectDeviceSupportedNetworks,
+        selectDeviceAccountsByDeviceKey,
+        selectDiscovery,
         selectWalletSettings,
     ],
     (device, deviceSupportedNetworks, accounts, discovery, walletSettings) =>
@@ -131,5 +127,7 @@ export const selectDiscoveryOverallStatus = createMemoizedSelector(
         }),
 );
 
-export const selectHasDiscoveryFailed = (state: DiscoveryOverallStatusState) =>
-    selectDiscoveryOverallStatus(state)?.type === 'discovery-failed';
+export const selectHasDiscoveryFailed = (
+    state: DiscoveryOverallStatusState,
+    deviceKey: DeviceKey | undefined,
+) => selectDiscoveryOverallStatus(state, deviceKey)?.type === 'discovery-failed';

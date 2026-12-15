@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { CommonActions, StackActions, useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type StakingRootState, selectIsStakingAccountActive } from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
@@ -41,7 +42,13 @@ export const useEarnReviewBackNavigation = ({
     isPushing,
 }: UseEarnReviewBackNavigationParams) => {
     const isTransactionReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsTransactionReviewInProgress(state, formType, accountKey),
+        selectIsTransactionReviewInProgress(
+            state,
+            formType,
+            accountKey,
+            undefined,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),

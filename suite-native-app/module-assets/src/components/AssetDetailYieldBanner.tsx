@@ -9,6 +9,7 @@ import {
     selectWalletAssetTokenDecimals,
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { injectNativeAnalytics } from '@suite-native/analytics';
@@ -35,10 +36,10 @@ export const AssetDetailYieldBanner = () => {
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const tokenSymbol = useSelector((state: AssetTableState) =>
-        selectWalletAssetTokenSymbol(state, assetKey),
+        selectWalletAssetTokenSymbol(state, assetKey, undefined, selectSelectedDeviceKey(state)),
     );
     const tokenDecimals = useSelector((state: AssetTableState) =>
-        selectWalletAssetTokenDecimals(state, assetKey),
+        selectWalletAssetTokenDecimals(state, assetKey, undefined, selectSelectedDeviceKey(state)),
     );
     const bannerKey = `${networkSymbol}-${tokenContract?.toLowerCase()}`;
     const isBannerClosed = useSelector((state: BannerFlagsSliceRootState) =>

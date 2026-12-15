@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { cancelDiscoveryThunk } from '@suite-common/wallet-core';
 import { Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -15,7 +19,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 export const PassphraseEnterOnTrezorScreen = () => {
     const { dispatch } = useServices(injectDispatch);
     const navigateToInitialScreen = useNavigateToInitialScreen();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const handleCancel = () => {
         if (device) {
@@ -26,6 +33,7 @@ export const PassphraseEnterOnTrezorScreen = () => {
 
     return (
         <PassphraseContentScreenWrapper
+            deviceKey={selectedDeviceKey}
             title={<Translation id="modulePassphrase.title" />}
             subtitle={
                 <Translation
@@ -36,7 +44,10 @@ export const PassphraseEnterOnTrezorScreen = () => {
                 />
             }
         >
-            <PassphraseEnterOnTrezorScreenContent onCancel={handleCancel} />
+            <PassphraseEnterOnTrezorScreenContent
+                deviceKey={selectedDeviceKey}
+                onCancel={handleCancel}
+            />
         </PassphraseContentScreenWrapper>
     );
 };

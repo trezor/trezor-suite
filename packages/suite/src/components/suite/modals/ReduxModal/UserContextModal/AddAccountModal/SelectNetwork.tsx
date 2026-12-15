@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Network } from '@suite-common/wallet-config';
 import { Button, Column, Row, Text, Tooltip } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -8,6 +9,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { NetworkList } from '#src/components/suite/NetworkList/NetworkList';
 
 type SelectNetworkProps = {
+    deviceKey: DeviceKey | undefined;
     networks: Network[];
     enabledNetworkSymbols: NetworkSymbol[];
     accountCounts: Partial<Record<NetworkSymbol, number>>;
@@ -20,6 +22,7 @@ type SelectNetworkProps = {
 };
 
 export const SelectNetwork = ({
+    deviceKey,
     networks,
     enabledNetworkSymbols,
     accountCounts,
@@ -37,6 +40,7 @@ export const SelectNetwork = ({
     return (
         <Column gap={12}>
             <NetworkList
+                deviceKey={deviceKey}
                 onClick={handleNetworkSelection}
                 networks={networks}
                 enabledNetworks={enabledNetworkSymbols}

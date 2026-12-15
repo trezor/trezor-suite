@@ -2,6 +2,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -11,6 +12,8 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 
 import { selectRoutedAssetTradeAccountKeys } from './selectRoutedAssetTradeAccountKeys';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ethSymbol = asNetworkSymbol('eth');
 const btcSymbol = asNetworkSymbol('btc');
@@ -36,7 +39,10 @@ const buildState = (
         device: {
             devices: [],
             buttonRequestsByPath: {},
-            selectedDevice: mockSuiteDevice({ state: { staticSessionId: deviceState } }),
+            selectedDevice: mockSuiteDevice({
+                key: DEVICE_KEY,
+                state: { staticSessionId: deviceState },
+            }),
         },
         networks: mockNetworksState([btcSymbol, ethSymbol]),
         debug: { showDebugMenu: false },
@@ -65,7 +71,7 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
             contractAddress: usdcContract,
         });
 
-        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+        expect(selectRoutedAssetTradeAccountKeys(state, DEVICE_KEY)).toEqual({
             buy: withoutUsdc.key,
             sell: withUsdc.key,
         });
@@ -81,7 +87,7 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
         const funded = account(btcSymbol, 2, { balance: '2', formattedBalance: '2' });
         const state = buildState([coinjoin, empty, funded], { symbol: btcSymbol });
 
-        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+        expect(selectRoutedAssetTradeAccountKeys(state, DEVICE_KEY)).toEqual({
             buy: empty.key,
             sell: funded.key,
         });
@@ -91,7 +97,7 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
         const empty = account(ethSymbol, 0);
         const state = buildState([empty], { symbol: ethSymbol });
 
-        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+        expect(selectRoutedAssetTradeAccountKeys(state, DEVICE_KEY)).toEqual({
             buy: empty.key,
             sell: undefined,
         });
@@ -106,7 +112,7 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
             contractAddress: usdcContract,
         });
 
-        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+        expect(selectRoutedAssetTradeAccountKeys(state, DEVICE_KEY)).toEqual({
             buy: emptied.key,
             sell: undefined,
         });
@@ -122,7 +128,7 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
             },
         );
 
-        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+        expect(selectRoutedAssetTradeAccountKeys(state, DEVICE_KEY)).toEqual({
             buy: stakedOnly.key,
             sell: undefined,
         });
@@ -131,7 +137,7 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
     it('offers nothing when the route has no asset', () => {
         const state = buildState([account(ethSymbol, 0, { balance: '1' })], undefined);
 
-        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+        expect(selectRoutedAssetTradeAccountKeys(state, DEVICE_KEY)).toEqual({
             buy: undefined,
             sell: undefined,
         });

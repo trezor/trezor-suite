@@ -2,12 +2,15 @@ import { type ReactNode, useRef } from 'react';
 
 import { type SelectedAccountState } from '@suite/account';
 import { type TranslationKey, useTranslation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Skeleton } from '@trezor/components';
 import { type PrimitiveType, exhaustive } from '@trezor/type-utils';
 
 import { PageHeader } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageHeader';
 import { useLayout } from '#src/hooks/suite/useLayout';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { AccountHeaderProvider } from '#src/support/suite/AccountHeaderProvider';
 
 import { AccountBanners } from './AccountBanners/AccountBanners';
@@ -30,10 +33,11 @@ const WalletPageHeader = ({ balanceSectionRef, account, isSubpage }: WalletPageH
 
 type WalletBodyProps = {
     account: SelectedAccountState;
+    deviceKey: DeviceKey | undefined;
     children?: ReactNode;
 };
 
-const WalletBody = ({ account, children }: WalletBodyProps) => {
+const WalletBody = ({ account, deviceKey, children }: WalletBodyProps) => {
     const { status, account: selectedAccount, loader, network } = account;
 
     switch (status) {
@@ -53,7 +57,11 @@ const WalletBody = ({ account, children }: WalletBodyProps) => {
         }
 
         case 'exception':
-            return children ?? <AccountException loader={loader} network={network} />;
+            return (
+                children ?? (
+                    <AccountException loader={loader} network={network} deviceKey={deviceKey} />
+                )
+            );
 
         case 'loaded':
         case 'none':
@@ -80,6 +88,7 @@ export const WalletLayout = ({
     children,
 }: WalletLayoutProps) => {
     const { translationString } = useTranslation();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const l10nTitle = translationString(title, titleValues);
     const balanceSectionRef = useRef<HTMLDivElement>(null);
 
@@ -95,8 +104,10 @@ export const WalletLayout = ({
     return (
         <AccountHeaderProvider balanceSectionRef={balanceSectionRef}>
             <Column gap={40}>
-                <AccountBanners account={account.account} />
-                <WalletBody account={account}>{children}</WalletBody>
+                <AccountBanners account={account.account} deviceKey={selectedDeviceKey} />
+                <WalletBody account={account} deviceKey={selectedDeviceKey}>
+                    {children}
+                </WalletBody>
             </Column>
         </AccountHeaderProvider>
     );

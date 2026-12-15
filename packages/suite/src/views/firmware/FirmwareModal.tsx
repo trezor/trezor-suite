@@ -7,7 +7,12 @@ import {
 import { closeModal } from '@suite/modal';
 import { closeModalAppThunk } from '@suite/router';
 import { ThpPairingStep } from '@suite/thp';
-import { acquireDeviceThunk, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    acquireDeviceThunk,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -38,7 +43,10 @@ export const FirmwareModal = ({
 }: FirmwareModalProps) => {
     const { resetReducer, status, setStatus, deviceWillBeWiped, error } =
         useFirmwareDesktopUpdate();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const { dispatch } = useServices(injectDispatch);
     const [isChecked, setIsChecked] = useState(false);
@@ -70,6 +78,7 @@ export const FirmwareModal = ({
                         setStatus={setStatus}
                         isCustomFirmwareUploaded={isCustomFirmwareUploaded}
                         modalHeading={heading}
+                        deviceKey={selectedDeviceKey}
                     >
                         {children}
                     </StepInitial>
@@ -84,6 +93,7 @@ export const FirmwareModal = ({
                         isChecked={isChecked}
                         modalHeading={heading}
                         install={install}
+                        deviceKey={selectedDeviceKey}
                     />
                 );
             case 'started':
@@ -99,6 +109,7 @@ export const FirmwareModal = ({
 
                 return (
                     <StepStarted
+                        deviceKey={selectedDeviceKey}
                         modalHeading={heading}
                         install={install}
                         onPromptClose={handleClose}
@@ -111,6 +122,7 @@ export const FirmwareModal = ({
             case 'done':
                 return (
                     <StepDone
+                        deviceKey={selectedDeviceKey}
                         modalHeading={heading}
                         install={install}
                         onClose={handleClose}

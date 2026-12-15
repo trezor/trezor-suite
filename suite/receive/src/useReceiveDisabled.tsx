@@ -12,7 +12,7 @@ import { Tooltip } from '@trezor/components';
 
 export const useReceiveDisabled = (deviceKey: DeviceKey | undefined) => {
     const isAuthenticityCheckFailed = useSelector((state: AuthenticityChecksRootState) =>
-        selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(state),
+        selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(state, deviceKey),
     );
     const isDeviceBackupUnfinished = useSelector((state: AuthenticityChecksRootState) =>
         selectIsDeviceBackupUnfinished(state, deviceKey),

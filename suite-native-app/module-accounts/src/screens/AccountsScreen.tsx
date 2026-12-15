@@ -54,7 +54,10 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
                     networkFilterType="accounts"
                     noHeaderPaddingTop
                 >
-                    <AccountsRediscoveryNeededWarning marginBottom="sp16" />
+                    <AccountsRediscoveryNeededWarning
+                        deviceKey={selectedDeviceKey}
+                        marginBottom="sp16"
+                    />
                 </AccountsListWithFilter>
             </Screen>
         </ScreenPerformanceRoot>

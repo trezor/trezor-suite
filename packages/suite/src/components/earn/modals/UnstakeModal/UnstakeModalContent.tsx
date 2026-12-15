@@ -1,6 +1,7 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { type Account } from '@suite-common/wallet-types';
 import { CollapsibleBox, Column, Grid, H3, Modal } from '@trezor/components';
@@ -16,9 +17,10 @@ import { EarnWithdrawingInfo } from '../EarnInANutshell/components/EarnWithdrawi
 type UnstakeModalContentProps = {
     onCancel?: () => void;
     account: Account;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const UnstakeModalContent = ({ onCancel, account }: UnstakeModalContentProps) => {
+export const UnstakeModalContent = ({ onCancel, account, deviceKey }: UnstakeModalContentProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const withdrawalContextValues = useWithdrawalForm({ account });
     const { isBelowTablet } = useLayoutSize();
@@ -54,7 +56,7 @@ export const UnstakeModalContent = ({ onCancel, account }: UnstakeModalContentPr
                     )
                 }
                 onCancel={onCancelClick}
-                bottomContent={<UnstakeButton />}
+                bottomContent={<UnstakeButton deviceKey={deviceKey} />}
             >
                 <Grid columns={isBelowTablet ? 1 : 2} gap={32} forceEqualColumns>
                     <UnstakeForm />

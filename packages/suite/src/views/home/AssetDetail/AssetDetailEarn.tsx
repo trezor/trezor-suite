@@ -10,6 +10,7 @@ import {
     selectWalletAssetUnstakingAmount,
     selectWalletAssetUnstakingRatio,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsStakingSupportedSymbol, useNetworkStakingRate } from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
@@ -26,18 +27,46 @@ type AssetDetailEarnProps = {
 export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
     );
-    const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey));
-    const availableAmount = useSelector(state => selectWalletAssetAvailableAmount(state, assetKey));
-    const stakingAmount = useSelector(state => selectWalletAssetStakingAmount(state, assetKey));
-    const stakingRatio = useSelector(state => selectWalletAssetStakingRatio(state, assetKey)) ?? 0;
-    const unstakingAmount = useSelector(state => selectWalletAssetUnstakingAmount(state, assetKey));
+    const amount = useSelector(state =>
+        selectListedWalletAssetAmount(state, assetKey, selectSelectedDeviceKey(state)),
+    );
+    const availableAmount = useSelector(state =>
+        selectWalletAssetAvailableAmount(
+            state,
+            assetKey,
+            undefined,
+            selectSelectedDeviceKey(state),
+        ),
+    );
+    const stakingAmount = useSelector(state =>
+        selectWalletAssetStakingAmount(state, assetKey, selectSelectedDeviceKey(state)),
+    );
+    const stakingRatio =
+        useSelector(state =>
+            selectWalletAssetStakingRatio(
+                state,
+                assetKey,
+                undefined,
+                selectSelectedDeviceKey(state),
+            ),
+        ) ?? 0;
+    const unstakingAmount = useSelector(state =>
+        selectWalletAssetUnstakingAmount(state, assetKey, selectSelectedDeviceKey(state)),
+    );
     const unstakingRatio =
-        useSelector(state => selectWalletAssetUnstakingRatio(state, assetKey)) ?? 0;
+        useSelector(state =>
+            selectWalletAssetUnstakingRatio(
+                state,
+                assetKey,
+                undefined,
+                selectSelectedDeviceKey(state),
+            ),
+        ) ?? 0;
 
     const isStakingSupported = useSelector(
         state =>

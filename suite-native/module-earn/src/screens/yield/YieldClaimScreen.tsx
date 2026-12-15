@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getClaimFeeWarning } from '@suite-common/earn-stablecoin';
 import { Context } from '@suite-common/message-system';
 import { TokenMetadataProvider } from '@suite-common/token';
@@ -71,9 +72,16 @@ export const YieldClaimScreen = () => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const customAccountLabel = useSelector((state: CombinedLabelingState) =>
         account
-            ? selectAccountLabel(state, account.deviceState, account.descriptor, account.symbol)
+            ? selectAccountLabel(
+                  state,
+                  account.deviceState,
+                  account.descriptor,
+                  account.symbol,
+                  selectedDeviceKey,
+              )
             : null,
     );
     const flowKey = account?.key ?? null;

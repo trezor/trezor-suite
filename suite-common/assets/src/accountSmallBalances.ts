@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getFiatRateKey, isPositiveBalance, toFiatCurrency } from '@suite-common/wallet-utils';
@@ -37,7 +38,8 @@ export const selectAccountSmallBalances = createMemoizedSelector(
             selectAccountListSectionsWithVaultTokens(state, accountKey),
         selectCurrentFiatRates,
         selectBaseCurrency,
-        (state: AssetTableState) => selectSmallBalanceFiatThreshold(state),
+        (state: AssetTableState, _accountKey: AccountKey, deviceKey: DeviceKey | undefined) =>
+            selectSmallBalanceFiatThreshold(state, deviceKey),
     ],
     (sections, rates, baseCurrency, threshold): AccountSmallBalances => {
         const keys = new Set<string>();

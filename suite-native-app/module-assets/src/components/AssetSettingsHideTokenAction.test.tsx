@@ -53,7 +53,10 @@ const showTokenEvent = {
 const LOADED_DEFINITIONS = { [ETH]: { coin: { data: [], hide: [], show: [] } } };
 
 const renderAction = async (tokenDefinitions: object = LOADED_DEFINITIONS) => {
-    const store = createStoreFromPreloadedState({ tokenDefinitions });
+    const store = createStoreFromPreloadedState({
+        device: { selectedDevice: undefined },
+        tokenDefinitions,
+    });
     const dispatchSpy = jest.spyOn(store, 'dispatch');
     const onClose = jest.fn();
 

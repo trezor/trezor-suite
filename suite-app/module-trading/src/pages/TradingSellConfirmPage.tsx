@@ -1,12 +1,13 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingRootState,
     TradingTokenMetadataProvider,
     selectTradingProviderByNameAndTradeType,
     selectTradingSellSelectedQuote,
 } from '@suite-common/trading';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Column } from '@trezor/components';
 import {
     DiscoveryWarning,
@@ -17,12 +18,15 @@ import {
 } from '@trezor/suite';
 
 export const TradingSellConfirmPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { requestTrade, isRequestDisabled } = useTradingSellConfirm();
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const provider = useSelector((state: TradingRootState) =>
         selectTradingProviderByNameAndTradeType(state, selectedQuote?.exchange, 'sell'),
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     useTradingPageHeader();
 
     return (
@@ -32,7 +36,11 @@ export const TradingSellConfirmPage = () => {
                     <DiscoveryWarning />
                 </Column>
             )}
-            <TradingOfferSell requestTrade={requestTrade} isRequestDisabled={isRequestDisabled} />
+            <TradingOfferSell
+                deviceKey={selectedDeviceKey}
+                requestTrade={requestTrade}
+                isRequestDisabled={isRequestDisabled}
+            />
             <TradingFooter provider={provider} />
         </TradingTokenMetadataProvider>
     );

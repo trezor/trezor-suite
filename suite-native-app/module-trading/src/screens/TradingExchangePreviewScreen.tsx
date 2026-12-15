@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Box, Card, VStack } from '@suite-native/atoms';
 import { Screen, TradingStackRoutes } from '@suite-native/navigation';
 import { Footer } from '@suite-native/trading-provider-utils';
@@ -30,10 +31,12 @@ export const TradingExchangePreviewScreen = ({
         useSelector(selectExchangeFlowApprovalStatus) ??
         (isApproved ? 'needs_approval' : undefined);
     const { dispatch } = useServices(injectDispatch);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { quote, errorString, handleConfirmTrade, onSignTransactionNavigation } =
         useExchangePreviewStep({
             onApprovalRequired: () =>
                 navigation.navigate(TradingStackRoutes.TradingExchangeApproval, {}),
+            deviceKey: selectedDeviceKey,
         });
 
     useEffect(

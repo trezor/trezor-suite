@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { FirmwareInstallationScreenContent } from '@suite-native/firmware';
 
 import { useExitAlert } from '../hooks/useExitAlert';
@@ -5,8 +8,9 @@ import { useNavigateToNextScreenAfterFirmwareInstallation } from '../hooks/useNa
 
 export const FirmwareInstallationScreen = () => {
     const { handleExitButtonPress } = useExitAlert();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { navigateToNextScreenAfterFirmwareInstallation } =
-        useNavigateToNextScreenAfterFirmwareInstallation();
+        useNavigateToNextScreenAfterFirmwareInstallation(selectedDeviceKey);
 
     return (
         <FirmwareInstallationScreenContent

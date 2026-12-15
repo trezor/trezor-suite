@@ -1,6 +1,7 @@
 import { AssetItemLayout } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, H4, IconCircle, Paragraph, Row, Text } from '@trezor/components';
 import { PlusIcon } from '@trezor/icons';
@@ -33,15 +34,17 @@ const AccountsNoResults = () => (
 );
 
 type GlobalReceiveAccountsTabProps = {
+    deviceKey: DeviceKey | undefined;
     onAccountClick: (account: Account) => void;
     onAddAccountClick: () => void;
 };
 
 export const GlobalReceiveAccountsTab = ({
+    deviceKey,
     onAccountClick,
     onAddAccountClick,
 }: GlobalReceiveAccountsTabProps) => {
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const { isDiscoveryRunning } = useDiscovery();
     const accountsOptions = useAccountsOptions(device?.key);
     const accountOptions = useFilterAccounts(accountsOptions);

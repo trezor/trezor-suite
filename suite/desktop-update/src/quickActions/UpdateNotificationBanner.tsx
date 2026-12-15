@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { SidebarBanner } from '@trezor/product-components';
@@ -50,12 +51,13 @@ type UpdateNotificationBannerRootState = DesktopUpdateRootState &
 
 export const selectShouldShowUpdateNotificationBanner = (
     state: UpdateNotificationBannerRootState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    if (selectHasRunningDiscovery(state)) {
+    if (selectHasRunningDiscovery(state, deviceKey)) {
         return false;
     }
 
-    const { updateStatusDevice, updateStatusSuite } = selectUpdateStatus(state);
+    const { updateStatusDevice, updateStatusSuite } = selectUpdateStatus(state, deviceKey);
 
     const isUpdateAvailable =
         isSuiteUpdateInstallable(updateStatusSuite) ||
@@ -74,7 +76,9 @@ export const UpdateNotificationBanner = ({ onDismiss }: UpdateNotificationBanner
         updateStatus: UpdateStatus;
         updateStatusDevice: UpdateStatusDevice;
         updateStatusSuite: UpdateStatusSuite;
-    } = useSelector(selectUpdateStatus);
+    } = useSelector((state: UpdateNotificationBannerRootState) =>
+        selectUpdateStatus(state, selectSelectedDeviceKey(state)),
+    );
 
     const { updateStatus, updateStatusDevice, updateStatusSuite } = updateStatusData;
 

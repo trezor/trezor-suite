@@ -1,8 +1,12 @@
 import { useSelector } from 'react-redux';
 
 import { useDevice } from '@suite/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { selectAllAccountsToList } from '@suite-common/wallet-core';
+import {
+    type WalletCoreCompoundRootState,
+    selectAllAccountsToList,
+} from '@suite-common/wallet-core';
 import { type Account, type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -10,7 +14,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { resetProtocol } from '#src/actions/suite/protocolActions';
 import { AppNavigationTooltip } from '#src/components/suite/AppNavigation/AppNavigationTooltip';
 import { globalSendReceiveFiltersActions } from '#src/slices/wallet/globalSendReceiveFilters';
-import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import {
+    type DiscoveryOverallStatusState,
+    selectDiscoveryOverallStatus,
+} from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { GlobalReceiveModal } from './GlobalReceiveModal/GlobalReceiveModal';
 import { GlobalSendModal } from './GlobalSendModal/GlobalSendModal';
@@ -21,6 +28,7 @@ import { useStartSendReceiveWithAnalytics } from './hooks/useStartSendReceiveWit
 import { type GlobalSendTarget } from './types';
 
 type GlobalSendReceiveViewProps = {
+    deviceKey: DeviceKey | undefined;
     activeModal: GlobalSendReceiveType;
     onOpen: (modal: NonNullable<GlobalSendReceiveType>) => void;
     onClose: () => void;
@@ -30,6 +38,7 @@ type GlobalSendReceiveViewProps = {
 };
 
 export const GlobalSendReceiveView = ({
+    deviceKey,
     activeModal,
     onOpen,
     onClose,
@@ -37,9 +46,13 @@ export const GlobalSendReceiveView = ({
     sendTargets,
     isSendDisabled,
 }: GlobalSendReceiveViewProps) => {
-    const accounts = useSelector(selectAllAccountsToList);
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
-    const { device } = useDevice();
+    const accounts = useSelector((state: WalletCoreCompoundRootState) =>
+        selectAllAccountsToList(state, deviceKey),
+    );
+    const discoveryStatus = useSelector((state: DiscoveryOverallStatusState) =>
+        selectDiscoveryOverallStatus(state, deviceKey),
+    );
+    const { device } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
     const { sendAnalytics, receiveAnalytics } = useGlobalSendReceiveAnalytics();
     const { startSend, startReceive } = useStartSendReceiveWithAnalytics();

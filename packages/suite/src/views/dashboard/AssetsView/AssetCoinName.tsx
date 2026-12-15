@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Network } from '@suite-common/wallet-config';
 import { selectVisibleNonEmptyDeviceAccountsByNetworkSymbol } from '@suite-common/wallet-core';
 import { Column, Note, Skeleton } from '@trezor/components';
@@ -12,7 +13,11 @@ type AssetCoinNameProps = {
 export const AssetCoinName = ({ network }: AssetCoinNameProps) => {
     const { symbol, name } = network;
     const selectedAccounts = useSelector(state =>
-        selectVisibleNonEmptyDeviceAccountsByNetworkSymbol(state, symbol),
+        selectVisibleNonEmptyDeviceAccountsByNetworkSymbol(
+            state,
+            symbol,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     return (

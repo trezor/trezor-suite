@@ -1,4 +1,5 @@
 import { type AssetAccountsRootState, selectDeviceAssetAccounts } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey, selectVisibleDeviceAccountsMap } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
@@ -9,8 +10,16 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<AssetAccountsRoot
 
 export const selectAssetSendTargets = createMemoizedSelector(
     [
-        selectDeviceAssetAccounts,
-        selectVisibleDeviceAccountsMap,
+        (
+            state: AssetAccountsRootState,
+            _assetKey: WalletAssetKey,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAssetAccounts(state, deviceKey),
+        (
+            state: AssetAccountsRootState,
+            _assetKey: WalletAssetKey,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccountsMap(state, deviceKey),
         (_state: AssetAccountsRootState, assetKey: WalletAssetKey) => assetKey,
     ],
     (assetAccounts, accountsByKey, assetKey): GlobalSendTarget[] =>

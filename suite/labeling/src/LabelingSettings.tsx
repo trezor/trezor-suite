@@ -24,6 +24,7 @@ import {
     selectSuiteSyncInteraction,
 } from '@suite-common/suite-sync';
 import { injectTurnOffSuiteSync, injectTurnOnSuiteSync } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner, Box, Column, LoadingContent, SelectOption, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
@@ -80,7 +81,11 @@ const LabelingOption = ({
     </SelectOption>
 );
 
-export const LabelingSettings = () => {
+type LabelingSettingsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const LabelingSettings = ({ deviceKey }: LabelingSettingsProps) => {
     const { translationString } = useTranslation();
 
     const { analytics, turnOffSuiteSync, turnOnSuiteSync, dispatch } = useServices(
@@ -91,9 +96,9 @@ export const LabelingSettings = () => {
     );
 
     const [legacyModalWarningVisible, setLegacyModalWarningVisible] = useState(false);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const deviceStaticSessionId = device?.state?.staticSessionId;
-    const { isDeviceLabelingDisabled } = useLabelingDeviceState();
+    const { isDeviceLabelingDisabled } = useLabelingDeviceState(deviceKey);
 
     const showSuiteSync = useSelector((state: LabelingSettingsRootState) =>
         selectIsSuiteSyncFeatureAvailable(state),

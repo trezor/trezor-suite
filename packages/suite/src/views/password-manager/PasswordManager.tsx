@@ -5,6 +5,7 @@ import styled from 'styled-components';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { EntryForm, PasswordsList, TagsList, getNextId, usePasswords } from '@suite/metadata';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button } from '@trezor/components';
 import { PencilIcon } from '@trezor/icons';
 import { SectionItem } from '@trezor/product-components';
@@ -19,7 +20,11 @@ const Section = styled.div`
     display: flex;
 `;
 
-export const PasswordManager = () => {
+type PasswordManagerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PasswordManager = ({ deviceKey }: PasswordManagerProps) => {
     const {
         entries,
         tags,
@@ -35,9 +40,9 @@ export const PasswordManager = () => {
         providerConnecting,
         savePasswords,
         device,
-    } = usePasswords();
+    } = usePasswords(deviceKey);
 
-    const { isLocked } = useDevice();
+    const { isLocked } = useDevice(deviceKey);
     const isDeviceLocked = isLocked();
 
     const [formActive, setFormActive] = useState<null | number>(null);
@@ -89,6 +94,7 @@ export const PasswordManager = () => {
                         />
 
                         <PasswordsList
+                            deviceKey={deviceKey}
                             isSomeTagSelected={isSomeTagSelected}
                             formActive={formActive}
                             entriesByTag={entriesByTag}
@@ -118,6 +124,7 @@ export const PasswordManager = () => {
                         )}
                         {formActive === 0 && (
                             <EntryForm
+                                deviceKey={deviceKey}
                                 cancel={() => setFormActive(null)}
                                 onEncrypted={entry => {
                                     savePasswords(getNextId(entries), entry);

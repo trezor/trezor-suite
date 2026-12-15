@@ -2,6 +2,7 @@ import { Form } from '@suite/form';
 import { ContextMessage } from '@suite/message-system';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { Context } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getYieldVaultContractAddress } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
@@ -16,9 +17,10 @@ import { YieldDisabledBanner } from '../common/YieldDisabledBanner';
 type YieldWithdrawProps = {
     account: Account;
     vault: YieldDtoV2;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const YieldWithdraw = ({ account, vault }: YieldWithdrawProps) => {
+export const YieldWithdraw = ({ account, vault, deviceKey }: YieldWithdrawProps) => {
     const yieldWithdrawContextValues = useYieldWithdraw({ account, vault });
     const vaultContractAddress = yieldWithdrawContextValues
         ? getYieldVaultContractAddress(yieldWithdrawContextValues.vault)
@@ -45,7 +47,7 @@ export const YieldWithdraw = ({ account, vault }: YieldWithdrawProps) => {
             ) : (
                 <YieldWithdrawContext.Provider value={yieldWithdrawContextValues}>
                     <Form form={yieldWithdrawContextValues.methods} formState={formState}>
-                        <YieldWithdrawForm />
+                        <YieldWithdrawForm deviceKey={deviceKey} />
                     </Form>
                 </YieldWithdrawContext.Provider>
             )}

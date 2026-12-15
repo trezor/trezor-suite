@@ -1,4 +1,4 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { getSuiteVersion } from '@trezor/env-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -141,6 +141,6 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
 >();
 
 export const selectUpdateStatus = createMemoizedSelector(
-    [selectSelectedDevice, selectDesktopUpdate],
+    [selectDeviceByKey, selectDesktopUpdate],
     getUpdateStatus,
 );

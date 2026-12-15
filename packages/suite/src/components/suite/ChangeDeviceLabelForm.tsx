@@ -3,7 +3,7 @@ import { Controller, useController } from 'react-hook-form';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import { selectDeviceName, selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { selectDeviceLabelOrName, selectDeviceName } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Input, Tooltip } from '@trezor/components';
 import { SCREEN_QUERY } from '@trezor/components/src/config/variables';
@@ -35,7 +35,7 @@ export const ChangeDeviceLabelForm = ({
     isVertical,
     onClick,
 }: ChangeDeviceLabelProps) => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, deviceKey));
     const deviceName = useSelector(state => selectDeviceName(state, deviceKey));
 
     const { field, fieldState } = useController({

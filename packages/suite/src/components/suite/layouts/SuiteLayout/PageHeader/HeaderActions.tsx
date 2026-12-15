@@ -3,6 +3,7 @@ import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { selectRouterParams } from '@suite/router';
 import { type WalletParams } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getTradingPrefilledFromAccountData } from '@suite-common/trading';
 import { Row } from '@trezor/components';
 import { ButtonGroup } from '@trezor/components/src/components/buttons/ButtonGroup/ButtonGroup';
@@ -16,11 +17,15 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { HeaderDropdown } from './HeaderDropdown';
 import { useGoToWithAnalytics } from './useGoToWithAnalytics';
 
-export const HeaderActions = () => {
+type HeaderActionsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const HeaderActions = ({ deviceKey }: HeaderActionsProps) => {
     const goToWithAnalytics = useGoToWithAnalytics();
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const routerParams = useSelector(selectRouterParams) as WalletParams;
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     const { account } = selectedAccount;
     const accountType = account?.accountType || routerParams?.accountType || '';

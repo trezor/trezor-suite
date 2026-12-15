@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSelector, useStore } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     prepareTradingHistoryCsv,
@@ -25,7 +26,9 @@ export const TradingHistoryExportButton = () => {
     const { translate } = useTranslate();
     const store = useStore<TradingRootStateWithDeviceAndAccounts>();
     const [isExporting, setIsExporting] = useState(false);
-    const hasTrades = useSelector(selectDeviceHasTradingTrades);
+    const hasTrades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
+        selectDeviceHasTradingTrades(state, selectSelectedDeviceKey(state)),
+    );
     const columnLabels = useTradingHistoryCsvColumnLabels();
 
     if (!hasTrades) {
@@ -42,7 +45,10 @@ export const TradingHistoryExportButton = () => {
             await new Promise(resolve => setTimeout(resolve, 500));
 
             const state = store.getState();
-            const trades = selectDeviceTradingTradesOrderedByDate(state);
+            const trades = selectDeviceTradingTradesOrderedByDate(
+                state,
+                selectSelectedDeviceKey(state),
+            );
             const csvContent = prepareTradingHistoryCsv(columnLabels)(state, trades);
 
             result = await exportTradingHistoryCsv(csvContent);

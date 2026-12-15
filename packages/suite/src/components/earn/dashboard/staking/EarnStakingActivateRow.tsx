@@ -5,6 +5,7 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -15,9 +16,14 @@ import { EarnInactiveNetworkOpportunity } from '../common/EarnInactiveNetworkOpp
 interface EarnStakingActivateRowProps {
     symbol: NetworkSymbol;
     isCardLayout: boolean;
+    deviceKey: DeviceKey | undefined;
 }
 
-export const EarnStakingActivateRow = ({ symbol, isCardLayout }: EarnStakingActivateRowProps) => {
+export const EarnStakingActivateRow = ({
+    symbol,
+    isCardLayout,
+    deviceKey,
+}: EarnStakingActivateRowProps) => {
     const { CryptoAmountFormatter } = useFormatters();
 
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol: symbol });
@@ -41,6 +47,7 @@ export const EarnStakingActivateRow = ({ symbol, isCardLayout }: EarnStakingActi
             rate={rate}
             rateKind={rateKind}
             isCardLayout={isCardLayout}
+            deviceKey={deviceKey}
             note={
                 <Translation
                     id="TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE"

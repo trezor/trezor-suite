@@ -3,6 +3,7 @@ import {
     selectWalletAssetAccountKeys,
     selectWalletAssetCandidateAccountKeys,
 } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     selectAccountByKey,
@@ -79,11 +80,21 @@ export const selectWalletAssetAccountHistories = (
     networkSymbol: NetworkSymbol,
     tokenContract: TokenAddress | undefined,
     perPage: number,
+    deviceKey: DeviceKey | undefined,
 ): AccountHistory[] => {
-    const assetAccountKeys = selectWalletAssetAccountKeys(state, networkSymbol, tokenContract);
+    const assetAccountKeys = selectWalletAssetAccountKeys(
+        state,
+        networkSymbol,
+        tokenContract,
+        deviceKey,
+    );
 
-    return selectWalletAssetCandidateAccountKeys(state, networkSymbol, tokenContract).map(
-        accountKey =>
-            selectAccountHistory(state, accountKey, assetAccountKeys.includes(accountKey), perPage),
+    return selectWalletAssetCandidateAccountKeys(
+        state,
+        networkSymbol,
+        tokenContract,
+        deviceKey,
+    ).map(accountKey =>
+        selectAccountHistory(state, accountKey, assetAccountKeys.includes(accountKey), perPage),
     );
 };

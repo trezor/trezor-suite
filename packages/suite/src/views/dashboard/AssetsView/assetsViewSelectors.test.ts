@@ -4,6 +4,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
 import {
     ADA,
+    DEVICE_KEY,
     ETH,
     adaEverstakeProduct,
     amount,
@@ -42,7 +43,7 @@ describe('selectDashboardAssetStakingAmount', () => {
             },
         });
 
-        expect(selectDashboardAssetStakingAmount(state, ETH)).toBe('3.5');
+        expect(selectDashboardAssetStakingAmount(state, ETH, DEVICE_KEY)).toBe('3.5');
     });
 
     it('leaves a liquid Cardano delegation out, as the row always did', () => {
@@ -66,7 +67,7 @@ describe('selectDashboardAssetStakingAmount', () => {
             },
         });
 
-        expect(selectDashboardAssetStakingAmount(state, ADA)).toBe('0');
+        expect(selectDashboardAssetStakingAmount(state, ADA, DEVICE_KEY)).toBe('0');
     });
 
     it('leaves an inactive pool entry out', () => {
@@ -80,12 +81,12 @@ describe('selectDashboardAssetStakingAmount', () => {
             },
         });
 
-        expect(selectDashboardAssetStakingAmount(state, ETH)).toBe('0');
+        expect(selectDashboardAssetStakingAmount(state, ETH, DEVICE_KEY)).toBe('0');
     });
 
     it('answers zero for a network without positions', () => {
         const state = createStakingTestState({ accounts: [ethAccount(0)] });
 
-        expect(selectDashboardAssetStakingAmount(state, ETH)).toBe('0');
+        expect(selectDashboardAssetStakingAmount(state, ETH, DEVICE_KEY)).toBe('0');
     });
 });

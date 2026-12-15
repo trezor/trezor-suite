@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingRootState, selectTradingTradeByOrderId } from '@suite-common/trading';
 import { AnimatedVStack, VStack } from '@suite-native/atoms';
 import { getTradeOperationData } from '@suite-native/trading-quote-utils';
@@ -14,10 +15,11 @@ import { TradingHistoryDetailSupportBanner } from './TradingHistoryDetailSupport
 import { tradingHistoryDetailLayoutTransition } from '../../utils/tradingHistoryDetailAnimations';
 
 type TradingHistoryDetailProps = {
+    deviceKey: DeviceKey | undefined;
     orderId: string;
 };
 
-export const TradingHistoryDetail = ({ orderId }: TradingHistoryDetailProps) => {
+export const TradingHistoryDetail = ({ deviceKey, orderId }: TradingHistoryDetailProps) => {
     const trade = useSelector((state: TradingRootState) =>
         selectTradingTradeByOrderId(state, orderId),
     );
@@ -43,6 +45,7 @@ export const TradingHistoryDetail = ({ orderId }: TradingHistoryDetailProps) => 
                 )}
 
                 <TradingHistoryDetailAfterTradeExperiment
+                    deviceKey={deviceKey}
                     type={trade.tradeType}
                     status={trade.data.status}
                     provider={trade.data.exchange}

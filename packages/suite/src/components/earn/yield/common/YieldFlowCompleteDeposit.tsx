@@ -1,5 +1,6 @@
 import { Translation } from '@suite/intl';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type YieldFlowCompleteValue } from '@suite-common/wallet-core';
 import { Divider, Row, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -10,6 +11,7 @@ import { YieldFlowComplete } from './YieldFlowComplete';
 import { YieldFlowTransferRow } from './YieldFlowTransferRow';
 
 type YieldFlowCompleteDepositProps = {
+    deviceKey: DeviceKey | undefined;
     input: YieldFlowCompleteValue;
     output: YieldFlowCompleteValue;
     apy?: number | null;
@@ -18,6 +20,7 @@ type YieldFlowCompleteDepositProps = {
 };
 
 export const YieldFlowCompleteDeposit = ({
+    deviceKey,
     input,
     output,
     apy,
@@ -25,6 +28,7 @@ export const YieldFlowCompleteDeposit = ({
     networkSymbol,
 }: YieldFlowCompleteDepositProps) => (
     <YieldFlowComplete
+        deviceKey={deviceKey}
         type="deposit"
         heading={<Translation id="TR_EARN_YIELD_DEPOSIT_COMPLETE" />}
         description={<Translation id="TR_EARN_YIELD_DEPOSIT_COMPLETE_DESCRIPTION" />}

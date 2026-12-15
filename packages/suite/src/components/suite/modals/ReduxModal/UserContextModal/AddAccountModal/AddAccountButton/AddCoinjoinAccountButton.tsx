@@ -6,8 +6,9 @@ import { Translation } from '@suite/intl';
 import { openDeferredModal, openModal } from '@suite/modal';
 import { selectIsTorEnabled } from '@suite/tor';
 import { toggleTorThunk } from '@suite/tor-desktop';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { RequestEnableTorResponse } from '@suite-common/suite-config';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDevEnv } from '@suite-common/suite-utils';
 import { type Network, type NetworkAccount } from '@suite-common/wallet-config';
 import { selectAccounts } from '@suite-common/wallet-core';
@@ -36,15 +37,20 @@ const verifyAvailability = ({ coinjoinAccounts, symbol }: VerifyAvailabilityProp
 };
 
 interface AddCoinjoinAccountProps {
+    deviceKey: DeviceKey | undefined;
     network: Network;
     selectedAccount: NetworkAccount;
 }
 
-export const AddCoinjoinAccountButton = ({ network, selectedAccount }: AddCoinjoinAccountProps) => {
+export const AddCoinjoinAccountButton = ({
+    deviceKey,
+    network,
+    selectedAccount,
+}: AddCoinjoinAccountProps) => {
     const [isLoading, setIsLoading] = useState(false);
 
     const isTorEnabled = useSelector(selectIsTorEnabled);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const accounts = useSelector(selectAccounts);
     const { dispatch } = useServices(injectDispatch);
 

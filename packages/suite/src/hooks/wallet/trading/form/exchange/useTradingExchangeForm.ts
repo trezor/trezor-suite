@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { type CryptoId } from 'invity-api';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TRADING_EXCHANGE_FORM,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -84,7 +85,7 @@ export const useTradingExchangeForm = ({
     const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, type),
+        selectTradingSendAccount(state, type, selectSelectedDeviceKey(state)),
     );
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import {
     composeCancelTransactionThunk,
@@ -48,6 +49,7 @@ export const CancelTransactionModal = ({
     nonceStatus,
     nextNonce,
 }: CancelTransactionModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     const {
@@ -117,7 +119,11 @@ export const CancelTransactionModal = ({
                         </Modal.Button>
                     ) : (
                         <>
-                            <CancelTransactionButton account={account} onSuccess={onCancel} />
+                            <CancelTransactionButton
+                                deviceKey={selectedDeviceKey}
+                                account={account}
+                                onSuccess={onCancel}
+                            />
                             {error !== null ? (
                                 // This shall never happen, error like this always signal big in the code,
                                 // this is here just to make easier to detect and fix

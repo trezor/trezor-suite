@@ -6,10 +6,11 @@ import { CommonActions, useNavigation, useRoute } from '@react-navigation/native
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceInViewOnlyMode,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountType, NORMAL_ACCOUNT_TYPE, getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -97,7 +98,10 @@ export const accountTypeTranslationKeys: Record<
 
 const LIMIT = 10; // Maximum number of manually added accounts per non-EVM network type.
 
-export const useAddCoinAccount = (networksSearchQuery?: string) => {
+export const useAddCoinAccount = (
+    deviceKey: DeviceKey | undefined,
+    networksSearchQuery?: string,
+) => {
     const reportYieldEntryNavigation = useYieldEntryNavigationAnalytics();
     const reportStakingNavigate = useStakingNavigateAnalytics();
     const navigateByAccountState = useNavigateByAccountState();
@@ -112,9 +116,9 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
         selectDiscoveryNetworkSymbols(state, networksSearchQuery),
     );
     const deviceAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectDeviceAccounts(state),
+        selectDeviceAccounts(state, deviceKey),
     );
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceInViewOnlyMode = useSelector((state: DeviceRootState) =>
         selectIsDeviceInViewOnlyMode(state, device?.key),
     );
@@ -130,7 +134,7 @@ export const useAddCoinAccount = (networksSearchQuery?: string) => {
         showPassphraseAuthAlert,
     } = useAddCoinAccountAlerts();
     const { isFirmwareSupported, showFirmwareUpdateAlert } =
-        useStablecoinYieldFirmwareUpdateAlert();
+        useStablecoinYieldFirmwareUpdateAlert(deviceKey);
 
     const [networkSymbolWithTypeToBeAdded, setNetworkSymbolWithTypeToBeAdded] = useState<
         [NetworkSymbol, AddCoinEnabledAccountType] | null

@@ -10,7 +10,7 @@ import {
     getPermissionDeferred,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { selectDeviceLabelOrName, selectSelectedDeviceKey } from '@suite-common/device';
 import { Badge, Button, Card, Column, H3, Icon, Modal, Paragraph, Row } from '@trezor/components';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { useServices } from '@trezor/dependency-injection';
@@ -24,8 +24,9 @@ import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const ConnectAddressConfirmation = () => {
-    const { device } = useDevice();
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, selectedDeviceKey));
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
     const onVerify = (index: number) => {

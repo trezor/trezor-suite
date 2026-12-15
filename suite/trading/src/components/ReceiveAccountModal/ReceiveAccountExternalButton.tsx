@@ -1,13 +1,16 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 
 import { useReceiveContext } from '../ReceiveContext/receiveContext';
 
 export const ReceiveAccountExternalButton = () => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     const receiveContext = useReceiveContext();
 

@@ -4,6 +4,7 @@ import { shallowEqual, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { type AssetDetailState, selectWalletAssetAccountKeys } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
@@ -34,11 +35,22 @@ export const useAssetTransactions = ({
 
     const accountHistories = useSelector(
         (state: AssetDetailState & TokensRootState) =>
-            selectWalletAssetAccountHistories(state, networkSymbol, tokenContract, perPage),
+            selectWalletAssetAccountHistories(
+                state,
+                networkSymbol,
+                tokenContract,
+                perPage,
+                selectSelectedDeviceKey(state),
+            ),
         shallowEqual,
     );
     const assetAccountKeys = useSelector((state: AssetDetailState) =>
-        selectWalletAssetAccountKeys(state, networkSymbol, tokenContract),
+        selectWalletAssetAccountKeys(
+            state,
+            networkSymbol,
+            tokenContract,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const [visibleCount, setVisibleCount] = useState<number>(perPage);

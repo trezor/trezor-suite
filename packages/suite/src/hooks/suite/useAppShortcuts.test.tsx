@@ -20,15 +20,16 @@ type RenderAppShortcutsParams = {
 };
 
 const renderAppShortcuts = ({ router, isDeviceConnected }: RenderAppShortcutsParams) => {
+    const selectedDevice = mockSuiteDevice({
+        connected: isDeviceConnected,
+        available: isDeviceConnected,
+    });
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         router,
         device: {
             ...mockInitialAppState.device,
-            selectedDevice: mockSuiteDevice({
-                connected: isDeviceConnected,
-                available: isDeviceConnected,
-            }),
+            selectedDevice,
         },
     };
     const { services } = createTestCompositionRoot<UseAppShortcutsTestDeps, MockSuiteState>({
@@ -42,7 +43,7 @@ const renderAppShortcuts = ({ router, isDeviceConnected }: RenderAppShortcutsPar
             suiteRouterHistory: mockSuiteRouterHistory(),
         }),
     });
-    renderHookWithProviders(services, useAppShortcuts);
+    renderHookWithProviders(services, () => useAppShortcuts(selectedDevice.key));
 
     return services.store;
 };

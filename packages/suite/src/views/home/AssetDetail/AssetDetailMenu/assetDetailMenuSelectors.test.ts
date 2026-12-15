@@ -1,5 +1,6 @@
 import { selectWalletAssetExplorerUrl, selectWalletAssetKey } from '@suite-common/assets';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -7,6 +8,8 @@ import { type StaticSessionId } from '@trezor/device-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 
@@ -25,7 +28,10 @@ const state: MockSuiteState = {
     networks: mockNetworksState([BTC, ETH, ADA, DSOL]),
     device: {
         ...mockInitialAppState.device,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+        selectedDevice: mockSuiteDevice({
+            key: DEVICE_KEY,
+            state: { staticSessionId: DEVICE_STATE },
+        }),
     },
     wallet: {
         ...mockInitialAppState.wallet,
@@ -58,7 +64,11 @@ const state: MockSuiteState = {
 };
 
 const getExplorerUrl = (symbol: NetworkSymbol, contractAddress?: TokenAddress) =>
-    selectWalletAssetExplorerUrl(state, selectWalletAssetKey(state, symbol, contractAddress));
+    selectWalletAssetExplorerUrl(
+        state,
+        selectWalletAssetKey(state, symbol, contractAddress),
+        DEVICE_KEY,
+    );
 
 describe('selectWalletAssetExplorerUrl', () => {
     it('opens the explorer home page for a coin', () => {

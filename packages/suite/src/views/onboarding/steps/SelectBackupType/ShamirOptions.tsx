@@ -1,8 +1,8 @@
 import { satisfies } from 'semver';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
-import { type BackupType } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type BackupType, type DeviceKey } from '@suite-common/suite-types';
 import { Badge, Tooltip } from '@trezor/components';
 import { getFirmwareVersion } from '@trezor/device-utils';
 
@@ -36,10 +36,16 @@ type ShamirOptionsProps = {
     selected: BackupType;
     onSelect: (value: BackupType) => void;
     defaultType: BackupType;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const ShamirOptions = ({ defaultType, onSelect, selected }: ShamirOptionsProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const ShamirOptions = ({
+    defaultType,
+    onSelect,
+    selected,
+    deviceKey,
+}: ShamirOptionsProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const firmwareVersion = getFirmwareVersion(device);
 
     const is1of1shamirSupportedByFirmware = satisfies(firmwareVersion, '>=2.7.1');

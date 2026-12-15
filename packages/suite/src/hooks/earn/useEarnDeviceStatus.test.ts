@@ -13,12 +13,13 @@ import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockIni
 type DeviceWindowType = Extract<ModalState, { context: typeof MODAL_CONTEXT_DEVICE }>['windowType'];
 
 const renderDeviceStatus = (windowType: DeviceWindowType, connected = true) => {
+    const selectedDevice = mockSuiteDevice({ connected, available: true });
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: {
             ...mockInitialAppState,
             device: {
                 ...mockInitialAppState.device,
-                selectedDevice: mockSuiteDevice({ connected, available: true }),
+                selectedDevice,
             },
             modal: { context: MODAL_CONTEXT_DEVICE, windowType, device: mockConnectDevice() },
         },
@@ -29,7 +30,7 @@ const renderDeviceStatus = (windowType: DeviceWindowType, connected = true) => {
     });
 
     return {
-        ...renderHookWithStoreProvider(useEarnDeviceStatus, { services }),
+        ...renderHookWithStoreProvider(() => useEarnDeviceStatus(selectedDevice.key), { services }),
         store: services.store,
     };
 };

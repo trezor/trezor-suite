@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Translation } from '@suite/intl';
 import { selectModalRequestId } from '@suite/modal';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column } from '@trezor/components';
 import TrezorConnect, { UI_RESPONSE } from '@trezor/connect';
 
@@ -11,9 +12,13 @@ import { PinMatrix } from '#src/components/suite/PinMatrix/PinMatrix';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const ShowPinMatrixStep = () => {
+type ShowPinMatrixStepProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ShowPinMatrixStep = ({ deviceKey }: ShowPinMatrixStepProps) => {
     const [pin, setPin] = useState('');
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const requestId = useSelector(selectModalRequestId);
     const { activeStepId, showPinMatrix } = useOnboarding();
     const handlePinSubmit = () => {

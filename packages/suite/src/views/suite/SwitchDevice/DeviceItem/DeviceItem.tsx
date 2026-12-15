@@ -3,8 +3,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { selectHasSeenDisconnectTooltip, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { SettingsAnchor, gotoThunk } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
-import type { AcquiredDevice, TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import type { AcquiredDevice, DeviceKey, TrezorDevice } from '@suite-common/suite-types';
 import * as deviceUtils from '@suite-common/suite-utils';
 import {
     Button,
@@ -38,6 +38,7 @@ type DeviceItemProps = {
     device: TrezorDevice;
     instances: AcquiredDevice[];
     onCancel?: ForegroundAppProps['onCancel'];
+    selectedDeviceKey: DeviceKey | undefined;
 };
 
 type ListItemProps = { children: ReactNode; icon: IconComponent };
@@ -55,9 +56,11 @@ const ListItem = ({ children, icon }: ListItemProps) => (
     </List.Item>
 );
 
-export const DeviceItem = ({ device, instances, onCancel }: DeviceItemProps) => {
+export const DeviceItem = ({ device, instances, onCancel, selectedDeviceKey }: DeviceItemProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const deviceId = selectedDevice?.id;
     const recentlyDisconnectedDevice = useSelector(selectRecentlyDisconnectedDevice);
     const hasSeenDisconnectTooltip = useSelector(selectHasSeenDisconnectTooltip);

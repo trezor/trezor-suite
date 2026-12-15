@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
 import {
     type EnsureWalletSuiteSyncOnErrors,
     injectDangerouslyWipeAllLabelsFromWallet,
 } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type StaticSessionId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { parseStaticSessionId } from '@trezor/device-utils';
@@ -23,6 +24,7 @@ export type WipeSuiteSyncLabelsOnError = (params: {
 }) => void;
 
 type WipeSuiteSyncLabelsProps = {
+    deviceKey: DeviceKey | undefined;
     onError: WipeSuiteSyncLabelsOnError;
 };
 
@@ -31,7 +33,7 @@ type WipeSuiteSyncLabelsStep = 'wipingLoading' | 'areYouSure' | 'confirmDeletion
 /**
  * @deprecated Intended only for debug & testing
  */
-export const WipeSuiteSyncLabels = ({ onError }: WipeSuiteSyncLabelsProps) => {
+export const WipeSuiteSyncLabels = ({ deviceKey, onError }: WipeSuiteSyncLabelsProps) => {
     const [step, setStep] = useState<WipeSuiteSyncLabelsStep>('start');
     const [wipeConfirmationCountdown, setWipeConfirmationCountdown] = useState(0);
 
@@ -42,7 +44,9 @@ export const WipeSuiteSyncLabels = ({ onError }: WipeSuiteSyncLabelsProps) => {
     const wipeConfirmationTimeoutRef = useRef<TimerId | null>(null);
     const wipeConfirmationIntervalRef = useRef<TimerId | null>(null);
 
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
 
     const selectedDeviceStaticSessionId = selectedDevice?.state?.staticSessionId;
 

@@ -2,6 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../device" },
         { "path": "../earn-staking" },
         { "path": "../earn-staking-api" },
         { "path": "../wallet-core" },

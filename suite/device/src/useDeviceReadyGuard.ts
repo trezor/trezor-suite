@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
@@ -48,7 +48,8 @@ export const useDeviceReadyGuard = ({
     expectedWallet,
 }: UseDeviceReadyGuardParams = {}) => {
     const { dispatch, getState } = useServices(injectDispatch, injectGetState);
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const isConnectionModalOpen = useSelector(selectIsConnectionModalOpen);
     const resolveConnectionRef = useRef<ResolveConnection | null>(null);
     const mounted = useRef(false);
@@ -109,7 +110,8 @@ export const useDeviceReadyGuard = ({
             return false;
         }
 
-        const selected = selectSelectedDevice(getState());
+        // The device connected through the connection modal becomes the selected one.
+        const selected = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
 
         if (
             isDeviceConnected(selected) &&

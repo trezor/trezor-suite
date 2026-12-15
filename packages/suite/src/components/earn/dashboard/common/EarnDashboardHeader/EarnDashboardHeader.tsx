@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectEarnPositionsCount } from '@suite-common/earn';
 import { useYieldOpportunities } from '@suite-common/wallet-core';
 import { Grid } from '@trezor/components';
@@ -14,7 +15,7 @@ export const EarnDashboardHeader = () => {
     const { yieldOpportunities } = useYieldOpportunities();
 
     const earnPositionsCount = useSelector(state =>
-        selectEarnPositionsCount(state, yieldOpportunities),
+        selectEarnPositionsCount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     if (earnPositionsCount === 0) return null;

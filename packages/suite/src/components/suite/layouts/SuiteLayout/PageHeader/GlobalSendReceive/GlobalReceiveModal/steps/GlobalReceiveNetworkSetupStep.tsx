@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, H4, Paragraph, Spinner } from '@trezor/components';
@@ -10,6 +11,7 @@ import { GLOBAL_RECEIVE_MODAL_HEIGHT } from '../constants';
 import { useGlobalReceiveNetworkSetup } from '../hooks/useGlobalReceiveNetworkSetup';
 
 type GlobalReceiveNetworkSetupStepProps = {
+    deviceKey: DeviceKey | undefined;
     asset: TradingAssetOption | undefined;
     assetAccounts: Account[];
     wasAssetNetworkInactive: boolean;
@@ -21,6 +23,7 @@ type GlobalReceiveNetworkSetupStepProps = {
 };
 
 export const GlobalReceiveNetworkSetupStep = ({
+    deviceKey,
     asset,
     assetAccounts,
     wasAssetNetworkInactive,
@@ -31,6 +34,7 @@ export const GlobalReceiveNetworkSetupStep = ({
     onSubmit,
 }: GlobalReceiveNetworkSetupStepProps) => {
     useGlobalReceiveNetworkSetup({
+        deviceKey,
         selectedAsset: asset,
         selectedAssetAccounts: assetAccounts,
         wasSelectedAssetNetworkInactive: wasAssetNetworkInactive,

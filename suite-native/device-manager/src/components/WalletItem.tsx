@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { selectDeviceTotalFiatBalanceByDeviceState } from '@suite-native/device';
 
 import { WalletItemBase } from './WalletItemBase';
@@ -9,11 +9,19 @@ import { WalletItemBase } from './WalletItemBase';
 type WalletItemProps = {
     onPress: () => void;
     device: TrezorDevice;
+    selectedDeviceKey: DeviceKey | undefined;
     isSelectable?: boolean;
 };
 
-export const WalletItem = ({ onPress, device, isSelectable = true }: WalletItemProps) => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+export const WalletItem = ({
+    onPress,
+    device,
+    selectedDeviceKey,
+    isSelectable = true,
+}: WalletItemProps) => {
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const baseCurrencyAmount = useSelector((state: any) =>
         device?.state?.staticSessionId
             ? selectDeviceTotalFiatBalanceByDeviceState(state, device?.state?.staticSessionId)

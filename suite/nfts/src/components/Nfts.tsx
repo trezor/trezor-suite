@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { type SuiteSettingsRootState, selectIsNftSectionEnabled } from '@suite/settings';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Card, Collapsible, Column, Row, SubTabs, Text } from '@trezor/components';
 
@@ -31,10 +32,14 @@ type NftsProps = {
 export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) => {
     const isNftSectionEnabled = useSelector(selectIsNftSectionEnabled);
     const shownCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled ? selectShownNftCollectionCount(state, accountKey) : 0,
+        isNftSectionEnabled
+            ? selectShownNftCollectionCount(state, accountKey, selectSelectedDeviceKey(state))
+            : 0,
     );
     const hiddenCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled ? selectHiddenNftCollectionCount(state, accountKey) : 0,
+        isNftSectionEnabled
+            ? selectHiddenNftCollectionCount(state, accountKey, selectSelectedDeviceKey(state))
+            : 0,
     );
     const [chosenTab, setChosenTab] = useState<NftTab>();
     const [isOpen, setIsOpen] = useState(false);

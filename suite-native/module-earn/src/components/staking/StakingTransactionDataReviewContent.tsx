@@ -89,7 +89,7 @@ export const StakingTransactionDataReviewContent = ({
     const precomposedTransaction = useEarnSelectedPrecomposedTransaction(stakeType, accountKey);
 
     const summaryOutput = useSelector((state: TransactionReviewOutputsState) =>
-        selectReviewSummaryOutput(state, stakeType, accountKey),
+        selectReviewSummaryOutput(state, stakeType, accountKey, undefined, accountDeviceKey),
     );
 
     const { confirmOnTrezorRef, revealConfirmOnTrezorSheet, closeSheet } =

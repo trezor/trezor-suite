@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     DiscoveryFailedBanner,
     type NativeAccountsRootState,
@@ -15,7 +16,11 @@ export const AssetDetailDiscoveryFailedBanner = () => {
     const { networkSymbol } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const hasAnyFailedAccount = useSelector((state: NativeAccountsRootState) =>
-        selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
+        selectHasDeviceAnyFailedAccountForNetworkSymbol(
+            state,
+            networkSymbol,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     if (!hasAnyFailedAccount) {

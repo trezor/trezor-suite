@@ -132,6 +132,7 @@ export const SelectBackupType = ({
                         <FloatingFocusManager context={context} modal={false}>
                             <FloatingSelections
                                 defaultType={deviceDefaultBackupType}
+                                deviceKey={deviceKey}
                                 ref={refs.setFloating}
                                 style={floatingStyles}
                                 {...getFloatingProps()}

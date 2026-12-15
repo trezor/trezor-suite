@@ -1,12 +1,15 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     AccountNotExists,
     TronStakePageHeader,
     TronUnstake,
     useEarnRouteAccount,
     useLayout,
+    useSelector,
 } from '@trezor/suite';
 
 export const EarnTronUnstakePage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { account } = useEarnRouteAccount();
 
     useLayout('Earn', <TronStakePageHeader account={account} />);
@@ -15,5 +18,5 @@ export const EarnTronUnstakePage = () => {
         return <AccountNotExists />;
     }
 
-    return <TronUnstake account={account} />;
+    return <TronUnstake account={account} deviceKey={selectedDeviceKey} />;
 };

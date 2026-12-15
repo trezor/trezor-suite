@@ -2,8 +2,9 @@ import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type PasswordEntry as PasswordEntryType } from '@suite-common/metadata-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Row, Text } from '@trezor/components';
 
 import { AddEntryButton } from './AddEntryButton';
@@ -27,6 +28,7 @@ const PasswordEntryHeaderCol = styled(PasswordEntryCol)`
 `;
 
 interface PasswordsListProps {
+    deviceKey: DeviceKey | undefined;
     isSomeTagSelected: boolean;
     entriesByTag: Record<number, PasswordEntryType>;
     entries: Record<number, PasswordEntryType>;
@@ -38,6 +40,7 @@ interface PasswordsListProps {
 }
 
 export const PasswordsList = ({
+    deviceKey,
     isSomeTagSelected,
     entriesByTag,
     entries,
@@ -47,7 +50,7 @@ export const PasswordsList = ({
     fileName,
     nextId,
 }: PasswordsListProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     return (
         <Wrapper>
@@ -65,6 +68,7 @@ export const PasswordsList = ({
             ).map(([key, entry]) => (
                 <PasswordEntryComponent
                     {...entry}
+                    deviceKey={deviceKey}
                     devicePath={device!.path}
                     key={key}
                     index={Number(key)}
@@ -83,6 +87,7 @@ export const PasswordsList = ({
             )}
             {formActive === nextId && (
                 <EntryForm
+                    deviceKey={deviceKey}
                     cancel={() => setFormActive(null)}
                     onEncrypted={entry => {
                         savePasswords(nextId, entry);

@@ -64,25 +64,28 @@ const createConfig = (activeVariant: string): MessageSystemConfig => ({
 });
 
 const renderAfterTradeExperiment = (activeVariant?: string) =>
-    renderWithTradingHistoryProvider(<TradingHistoryDetailAfterTradeExperiment type="exchange" />, {
-        overrides: {
-            analytics: { instanceId: 'test-instance' },
-            ...(activeVariant
-                ? {
-                      messageSystem: {
-                          config: createConfig(activeVariant),
-                          validMessages: {
-                              banner: [],
-                              context: [],
-                              modal: [],
-                              feature: [SURVEY_MESSAGE_ID],
+    renderWithTradingHistoryProvider(
+        <TradingHistoryDetailAfterTradeExperiment deviceKey={undefined} type="exchange" />,
+        {
+            overrides: {
+                analytics: { instanceId: 'test-instance' },
+                ...(activeVariant
+                    ? {
+                          messageSystem: {
+                              config: createConfig(activeVariant),
+                              validMessages: {
+                                  banner: [],
+                                  context: [],
+                                  modal: [],
+                                  feature: [SURVEY_MESSAGE_ID],
+                              },
+                              validExperiments: [ExperimentId.tradingFeedbackForm],
                           },
-                          validExperiments: [ExperimentId.tradingFeedbackForm],
-                      },
-                  }
-                : {}),
+                      }
+                    : {}),
+            },
         },
-    });
+    );
 
 describe('TradingHistoryDetailAfterTradeExperiment', () => {
     it('renders nothing when the experiment is not active', async () => {

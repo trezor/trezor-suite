@@ -10,7 +10,7 @@ import {
     type AccountsRootState,
     type DiscoveryRootState,
     selectDeviceAccounts,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 
@@ -20,13 +20,14 @@ export const useIsHomeScreenReady = () =>
     useSelector(
         (state: DiscoveryRootState & DeviceRootState) =>
             selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)) ||
-            selectDiscoveryForSelectedDevice(state)?.status === 'complete',
+            selectDiscovery(state, selectSelectedDeviceKey(state))?.status === 'complete',
     );
 
 // The only thing to interact with on the accounts list is an account row.
 export const useIsAccountsScreenReady = () =>
     useSelector(
-        (state: AccountsRootState & DeviceRootState) => selectDeviceAccounts(state).length > 0,
+        (state: AccountsRootState & DeviceRootState) =>
+            selectDeviceAccounts(state, selectSelectedDeviceKey(state)).length > 0,
     );
 
 // The address is what the user came for, everything before it is a loader.

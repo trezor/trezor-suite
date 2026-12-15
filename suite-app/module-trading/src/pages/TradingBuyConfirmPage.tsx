@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TradingTokenMetadataProvider,
     selectTradingBuySelectedQuote,
@@ -15,12 +16,15 @@ import {
 } from '@trezor/suite';
 
 export const TradingBuyConfirmPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { confirmTrade, isConfirmDisabled } = useTradingBuyConfirm();
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
     const provider = useSelector(state =>
         selectTradingProviderByNameAndTradeType(state, selectedQuote?.exchange, 'buy'),
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     useTradingPageHeader();
 
     if (!selectedQuote) {

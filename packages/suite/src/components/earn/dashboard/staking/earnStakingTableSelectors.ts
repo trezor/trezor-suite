@@ -1,4 +1,3 @@
-import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingAccessRootState,
     type StakingFiatRootState,
@@ -10,7 +9,7 @@ import {
     selectStakingAccountAmount,
     selectStakingPromoProductDescriptors,
 } from '@suite-common/earn-staking';
-import { type NetworksRootState } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     createStableFiatRateKeys,
     selectBaseCurrency,
@@ -133,8 +132,7 @@ export const selectEarnStakingActivateSymbols = createMemoizedSelector(
     [
         selectState,
         selectEarnStakingPromoDescriptors,
-        (state: DeviceRootState & NetworksRootState) =>
-            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
+        selectDeviceSupportedNetworks,
         selectVisibleDeviceAccounts,
     ],
     (state, descriptors, supportedNetworks, accounts): readonly NetworkSymbol[] =>
@@ -155,12 +153,7 @@ export const selectEarnStakingActivateSymbols = createMemoizedSelector(
 );
 
 export const selectEarnStakingAvailableCount = createMemoizedSelector(
-    [
-        selectEarnStakingPromoDescriptors,
-        (state: DeviceRootState & NetworksRootState) =>
-            selectDeviceSupportedNetworks(state, selectSelectedDeviceKey(state)),
-        selectVisibleDeviceAccounts,
-    ],
+    [selectEarnStakingPromoDescriptors, selectDeviceSupportedNetworks, selectVisibleDeviceAccounts],
     (descriptors, supportedNetworks, accounts): number =>
         new Set(
             descriptors
@@ -185,8 +178,10 @@ const selectEarnStakingFiatRateKeys = createMemoizedSelector(
         ),
 );
 
-const selectEarnStakingCurrentFiatRates = (state: EarnStakingTableRootState) =>
-    selectCurrentFiatRatesByFiatRateKeys(state, selectEarnStakingFiatRateKeys(state));
+const selectEarnStakingCurrentFiatRates = (
+    state: EarnStakingTableRootState,
+    deviceKey: DeviceKey | undefined,
+) => selectCurrentFiatRatesByFiatRateKeys(state, selectEarnStakingFiatRateKeys(state, deviceKey));
 
 const toFiatAmount = (
     amount: string,

@@ -3,8 +3,9 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { useAtomValue } from 'jotai';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsSuiteSyncFeatureAvailable } from '@suite-common/suite-sync';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { TitledSection } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -20,7 +21,9 @@ import { useSettingsNavigateTo } from '../navigation/useSettingsNavigateTo';
 
 export const FeaturesSettings = () => {
     const isDevUtilsEnabled = useAtomValue(isDevUtilsEnabledAtom);
-    const hasDiscovery = useSelector(selectHasRunningDiscovery);
+    const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
     const isSuiteSyncFeatureAvailable = useSelector(selectIsSuiteSyncFeatureAvailable);
 
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();

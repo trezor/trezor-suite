@@ -13,6 +13,7 @@ import {
     selectIsHomeAssetTableFoldable,
     selectSmallBalanceSummary,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { setHomeAssetsTableGrouping } from '@suite-common/wallet-core';
 import { type HomeAssetsTableGrouping } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -42,19 +43,31 @@ export const HomeAssetTable = () => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const grouping = useSelector(selectHomeAssetGrouping);
     const areSmallBalancesShown = useSelector(selectAreAssetTableSmallBalancesDisplayed);
-    const smallBalances = useSelector(selectSmallBalanceSummary);
-    const hasAssets = useSelector(selectHasShownWalletAssets);
+    const smallBalances = useSelector(state =>
+        selectSmallBalanceSummary(state, selectSelectedDeviceKey(state)),
+    );
+    const hasAssets = useSelector(state =>
+        selectHasShownWalletAssets(state, selectSelectedDeviceKey(state)),
+    );
     const { isDiscoveryRunning } = useDiscovery();
     const isFoldable = useSelector(state =>
-        selectIsHomeAssetTableFoldable(state, ASSET_TABLE_ROW_LIMIT),
+        selectIsHomeAssetTableFoldable(
+            state,
+            ASSET_TABLE_ROW_LIMIT,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const { isExpanded, rowLimit, toggleExpanded, changeSmallBalances, changeSmallBalancesInMenu } =
         useAssetTableFolding({ isFoldable, context: HOME_TABLE });
 
-    const assetKeys = useSelector(state => selectDisplayedWalletAssetKeys(state, rowLimit));
+    const assetKeys = useSelector(state =>
+        selectDisplayedWalletAssetKeys(state, rowLimit, selectSelectedDeviceKey(state)),
+    );
     const networkSymbols = useSelector(state =>
-        grouping === 'networks' ? selectDisplayedNetworkSymbols(state, rowLimit) : NO_NETWORKS,
+        grouping === 'networks'
+            ? selectDisplayedNetworkSymbols(state, rowLimit, selectSelectedDeviceKey(state))
+            : NO_NETWORKS,
     );
 
     const changeGrouping = useCallback(

@@ -6,6 +6,7 @@ import {
     selectWalletAssetExplorerUrl,
     selectWalletAssetKey,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
@@ -29,7 +30,7 @@ export const AssetSettingsExplorerAction = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const explorerUrl = useSelector((state: AssetExplorerState) =>
-        selectWalletAssetExplorerUrl(state, assetKey),
+        selectWalletAssetExplorerUrl(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const openLink = useOpenLink();
 

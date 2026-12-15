@@ -4,6 +4,7 @@
     "include": [".", "**/*.json"],
     "references": [
         { "path": "../apps-embedding-demo" },
+        { "path": "../../suite-common/device" },
         {
             "path": "../../suite-common/device-authenticity"
         },

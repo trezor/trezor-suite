@@ -1,6 +1,7 @@
 import { useDevice } from '@suite/device';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getCheckBackupUrl } from '@suite-common/suite-utils';
 import { Card, Paragraph, StepList } from '@trezor/components';
 import { DeviceModelInternal } from '@trezor/device-utils';
@@ -30,10 +31,11 @@ const checkRecoverySeedMap: Record<DeviceModelInternal, TranslationKey> = {
 type InitialStepProps = {
     isUnderstood: boolean;
     setIsUnderstood: (isUnderstood: boolean) => void;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const InitialStep = ({ isUnderstood, setIsUnderstood }: InitialStepProps) => {
-    const { device } = useDevice();
+export const InitialStep = ({ isUnderstood, setIsUnderstood, deviceKey }: InitialStepProps) => {
+    const { device } = useDevice(deviceKey);
     const deviceModelInternal = device?.features?.internal_model;
 
     if (!deviceModelInternal) {

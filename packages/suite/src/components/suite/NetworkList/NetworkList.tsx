@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getCoinUnavailabilityMessage } from '@suite-common/suite-utils';
 import { type Network } from '@suite-common/wallet-config';
 import { selectBlockchainState } from '@suite-common/wallet-core';
@@ -17,6 +18,7 @@ import { NetworkCard } from './NetworkCard';
 import { getBackendStatus } from './getBackendStatus';
 
 export type NetworkListProps = {
+    deviceKey: DeviceKey | undefined;
     networks: Network[];
     enabledNetworks?: NetworkSymbol[];
     isCardClickable?: boolean;
@@ -44,6 +46,7 @@ export type NetworkListProps = {
 };
 
 export const NetworkList = ({
+    deviceKey,
     networks,
     enabledNetworks,
     isCardClickable = true,
@@ -55,7 +58,7 @@ export const NetworkList = ({
     ignoreDiscoveryLock = false,
     ignoreDeviceLock = false,
 }: NetworkListProps) => {
-    const { device, isLocked } = useDevice();
+    const { device, isLocked } = useDevice(deviceKey);
     const blockchain = useSelector(selectBlockchainState);
     const { isDiscoveryRunning } = useDiscovery();
     const isDeviceLocked =

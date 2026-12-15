@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     type AccountsRootState,
     type YieldRootState,
@@ -30,7 +34,10 @@ export const YieldClaimReviewScreen = () => {
     const navigation = useNavigation<NavigationProps>();
     const { dispatch } = useServices(injectDispatch);
     const { accountKey } = route.params;
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );

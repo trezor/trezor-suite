@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { deviceActions, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { removeThpCredentialsThunk } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
@@ -9,10 +10,14 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const ResetThpCredentials = () => {
+type ResetThpCredentialsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ResetThpCredentials = ({ deviceKey }: ResetThpCredentialsProps) => {
     const [isLoading, setIsLoading] = useState(false);
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector(state => selectDeviceByKey(state, deviceKey));
 
     const onClick = async () => {
         if (!device) {

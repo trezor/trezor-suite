@@ -25,7 +25,7 @@ export const DeviceItem = ({ device, onPress }: DeviceItemProps) => {
     return (
         <Pressable onPress={onPress}>
             <HStack style={applyStyle(deviceItemWrapperStyle)}>
-                <DeviceItemContent device={device} />
+                <DeviceItemContent device={device} deviceKey={device.key} />
                 <Icon name="caretRight" color="contentPrimary" size="mediumLarge" />
             </HStack>
         </Pressable>

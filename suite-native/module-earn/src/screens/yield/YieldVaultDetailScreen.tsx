@@ -51,7 +51,11 @@ export const YieldVaultDetailScreen = () => {
                     account={account}
                     onRefresh={refetchYieldOpportunities}
                     listHeaderComponent={
-                        <YieldVaultDetailScreenContent account={account} yieldToken={yieldToken} />
+                        <YieldVaultDetailScreenContent
+                            account={account}
+                            deviceKey={accountDeviceKey}
+                            yieldToken={yieldToken}
+                        />
                     }
                     filter={{ type: 'yield', vaultContract: tokenContract }}
                 />

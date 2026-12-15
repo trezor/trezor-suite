@@ -7,6 +7,7 @@ import {
     selectWalletAssetContractAddress,
     selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type WalletAssetKey, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Box, type Padding, Row } from '@trezor/components';
@@ -41,12 +42,14 @@ export const HiddenTokenRow = memo(function HiddenTokenRow({
     const { dispatch } = useServices(injectDispatch);
     const isAssetDetailEnabled = useIsAssetFirstHome();
     const networkSymbol = useSelector(state =>
-        selectWalletAssetNetworkSymbol(state, assetKey, true),
+        selectWalletAssetNetworkSymbol(state, assetKey, true, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectWalletAssetContractAddress(state, assetKey, true),
+        selectWalletAssetContractAddress(state, assetKey, true, selectSelectedDeviceKey(state)),
     );
-    const amount = useSelector(state => selectHiddenAssetAmount(state, assetKey, accountKey));
+    const amount = useSelector(state =>
+        selectHiddenAssetAmount(state, assetKey, accountKey, selectSelectedDeviceKey(state)),
+    );
 
     const fiatAmount = useSelector(state =>
         networkSymbol !== undefined && amount !== undefined

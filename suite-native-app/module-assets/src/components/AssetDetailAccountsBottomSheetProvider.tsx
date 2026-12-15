@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { type AssetDetailState, selectWalletAssetAccountKeys } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useBottomSheetModal } from '@suite-native/atoms';
@@ -34,7 +35,12 @@ export const AssetDetailAccountsBottomSheetProvider = ({ children }: PropsWithCh
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const accountKeys = useSelector((state: AssetDetailState) =>
-        selectWalletAssetAccountKeys(state, networkSymbol, tokenContract),
+        selectWalletAssetAccountKeys(
+            state,
+            networkSymbol,
+            tokenContract,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const handleAccountPress = (accountKey: AccountKey) => {

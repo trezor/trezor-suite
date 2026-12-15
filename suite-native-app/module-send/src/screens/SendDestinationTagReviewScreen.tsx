@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Text, VStack } from '@suite-native/atoms';
 import {
     ConfirmOnTrezorWrapper,
@@ -32,11 +33,24 @@ export const SendDestinationTagReviewScreen = ({
 
     const { confirmOnTrezorRef, currentHeaderHeight } = useConfirmOnTrezorController();
 
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isTransactionReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsTransactionReviewInProgress(state, 'send', accountKey, tokenContract),
+        selectIsTransactionReviewInProgress(
+            state,
+            'send',
+            accountKey,
+            tokenContract,
+            selectedDeviceKey,
+        ),
     );
     const isDestinationTagConfirmed = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsDestinationTagOutputConfirmed(state, 'send', accountKey, tokenContract),
+        selectIsDestinationTagOutputConfirmed(
+            state,
+            'send',
+            accountKey,
+            tokenContract,
+            selectedDeviceKey,
+        ),
     );
 
     const handleOnDeviceTransactionReview = useHandleOnDeviceTransactionReview({

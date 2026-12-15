@@ -2,6 +2,7 @@ import { type Store } from '@reduxjs/toolkit';
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { tradingExchangeActions } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -31,6 +32,8 @@ import {
     renderHookWithTradingProvider,
     renderWithTradingProvider,
 } from '../../../test-utils/tradingTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 type State = TradingRootState & AccountsRootState & FeatureFlagsRootState & NetworksRootState;
 
@@ -88,6 +91,7 @@ describe('ExchangeTradeableAssetPicker', () => {
             overrides: {
                 device: {
                     selectedDevice: {
+                        key: DEVICE_KEY,
                         firmwareType: FirmwareType.Universal,
                         state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
                     },

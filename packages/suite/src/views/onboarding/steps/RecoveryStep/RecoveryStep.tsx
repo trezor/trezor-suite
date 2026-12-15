@@ -11,7 +11,11 @@ import {
     selectRecoveryStatus,
     selectWordsCount,
 } from '@suite/recovery';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { isDeviceWithButtonOnlyNoTouchscreen } from '@suite-common/suite-utils';
 import { Badge, Banner, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -28,7 +32,10 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import RecoveryStepBox from './RecoveryStepBox';
 
 export const RecoveryStep = () => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const status = useSelector(selectRecoveryStatus);
     const error = useSelector(selectRecoveryError);
     const wordsCount = useSelector(selectWordsCount);

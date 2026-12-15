@@ -20,12 +20,13 @@ describe('initialized devices in onboarding', () => {
         ['set-pin', true],
         ['final', true],
     ] as const)('handles an initialized device at %s', (activeStepId, shouldContinue) => {
+        const device = mockSuiteDevice({ connected: true, available: true });
         const initialState: MockSuiteState = {
             ...mockInitialAppState,
             router: createRouterStateMockForRoute('onboarding-index'),
             device: {
                 ...mockInitialAppState.device,
-                selectedDevice: mockSuiteDevice({ connected: true, available: true }),
+                selectedDevice: device,
             },
             onboarding: {
                 ...mockInitialAppState.onboarding,
@@ -38,7 +39,7 @@ describe('initialized devices in onboarding', () => {
         });
         const { unmount } = renderWithProviders(
             services,
-            <UnexpectedState>
+            <UnexpectedState deviceKey={device.key}>
                 <div data-testid="step-content" />
             </UnexpectedState>,
         );

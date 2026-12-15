@@ -10,6 +10,7 @@ import {
     selectAccountSmallBalances,
     selectAreAssetTableSmallBalancesDisplayed,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectAccountByKey, selectAreTokensSupportedByAccount } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Table } from '@trezor/components';
@@ -39,7 +40,9 @@ export const AccountAssetTable = ({ accountKey }: AccountAssetTableProps) => {
     const { listedSections, zeroBalanceSections } = useSelector(state =>
         selectAccountAssetOverview(state, accountKey),
     );
-    const smallBalances = useSelector(state => selectAccountSmallBalances(state, accountKey));
+    const smallBalances = useSelector(state =>
+        selectAccountSmallBalances(state, accountKey, selectSelectedDeviceKey(state)),
+    );
     const areSmallBalancesShown = useSelector(selectAreAssetTableSmallBalancesDisplayed);
     const rows = areSmallBalancesShown
         ? listedSections

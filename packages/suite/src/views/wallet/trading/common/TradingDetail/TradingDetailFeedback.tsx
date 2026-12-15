@@ -9,6 +9,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { FeedbackCard } from '@suite/feature-feedback';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Rating, buildUserFeedbackData, sendFeedbackThunk } from '@suite-common/feedback';
 import { selectCountryCode } from '@suite-common/geolocation';
 import {
@@ -39,7 +40,8 @@ export const TradingDetailFeedback = ({
     quoteAmounts: { sendCurrency, receiveCurrency },
     country,
 }: TradingDetailFeedbackProps) => {
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const geolocation = useSelector(selectCountryCode);
     const activeExperimentsWithVariants = useSelector(selectActiveExperimentsWithVariants);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);

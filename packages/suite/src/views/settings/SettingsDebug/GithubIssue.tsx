@@ -1,13 +1,18 @@
 import { useDevice } from '@suite/device';
 import { openGithubIssue } from '@suite/github';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { SectionItem } from '@trezor/product-components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectActiveTransports } from '#src/selectors/suite/suiteSelectors';
 
-export const GithubIssue = () => {
+type GithubIssueProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const GithubIssue = ({ deviceKey }: GithubIssueProps) => {
     const transports = useSelector(selectActiveTransports);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     const handleClick = () => openGithubIssue({ device, transports });
 

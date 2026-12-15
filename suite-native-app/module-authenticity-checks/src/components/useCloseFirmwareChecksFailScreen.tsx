@@ -23,7 +23,7 @@ export const useCloseFirmwareChecksFailScreen = (deviceKey: DeviceKey | undefine
     // the screen must stay closable after the device entry is gone.
     const [initialDeviceId] = useState(currentDeviceId);
     const deviceId = initialDeviceId ?? currentDeviceId;
-    const { handleClose: closeScreen } = useCloseDeviceCompromisedScreen();
+    const { handleClose: closeScreen } = useCloseDeviceCompromisedScreen(deviceKey);
 
     // Should always be true, but if not, fail-closed by not allowing to dismiss the failed check.
     const canClose = typeof deviceId === 'string' && deviceId.length > 0; // matches `getIsDeviceIdValid`

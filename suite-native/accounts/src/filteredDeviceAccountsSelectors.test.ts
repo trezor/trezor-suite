@@ -201,7 +201,16 @@ const state = createState(stateAccounts);
 
 describe('selectFilteredDeviceAccountListRows', () => {
     it('returns visible account keys in network and account-type order with group boundaries', () => {
-        expect(selectFilteredDeviceAccountListRows(state, '', false, [])).toEqual([
+        expect(
+            selectFilteredDeviceAccountListRows(
+                state,
+                '',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
+        ).toEqual([
             { accountKey: btcDefaultAccount.key, isFirst: true, isLast: true },
             { accountKey: btcTaprootAccount.key, isFirst: true, isLast: true },
             { accountKey: ethAccount.key, isFirst: true, isLast: true },
@@ -216,7 +225,14 @@ describe('selectFilteredDeviceAccountListRows', () => {
         ]);
 
         expect(
-            selectFilteredDeviceAccountListRows(stateWithSecondDefaultAccount, '', false, []),
+            selectFilteredDeviceAccountListRows(
+                stateWithSecondDefaultAccount,
+                '',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
         ).toEqual([
             { accountKey: btcDefaultAccount.key, isFirst: true, isLast: false },
             { accountKey: btcSecondDefaultAccount.key, isFirst: false, isLast: true },
@@ -227,16 +243,32 @@ describe('selectFilteredDeviceAccountListRows', () => {
     });
 
     it('filters using suite sync labels and network names', () => {
-        expect(selectFilteredDeviceAccountListRows(state, 'daily', false, [])).toEqual([
-            { accountKey: btcDefaultAccount.key, isFirst: true, isLast: true },
-        ]);
-        expect(selectFilteredDeviceAccountListRows(state, 'ETHEREUM', false, [])).toEqual([
-            { accountKey: ethAccount.key, isFirst: true, isLast: true },
-        ]);
+        expect(
+            selectFilteredDeviceAccountListRows(
+                state,
+                'daily',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
+        ).toEqual([{ accountKey: btcDefaultAccount.key, isFirst: true, isLast: true }]);
+        expect(
+            selectFilteredDeviceAccountListRows(
+                state,
+                'ETHEREUM',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
+        ).toEqual([{ accountKey: ethAccount.key, isFirst: true, isLast: true }]);
     });
 
     it('keeps only send-available accounts when the send filter is enabled', () => {
-        expect(selectFilteredDeviceAccountListRows(state, '', true, [])).toEqual([
+        expect(
+            selectFilteredDeviceAccountListRows(state, '', true, [], undefined, selectedDevice.key),
+        ).toEqual([
             { accountKey: btcTaprootAccount.key, isFirst: true, isLast: true },
             { accountKey: ethAccount.key, isFirst: true, isLast: true },
             { accountKey: adaAccount.key, isFirst: true, isLast: true },
@@ -247,22 +279,50 @@ describe('selectFilteredDeviceAccountListRows', () => {
         const stateWithTokenHolder = createState([...stateAccounts, ethZeroGasTokenAccount]);
 
         expect(
-            selectFilteredDeviceAccountListRows(stateWithTokenHolder, '', true, [], USDC_ON_ETH),
+            selectFilteredDeviceAccountListRows(
+                stateWithTokenHolder,
+                '',
+                true,
+                [],
+                USDC_ON_ETH,
+                selectedDevice.key,
+            ),
         ).toEqual([{ accountKey: ethZeroGasTokenAccount.key, isFirst: true, isLast: true }]);
     });
 
     it('combines network symbol filtering with text search', () => {
         expect(
-            selectFilteredDeviceAccountListRows(state, 'daily', false, [asNetworkSymbol('btc')]),
+            selectFilteredDeviceAccountListRows(
+                state,
+                'daily',
+                false,
+                [asNetworkSymbol('btc')],
+                undefined,
+                selectedDevice.key,
+            ),
         ).toEqual([{ accountKey: btcDefaultAccount.key, isFirst: true, isLast: true }]);
         expect(
-            selectFilteredDeviceAccountListRows(state, 'daily', false, [asNetworkSymbol('eth')]),
+            selectFilteredDeviceAccountListRows(
+                state,
+                'daily',
+                false,
+                [asNetworkSymbol('eth')],
+                undefined,
+                selectedDevice.key,
+            ),
         ).toEqual([]);
     });
 
     it('excludes hidden accounts and accounts of other devices', () => {
         expect(
-            selectFilteredDeviceAccountListRows(state, '', false, [asNetworkSymbol('ltc')]),
+            selectFilteredDeviceAccountListRows(
+                state,
+                '',
+                false,
+                [asNetworkSymbol('ltc')],
+                undefined,
+                selectedDevice.key,
+            ),
         ).toEqual([]);
     });
 
@@ -273,21 +333,53 @@ describe('selectFilteredDeviceAccountListRows', () => {
             ),
         );
 
-        expect(selectFilteredDeviceAccountListRows(updatedState, '', false, [])).toBe(
-            selectFilteredDeviceAccountListRows(state, '', false, []),
+        expect(
+            selectFilteredDeviceAccountListRows(
+                updatedState,
+                '',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectFilteredDeviceAccountListRows(
+                state,
+                '',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
         );
     });
 
     it('returns a stable empty array', () => {
-        expect(selectFilteredDeviceAccountListRows(state, 'missing', false, [])).toBe(
-            selectFilteredDeviceAccountListRows(state, 'still missing', false, []),
+        expect(
+            selectFilteredDeviceAccountListRows(
+                state,
+                'missing',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectFilteredDeviceAccountListRows(
+                state,
+                'still missing',
+                false,
+                [],
+                undefined,
+                selectedDevice.key,
+            ),
         );
     });
 });
 
 describe('selectNetworkFilterOptions', () => {
     it('returns one option per network with the account count', () => {
-        expect(selectNetworkFilterOptions(state, 'accounts')).toEqual([
+        expect(selectNetworkFilterOptions(state, 'accounts', selectedDevice.key)).toEqual([
             { symbol: 'btc', accountCount: 2 },
             { symbol: 'eth', accountCount: 1 },
             { symbol: 'ada', accountCount: 1 },
@@ -295,7 +387,7 @@ describe('selectNetworkFilterOptions', () => {
     });
 
     it('returns all networks with the account count', () => {
-        expect(selectNetworkFilterOptions(state, 'all')).toEqual([
+        expect(selectNetworkFilterOptions(state, 'all', selectedDevice.key)).toEqual([
             { symbol: 'btc', accountCount: 2 },
             { symbol: 'eth', accountCount: 1 },
             { symbol: 'pol', accountCount: undefined },
@@ -321,7 +413,7 @@ describe('selectNetworkFilterOptions', () => {
     });
 
     it('counts only send-available accounts when the send filter is enabled', () => {
-        expect(selectNetworkFilterOptions(state, 'send')).toEqual([
+        expect(selectNetworkFilterOptions(state, 'send', selectedDevice.key)).toEqual([
             { symbol: 'btc', accountCount: 1 },
             { symbol: 'eth', accountCount: 1 },
             { symbol: 'ada', accountCount: 1 },
@@ -331,8 +423,8 @@ describe('selectNetworkFilterOptions', () => {
     it('returns a referentially stable result when unrelated state changes', () => {
         const recreatedState = createState(stateAccounts);
 
-        expect(selectNetworkFilterOptions(recreatedState, 'accounts')).toBe(
-            selectNetworkFilterOptions(state, 'accounts'),
+        expect(selectNetworkFilterOptions(recreatedState, 'accounts', selectedDevice.key)).toBe(
+            selectNetworkFilterOptions(state, 'accounts', selectedDevice.key),
         );
     });
 });

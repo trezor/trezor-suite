@@ -1,6 +1,7 @@
 import { type SellFiatTrade } from 'invity-api';
 
 import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingFormAccountRootState,
     selectTradingComposedTransactionInfo,
@@ -26,7 +27,11 @@ export const requestSellTradeThunk = createThunk<
     RequestSellTradeThunkParams,
     { state: RequestSellTradeThunkState; extra: RequestSellTradeThunkDeps }
 >('trading/sell/requestTrade', async ({ quote }, { dispatch, getState, extra }) => {
-    const account = selectTradingSendAccount(getState(), 'sell');
+    const account = selectTradingSendAccount(
+        getState(),
+        'sell',
+        selectSelectedDeviceKey(getState()),
+    );
 
     if (!account) {
         return;

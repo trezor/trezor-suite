@@ -1,10 +1,11 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { useStakingRate } from '@suite-common/earn-staking';
 import { type StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Box, BoxSkeleton, HStack, PressableOpacity, Text } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
@@ -43,7 +44,9 @@ export const StakingPromoListItem = ({ descriptor, onPress }: StakingPromoListIt
     const nativeTokenName = useSelector((state: NetworksRootState) =>
         selectNativeTokenName(state, networkSymbol),
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     const { rate, isPending } = useStakingRate({ productId: descriptor.id });
 

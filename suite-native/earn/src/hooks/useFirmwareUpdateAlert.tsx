@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceLabelOrName } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useAlert } from '@suite-native/alerts';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
@@ -18,11 +19,13 @@ type NavigationProps = StackNavigationProps<
     RootStackRoutes.DeviceSettingsStack
 >;
 
-export const useFirmwareUpdateAlert = (featureName: string) => {
+export const useFirmwareUpdateAlert = (featureName: string, deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation<NavigationProps>();
     const { showAlert } = useAlert();
     const { translate } = useTranslate();
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const deviceLabel = useSelector((state: DeviceRootState) =>
+        selectDeviceLabelOrName(state, deviceKey),
+    );
 
     return useCallback(() => {
         showAlert({

@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 
@@ -8,7 +9,9 @@ import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common
 export const TradingReceiveAccountNonSuiteButton = () => {
     const modalControls = useReceiveAddressModalControls();
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     const onClick = () => {
         modalControls.open('customAddressModal');

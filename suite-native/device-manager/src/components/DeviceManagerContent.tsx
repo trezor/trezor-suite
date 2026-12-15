@@ -16,7 +16,7 @@ import {
     selectIsPortfolioTrackerDevice,
 } from '@suite-common/device';
 import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox, AnimatedScrollView, Box, VStack } from '@suite-native/atoms';
 import {
@@ -80,7 +80,9 @@ export const DeviceManagerContent = ({ deviceKey }: DeviceManagerContentProps) =
         selectShouldFactoryResetBeVisible(state, deviceKey),
     );
 
-    const hasRunningDiscovery = useSelector(selectHasRunningDiscovery);
+    const hasRunningDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, deviceKey),
     );
@@ -144,6 +146,7 @@ export const DeviceManagerContent = ({ deviceKey }: DeviceManagerContentProps) =
 
     return (
         <DeviceManagerModal
+            deviceKey={deviceKey}
             hasContent={isDeviceListVisible || isWalletListVisible}
             footer={<ConnectButton deviceKey={deviceKey} onSelectDevice={handleSelectDevice} />}
             customSwitchRightView={
@@ -182,12 +185,15 @@ export const DeviceManagerContent = ({ deviceKey }: DeviceManagerContentProps) =
                 {isWalletListVisible && (
                     <VStack paddingVertical="sp16" spacing="sp16">
                         {deviceStaticSessionId && (
-                            <WalletList onSelectDevice={handleSelectDevice} />
+                            <WalletList deviceKey={deviceKey} onSelectDevice={handleSelectDevice} />
                         )}
                         <VStack paddingHorizontal="sp16" spacing="sp12">
-                            <DeviceSettingsButton />
+                            <DeviceSettingsButton deviceKey={deviceKey} />
                             {isAddHiddenWalletButtonVisible && (
-                                <AddHiddenWalletButton isDisabled={hasRunningDiscovery} />
+                                <AddHiddenWalletButton
+                                    deviceKey={deviceKey}
+                                    isDisabled={hasRunningDiscovery}
+                                />
                             )}
                         </VStack>
                     </VStack>

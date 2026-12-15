@@ -6,6 +6,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingAmountSchema } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { type AccountWithSuiteSyncLabel } from '@suite-common/suite-sync';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
@@ -29,6 +30,8 @@ import {
     selectIsAccountDiscoveryFailed,
 } from './selectors';
 import { isFilterValueMatchingAccount, sortAccountsByNetworksAndAccountTypes } from './utils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const supportedNetworks = mockGetSupportedNetworks();
 
@@ -286,7 +289,10 @@ describe('selectIsAccountDiscoveryFailed', () => {
     const getState = (accounts: Account[]) =>
         ({
             wallet: { accounts },
-            device: { selectedDevice: { state: { staticSessionId } }, devices: [] },
+            device: {
+                selectedDevice: { key: DEVICE_KEY, state: { staticSessionId } },
+                devices: [],
+            },
         }) as any;
 
     it('returns true for a failed account', () => {
@@ -313,6 +319,7 @@ describe('selectIsAccountDiscoveryFailed', () => {
                 selectHasDeviceAnyFailedAccountForNetworkSymbol(
                     getState([normalAccount, failedAccount]),
                     solSymbol,
+                    DEVICE_KEY,
                 ),
             ).toBe(true);
         });
@@ -322,6 +329,7 @@ describe('selectIsAccountDiscoveryFailed', () => {
                 selectHasDeviceAnyFailedAccountForNetworkSymbol(
                     getState([normalAccount]),
                     solSymbol,
+                    DEVICE_KEY,
                 ),
             ).toBe(false);
         });
@@ -331,6 +339,7 @@ describe('selectIsAccountDiscoveryFailed', () => {
                 selectHasDeviceAnyFailedAccountForNetworkSymbol(
                     getState([failedAccount]),
                     btcSymbol,
+                    DEVICE_KEY,
                 ),
             ).toBe(false);
         });

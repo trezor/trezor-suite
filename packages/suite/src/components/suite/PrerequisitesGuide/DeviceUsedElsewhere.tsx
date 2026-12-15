@@ -2,6 +2,7 @@ import { type MouseEventHandler } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDesktop } from '@trezor/env-utils';
 import { TrezorBodyIcon } from '@trezor/icons';
 
@@ -14,8 +15,12 @@ import {
 import { AcquireDeviceButton } from '../AcquireDeviceButton';
 import { type TroubleshootingTipsItem } from '../troubleshooting/TroubleshootingTipsItem';
 
-export const DeviceUsedElsewhere = () => {
-    const { device } = useDevice();
+type DeviceUsedElsewhereProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceUsedElsewhere = ({ deviceKey }: DeviceUsedElsewhereProps) => {
+    const { device } = useDevice(deviceKey);
 
     const handleClick: MouseEventHandler = e => {
         e.stopPropagation();
@@ -42,7 +47,7 @@ export const DeviceUsedElsewhere = () => {
     return (
         <TroubleshootingTips
             label={<Translation id="TR_ACQUIRE_DEVICE_TITLE" />}
-            cta={<AcquireDeviceButton onClick={handleClick} />}
+            cta={<AcquireDeviceButton deviceKey={deviceKey} onClick={handleClick} />}
             items={tips}
             intent="info"
             toggleText={

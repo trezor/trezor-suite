@@ -1,10 +1,12 @@
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Column, Spinner } from '@trezor/components';
 import { CloudIcon } from '@trezor/icons';
 
 import { EarnException } from '#src/components/earn/yield/common/EarnException';
 import { AccountNotLoaded } from '#src/components/wallet/WalletLayout/AccountException/AccountNotLoaded';
 import { DiscoveryFailed } from '#src/components/wallet/WalletLayout/AccountException/DiscoveryFailed';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { type EarnLayoutFallbackState } from '#src/types/earn/earnLayout';
 
 type EarnLayoutFallbackProps = {
@@ -12,6 +14,8 @@ type EarnLayoutFallbackProps = {
 };
 
 export const EarnLayoutFallback = ({ layoutState }: EarnLayoutFallbackProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
     if (layoutState.status === 'loading') {
         return (
             <Column alignItems="center" padding={{ vertical: 80 }}>
@@ -23,7 +27,7 @@ export const EarnLayoutFallback = ({ layoutState }: EarnLayoutFallbackProps) => 
     // The account failed as it would on its wallet page, so the page offers the same retry.
     if (layoutState.status === 'account-failed') {
         return layoutState.failure.kind === 'account-not-loaded' ? (
-            <AccountNotLoaded account={layoutState.failure.account} />
+            <AccountNotLoaded account={layoutState.failure.account} deviceKey={selectedDeviceKey} />
         ) : (
             <DiscoveryFailed />
         );

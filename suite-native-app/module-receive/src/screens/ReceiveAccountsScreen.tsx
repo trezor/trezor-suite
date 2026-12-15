@@ -2,7 +2,10 @@ import { useSelector } from 'react-redux';
 
 import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountsList } from '@suite-native/accounts';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
+} from '@suite-native/device';
 import {
     type ReceiveStackParamList,
     type ReceiveStackRoutes,
@@ -24,8 +27,8 @@ export const ReceiveAccountsScreen = ({
         deviceKey: selectedDeviceKey,
     });
 
-    const hasFirmwareAuthenticityCheckHardFailed = useSelector(
-        selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
+    const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, selectedDeviceKey),
     );
 
     if (hasFirmwareAuthenticityCheckHardFailed) {

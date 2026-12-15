@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, type ButtonColorProps } from '@suite-native/atoms';
 import {
     type DeviceSettingsStackParamList,
@@ -31,7 +32,9 @@ export const DevicePinActionButton = ({
         priority: 'primary',
     },
 }: DevicePinActionButtonProps) => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     const navigation = useNavigation<NavigationProp>();
 

@@ -7,6 +7,7 @@ import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingAssetOption, selectTradeableAssetBalances } from '@suite-common/trading';
 import { getMainnets } from '@suite-common/wallet-config';
 import {
+    type WalletCoreCompoundRootState,
     selectAllAccountsToList,
     selectDeviceSupportedNetworks,
     selectTransactions,
@@ -62,8 +63,12 @@ export const useGlobalReceiveAssets = ({
     const supportedNetworkSymbols = useSelector((state: DeviceRootState & NetworksRootState) =>
         selectDeviceSupportedNetworks(state, deviceKey),
     );
-    const balances = useSelector(selectTradeableAssetBalances);
-    const accounts = useSelector(selectAllAccountsToList);
+    const balances = useSelector((state: Parameters<typeof selectTradeableAssetBalances>[0]) =>
+        selectTradeableAssetBalances(state, deviceKey),
+    );
+    const accounts = useSelector((state: WalletCoreCompoundRootState) =>
+        selectAllAccountsToList(state, deviceKey),
+    );
     const transactions = useSelector(selectTransactions);
     const {
         data: definitions,

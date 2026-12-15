@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Card, Column, Row, Table } from '@trezor/components';
 
 import { EarnYieldApyTooltip } from './EarnYieldApyTooltip';
@@ -8,11 +9,13 @@ import { EarnActivateButton } from '../common/EarnActivateButton';
 type EarnYieldInactiveVaultOpportunityProps = {
     opportunity: YieldInactiveVaultOpportunity;
     isCardLayout: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const EarnYieldInactiveVaultOpportunity = ({
     opportunity,
     isCardLayout,
+    deviceKey,
 }: EarnYieldInactiveVaultOpportunityProps) => {
     const accountCell = (
         <EarnAccountCell
@@ -40,7 +43,10 @@ export const EarnYieldInactiveVaultOpportunity = ({
                         {apyCell}
                     </Row>
                     <Row>
-                        <EarnActivateButton symbol={opportunity.networkSymbol} />
+                        <EarnActivateButton
+                            symbol={opportunity.networkSymbol}
+                            deviceKey={deviceKey}
+                        />
                     </Row>
                 </Column>
             </Card>
@@ -56,7 +62,7 @@ export const EarnYieldInactiveVaultOpportunity = ({
             <Table.Cell colSpan={2} />
 
             <Table.Cell align="end">
-                <EarnActivateButton symbol={opportunity.networkSymbol} />
+                <EarnActivateButton symbol={opportunity.networkSymbol} deviceKey={deviceKey} />
             </Table.Cell>
         </Table.Row>
     );

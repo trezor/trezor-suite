@@ -13,9 +13,14 @@ import {
     selectRouterApp,
 } from '@suite/router';
 import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
-import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
+import { type DeviceKey } from '@suite-common/suite-types';
+import {
+    type WalletCoreCompoundRootState,
+    selectAllAccountsToList,
+    startDiscoveryThunk,
+} from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
@@ -24,7 +29,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
 import { toggleViewThunk as toggleGuideView } from '#src/actions/suite/guideActions';
 import { selectIsBioAuthEnabled } from '#src/reducers/bioAuth/bioAuthReducer';
-import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import {
+    type DiscoveryOverallStatusState,
+    selectDiscoveryOverallStatus,
+} from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { useSelector } from './useSelector';
 
@@ -39,14 +47,20 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
     return isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tagName);
 };
 
-export const useAppShortcuts = () => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+export const useAppShortcuts = (deviceKey: DeviceKey | undefined) => {
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
 
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
+    const discoveryStatus = useSelector((state: DiscoveryOverallStatusState) =>
+        selectDiscoveryOverallStatus(state, deviceKey),
+    );
     const discoveryInProgress = discoveryStatus?.status === 'loading';
 
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector((state: WalletCoreCompoundRootState) =>
+        selectAllAccountsToList(state, deviceKey),
+    );
     const selectedAccount = useSelector(selectSelectedAccount);
     const currentTheme = useSelector(selectTheme);
     const autodetectTheme = useSelector(selectAutodetectTheme);

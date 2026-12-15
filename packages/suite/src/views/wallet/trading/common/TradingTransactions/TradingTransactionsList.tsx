@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectDeviceTradingTradesOrderedByDate } from '@suite-common/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    type TradingRootStateWithDeviceAndAccounts,
+    selectDeviceTradingTradesOrderedByDate,
+} from '@suite-common/trading';
 import { Column } from '@trezor/components';
 
 import { TradingTransactionItem } from './TradingTransactionItem/TradingTransactionItem';
@@ -16,7 +20,9 @@ import { useTradingTransactionsWatcher } from './useTradingTransactionsWatcher';
 
 export const TradingTransactionsList = () => {
     const [activeFilter, setActiveFilter] = useState<TradingTransactionsFilter>('all');
-    const trades = useSelector(selectDeviceTradingTradesOrderedByDate);
+    const trades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
+        selectDeviceTradingTradesOrderedByDate(state, selectSelectedDeviceKey(state)),
+    );
     const handleTradeClick = useTradingTransactionClick();
 
     useTradingTransactionsWatcher();

@@ -2,14 +2,19 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner } from '@trezor/components';
 import { isDeviceInBootloaderMode } from '@trezor/device-utils';
 
 import { WipeDeviceModal } from '#src/views/settings/SettingsDevice/WipeDevice/WipeDeviceModal';
 
-export const FailedBackup = () => {
+type FailedBackupProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FailedBackup = ({ deviceKey }: FailedBackupProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const isBootloaderMode = isDeviceInBootloaderMode(device);
 
     const buttonTranslation = isBootloaderMode

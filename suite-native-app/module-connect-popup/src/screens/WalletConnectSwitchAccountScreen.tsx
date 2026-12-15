@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectAllAccountsToList } from '@suite-common/wallet-core';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    type WalletCoreCompoundRootState,
+    selectAllAccountsToList,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
     getSessionNetworks,
@@ -27,13 +31,16 @@ import { injectDispatch } from '@trezor/redux-utils';
 type NavigationProps = StackProps<RootStackParamList, RootStackRoutes.WalletConnectSwitchAccount>;
 
 export const WalletConnectSwitchAccountScreen = ({ route }: NavigationProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const navigation = useNavigation();
     const { dispatch } = useServices(injectDispatch);
 
     const { sessionTopic } = route.params;
     const sessions = useSelector(selectSessions);
     const session = sessions.find(s => s.topic === sessionTopic);
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector((state: WalletCoreCompoundRootState) =>
+        selectAllAccountsToList(state, selectedDeviceKey),
+    );
     const selectableAccounts = useMemo<Account[]>(
         () =>
             session

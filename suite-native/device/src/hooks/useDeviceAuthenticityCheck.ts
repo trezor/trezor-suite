@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { isDeviceAuthenticityValid } from '@suite-common/device-authenticity';
 import {
     Feature,
@@ -11,7 +11,7 @@ import {
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
-import { type StoredAuthenticateDeviceResult } from '@suite-common/suite-types';
+import { type DeviceKey, type StoredAuthenticateDeviceResult } from '@suite-common/suite-types';
 import {
     type DeviceAuthenticityCheckResult,
     events,
@@ -34,7 +34,7 @@ type CheckDeviceAuthenticityParams = {
     handleFailure: () => void;
 };
 
-export const useDeviceAuthenticityCheck = () => {
+export const useDeviceAuthenticityCheck = (deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation();
     const { translate } = useTranslate();
     const { showToast } = useToast();
@@ -49,7 +49,7 @@ export const useDeviceAuthenticityCheck = () => {
         selectIsFeatureDisabled(state, Feature.deviceAuthenticityCheckMCU),
     );
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceBootloaderUnlocked = !!device && !device?.features?.bootloader_locked;
     const reportCheckResult = useCallback(
         (

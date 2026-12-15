@@ -6,6 +6,7 @@ import { AssetSymbol } from '@suite/assets';
 import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     getYieldFlowStepSequence,
@@ -31,8 +32,12 @@ import { YieldFlowCompleteWithdraw } from '../common/YieldFlowCompleteWithdraw';
 import { YieldFlowStepList } from '../common/YieldFlowStepList';
 import { YieldUnwrapStep } from '../common/YieldUnwrapStep';
 
-export const YieldWithdrawForm = () => {
-    const deviceStatus = useEarnDeviceStatus();
+type YieldWithdrawFormProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldWithdrawForm = ({ deviceKey }: YieldWithdrawFormProps) => {
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
     const { analytics } = useServices(injectDesktopAnalytics);
     const isAssetFirstHome = useIsAssetFirstHome();
 
@@ -374,6 +379,7 @@ export const YieldWithdrawForm = () => {
                             isListItem: false,
                             content: () => (
                                 <YieldFlowCompleteWithdraw
+                                    deviceKey={deviceKey}
                                     input={completedInput}
                                     output={completedOutput}
                                     vaultId={vault.id}

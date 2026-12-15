@@ -1,5 +1,6 @@
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type SerializedTx } from '@suite-common/wallet-core';
 import { ConfirmOnDevicePill } from '@trezor/product-components';
 
@@ -23,6 +24,7 @@ const getActiveStep = ({ totalSteps, serializedTx, reviewStep }: GetActiveStepPr
 };
 
 interface TransactionReviewModalConfirmOnDeviceProps {
+    deviceKey: DeviceKey | undefined;
     totalSteps: number | undefined;
     serializedTx: SerializedTx | undefined;
     isSending: boolean;
@@ -31,13 +33,14 @@ interface TransactionReviewModalConfirmOnDeviceProps {
 }
 
 export const TransactionReviewModalConfirmOnDevice = ({
+    deviceKey,
     totalSteps,
     serializedTx,
     isSending,
     reviewStep,
     onCancel,
 }: TransactionReviewModalConfirmOnDeviceProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const deviceModelInternal = device?.features?.internal_model;
 
     return (

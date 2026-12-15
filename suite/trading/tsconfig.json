@@ -22,6 +22,9 @@
         },
         { "path": "../../suite-common/networks" },
         {
+            "path": "../../suite-common/suite-types"
+        },
+        {
             "path": "../../suite-common/suite-utils"
         },
         { "path": "../../suite-common/trading" },

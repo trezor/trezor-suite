@@ -2,6 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { FlashList } from '@shopify/flash-list';
 
+import { type AssetTableState } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
@@ -50,7 +52,10 @@ type RenderEntryParams = {
 };
 
 export const HiddenTokensScreen = () => {
-    const entries = useSelector(selectHiddenTokensListEntries);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const entries = useSelector((state: AssetTableState) =>
+        selectHiddenTokensListEntries(state, selectedDeviceKey),
+    );
     const { applyStyle } = useNativeStyles();
 
     const renderEntry = ({ item, index }: RenderEntryParams) => (

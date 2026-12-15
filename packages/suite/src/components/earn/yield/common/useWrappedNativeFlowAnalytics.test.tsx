@@ -15,7 +15,7 @@ import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/m
 
 const mockReport = mock<DesktopAnalyticsDep['analytics']['report']>();
 
-type Props = Parameters<typeof useWrappedNativeFlowAnalytics>[0];
+type Props = Omit<Parameters<typeof useWrappedNativeFlowAnalytics>[0], 'deviceKey'>;
 
 const pendingWrap: Props = {
     flowType: 'wrap',
@@ -28,6 +28,7 @@ const renderFlowAnalytics = (
     initialProps: Props,
     device = { connected: true, available: true },
 ) => {
+    const selectedDevice = mockSuiteDevice(device);
     const { services } = createTestCompositionRoot<
         WithServices<DesktopAnalyticsDep>,
         MockSuiteState
@@ -36,13 +37,17 @@ const renderFlowAnalytics = (
             ...mockInitialAppState,
             device: {
                 ...mockInitialAppState.device,
-                selectedDevice: mockSuiteDevice(device),
+                selectedDevice,
             },
         },
         services: () => ({ analytics: mockDesktopAnalytics(mockReport) }),
     });
 
-    return renderHookWithStoreProvider(useWrappedNativeFlowAnalytics, { initialProps, services });
+    return renderHookWithStoreProvider(
+        (props: Props) =>
+            useWrappedNativeFlowAnalytics({ ...props, deviceKey: selectedDevice.key }),
+        { initialProps, services },
+    );
 };
 
 describe('useWrappedNativeFlowAnalytics', () => {

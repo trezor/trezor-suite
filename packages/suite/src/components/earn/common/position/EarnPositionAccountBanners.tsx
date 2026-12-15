@@ -1,4 +1,5 @@
 import { DiscoveryWarning } from '@suite/discovery';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
 
@@ -19,13 +20,16 @@ type EarnPositionAccountBannersProps = {
 // the message system's account messages, written for the account's wallet pages: a staking page
 // reads the staking context of its network instead, which a message meant for both can list too.
 export const EarnPositionAccountBanners = ({ account }: EarnPositionAccountBannersProps) => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
 
     return (
         <>
             {isDiscoveryRunning && <DiscoveryWarning />}
             <AccountBackendDisconnected account={account} />
-            <DeviceUnavailable />
+            <DeviceUnavailable deviceKey={selectedDeviceKey} />
             <AccountImported account={account} />
             <CardanoLegacyBanner account={account} />
         </>

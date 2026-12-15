@@ -1,7 +1,11 @@
 import { type ReactNode, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
 import TrezorConnect from '@trezor/connect';
 
@@ -12,7 +16,10 @@ type DeviceInteractionScreenWrapperProps = {
 export const DeviceInteractionScreenWrapper = ({
     children,
 }: DeviceInteractionScreenWrapperProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const closeAction = useCallback(() => {
         TrezorConnect.cancel();

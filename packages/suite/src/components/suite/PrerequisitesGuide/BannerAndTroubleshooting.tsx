@@ -35,19 +35,19 @@ const getComponent = ({ deviceKey, prerequisite }: BannerAndTroubleshootingProps
             return <DeviceConnect />;
         case 'device-unacquired':
         case 'device-pin-locked':
-            return <DeviceAcquire />;
+            return <DeviceAcquire deviceKey={deviceKey} />;
         case 'device-thp-locked':
-            return <DeviceTrezorHostProtocolPair />;
+            return <DeviceTrezorHostProtocolPair deviceKey={deviceKey} />;
         case 'device-used-elsewhere':
-            return <DeviceUsedElsewhere />;
+            return <DeviceUsedElsewhere deviceKey={deviceKey} />;
         case 'device-unreadable':
-            return <DeviceUnreadable />;
+            return <DeviceUnreadable deviceKey={deviceKey} />;
         case 'device-unknown':
             return <DeviceUnknown />;
         case 'device-seedless':
             return <DeviceSeedless />;
         case 'device-recovery-mode':
-            return <DeviceRecoveryMode />;
+            return <DeviceRecoveryMode deviceKey={deviceKey} />;
         case 'device-initialize':
             return <DeviceInitialize />;
         case 'device-bootloader':

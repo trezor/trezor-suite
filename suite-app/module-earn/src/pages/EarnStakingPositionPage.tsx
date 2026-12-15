@@ -1,11 +1,18 @@
 import { useMemo } from 'react';
 
-import { StakingPositionDetail, StakingPositionDetailPageHeader, useLayout } from '@trezor/suite';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    StakingPositionDetail,
+    StakingPositionDetailPageHeader,
+    useLayout,
+    useSelector,
+} from '@trezor/suite';
 
 export const EarnStakingPositionPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const pageHeader = useMemo(() => <StakingPositionDetailPageHeader />, []);
 
     useLayout('Earn', pageHeader);
 
-    return <StakingPositionDetail />;
+    return <StakingPositionDetail deviceKey={selectedDeviceKey} />;
 };

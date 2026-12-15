@@ -8,6 +8,7 @@ import {
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { buildGlobalReceiveAssetOption } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 
@@ -25,17 +26,18 @@ const getOnlyItem = <T,>(items: readonly T[]): T | undefined =>
 
 type AssetSendReceiveProps = {
     assetKey: WalletAssetKey;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AssetSendReceive = ({ assetKey }: AssetSendReceiveProps) => {
+export const AssetSendReceive = ({ assetKey, deviceKey }: AssetSendReceiveProps) => {
     const networkSymbol = useSelector((state: AssetTableState) =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector((state: AssetTableState) =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
     const sendTargets = useSelector((state: AssetAccountsRootState) =>
-        selectAssetSendTargets(state, assetKey),
+        selectAssetSendTargets(state, assetKey, deviceKey),
     );
     const receiveAccounts = useSelector((state: ReceiveAccountsByNetworkSymbolState) =>
         selectReceiveAccountsByNetworkSymbol(state, networkSymbol),
@@ -72,6 +74,7 @@ export const AssetSendReceive = ({ assetKey }: AssetSendReceiveProps) => {
 
     return (
         <GlobalSendReceiveView
+            deviceKey={deviceKey}
             activeModal={activeModal}
             onOpen={handleOpen}
             onClose={() => setActiveModal(null)}

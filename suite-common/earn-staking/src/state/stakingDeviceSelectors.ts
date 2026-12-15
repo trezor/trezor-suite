@@ -6,6 +6,7 @@ import {
     isStakingPositionActive,
 } from '@suite-common/earn-staking-common';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -43,8 +44,8 @@ const selectState = (state: StakingDeviceRootState) => state;
 const selectNetworkSymbolParam = (_state: StakingDeviceRootState, networkSymbol: NetworkSymbol) =>
     networkSymbol;
 
-// Every device selector below reads the selected device state, so one wallet: a passphrase wallet
-// is a device instance of its own, as for selectDeviceAccounts in wallet-core.
+// Every device selector below reads the state of the device of `deviceKey`, so one wallet: a
+// passphrase wallet is a device instance of its own, as for selectDeviceAccounts in wallet-core.
 const selectDeviceAccountsInNetworkOrder = createWeakMapSelector(
     [selectVisibleDeviceAccounts, selectSupportedNetworkSymbols],
     (accounts, supportedNetworkSymbols): readonly Account[] =>
@@ -90,7 +91,14 @@ export const selectDeviceActiveStakingPositionEntries = createWeakMapSelector(
 );
 
 export const selectDeviceActiveStakingPositionEntriesBySymbol = createWeakMapSelector(
-    [selectDeviceActiveStakingPositionEntries, selectNetworkSymbolParam],
+    [
+        (
+            state: StakingDeviceRootState,
+            _networkSymbol: NetworkSymbol,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceActiveStakingPositionEntries(state, deviceKey),
+        selectNetworkSymbolParam,
+    ],
     (entries, networkSymbol): readonly StakingPositionEntry[] =>
         returnStableArrayIfEmpty(
             createStableEntries(
@@ -109,8 +117,10 @@ export const selectDeviceStakingSymbols = createWeakMapSelector(
         ),
 );
 
-export const selectDeviceStakingPositionsCount = (state: StakingDeviceRootState): number =>
-    selectDeviceStakingPositionEntries(state).length;
+export const selectDeviceStakingPositionsCount = (
+    state: StakingDeviceRootState,
+    deviceKey: DeviceKey | undefined,
+): number => selectDeviceStakingPositionEntries(state, deviceKey).length;
 
 const selectWarningCodeParam = (
     _state: StakingDeviceRootState,
@@ -121,7 +131,15 @@ const selectWarningCodeParam = (
 // shows a warning asks for a transaction, which a position that holds rewards alone cannot pay
 // for, so the legacy desktop banner wanted an available balance.
 export const selectDeviceStakingEntriesByWarning = createWeakMapSelector(
-    [selectState, selectDeviceStakingPositionEntries, selectWarningCodeParam],
+    [
+        selectState,
+        (
+            state: StakingDeviceRootState,
+            _code: StakingPositionWarningCode,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceStakingPositionEntries(state, deviceKey),
+        selectWarningCodeParam,
+    ],
     (state, entries, code): readonly StakingPositionEntry[] =>
         returnStableArrayIfEmpty(
             createStableEntries(
@@ -139,4 +157,6 @@ export const selectDeviceStakingEntriesByWarning = createWeakMapSelector(
 export const selectDeviceStakingEntryByWarning = (
     state: StakingDeviceRootState,
     code: StakingPositionWarningCode,
-): StakingPositionEntry | null => selectDeviceStakingEntriesByWarning(state, code)[0] ?? null;
+    deviceKey: DeviceKey | undefined,
+): StakingPositionEntry | null =>
+    selectDeviceStakingEntriesByWarning(state, code, deviceKey)[0] ?? null;

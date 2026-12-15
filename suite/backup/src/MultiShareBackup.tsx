@@ -6,17 +6,18 @@ import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { selectIsN4w1BackupEnabled } from '@suite/settings';
 import { doesSupportMultiShare } from '@suite-common/backup';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { HELP_CENTER_MULTI_SHARE_BACKUP_URL } from '@trezor/urls';
 
-type MultiShareBackupProps = { isDeviceLocked: boolean };
+type MultiShareBackupProps = { deviceKey: DeviceKey | undefined; isDeviceLocked: boolean };
 
-export const MultiShareBackup = ({ isDeviceLocked }: MultiShareBackupProps) => {
+export const MultiShareBackup = ({ deviceKey, isDeviceLocked }: MultiShareBackupProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isN4w1BackupEnabled = useSelector(selectIsN4w1BackupEnabled);
     const isBackupRequired = device?.features?.backup_availability === 'Required';
 

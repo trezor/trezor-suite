@@ -2,11 +2,12 @@ import { useSelector } from 'react-redux';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceModelById,
     selectIsDeviceConnected,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDevice,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type WalletCoreCompoundRootState,
     selectShouldRediscover,
@@ -17,12 +18,16 @@ import { Translation } from '@suite-native/intl';
 import type { NativeSpacing } from '@trezor/theme';
 
 type RediscoveryNeededWarningProps = {
+    deviceKey: DeviceKey | undefined;
     margin?: NativeSpacing;
     marginBottom?: NativeSpacing;
 };
 
-export const AccountsRediscoveryNeededWarning = (props: RediscoveryNeededWarningProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const AccountsRediscoveryNeededWarning = ({
+    deviceKey,
+    ...props
+}: RediscoveryNeededWarningProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, device?.key),
     );

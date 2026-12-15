@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import type { FeeLevelLabel, FormState } from '@suite-common/wallet-types';
 import {
     getDefaultValues,
@@ -212,6 +213,8 @@ describe('transaction-management selectors', () => {
     });
 
     describe('selectIsClearSignedTradingSwap', () => {
+        const DEVICE_KEY = asDeviceKey('device-key');
+
         const buildClearSignedTradingSwapState = ({
             includeAccount = true,
             includeDevice = true,
@@ -232,7 +235,10 @@ describe('transaction-management selectors', () => {
                     formDrafts: {},
                 },
                 device: {
-                    selectedDevice: includeDevice ? { connected: true } : undefined,
+                    devices: [],
+                    selectedDevice: includeDevice
+                        ? { key: DEVICE_KEY, connected: true }
+                        : undefined,
                 },
             }) as unknown as TransactionReviewOutputsState;
 
@@ -242,7 +248,7 @@ describe('transaction-management selectors', () => {
 
         it('returns false when account is missing', () => {
             const state = buildClearSignedTradingSwapState({ includeAccount: false });
-            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY);
+            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY, DEVICE_KEY);
 
             expect(result).toBe(false);
             expect(isClearSignedEvmTradingSwapTransaction).not.toHaveBeenCalled();
@@ -250,7 +256,7 @@ describe('transaction-management selectors', () => {
 
         it('returns false when device is missing', () => {
             const state = buildClearSignedTradingSwapState({ includeDevice: false });
-            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY);
+            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY, DEVICE_KEY);
 
             expect(result).toBe(false);
             expect(isClearSignedEvmTradingSwapTransaction).not.toHaveBeenCalled();
@@ -258,7 +264,7 @@ describe('transaction-management selectors', () => {
 
         it('returns false when precomposedForm is missing', () => {
             const state = buildClearSignedTradingSwapState({ includePrecomposedForm: false });
-            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY);
+            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY, DEVICE_KEY);
 
             expect(result).toBe(false);
             expect(isClearSignedEvmTradingSwapTransaction).not.toHaveBeenCalled();
@@ -266,7 +272,7 @@ describe('transaction-management selectors', () => {
 
         it('returns false when precomposedTx is missing', () => {
             const state = buildClearSignedTradingSwapState({ includePrecomposedTx: false });
-            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY);
+            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY, DEVICE_KEY);
 
             expect(result).toBe(false);
             expect(isClearSignedEvmTradingSwapTransaction).not.toHaveBeenCalled();
@@ -276,7 +282,7 @@ describe('transaction-management selectors', () => {
             (isClearSignedEvmTradingSwapTransaction as jest.Mock).mockReturnValueOnce(true);
 
             const state = buildClearSignedTradingSwapState();
-            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY);
+            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY, DEVICE_KEY);
 
             expect(result).toBe(true);
             expect(isClearSignedEvmTradingSwapTransaction).toHaveBeenCalledTimes(1);
@@ -284,7 +290,7 @@ describe('transaction-management selectors', () => {
 
         it('returns false when all data is present but the transaction is not clear-signed', () => {
             const state = buildClearSignedTradingSwapState();
-            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY);
+            const result = selectIsClearSignedTradingSwap(state, ETH_ACCOUNT_KEY, DEVICE_KEY);
 
             expect(result).toBe(false);
             expect(isClearSignedEvmTradingSwapTransaction).toHaveBeenCalledTimes(1);
@@ -331,7 +337,7 @@ describe('transaction-management selectors', () => {
 
     describe('selectTransactionReviewOutputs', () => {
         const precomposedForm = { outputs: [] } as unknown as FormState;
-        const DEVICE_KEY = 'device-key';
+        const DEVICE_KEY = asDeviceKey('device-key');
         const DEVICE_PATH = 'device-path';
 
         const buildState = (buttonRequests: { code: string }[]): TransactionReviewOutputsState =>
@@ -362,23 +368,30 @@ describe('transaction-management selectors', () => {
         it('returns null when the precomposed form is missing', () => {
             const state = buildState([]);
 
-            expect(selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, null)).toBeNull();
+            expect(
+                selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, null, DEVICE_KEY),
+            ).toBeNull();
         });
 
         it('maps constructed outputs with their review state', () => {
             const state = buildState([{ code: 'ButtonRequest_ConfirmOutput' }]);
 
-            expect(selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, precomposedForm)).toEqual(
-                [
-                    { type: 'address', value: 'addr', state: 'active' },
-                    { type: 'amount', value: '1', state: 'active' },
-                ],
-            );
+            expect(
+                selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, precomposedForm, DEVICE_KEY),
+            ).toEqual([
+                { type: 'address', value: 'addr', state: 'active' },
+                { type: 'amount', value: '1', state: 'active' },
+            ]);
         });
 
         it('does not recompute when only the top-level state reference changes', () => {
             const state = buildState([{ code: 'ButtonRequest_ConfirmOutput' }]);
-            const first = selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, precomposedForm);
+            const first = selectTransactionReviewOutputs(
+                state,
+                BTC_ACCOUNT_KEY,
+                precomposedForm,
+                DEVICE_KEY,
+            );
 
             // A dispatch produces a new top-level state reference while the relevant slices
             // (account, device, precomposed transaction) stay the same.
@@ -387,6 +400,7 @@ describe('transaction-management selectors', () => {
                 nextState,
                 BTC_ACCOUNT_KEY,
                 precomposedForm,
+                DEVICE_KEY,
             );
 
             expect(second).toBe(first);
@@ -395,7 +409,7 @@ describe('transaction-management selectors', () => {
 
         it('recomputes when the send review button request count changes', () => {
             const state = buildState([{ code: 'ButtonRequest_ConfirmOutput' }]);
-            selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, precomposedForm);
+            selectTransactionReviewOutputs(state, BTC_ACCOUNT_KEY, precomposedForm, DEVICE_KEY);
 
             // A new button request arrives on the same device — only the button requests change.
             const nextState = {
@@ -411,7 +425,7 @@ describe('transaction-management selectors', () => {
                     },
                 },
             } as unknown as TransactionReviewOutputsState;
-            selectTransactionReviewOutputs(nextState, BTC_ACCOUNT_KEY, precomposedForm);
+            selectTransactionReviewOutputs(nextState, BTC_ACCOUNT_KEY, precomposedForm, DEVICE_KEY);
 
             expect(mockConstructTransactionReviewOutputs).toHaveBeenCalledTimes(2);
             expect(mockGetTransactionReviewOutputState).toHaveBeenCalledWith(expect.any(Number), 2);
@@ -419,7 +433,7 @@ describe('transaction-management selectors', () => {
     });
 
     describe('precomposed form review selectors', () => {
-        const DEVICE_KEY = 'device-key';
+        const DEVICE_KEY = asDeviceKey('device-key');
         const DEVICE_PATH = 'device-path';
         const draftForm: FormState = {
             ...getDefaultValues({ value: 'usd', label: 'USD' }),
@@ -459,7 +473,11 @@ describe('transaction-management selectors', () => {
         });
 
         it('builds review outputs from the precomposed form instead of the form draft', () => {
-            selectTransactionReviewOutputsFromPrecomposedForm(buildState(), BTC_ACCOUNT_KEY);
+            selectTransactionReviewOutputsFromPrecomposedForm(
+                buildState(),
+                BTC_ACCOUNT_KEY,
+                DEVICE_KEY,
+            );
 
             expect(mockConstructTransactionReviewOutputs).toHaveBeenCalledWith(
                 expect.objectContaining({ precomposedForm: signedForm }),
@@ -468,14 +486,20 @@ describe('transaction-management selectors', () => {
 
         it('marks the summary active once every output of the precomposed form is confirmed', () => {
             expect(
-                selectReviewSummaryOutputFromPrecomposedForm(buildState(), BTC_ACCOUNT_KEY),
+                selectReviewSummaryOutputFromPrecomposedForm(
+                    buildState(),
+                    BTC_ACCOUNT_KEY,
+                    DEVICE_KEY,
+                ),
             ).toEqual({ state: 'active', totalSpent: '10', fee: '1' });
         });
 
         it('does not derive the summary state from the form draft', () => {
             const state = buildState({ includePrecomposedForm: false });
 
-            expect(selectReviewSummaryOutputFromPrecomposedForm(state, BTC_ACCOUNT_KEY)).toEqual({
+            expect(
+                selectReviewSummaryOutputFromPrecomposedForm(state, BTC_ACCOUNT_KEY, DEVICE_KEY),
+            ).toEqual({
                 state: undefined,
                 totalSpent: '10',
                 fee: '1',

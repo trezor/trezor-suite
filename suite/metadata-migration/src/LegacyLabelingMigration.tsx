@@ -3,8 +3,9 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type StaticSessionId } from '@trezor/connect';
 import { SectionItem } from '@trezor/product-components';
 
@@ -13,15 +14,21 @@ import type { MigrationError } from './legacyLabelsMigration';
 import { isMigratableDevice } from './migrationUtils';
 
 export type LegacyLabelingMigrationProps = {
+    deviceKey: DeviceKey | undefined;
     onSuiteSyncError: (params: {
         error: MigrationError['cause'];
         deviceStaticSessionId: StaticSessionId;
     }) => void;
 };
 
-export const LegacyLabelingMigration = ({ onSuiteSyncError }: LegacyLabelingMigrationProps) => {
+export const LegacyLabelingMigration = ({
+    deviceKey,
+    onSuiteSyncError,
+}: LegacyLabelingMigrationProps) => {
     const [isModalVisible, setIsModalVisible] = useState(false);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
 
     const isMigratable = isMigratableDevice(selectedDevice);

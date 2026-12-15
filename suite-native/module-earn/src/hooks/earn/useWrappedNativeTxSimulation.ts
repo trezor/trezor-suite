@@ -45,7 +45,9 @@ export const useWrappedNativeTxSimulation = ({
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
         selectIsDeviceConnected(state, deviceKey),
     );
-    const isFirmwareSupported = useSelector(selectIsWrappedNativeFlowSupported);
+    const isFirmwareSupported = useSelector((state: DeviceRootState) =>
+        selectIsWrappedNativeFlowSupported(state, deviceKey),
+    );
 
     const handleSubmit = useCallback(() => {
         // The remote config can flip while the simulation sheet is open, so both paths into the

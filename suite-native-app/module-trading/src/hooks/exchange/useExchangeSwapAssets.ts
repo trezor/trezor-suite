@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useTradingAssets } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type CombinedLabelingState } from '@suite-native/labeling';
@@ -29,10 +30,20 @@ export const useExchangeSwapAssets = (quote: ExchangeTrade | undefined): Exchang
     const receiveAccount = useSelector(selectExchangeSelectedReceiveAccount);
 
     const payAccountLabel = useSelector((state: AccountsRootState & CombinedLabelingState) =>
-        selectAccountLabelWithNetworkFallback(state, sendAccount?.key, quote?.send),
+        selectAccountLabelWithNetworkFallback(
+            state,
+            sendAccount?.key,
+            quote?.send,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const getAccountLabel = useSelector((state: AccountsRootState & CombinedLabelingState) =>
-        selectAccountLabelWithNetworkFallback(state, receiveAccount?.account.key, quote?.receive),
+        selectAccountLabelWithNetworkFallback(
+            state,
+            receiveAccount?.account.key,
+            quote?.receive,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const payAsset =

@@ -1,5 +1,5 @@
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { selectDeviceLabelOrName, selectSelectedDeviceKey } from '@suite-common/device';
 import { Modal } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -7,7 +7,8 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 type PinInvalidModalProps = { onCancel: () => void };
 
 export const PinInvalidModal = ({ onCancel }: PinInvalidModalProps) => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, selectedDeviceKey));
 
     return (
         <Modal.Backdrop>

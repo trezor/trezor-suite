@@ -11,6 +11,7 @@ import {
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { getTxExplorerUrl } from '@suite-common/wallet-config';
 import { explorerInitialState, transactionsInitialState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -147,6 +148,8 @@ import { type ExchangeInfo, exchangeInitialState } from '../reducers/exchangeRed
 import { type SellInfo, sellInitialState } from '../reducers/sellReducer';
 import { type TradingRootState, initialState } from '../reducers/tradingCommonReducer';
 import type { TradingTransactionExchange, TradingTransactionSell, TradingType } from '../types';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const supportedCoins: readonly NetworkSymbol[] = [
     asNetworkSymbol('btc'),
@@ -388,7 +391,7 @@ describe('tradingSelectors', () => {
                 // from the selected entry, which shares its key.
                 devices: [
                     {
-                        key: 'device-key',
+                        key: DEVICE_KEY,
                         id: 'device-id',
                         state: {
                             staticSessionId:
@@ -397,7 +400,7 @@ describe('tradingSelectors', () => {
                     },
                 ],
                 selectedDevice: {
-                    key: 'device-key',
+                    key: DEVICE_KEY,
                     id: 'device-id',
                     state: {
                         staticSessionId:
@@ -724,7 +727,7 @@ describe('tradingSelectors', () => {
 
     describe('selectDeviceTradingTradesOrderedByDate', () => {
         it('should return trades ordered by date in descending order', () => {
-            const result = selectDeviceTradingTradesOrderedByDate(state);
+            const result = selectDeviceTradingTradesOrderedByDate(state, DEVICE_KEY);
 
             expect(result).toHaveLength(5);
             // @ts-expect-error: indexing with noUncheckedIndexedAccess
@@ -745,15 +748,15 @@ describe('tradingSelectors', () => {
         });
 
         it('should be stable', () => {
-            const first = selectDeviceTradingTradesOrderedByDate(state);
-            const second = selectDeviceTradingTradesOrderedByDate(state);
+            const first = selectDeviceTradingTradesOrderedByDate(state, DEVICE_KEY);
+            const second = selectDeviceTradingTradesOrderedByDate(state, DEVICE_KEY);
 
             expect(first).toBe(second);
         });
     });
 
     it('selectDeviceHasTradingTradesOfTradeType should return correctly whether there is a trade', () => {
-        expect(selectDeviceHasTradingTrades(state)).toBe(true);
+        expect(selectDeviceHasTradingTrades(state, DEVICE_KEY)).toBe(true);
     });
 
     it('selectTradingTradeByOrderId should find trade for correct orderId', () => {
@@ -1877,7 +1880,7 @@ describe('tradingSelectors', () => {
                 cryptoId: 'ethereum' as CryptoId,
             };
 
-            expect(selectTradingFormCryptoId(formState, 'exchange')).toBe('bitcoin');
+            expect(selectTradingFormCryptoId(formState, 'exchange', DEVICE_KEY)).toBe('bitcoin');
         });
 
         it('should use prefilled cryptoId when prefilled.key matches the form account', () => {
@@ -1887,14 +1890,14 @@ describe('tradingSelectors', () => {
                 cryptoId: 'ethereum' as CryptoId,
             };
 
-            expect(selectTradingFormCryptoId(formState, 'exchange')).toBe('ethereum');
+            expect(selectTradingFormCryptoId(formState, 'exchange', DEVICE_KEY)).toBe('ethereum');
         });
 
         it('should use the default USDT for an exchange ETH account without prefill', () => {
             formState.wallet.trading.exchange.tradingAccountKey = eligibleEth.key;
             formState.wallet.trading.prefilledFromAccount = { key: undefined, cryptoId: undefined };
 
-            expect(selectTradingFormCryptoId(formState, 'exchange')).toBe(
+            expect(selectTradingFormCryptoId(formState, 'exchange', DEVICE_KEY)).toBe(
                 TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID,
             );
         });
@@ -1995,10 +1998,12 @@ describe('tradingSelectors', () => {
             (_title, tradingType, accounts, expectedAccount, expectedCryptoId) => {
                 const formState = getFormState(accounts);
 
-                expect(selectTradingFormAccount(formState, tradingType)?.key).toBe(
+                expect(selectTradingFormAccount(formState, tradingType, DEVICE_KEY)?.key).toBe(
                     expectedAccount?.key,
                 );
-                expect(selectTradingFormCryptoId(formState, tradingType)).toBe(expectedCryptoId);
+                expect(selectTradingFormCryptoId(formState, tradingType, DEVICE_KEY)).toBe(
+                    expectedCryptoId,
+                );
             },
         );
 
@@ -2006,8 +2011,10 @@ describe('tradingSelectors', () => {
             const formState = getFormState([fundedBtc, emptyEth]);
             formState.wallet.trading.exchange.tradingAccountKey = emptyEth.key;
 
-            expect(selectTradingFormAccount(formState, 'exchange')?.key).toBe(emptyEth.key);
-            expect(selectTradingFormCryptoId(formState, 'exchange')).toBe(
+            expect(selectTradingFormAccount(formState, 'exchange', DEVICE_KEY)?.key).toBe(
+                emptyEth.key,
+            );
+            expect(selectTradingFormCryptoId(formState, 'exchange', DEVICE_KEY)).toBe(
                 TRADING_EXCHANGE_DEFAULT_SEND_CRYPTO_ID,
             );
         });
@@ -2019,8 +2026,10 @@ describe('tradingSelectors', () => {
                 cryptoId: 'litecoin' as CryptoId,
             };
 
-            expect(selectTradingFormAccount(formState, 'sell')?.key).toBe(fundedLtc.key);
-            expect(selectTradingFormCryptoId(formState, 'sell')).toBe('litecoin');
+            expect(selectTradingFormAccount(formState, 'sell', DEVICE_KEY)?.key).toBe(
+                fundedLtc.key,
+            );
+            expect(selectTradingFormCryptoId(formState, 'sell', DEVICE_KEY)).toBe('litecoin');
         });
 
         it('should keep the native asset of a prefilled ETH account after the prefill key is cleared', () => {
@@ -2031,7 +2040,7 @@ describe('tradingSelectors', () => {
                 cryptoId: 'ethereum' as CryptoId,
             };
 
-            expect(selectTradingFormCryptoId(formState, 'exchange')).toBe('ethereum');
+            expect(selectTradingFormCryptoId(formState, 'exchange', DEVICE_KEY)).toBe('ethereum');
         });
     });
 

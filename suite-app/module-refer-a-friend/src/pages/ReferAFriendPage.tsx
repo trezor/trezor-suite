@@ -3,7 +3,11 @@ import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     VOUCHER_WAITING_PERIOD_DAYS_CARD,
     VOUCHER_WAITING_PERIOD_DAYS_OTHER,
@@ -60,7 +64,10 @@ type ReferralFAQ = {
 };
 
 export const ReferAFriendPage = () => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const deviceId = device?.id ?? undefined;
     const program = useSelector(selectReferralProgram);
     const annualRewardLimit = useSelector(selectReferralAnnualRewardLimit);

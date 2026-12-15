@@ -1,6 +1,7 @@
 import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
 
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
+import { type DeviceKey, asDeviceKey } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { initialState as tradingInitialState } from '@suite-common/trading';
@@ -37,9 +38,10 @@ jest.mock('@suite-common/trading', () => ({
 }));
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 
 type FixtureState = {
-    device: { selectedDevice: { state: { staticSessionId: StaticSessionId } } };
+    device: { selectedDevice: { key: DeviceKey; state: { staticSessionId: StaticSessionId } } };
     tokenDefinitions: Partial<TokenDefinitionsState>;
     wallet: {
         accounts: Account[];
@@ -87,7 +89,7 @@ const buildState = (
         quotesRequest: DEFAULT_QUOTES_REQUEST,
     },
 ): FixtureState => ({
-    device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+    device: { selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } } },
     tokenDefinitions: {},
     wallet: {
         accounts: [ACCOUNT],

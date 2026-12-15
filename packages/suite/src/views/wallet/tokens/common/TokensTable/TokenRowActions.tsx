@@ -11,8 +11,9 @@ import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { events as sharedEvents } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import {
     DefinitionType,
@@ -93,6 +94,7 @@ interface TokenRowBasicActionsProps {
     isRemovableContractToken?: boolean;
     yieldOpportunities?: YieldDtoV2[];
     onDeactivateToken: () => void;
+    deviceKey: DeviceKey | undefined;
 }
 
 const TokenRowBasicActions = ({
@@ -105,10 +107,11 @@ const TokenRowBasicActions = ({
     isRemovableContractToken,
     yieldOpportunities,
     onDeactivateToken,
+    deviceKey,
 }: TokenRowBasicActionsProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const device = useSelector(selectSelectedDevice);
-    const { isLocked } = useDevice();
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const { isLocked } = useDevice(deviceKey);
     const { isBelowTablet } = useLayoutSize();
 
     const shouldShowCopyAddressModal = useSelector(selectIsCopyAddressModalShown);
@@ -119,7 +122,7 @@ const TokenRowBasicActions = ({
     const coins = useSelector(selectTradingCoins);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isDeviceLocked = isLocked(true);
-    const isDeviceCompromised = useSelector(selectIsDeviceCompromised);
+    const isDeviceCompromised = useSelector(state => selectIsDeviceCompromised(state, device?.key));
 
     const explorer = useSelector(state => selectExplorer(state, network.symbol)) as Explorer;
     const explorerUrl = useExternalLink(getTokenExplorerUrl(explorer, network.networkType, token));
@@ -634,6 +637,7 @@ interface TokenRowActionsProps {
     isUnverifiedTable?: boolean;
     isRemovableContractToken?: boolean;
     onDeactivateToken: () => void;
+    deviceKey: DeviceKey | undefined;
 }
 
 export const TokenRowActions = ({
@@ -646,6 +650,7 @@ export const TokenRowActions = ({
     isUnverifiedTable,
     isRemovableContractToken,
     onDeactivateToken,
+    deviceKey,
 }: TokenRowActionsProps) => (
     <TokenRowBasicActions
         type={type}
@@ -657,5 +662,6 @@ export const TokenRowActions = ({
         isRemovableContractToken={isRemovableContractToken}
         yieldOpportunities={yieldOpportunities}
         onDeactivateToken={onDeactivateToken}
+        deviceKey={deviceKey}
     />
 );

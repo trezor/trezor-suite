@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
     type YieldRootState,
@@ -40,6 +41,7 @@ export const YieldWithdrawCompleteScreen = () => {
 
     const yieldFlowData = useYieldFlowData(route.params);
     const { account, flowKey, receiptToken, resolutionStatus, token, vault } = yieldFlowData;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const session = useSelector((state: YieldRootState) =>
         selectYieldSessionByFlowKey(state, 'withdraw', flowKey),
@@ -117,6 +119,7 @@ export const YieldWithdrawCompleteScreen = () => {
 
     const content = (
         <EarnCompleteScreenContent
+            deviceKey={selectedDeviceKey}
             type="withdraw"
             feedbackContext={{ feature: 'yield', vaultId: vault.id }}
             buttonTranslationId="earn.yieldCompleteScreen.backToOverview"

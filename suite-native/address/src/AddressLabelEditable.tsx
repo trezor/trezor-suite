@@ -1,9 +1,11 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type SuiteSyncDataRootState, selectSuiteSyncAddressLabel } from '@suite-common/suite-sync';
 import { injectUpdateAddressLabel } from '@suite-common/suite-sync-types';
 import { featureUsed } from '@suite-native/feature-feedback';
 import {
+    type CombinedLabelingState,
     EditableLabelLayout,
     LabelEditForm,
     selectIsLabellingAllowed,
@@ -30,7 +32,9 @@ export const AddressLabelEditable = ({
     networkSymbol,
     testID,
 }: AddressLabelEditableProps) => {
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
 
     const { updateAddressLabel, dispatch } = useServices(injectUpdateAddressLabel, injectDispatch);
 

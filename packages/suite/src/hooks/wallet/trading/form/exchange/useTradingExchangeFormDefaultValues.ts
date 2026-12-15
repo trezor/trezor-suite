@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type CryptoId } from 'invity-api';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TRADING_DEFAULT_CRYPTO_CURRENCY,
     TRADING_EXCHANGE_COMPARATOR_KYC_FILTER,
@@ -54,7 +55,7 @@ export const useTradingExchangeFormDefaultValues = (
     const coins = useSelector(selectTradingCoins);
     const hasDefaultReceiveAccount = useSelector(
         (state: Parameters<typeof selectVisibleDeviceAccounts>[0]) =>
-            selectVisibleDeviceAccounts(state).some(
+            selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)).some(
                 visibleAccount => visibleAccount.symbol === TRADING_DEFAULT_CRYPTO_CURRENCY,
             ),
     );

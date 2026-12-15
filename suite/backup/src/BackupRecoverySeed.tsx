@@ -3,19 +3,21 @@ import { useSelector } from 'react-redux';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor, gotoThunk } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { HELP_CENTER_RECOVERY_SEED_URL } from '@trezor/urls';
 
 interface BackupRecoverySeedProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const BackupRecoverySeed = ({ isDeviceLocked }: BackupRecoverySeedProps) => {
+export const BackupRecoverySeed = ({ deviceKey, isDeviceLocked }: BackupRecoverySeedProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const needsBackup = device?.features?.backup_availability === 'Required';
 

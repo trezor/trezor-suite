@@ -3,6 +3,7 @@ import { type GestureResponderEvent, Modal, Pressable, useWindowDimensions } fro
 import { FadeIn, SlideInUp } from 'react-native-reanimated';
 import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { AnimatedView, Box, HStack, ScreenHeaderWrapper } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -10,6 +11,7 @@ import { useDeviceManager } from '../hooks/useDeviceManager';
 import { DeviceItemContent } from './DeviceItem/DeviceItemContent';
 
 type DeviceManagerModalProps = {
+    deviceKey: DeviceKey | undefined;
     children: ReactNode;
     hasContent: boolean;
     customSwitchRightView?: ReactNode;
@@ -67,6 +69,7 @@ const modalPanelStyle = prepareNativeStyle<{ insets: EdgeInsets; windowHeight: n
 const modalContentStyle = prepareNativeStyle(() => ({ flexShrink: 1 }));
 
 export const DeviceManagerModal = ({
+    deviceKey,
     children,
     hasContent,
     customSwitchRightView,
@@ -123,6 +126,7 @@ export const DeviceManagerModal = ({
                                 >
                                     <Box flexShrink={1}>
                                         <DeviceItemContent
+                                            deviceKey={deviceKey}
                                             headerTextVariant="headline-sm"
                                             isCompact={false}
                                         />

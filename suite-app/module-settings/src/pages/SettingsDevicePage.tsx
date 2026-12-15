@@ -8,6 +8,7 @@ import { setConnectionModal, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { isRecoveryInProgress } from '@suite/recovery';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsDeviceAuthenticityCheckSupported } from '@suite-common/device-authenticity';
 import { Context } from '@suite-common/message-system';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -78,7 +79,8 @@ export const SettingsDevicePage = () => {
     const { dispatch } = useServices(injectDispatch);
     const hasContentBelowTabletWidth = useIsContentBelowBreakpoint(breakpoints.tablet);
     const hasContentBelowLaptopWidth = useIsContentBelowBreakpoint(breakpoints.laptop);
-    const { device, isLocked } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
     const noTransportAvailable = !useSelector(selectHasActiveTransport);
     const deviceUnavailable = !device?.features;
     const isDeviceLocked = isLocked();
@@ -94,6 +96,7 @@ export const SettingsDevicePage = () => {
         return (
             <SettingsLayout>
                 <DeviceBanner
+                    deviceKey={selectedDeviceKey}
                     title={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_UNAVAILABLE" />}
                     description={
                         <Translation id="TR_SETTINGS_DEVICE_BANNER_DESCRIPTION_UNAVAILABLE" />
@@ -107,6 +110,7 @@ export const SettingsDevicePage = () => {
         return (
             <SettingsLayout>
                 <DeviceBanner
+                    deviceKey={selectedDeviceKey}
                     intent="info"
                     title={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_DISCONNECTED" />}
                     description={
@@ -155,6 +159,7 @@ export const SettingsDevicePage = () => {
 
             {bootloaderMode && (
                 <DeviceBanner
+                    deviceKey={selectedDeviceKey}
                     title={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_BOOTLOADER" />}
                     description={
                         bootloaderDescription !== null ? (
@@ -166,6 +171,7 @@ export const SettingsDevicePage = () => {
 
             {deviceRemembered && (
                 <DeviceBanner
+                    deviceKey={selectedDeviceKey}
                     title={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />}
                 />
             )}
@@ -180,10 +186,22 @@ export const SettingsDevicePage = () => {
                         <BackupFailed />
                     ) : (
                         <>
-                            <BackupRecoverySeed isDeviceLocked={isDeviceLocked} />
-                            <MultiShareBackup isDeviceLocked={isDeviceLocked} />
-                            <CheckRecoverySeed isDeviceLocked={isDeviceLocked} />
-                            <CreateWalletBackup isDeviceLocked={isDeviceLocked} />
+                            <BackupRecoverySeed
+                                deviceKey={device?.key}
+                                isDeviceLocked={isDeviceLocked}
+                            />
+                            <MultiShareBackup
+                                deviceKey={device?.key}
+                                isDeviceLocked={isDeviceLocked}
+                            />
+                            <CheckRecoverySeed
+                                deviceKey={device?.key}
+                                isDeviceLocked={isDeviceLocked}
+                            />
+                            <CreateWalletBackup
+                                deviceKey={device?.key}
+                                isDeviceLocked={isDeviceLocked}
+                            />
                         </>
                     )}
                 </SettingsSection>
@@ -202,11 +220,11 @@ export const SettingsDevicePage = () => {
                 title={<Translation id="TR_FIRMWARE" />}
                 icon={PuzzlePieceIcon}
             >
-                <FirmwareVersion isDeviceLocked={isDeviceLocked} />
+                <FirmwareVersion deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
                 {(!bootloaderMode || bitcoinOnlyDevice) && (
-                    <FirmwareTypeChange isDeviceLocked={isDeviceLocked} />
+                    <FirmwareTypeChange deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
                 )}
-                <ChangeLanguage isDeviceLocked={isDeviceLocked} />
+                <ChangeLanguage deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
             </SettingsSection>
 
             {isSecuritySectionVisible && (
@@ -217,7 +235,10 @@ export const SettingsDevicePage = () => {
                 >
                     {isNormalMode && (
                         <>
-                            <PinProtection isDeviceLocked={isDeviceLocked} />
+                            <PinProtection
+                                deviceKey={device?.key}
+                                isDeviceLocked={isDeviceLocked}
+                            />
                             {pinProtection && <ChangePin isDeviceLocked={isDeviceLocked} />}
                             {safetyChecks && <SafetyChecks isDeviceLocked={isDeviceLocked} />}
                         </>
@@ -235,11 +256,13 @@ export const SettingsDevicePage = () => {
                     icon={PaletteIcon}
                 >
                     <DeviceLabel deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
-                    <Homescreen isDeviceLocked={isDeviceLocked} />
-                    <DisplayRotation isDeviceLocked={isDeviceLocked} />
-                    <Brightness isDeviceLocked={isDeviceLocked} />
-                    <HapticFeedback isDeviceLocked={isDeviceLocked} />
-                    {pinProtection && <AutoLock isDeviceLocked={isDeviceLocked} />}
+                    <Homescreen deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                    <DisplayRotation deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                    <Brightness deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                    <HapticFeedback deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                    {pinProtection && (
+                        <AutoLock deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                    )}
                 </SettingsSection>
             )}
 
@@ -258,8 +281,10 @@ export const SettingsDevicePage = () => {
                 title={<Translation id="TR_DEVICE_CONNECTION" />}
                 icon={PlugsIcon}
             >
-                {isThpDevice && <ThpAutoconnect isDeviceLocked={isDeviceLocked} />}
-                <ForgetDevice />
+                {isThpDevice && (
+                    <ThpAutoconnect deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
+                )}
+                <ForgetDevice deviceKey={device?.key} />
             </SettingsSection>
 
             <SettingsSection
@@ -278,11 +303,11 @@ export const SettingsDevicePage = () => {
                 title={<Translation id="TR_ADVANCED" />}
                 icon={GhostIcon}
             >
-                <WipeDevice isDeviceLocked={isDeviceLocked} />
+                <WipeDevice deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
                 {isNormalMode && (
                     <WipeCode deviceKey={device?.key} isDeviceLocked={isDeviceLocked} />
                 )}
-                <CustomFirmware />
+                <CustomFirmware deviceKey={device?.key} />
             </SettingsSection>
         </SettingsLayout>
     );

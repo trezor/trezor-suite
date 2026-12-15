@@ -6,6 +6,7 @@ import {
     selectNetworkFiatValue,
     selectNetworkName,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Table, Text } from '@trezor/components';
@@ -25,9 +26,16 @@ export const HomeAssetNetworkSection = memo(
     ({ symbol, rowLimit }: HomeAssetNetworkSectionProps) => {
         const { BaseCurrencyAmountFormatter } = useFormatters();
         const name = useSelector(state => selectNetworkName(state, symbol));
-        const fiatValue = useSelector(state => selectNetworkFiatValue(state, symbol));
+        const fiatValue = useSelector(state =>
+            selectNetworkFiatValue(state, symbol, selectSelectedDeviceKey(state)),
+        );
         const assetKeys = useSelector(state =>
-            selectDisplayedWalletAssetKeysOfNetwork(state, symbol, rowLimit),
+            selectDisplayedWalletAssetKeysOfNetwork(
+                state,
+                symbol,
+                rowLimit,
+                selectSelectedDeviceKey(state),
+            ),
         );
 
         return (

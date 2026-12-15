@@ -1,4 +1,5 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -22,8 +23,10 @@ import {
 
 const createFeesMemoizedSelector = createWeakMapSelector.withTypes<FeesRootState>();
 
-export const selectIsWrappedNativeFlowSupported = (state: DeviceRootState): boolean =>
-    isWrappedNativeFlowSupported(selectSelectedDevice(state));
+export const selectIsWrappedNativeFlowSupported = (
+    state: DeviceRootState,
+    deviceKey: DeviceKey | undefined,
+): boolean => isWrappedNativeFlowSupported(selectDeviceByKey(state, deviceKey));
 
 export const selectYield = (state: YieldRootState) => state.wallet.stablecoinYield;
 

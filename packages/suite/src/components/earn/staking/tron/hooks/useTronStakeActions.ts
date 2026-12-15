@@ -14,6 +14,7 @@ import {
     type StakingProductId,
     ZERO_STAKING_AMOUNT,
 } from '@suite-common/earn-staking-common';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     TRON_REPRESENTATIVE_TERMS_OF_SERVICE_URLS,
     type TronFlow,
@@ -43,6 +44,7 @@ import { getVotingDelegationAnalyticsValue, parseVoteAllocations } from '../util
 
 interface UseTronStakeActionsProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
     form: ReturnType<typeof useTronStakeForm>;
     flow: TronFlow;
 }
@@ -61,10 +63,11 @@ export interface TronStakeActions {
 
 export const useTronStakeActions = ({
     account,
+    deviceKey,
     form,
     flow,
 }: UseTronStakeActionsProps): TronStakeActions => {
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { stats } = useTronStakingStats();
     const { step, isSubmitting, error, pendingTxid, freeze, submitted } = useSelector(state =>

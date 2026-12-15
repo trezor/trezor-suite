@@ -3,13 +3,14 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
+    type DiscoveryRootState,
     changeCoinVisibilityThunk,
     selectDeviceAccountsByNetworkSymbol,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
     selectHasRunningDiscovery,
 } from '@suite-common/wallet-core';
 import {
@@ -32,17 +33,23 @@ import { injectDispatch } from '@trezor/redux-utils';
 export const AddCoinDiscoveryRunningScreen = ({
     route,
 }: StackProps<AddCoinAccountStackParamList, AddCoinAccountStackRoutes.AddCoinDiscoveryRunning>) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { networkSymbol, flowType, earnFlowParams } = route.params;
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<AddCoinAccountNavigationProps>();
     const accounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectDeviceAccountsByNetworkSymbol(state, networkSymbol),
+        selectDeviceAccountsByNetworkSymbol(state, networkSymbol, selectedDeviceKey),
     );
-    const discoveryInfo = useSelector(selectDiscoveryForSelectedDevice);
+    const discoveryInfo = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectDiscovery(state, selectedDeviceKey),
+    );
     const hasPassphraseFailure = isPassphraseDiscoveryFailure(discoveryInfo);
-    const hasDiscovery = useSelector(selectHasRunningDiscovery);
+    const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     const enabledNetworkSymbols = useSelector(selectDeviceEnabledDiscoveryNetworkSymbols);
-    const { navigateToSuccessorScreen, clearNetworkWithTypeToBeAdded } = useAddCoinAccount();
+    const { navigateToSuccessorScreen, clearNetworkWithTypeToBeAdded } =
+        useAddCoinAccount(selectedDeviceKey);
     const [loadingResult, setLoadingResult] = useState<SpinnerLoadingState>('idle');
 
     const handleFinish = () => {

@@ -19,11 +19,11 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTronStakeContext } from '../TronStakeContext';
 
 export const TronUnstakeSubmitButton = () => {
-    const deviceStatus = useEarnDeviceStatus();
-    const { device, isLocked } = useDevice();
+    const { account, form, actions, amountInput, fees, deviceKey } = useTronStakeContext();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
+    const { device, isLocked } = useDevice(deviceKey);
     const { analytics } = useServices(injectDesktopAnalytics);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, form, actions, amountInput, fees } = useTronStakeContext();
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const { isSubmitting, pendingTxid, submitAction } = actions;
     const { isValid: isAmountValid } = useFormState({ control: form.methods.control });
     const isValid = isAmountValid && fees.composedLevels?.normal?.type === 'final';

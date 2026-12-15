@@ -62,7 +62,7 @@ export const GlobalReceiveModal = ({
     const networkSymbol = useSelector(globalSendReceiveFiltersSelectors.selectNetworkSymbol);
 
     const { analytics } = useServices(injectDesktopAnalytics);
-    const { device } = useDevice();
+    const { device } = useDevice(selectedDeviceKey);
     const { isDiscoveryRunning } = useDiscovery();
     const accountModal = useModal();
 
@@ -264,6 +264,7 @@ export const GlobalReceiveModal = ({
             case 'network-setup':
                 return (
                     <GlobalReceiveNetworkSetupStep
+                        deviceKey={selectedDeviceKey}
                         asset={selectedAsset}
                         assetAccounts={selectedAssetAccounts}
                         wasAssetNetworkInactive={wasSelectedAssetNetworkInactive}

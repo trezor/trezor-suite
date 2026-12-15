@@ -1,7 +1,9 @@
 import { useSelector } from 'react-redux';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import {
+    type DiscoveryRootState,
     type YieldPromoListItem as YieldPromoListItemType,
     selectHasRunningDiscovery,
 } from '@suite-common/wallet-core';
@@ -37,7 +39,9 @@ export const YieldPromoListItem = ({ item, onPress }: YieldPromoListItemProps) =
     const { PercentageFormatter, NetworkNameFormatter } = useFormatters();
     const { applyStyle } = useNativeStyles();
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     return (
         <PressableOpacity style={applyStyle(promoItemStyle)} onPress={() => onPress(item)}>

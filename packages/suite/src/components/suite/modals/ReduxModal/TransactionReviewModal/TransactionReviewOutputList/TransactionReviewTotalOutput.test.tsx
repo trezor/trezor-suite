@@ -17,11 +17,11 @@ import {
     mockInitialAppState,
 } from '../../../../../../../mocks/mockInitialAppState';
 
-const device = mockSuiteDevice(undefined, {
+const deviceFeatures = {
     major_version: 2,
     minor_version: 12,
     patch_version: 4,
-});
+};
 
 const precomposedTx = {
     outputs: [{ address: 'address', amount: '100000' }],
@@ -59,17 +59,23 @@ const buildFormState = (trading?: FormStateTrading): FormState => ({
 });
 
 const renderTotalOutput = (symbol: NetworkSymbol, trading?: FormStateTrading) => {
+    const account = mockWalletAccount({ symbol });
+    // The total reads the device of its account.
+    const device = mockSuiteDevice(
+        { state: { staticSessionId: account.deviceState } },
+        deviceFeatures,
+    );
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: {
             ...mockInitialAppState,
-            device: { ...mockInitialAppState.device, selectedDevice: device },
+            device: { ...mockInitialAppState.device, devices: [device], selectedDevice: device },
         },
     });
 
     renderWithProviders(
         services,
         <TransactionReviewTotalOutput
-            account={mockWalletAccount({ symbol })}
+            account={account}
             state="active"
             precomposedTx={precomposedTx}
             precomposedForm={buildFormState(trading)}

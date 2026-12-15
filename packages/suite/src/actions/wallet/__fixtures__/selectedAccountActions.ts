@@ -1,4 +1,5 @@
 import { routerLocationChange } from '@suite/router';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type SelectedAccountStatus, type WalletParams } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
@@ -9,6 +10,7 @@ const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
 const DEVICE_PATH = '1';
 
 const device = {
+    key: asDeviceKey('device-key'),
     path: DEVICE_PATH,
     state: { staticSessionId: DEVICE_STATE },
 };

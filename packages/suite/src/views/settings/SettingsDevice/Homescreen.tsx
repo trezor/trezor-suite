@@ -6,6 +6,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column, Paragraph, Row, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
@@ -30,15 +31,16 @@ const HiddenInput = styled.input`
 `;
 
 type HomescreenProps = {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 };
 
-export const Homescreen = ({ isDeviceLocked }: HomescreenProps) => {
+export const Homescreen = ({ deviceKey, isDeviceLocked }: HomescreenProps) => {
     const [customHomescreen, setCustomHomescreen] = useState('');
     const [validationError, setValidationError] = useState<ImageValidationError | undefined>();
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const fileInputElement = useRef<HTMLInputElement>(null);
 
     if (!device?.features) {
@@ -136,6 +138,7 @@ export const Homescreen = ({ isDeviceLocked }: HomescreenProps) => {
                                 }
                             >
                                 <ChangeHomescreenButtons
+                                    deviceKey={deviceKey}
                                     deviceModelInternal={deviceModelInternal}
                                     isDeviceLocked={isDeviceLocked}
                                     isSupportedHomescreen={isSupportedHomescreen}

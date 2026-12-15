@@ -5,6 +5,7 @@ import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     getWrapReserveStatus,
@@ -32,8 +33,12 @@ import { YieldFlowCompleteDeposit } from '../common/YieldFlowCompleteDeposit';
 import { YieldFlowStepList } from '../common/YieldFlowStepList';
 import { YieldWrapStep } from '../common/YieldWrapStep';
 
-export const YieldDepositForm = () => {
-    const deviceStatus = useEarnDeviceStatus();
+type YieldDepositFormProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldDepositForm = ({ deviceKey }: YieldDepositFormProps) => {
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
     const { analytics } = useServices(injectDesktopAnalytics);
     const { CryptoAmountFormatter } = useFormatters();
 
@@ -552,6 +557,7 @@ export const YieldDepositForm = () => {
                                 isListItem: false,
                                 content: () => (
                                     <YieldFlowCompleteDeposit
+                                        deviceKey={deviceKey}
                                         apy={apy}
                                         vault={vault}
                                         networkSymbol={account.symbol}

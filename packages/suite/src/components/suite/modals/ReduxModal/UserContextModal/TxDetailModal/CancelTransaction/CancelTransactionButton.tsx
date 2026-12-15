@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -11,12 +12,17 @@ import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/se
 import { useCancelTxContext } from '#src/hooks/wallet/useCancelTxContext';
 
 type CancelTransactionButtonProps = {
+    deviceKey: DeviceKey | undefined;
     account: Account;
     onSuccess?: () => void;
 };
 
-export const CancelTransactionButton = ({ account, onSuccess }: CancelTransactionButtonProps) => {
-    const { device, isLocked } = useDevice();
+export const CancelTransactionButton = ({
+    deviceKey,
+    account,
+    onSuccess,
+}: CancelTransactionButtonProps) => {
+    const { device, isLocked } = useDevice(deviceKey);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { dispatch } = useServices(injectDispatch);

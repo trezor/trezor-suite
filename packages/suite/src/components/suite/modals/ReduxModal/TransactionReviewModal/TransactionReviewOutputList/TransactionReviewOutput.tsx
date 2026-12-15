@@ -8,9 +8,10 @@ import {
 } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import {
+    type DeviceRootState,
     isApprovalFlowSupported,
+    selectDeviceByKey,
     selectDeviceKeyByStaticSessionId,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -696,9 +697,11 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
     const receiveAddress = type === 'traded_assets' ? props.receiveAddress : undefined;
     const { networkType, symbol } = account;
     const accounts = useSelector(selectAccounts);
-    const device = useSelector(selectSelectedDevice);
     const accountDeviceKey = useSelector(state =>
         selectDeviceKeyByStaticSessionId(state, account.deviceState),
+    );
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, accountDeviceKey),
     );
     const locale = useSelector(selectLanguage);
 

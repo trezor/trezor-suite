@@ -15,6 +15,7 @@ import {
     connectPopupVerifySelectAccountThunk,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountType } from '@suite-common/wallet-config';
 import { selectAccounts } from '@suite-common/wallet-core';
 import { Column, H3, Icon, Modal, Paragraph, Row, SubTabs, Text } from '@trezor/components';
@@ -41,7 +42,8 @@ const ACCOUNT_TYPE_LABELS: Partial<Record<AccountType, TranslationKey>> = {
 
 export const ConnectSelectAccount = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const popupCall = useSelector(selectConnectPopupCall);
     const accounts = useSelector(selectAccounts);
 

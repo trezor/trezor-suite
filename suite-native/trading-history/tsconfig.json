@@ -63,6 +63,9 @@
         {
             "path": "../../suite-common/suite-sync"
         },
+        {
+            "path": "../../suite-common/suite-types"
+        },
         { "path": "../feature-flags" },
         { "path": "../test-utils" },
         { "path": "../test-utils-store" },

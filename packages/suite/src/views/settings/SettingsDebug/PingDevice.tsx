@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { useDevice } from '@suite/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type ToastPayload, notificationsActions } from '@suite-common/toast-notifications';
 import { Checkbox, Input } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
@@ -8,8 +9,12 @@ import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const PingDevice = () => {
-    const { device, isLocked } = useDevice();
+type PingDeviceProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PingDevice = ({ deviceKey }: PingDeviceProps) => {
+    const { device, isLocked } = useDevice(deviceKey);
     const [isLoading, setIsLoading] = useState(false);
     const [buttonProtection, setButtonProtection] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);

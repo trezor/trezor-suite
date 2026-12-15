@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { useYieldFlowData } from '@suite-native/earn';
 import { type YieldStackParamList, YieldStackRoutes } from '@suite-native/navigation';
 
@@ -20,7 +24,10 @@ type RouteProps = ApprovalReviewRouteProps | RevokeReviewRouteProps;
 
 export const YieldDepositApprovalTransactionDataReviewScreen = () => {
     const route = useRoute<RouteProps>();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const yieldFlowData = useYieldFlowData(route.params);
     const { flowData, flowKey, resolutionStatus, vaultName } = yieldFlowData;

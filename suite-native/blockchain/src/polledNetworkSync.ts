@@ -1,3 +1,4 @@
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type FetchAndUpdateAccountThunkState } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Dispatch } from '@trezor/redux-utils';
@@ -28,7 +29,7 @@ export const schedulePolledNetworkSync = ({
     clearTimeout(polledNetworkSyncTimeouts[symbol]);
     delete polledNetworkSyncTimeouts[symbol];
 
-    if (!selectShouldPollNetwork(getState(), symbol)) return;
+    if (!selectShouldPollNetwork(getState(), symbol, selectSelectedDeviceKey(getState()))) return;
 
     polledNetworkSyncTimeouts[symbol] = setTimeout(() => {
         delete polledNetworkSyncTimeouts[symbol];

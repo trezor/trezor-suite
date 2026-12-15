@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
     type AccountsRootState,
@@ -24,12 +25,14 @@ import { getWrappedNativeCompleteRows } from '../yield/YieldCompleteScreenPreset
 type WrappedNativeTokenCompleteContentProps = {
     accountKey: AccountKey;
     amount: string;
+    deviceKey: DeviceKey | undefined;
     flowType: WrappedNativeFlowType;
 };
 
 export const WrappedNativeTokenCompleteContent = ({
     accountKey,
     amount,
+    deviceKey,
     flowType,
 }: WrappedNativeTokenCompleteContentProps) => {
     const navigateToInitialScreen = useNavigateToInitialScreen();
@@ -84,6 +87,7 @@ export const WrappedNativeTokenCompleteContent = ({
 
     const content = (
         <EarnCompleteScreenContent
+            deviceKey={deviceKey}
             type={flowType}
             feedbackContext={{
                 feature: 'yield',

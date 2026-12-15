@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { selectSmallBalanceSummary } from '@suite-common/assets';
+import { type AssetTableState, selectSmallBalanceSummary } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -18,7 +19,9 @@ type PortfolioAssetsSmallBalancesSwitchProps = {
 export const PortfolioAssetsSmallBalancesSwitch = ({
     onChange,
 }: PortfolioAssetsSmallBalancesSwitchProps) => {
-    const smallBalances = useSelector(selectSmallBalanceSummary);
+    const smallBalances = useSelector((state: AssetTableState) =>
+        selectSmallBalanceSummary(state, selectSelectedDeviceKey(state)),
+    );
     const areSmallBalancesShown = useSelector(selectAreHomeAssetSmallBalancesShown);
     const { analytics } = useServices(injectNativeAnalytics);
 

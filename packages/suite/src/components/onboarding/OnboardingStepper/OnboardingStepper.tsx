@@ -6,7 +6,8 @@ import {
     selectIsDeviceAuthenticityCheckEnabled,
     selectIsUnlockedBootloaderAllowed,
 } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column } from '@trezor/components';
 
 import { stepCategories } from '#src/config/onboarding/steps';
@@ -26,9 +27,13 @@ const steps = stepCategories.flatMap(category =>
         : [],
 );
 
-export const OnboardingStepper = () => {
+type OnboardingStepperProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const OnboardingStepper = ({ deviceKey }: OnboardingStepperProps) => {
     const activeStepId = useSelector(selectOnboardingActiveStepId);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const onboardingPath = useSelector(selectOnboardingPath);
     const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     const isUnlockedBootloaderAllowed = useSelector(selectIsUnlockedBootloaderAllowed);

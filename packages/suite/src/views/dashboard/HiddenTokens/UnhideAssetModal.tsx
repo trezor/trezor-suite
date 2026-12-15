@@ -5,6 +5,7 @@ import {
     selectWalletAssetContractAddress,
     selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -24,12 +25,13 @@ type UnhideAssetModalProps = {
 };
 
 export const UnhideAssetModal = ({ assetKey, reason, onCancel }: UnhideAssetModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
     const networkSymbol = useSelector(state =>
-        selectWalletAssetNetworkSymbol(state, assetKey, true),
+        selectWalletAssetNetworkSymbol(state, assetKey, true, selectedDeviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectWalletAssetContractAddress(state, assetKey, true),
+        selectWalletAssetContractAddress(state, assetKey, true, selectedDeviceKey),
     );
 
     const handleUnhide = () => {

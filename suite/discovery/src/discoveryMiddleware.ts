@@ -69,7 +69,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     if (!isDeviceReady) return action;
 
     // 3. Discovery must be blocked while the compromised device warning is shown.
-    if (selectShouldDisplayDeviceCompromised(getState())) return action;
+    if (selectShouldDisplayDeviceCompromised(getState(), device.key)) return action;
 
     // 4. Discovery is delayed while interactive device checks are pending.
     const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(

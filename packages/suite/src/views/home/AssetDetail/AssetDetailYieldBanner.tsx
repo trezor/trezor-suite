@@ -10,6 +10,7 @@ import {
     selectListedWalletAssetTokenDecimals,
     selectListedWalletAssetTokenSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
@@ -29,14 +30,16 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const formatApy = useFormatApy();
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
     );
-    const tokenSymbol = useSelector(state => selectListedWalletAssetTokenSymbol(state, assetKey));
+    const tokenSymbol = useSelector(state =>
+        selectListedWalletAssetTokenSymbol(state, assetKey, selectSelectedDeviceKey(state)),
+    );
     const tokenDecimals = useSelector(state =>
-        selectListedWalletAssetTokenDecimals(state, assetKey),
+        selectListedWalletAssetTokenDecimals(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const bannerKey = `${networkSymbol}-${contractAddress?.toLowerCase()}`;
     const isBannerClosed = useSelector(state => selectIsTokenYieldBannerClosed(state, bannerKey));

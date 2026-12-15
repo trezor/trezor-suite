@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Button, Card, CenteredTitleHeader, VStack } from '@suite-native/atoms';
 import { ConfirmOnTrezorAnimation } from '@suite-native/confirm-on-trezor';
 import { Translation } from '@suite-native/intl';
@@ -14,10 +15,12 @@ const cardStyle = prepareNativeStyle(_ => ({
 }));
 
 type PassphraseEnterOnTrezorScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
     onCancel: () => void;
 };
 
 export const PassphraseEnterOnTrezorScreenContent = ({
+    deviceKey,
     onCancel,
 }: PassphraseEnterOnTrezorScreenContentProps) => {
     const { applyStyle } = useNativeStyles();
@@ -44,7 +47,7 @@ export const PassphraseEnterOnTrezorScreenContent = ({
                     </Box>
                 </VStack>
             </Card>
-            <PassphraseMismatchAlert />
+            <PassphraseMismatchAlert deviceKey={deviceKey} />
         </>
     );
 };

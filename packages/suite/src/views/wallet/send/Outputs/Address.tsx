@@ -24,6 +24,7 @@ import {
     selectNetworkSymbolForProtocol,
 } from '@suite-common/networks';
 import { useQueryClient } from '@suite-common/react-query';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { isAmountPresent, parseTransferUri } from '@suite-common/transfer-uri';
 import {
@@ -77,9 +78,10 @@ type AddressProps = {
     outputId: number;
     outputsCount: number;
     output: Partial<Output>;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
+export const Address = ({ output, outputId, outputsCount, deviceKey }: AddressProps) => {
     // React Compiler: `watch` and `getDefaultValue` keep one identity for the form's whole life, so
     // a compiled render-time read of them freezes on the first render. Remove once these reads move
     // to `useWatch` or out of render.
@@ -91,7 +93,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(
         null,
     );
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const {
         account,
         network,

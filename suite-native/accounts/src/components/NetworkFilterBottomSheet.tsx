@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     BottomSheetModal,
@@ -50,7 +51,7 @@ export const NetworkFilterBottomSheet = forwardRef(
         selectedNetworksRef.current = selectedNetworks;
 
         const options = useSelector((state: NativeAccountsWithNetworksRootState) =>
-            selectNetworkFilterOptions(state, type),
+            selectNetworkFilterOptions(state, type, selectSelectedDeviceKey(state)),
         );
 
         useEffect(() => {

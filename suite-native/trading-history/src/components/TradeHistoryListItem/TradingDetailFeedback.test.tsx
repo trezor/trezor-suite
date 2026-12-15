@@ -21,13 +21,16 @@ describe('TradingDetailFeedback', () => {
     const renderTradingDetailFeedback = (
         props: Partial<Parameters<typeof TradingDetailFeedback>[0]> = {},
     ) =>
-        renderWithTradingHistoryProvider(<TradingDetailFeedback type="exchange" {...props} />, {
-            services,
-            overrides: {
-                geolocation: { countryCode: 'CZ' },
-                analytics: { instanceId: 'test-instance' },
+        renderWithTradingHistoryProvider(
+            <TradingDetailFeedback deviceKey={undefined} type="exchange" {...props} />,
+            {
+                services,
+                overrides: {
+                    geolocation: { countryCode: 'CZ' },
+                    analytics: { instanceId: 'test-instance' },
+                },
             },
-        });
+        );
 
     beforeEach(() => {
         sendFeedbackActionMock.mockClear();

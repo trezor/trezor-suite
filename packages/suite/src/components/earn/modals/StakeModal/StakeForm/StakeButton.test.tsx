@@ -59,6 +59,7 @@ describe('StakeButton device connection analytics', () => {
         { connected: false, available: false, expectedStatus: 'disconnected' },
         { connected: true, available: false, expectedStatus: 'unavailable' },
     ])('reports one submit attempt before the connection guard ($connected/$available)', device => {
+        const selectedDevice = mockSuiteDevice(device);
         const { services } = createTestCompositionRoot<
             WithServices<DesktopAnalyticsDep>,
             MockSuiteState
@@ -67,7 +68,7 @@ describe('StakeButton device connection analytics', () => {
                 ...mockInitialAppState,
                 device: {
                     ...mockInitialAppState.device,
-                    selectedDevice: mockSuiteDevice(device),
+                    selectedDevice,
                 },
             },
             services: () => ({ analytics: mockDesktopAnalytics(mockReport) }),
@@ -78,7 +79,7 @@ describe('StakeButton device connection analytics', () => {
                 <ServicesProvider
                     services={{ ...services, store: { ...services.store, dispatch } }}
                 >
-                    <StakeButton flow={EarnFlow.Stake} />
+                    <StakeButton flow={EarnFlow.Stake} deviceKey={selectedDevice.key} />
                 </ServicesProvider>
             </Provider>,
         );

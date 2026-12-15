@@ -1,5 +1,5 @@
-import { selectDevices, selectSelectedDevice } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey, selectDevices } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import * as deviceUtils from '@suite-common/suite-utils';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 
@@ -22,13 +22,17 @@ const needsRefresh = (device?: TrezorDevice) => {
 };
 
 type SidebarDeviceStatusProps = {
+    deviceKey: DeviceKey | undefined;
     isSwitchShortcutVisible?: boolean;
 };
 
 export const SidebarDeviceStatus = ({
+    deviceKey,
     isSwitchShortcutVisible = true,
 }: SidebarDeviceStatusProps) => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const devices = useSelector(selectDevices);
     const { isSidebarCollapsed } = useResponsiveContext();
 

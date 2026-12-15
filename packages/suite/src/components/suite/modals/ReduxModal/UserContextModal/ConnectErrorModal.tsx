@@ -5,7 +5,12 @@ import {
     isDeviceReconnectError,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDevices,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Card, Column, H3, Icon, Modal, Paragraph, Row } from '@trezor/components';
 import { UI_EVENTS } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
@@ -24,7 +29,10 @@ export const ConnectSelectDeviceModal = () => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
     const devices = useSelector(selectDevices);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const hasConnectedDevice = devices.some(d => d.connected);
     const selectedDeviceConnected = selectedDevice?.connected;
     const { isDiscoveryRunning } = useDiscovery();
@@ -80,9 +88,10 @@ export const ConnectSelectDeviceModal = () => {
 };
 
 export const ConnectErrorModal = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
-    const prerequisite = useSelector(selectPrerequisite);
+    const prerequisite = useSelector(state => selectPrerequisite(state, selectedDeviceKey));
     const handleOpenSuite = useOpenSuiteDesktop();
 
     const onFinish = () => {

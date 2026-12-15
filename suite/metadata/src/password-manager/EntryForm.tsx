@@ -4,8 +4,9 @@ import { useSelector } from 'react-redux';
 import { randomBytes } from 'crypto';
 import styled from 'styled-components';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import type { PasswordEntry, PasswordEntryDecoded } from '@suite-common/metadata-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Checkbox, Input } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
 import { isUrl } from '@trezor/utils';
@@ -30,12 +31,13 @@ const TagsSelection = styled.div`
 `;
 
 interface Props {
+    deviceKey: DeviceKey | undefined;
     onEncrypted: (entry: PasswordEntry) => void;
     entry?: PasswordEntryDecoded;
     cancel: () => void;
 }
 
-export const EntryForm = ({ onEncrypted, entry, cancel }: Props) => {
+export const EntryForm = ({ deviceKey, onEncrypted, entry, cancel }: Props) => {
     const [title, setTitle] = useState<string>(entry?.title || '');
     const [note, setNote] = useState<string>(entry?.note || '');
     const [username, setUsername] = useState<string>(entry?.username || '');
@@ -45,8 +47,8 @@ export const EntryForm = ({ onEncrypted, entry, cancel }: Props) => {
 
     const [inProgress, setInProgress] = useState(false);
 
-    const { tags } = usePasswords();
-    const device = useSelector(selectSelectedDevice);
+    const { tags } = usePasswords(deviceKey);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const encrypt = () => {
         if (inProgress || !device) return;

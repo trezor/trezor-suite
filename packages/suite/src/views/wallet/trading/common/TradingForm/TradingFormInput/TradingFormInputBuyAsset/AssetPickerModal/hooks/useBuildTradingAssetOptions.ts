@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type TradeableAssetBalance,
@@ -44,7 +45,9 @@ export function useBuildTradingAssetOptions({
 }: UseBuildTradingAssetOptionsProps) {
     const { includedCryptoIds } = useAssetsContext();
     const { buildAssetOptions } = useTradingAssets();
-    const balances = useSelector(selectTradeableAssetBalances);
+    const balances = useSelector(state =>
+        selectTradeableAssetBalances(state, selectSelectedDeviceKey(state)),
+    );
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const preferredCurrencyUsdThreshold = usePreferredCurrencyUsdThreshold();
 

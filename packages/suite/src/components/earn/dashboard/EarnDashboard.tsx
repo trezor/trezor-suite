@@ -30,7 +30,7 @@ export const EarnDashboard = () => {
             {stakingDashboard.isDisabled ? (
                 <EarnDashboardDisabledSection type="staking" />
             ) : (
-                <EarnStakingTable onReady={onStakingReady} />
+                <EarnStakingTable deviceKey={selectedDeviceKey} onReady={onStakingReady} />
             )}
 
             {yieldDashboard.isDisabled ? (

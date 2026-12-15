@@ -1,6 +1,9 @@
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Modal } from '@trezor/components';
+
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type LowBatteryModalProps = {
     children: React.ReactNode;
@@ -8,7 +11,8 @@ type LowBatteryModalProps = {
 };
 
 export const LowBatteryModal = ({ onClose, children }: LowBatteryModalProps) => {
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
 
     if (!device) return null;
 

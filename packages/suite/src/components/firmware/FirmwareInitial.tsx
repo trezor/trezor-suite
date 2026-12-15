@@ -5,6 +5,7 @@ import {
     useFirmwareDesktopUpdate,
 } from '@suite/firmware-upgrade';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getFwUpdateVersion } from '@suite-common/suite-utils';
 import { Banner, Card, Column } from '@trezor/components';
 import { FirmwareType } from '@trezor/connect';
@@ -45,8 +46,12 @@ const getDescription = ({
     return reinstall ? 'TR_FIRMWARE_REINSTALL_FW_DESCRIPTION' : 'TR_FIRMWARE_NEW_FW_DESCRIPTION';
 };
 
-export const FirmwareInitial = () => {
-    const { device } = useDevice();
+type FirmwareInitialProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const FirmwareInitial = ({ deviceKey }: FirmwareInitialProps) => {
+    const { device } = useDevice(deviceKey);
     const { deviceWillBeWiped, switchFirmwareType, targetFirmwareType } =
         useFirmwareDesktopUpdate();
 

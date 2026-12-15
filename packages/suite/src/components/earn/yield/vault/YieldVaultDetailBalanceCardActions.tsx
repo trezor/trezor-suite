@@ -7,8 +7,8 @@ import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { sharedEvents } from '@suite-common/analytics/src/analyticsEvents';
-import { selectSelectedDevice } from '@suite-common/device';
-import { EarnFlow, EarnProvider } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey, EarnFlow, EarnProvider } from '@suite-common/suite-types';
 import {
     getTradingPrefilledFromAccountData,
     toTokenCryptoId,
@@ -31,8 +31,16 @@ import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
 // Wide enough for the longer deposit label with its icon; a narrower row wraps the actions instead.
 const ACTION_MIN_WIDTH = 180;
 
-export const YieldVaultDetailBalanceCardActions = () => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+type YieldVaultDetailBalanceCardActionsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldVaultDetailBalanceCardActions = ({
+    deviceKey,
+}: YieldVaultDetailBalanceCardActionsProps) => {
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 

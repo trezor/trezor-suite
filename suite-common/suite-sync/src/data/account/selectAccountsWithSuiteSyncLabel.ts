@@ -1,9 +1,6 @@
-import {
-    type DeviceRootState,
-    selectDeviceStaticSessionId,
-    selectSelectedDeviceKey,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDeviceStaticSessionId } from '@suite-common/device';
 import { type SuiteSyncAccount } from '@suite-common/suite-sync-storage';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type AccountsRootState, selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/connect';
@@ -56,11 +53,8 @@ export const selectAccountsWithSuiteSyncLabel = createMemoizedSelector(
 export const selectVisibleDeviceAccountsWithSuiteSyncLabel = createVisibleDeviceAccountsSelector(
     [
         selectVisibleDeviceAccounts,
-        state =>
-            selectSuiteSyncAccounts(
-                state,
-                selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
-            ),
+        (state, deviceKey: DeviceKey | undefined) =>
+            selectSuiteSyncAccounts(state, selectDeviceStaticSessionId(state, deviceKey)),
     ],
     mapAccountsToSuiteSyncLabel,
 );

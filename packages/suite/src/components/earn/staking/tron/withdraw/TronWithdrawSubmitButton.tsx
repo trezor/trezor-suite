@@ -16,11 +16,11 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTronStakeContext } from '../TronStakeContext';
 
 export const TronWithdrawSubmitButton = () => {
-    const deviceStatus = useEarnDeviceStatus();
-    const { device, isLocked } = useDevice();
+    const { account, actions, fees, deviceKey } = useTronStakeContext();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
+    const { device, isLocked } = useDevice(deviceKey);
     const { analytics } = useServices(injectDesktopAnalytics);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, actions, fees } = useTronStakeContext();
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const { isSubmitting, pendingTxid, submitAction } = actions;
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 

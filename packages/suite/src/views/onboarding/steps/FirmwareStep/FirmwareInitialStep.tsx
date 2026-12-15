@@ -11,13 +11,12 @@ import { Translation, useTranslation } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceModel,
     selectDevices,
     selectIsDeviceEntropyCheckSupported,
-    selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
-import { type AcquiredDevice } from '@suite-common/suite-types';
+import { type AcquiredDevice, type DeviceKey } from '@suite-common/suite-types';
 import { type ButtonProps, Card, Column, Link, Note, Row, Tooltip } from '@trezor/components';
 import { FirmwareType } from '@trezor/connect';
 import { DeviceModelInternal, isBitcoinOnlyDevice } from '@trezor/device-utils';
@@ -92,10 +91,13 @@ const getNoFirmwareInstalledSubheading = (device: AcquiredDevice) => {
  * Whether the user may skip the offered firmware update and continue the onboarding with the current firmware.
  * Intentionally slightly differs from Mobile implementation in suite-native-app/module-device-onboarding/src/screens/ConfirmFirmwareUpdateScreen.tsx
  */
-const selectCanSkipFirmwareUpdate = (state: DeviceRootState & DebugRootState) => {
+const selectCanSkipFirmwareUpdate = (
+    state: DeviceRootState & DebugRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
     // Only an optional update ('outdated') can be skipped, even in debug mode. 'required' is a distinct firmware status,
     // not a subset of 'outdated', so firmware which Connect marks as required can never be skipped.
-    if (selectSelectedDevice(state)?.firmware !== 'outdated') return false;
+    if (selectDeviceByKey(state, deviceKey)?.firmware !== 'outdated') return false;
 
     // In debug mode, you may bypass the requirements below. Note: this bypass hasn't been implemented yet on Mobile.
     if (selectIsDebugModeActive(state)) return true;
@@ -103,23 +105,24 @@ const selectCanSkipFirmwareUpdate = (state: DeviceRootState & DebugRootState) =>
     // Even stricter for T1B1 – always has to be upgraded to help detect counterfeit devices (reruns FW revision check).
     // See: https://github.com/trezor/trezor-suite/issues/19157
     // Note: not relevant on mobile (T1B1 initialization is not supported there)
-    if (selectDeviceModel(state, selectSelectedDeviceKey(state)) === DeviceModelInternal.T1B1) {
+    if (selectDeviceModel(state, deviceKey) === DeviceModelInternal.T1B1) {
         return false;
     }
 
     // Wallet creation runs the entropy check, so firmware which doesn't support it has to be updated first.
     // Creation would fail otherwise, see `resetDeviceWithEntropyCheckThunk`.
-    return selectIsDeviceEntropyCheckSupported(state, selectSelectedDeviceKey(state));
+    return selectIsDeviceEntropyCheckSupported(state, deviceKey);
 };
 
 type FirmwareInitialStepProps = {
     // This component is shared between Onboarding flow and standalone fw update modal with few minor UI changes
     // If it is set to true, then you know it is being rendered in standalone fw update modal
     onClose?: () => void;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
-    const { device } = useDevice();
+export const FirmwareInitialStep = ({ onClose, deviceKey }: FirmwareInitialStepProps) => {
+    const { device } = useDevice(deviceKey);
     const {
         deviceWillBeWiped,
         firmwareUpdate,
@@ -132,7 +135,9 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
     const { isActive: isOnboarding, updateAnalytics } = useOnboarding();
     const { translationString } = useTranslation();
     const devices = useSelector(selectDevices);
-    const canSkipFirmwareUpdate = useSelector(selectCanSkipFirmwareUpdate);
+    const canSkipFirmwareUpdate = useSelector(state =>
+        selectCanSkipFirmwareUpdate(state, deviceKey),
+    );
 
     const [bitcoinOnlyOffer, setBitcoinOnlyOffer] = useState(false);
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
@@ -246,7 +251,7 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
         // because we want to read current FW version from the device first and cache it.
         // But for standalone FW update we need to allow bootloader mode directly, because
         // the device could be stucked in bootloader (e.g. wrong intermediary FW installation).
-        return <PrerequisitesGuide />;
+        return <PrerequisitesGuide deviceKey={device?.key} />;
     } else if (device.firmware === 'required' || device.firmware === 'outdated') {
         content = {
             heading: switchFirmwareType ? (

@@ -1,5 +1,6 @@
 import { selectWalletAssetKey } from '@suite-common/assets';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -9,6 +10,8 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectStellarContractTokenWatchingAccounts } from './selectStellarContractTokenWatchingAccounts';
 import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/mockInitialAppState';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 
@@ -38,7 +41,10 @@ const state: MockSuiteState = {
     networks: mockNetworksState([XLM]),
     device: {
         ...mockInitialAppState.device,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),
+        selectedDevice: mockSuiteDevice({
+            key: DEVICE_KEY,
+            state: { staticSessionId: DEVICE_STATE },
+        }),
     },
     wallet: {
         ...mockInitialAppState.wallet,
@@ -55,6 +61,7 @@ const getWatchingAccounts = (contractAddress?: TokenAddress) =>
     selectStellarContractTokenWatchingAccounts(
         state,
         selectWalletAssetKey(state, XLM, contractAddress),
+        DEVICE_KEY,
     );
 
 describe('selectStellarContractTokenWatchingAccounts', () => {

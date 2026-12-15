@@ -4,8 +4,9 @@ import { type CryptoId } from 'invity-api';
 
 import { DiscoveryWarning } from '@suite/discovery';
 import { Translation } from '@suite/intl';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { cryptoIdToNetworkSymbol } from '@suite-common/trading';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isUtxoBased } from '@suite-common/wallet-utils';
 import { CardList, Column, Modal, Row } from '@trezor/components';
@@ -32,7 +33,10 @@ export const ReceiveAccountModal = ({
     canUseExternalAddress,
     onSelectAccount,
 }: ReceiveAccountModalProps) => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
 
     const receiveContext = useReceiveContext();
 
@@ -83,10 +87,14 @@ export const ReceiveAccountModal = ({
                         {canAddAccount &&
                             (hasAccounts ? (
                                 <ReceiveAccountAddButton
+                                    deviceKey={selectedDeviceKey}
                                     networkSymbol={cryptoIdToNetworkSymbol(cryptoId)}
                                 />
                             ) : (
-                                <ReceiveAccountActivateNetworkButton cryptoId={cryptoId} />
+                                <ReceiveAccountActivateNetworkButton
+                                    deviceKey={selectedDeviceKey}
+                                    cryptoId={cryptoId}
+                                />
                             ))}
                         {canUseExternalAddress && <ReceiveAccountExternalButton />}
                     </Row>

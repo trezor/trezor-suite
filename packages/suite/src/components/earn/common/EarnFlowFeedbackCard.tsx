@@ -6,13 +6,14 @@ import {
 import { FeedbackCard } from '@suite/feature-feedback';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import {
     type EarnFeedbackContext,
     type Rating,
     buildUserFeedbackData,
     sendFeedbackThunk,
 } from '@suite-common/feedback';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { YIELD_FLOW_TYPES } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -28,6 +29,7 @@ type GeneralEarnFeedbackContext = {
 };
 
 type EarnFlowFeedbackCardProps = {
+    deviceKey: DeviceKey | undefined;
     featureTitleId: TranslationKey;
     context: string;
     feedbackContext: EarnFeedbackContext | GeneralEarnFeedbackContext;
@@ -36,6 +38,7 @@ type EarnFlowFeedbackCardProps = {
 };
 
 export const EarnFlowFeedbackCard = ({
+    deviceKey,
     featureTitleId,
     context,
     feedbackContext,
@@ -44,7 +47,7 @@ export const EarnFlowFeedbackCard = ({
 }: EarnFlowFeedbackCardProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { feature, vaultId, productId, networkSymbol, tokenSymbols } = feedbackContext;
 
     const handleRatingSelect = (rating: Rating) => {

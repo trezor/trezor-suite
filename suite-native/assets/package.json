@@ -20,6 +20,7 @@
         "@suite-common/formatters": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/react-query": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
         "@suite-common/token": "workspace:*",
         "@suite-common/token-definitions": "workspace:*",

@@ -1,12 +1,13 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type Rating, buildUserFeedbackData, sendFeedbackThunk } from '@suite-common/feedback';
 import { selectCountryCode } from '@suite-common/geolocation';
 import {
     formatExperimentVariantsForAnalytics,
     selectActiveExperimentsWithVariants,
 } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingType } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { FeedbackCard } from '@suite-native/feedback-form';
@@ -15,6 +16,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 type TradingDetailFeedbackProps = {
+    deviceKey: DeviceKey | undefined;
     type: TradingType;
     status?: string;
     provider?: string;
@@ -25,6 +27,7 @@ type TradingDetailFeedbackProps = {
 };
 
 export const TradingDetailFeedback = ({
+    deviceKey,
     type,
     status,
     provider,
@@ -33,7 +36,7 @@ export const TradingDetailFeedback = ({
     receiveCurrency,
     country,
 }: TradingDetailFeedbackProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const geolocation = useSelector(selectCountryCode);
     const activeExperimentsWithVariants = useSelector(selectActiveExperimentsWithVariants);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);

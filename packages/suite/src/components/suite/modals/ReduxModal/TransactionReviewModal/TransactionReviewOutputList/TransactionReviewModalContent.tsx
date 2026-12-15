@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
 import {
     type SerializedTx,
@@ -25,6 +26,7 @@ import { TransactionReviewOutputList } from './TransactionReviewOutputList';
 import { TransactionReviewFollowDevice } from '../TransactionReviewFollowDevice';
 
 type TransactionReviewModalContentProps = {
+    deviceKey: DeviceKey | undefined;
     account: Account;
     precomposedTx: GeneralPrecomposedTransactionFinal;
     precomposedForm: FormState;
@@ -41,6 +43,7 @@ type TransactionReviewModalContentProps = {
 };
 
 export const TransactionReviewModalContent = ({
+    deviceKey,
     account,
     precomposedTx,
     areDetailsVisible,
@@ -55,7 +58,7 @@ export const TransactionReviewModalContent = ({
     isRbfConfirmedError,
 }: TransactionReviewModalContentProps) => {
     const { symbol, networkType } = account;
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
 
     const isBumpFeeRbfAction =
@@ -98,7 +101,7 @@ export const TransactionReviewModalContent = ({
     }
 
     if (isDeviceReviewOnlyTransaction(precomposedTx)) {
-        return <TransactionReviewFollowDevice isSigned={!!serializedTx} />;
+        return <TransactionReviewFollowDevice deviceKey={deviceKey} isSigned={!!serializedTx} />;
     }
 
     if (isRbfConfirmedError && isRbfTransaction(precomposedTx)) {

@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Box, Button, Text, TitleHeader, VStack } from '@suite-native/atoms';
 import { Form, TextInputField } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
@@ -6,8 +9,9 @@ import { Screen, ScreenHeader } from '@suite-native/navigation';
 import { MAX_LENGTH, useChangeDeviceName } from '../hooks/useChangeDeviceName';
 
 export const DeviceNameScreen = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { form, device, hintMessage, deviceNameValue, onSubmit, isSubmittable } =
-        useChangeDeviceName();
+        useChangeDeviceName(selectedDeviceKey);
 
     return (
         <Form form={form}>

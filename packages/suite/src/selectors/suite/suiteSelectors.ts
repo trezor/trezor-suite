@@ -1,6 +1,6 @@
 import { type RouterRootState, selectRouter } from '@suite/router';
-import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey, selectDevices } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { type TransportInfo } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
@@ -45,9 +45,10 @@ export const selectTransportOfType = (type: TransportInfo['type']) => (state: Su
 
 export const selectPrerequisite = (
     state: SuiteRootState & RouterRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
 ): PrerequisiteType | null => {
     const transport = selectSuiteTransport(state);
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     const router = selectRouter(state);
 
     const prerequisite = getPrerequisiteName({ router, device, transport });

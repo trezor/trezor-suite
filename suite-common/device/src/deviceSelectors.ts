@@ -396,8 +396,8 @@ export const selectDeviceLabelOrNameById = createMemoizedSelector(
     getDeviceLabelOrName,
 );
 
-export const selectSelectedDeviceLabelOrName = createMemoizedSelector(
-    [selectSelectedDevice],
+export const selectDeviceLabelOrName = createMemoizedSelector(
+    [selectDeviceByKey],
     getDeviceLabelOrName,
 );
 

@@ -2,7 +2,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { toggleConnectionModal } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { bluetoothActions, selectAdapterStatus } from '@suite-common/bluetooth';
-import { selectDevices } from '@suite-common/device';
+import { selectDevices, selectSelectedDeviceKey } from '@suite-common/device';
 import * as deviceUtils from '@suite-common/suite-utils';
 import { Button, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -19,6 +19,7 @@ export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const bluetoothAdapterStatus = useSelector(selectAdapterStatus);
     const devices = useSelector(selectDevices);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const sortedDevices = deviceUtils.getFirstDeviceInstance(devices, {
         sortingFn: deviceUtils.sortDevicesForDeviceList,
@@ -49,6 +50,7 @@ export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps
                     device={device}
                     instances={deviceUtils.getDeviceInstances(device, devices)}
                     onCancel={cancelable ? onCancel : undefined}
+                    selectedDeviceKey={selectedDeviceKey}
                 />
             ))}
             <Button

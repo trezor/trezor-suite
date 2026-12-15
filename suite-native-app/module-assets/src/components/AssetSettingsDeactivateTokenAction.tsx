@@ -10,6 +10,7 @@ import {
     type DeviceRootState,
     selectDeviceKeyByStaticSessionId,
     selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -34,10 +35,15 @@ export const AssetSettingsDeactivateTokenAction = ({
     onClose,
 }: AssetSettingsDeactivateTokenActionProps) => {
     const accounts = useSelector((state: AssetDetailState) =>
-        selectWalletAssetCandidateAccounts(state, networkSymbol, tokenContract),
+        selectWalletAssetCandidateAccounts(
+            state,
+            networkSymbol,
+            tokenContract,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const tokenInfo = useSelector((state: AssetsRootState) =>
-        selectAssetTokenInfo(state, networkSymbol, tokenContract),
+        selectAssetTokenInfo(state, networkSymbol, tokenContract, selectSelectedDeviceKey(state)),
     );
     // The candidate accounts belong to one wallet, whose device signs the deactivation.
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>

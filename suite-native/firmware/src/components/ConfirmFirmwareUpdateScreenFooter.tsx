@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
@@ -15,7 +16,9 @@ export const ConfirmFirmwareUpdateScreenFooter = ({
     onUpdateConfirmation,
     onSkipUpdate,
 }: ConfirmFirmwareUpdateScreenFooterProps) => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
     const isFirmwareUpdateEnabled = useSelector(selectIsFirmwareUpdateFeatureEnabled);
 
     return (

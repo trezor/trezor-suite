@@ -24,7 +24,10 @@ import {
     TextButton,
     VStack,
 } from '@suite-native/atoms';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
+} from '@suite-native/device';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
@@ -45,10 +48,10 @@ export const ReceiveCrossroadsScreen = () => {
     const { translate } = useTranslate();
     const debounce = useDebounce();
 
-    const hasFirmwareAuthenticityCheckHardFailed = useSelector(
-        selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
-    );
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, selectedDeviceKey),
+    );
     const { navigateToReceiveScreen, navigateToReceiveAddressScreen } = useReceiveNavigation({
         deviceKey: selectedDeviceKey,
     });

@@ -15,7 +15,10 @@ import {
     selectFilteredDeviceAccountListRows,
 } from '@suite-native/accounts';
 import { Box, Button, HStack, ScreenFooterGradient } from '@suite-native/atoms';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
+} from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
 import {
     type AssetsStackParamList,
@@ -45,16 +48,23 @@ export const AssetDetailActions = ({ deviceKey }: AssetDetailActionsProps) => {
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const assetAccounts = useSelector((state: AssetTableState) =>
-        selectWalletAssetAccounts(state, assetKey),
+        selectWalletAssetAccounts(state, assetKey, deviceKey),
     );
     const sendableAccountRows = useSelector((state: NativeAccountsWithNetworksRootState) =>
-        selectFilteredDeviceAccountListRows(state, '', true, [networkSymbol], tokenContract),
+        selectFilteredDeviceAccountListRows(
+            state,
+            '',
+            true,
+            [networkSymbol],
+            tokenContract,
+            deviceKey,
+        ),
     );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, deviceKey),
     );
-    const hasFirmwareAuthenticityCheckHardFailed = useSelector(
-        selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
+    const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(state, deviceKey),
     );
 
     const singleAccountKey = assetAccounts.length === 1 ? assetAccounts[0]?.key : undefined;

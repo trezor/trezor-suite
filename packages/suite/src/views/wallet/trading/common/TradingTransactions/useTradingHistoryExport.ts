@@ -1,6 +1,7 @@
 import { useStore } from 'react-redux';
 
 import { type TranslationFunction, useTranslation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useMutation } from '@suite-common/react-query';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -51,7 +52,10 @@ export const useTradingHistoryExport = () => {
 
     const exportTradeHistory = async () => {
         try {
-            const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
+            const trades = selectDeviceTradingTradesOrderedByDate(
+                store.getState(),
+                selectSelectedDeviceKey(store.getState()),
+            );
             // The provider names come from the catalogs of the trades' sections, which only their pages load.
             await dispatch(
                 tradingThunks.loadTradingCatalogsThunk({

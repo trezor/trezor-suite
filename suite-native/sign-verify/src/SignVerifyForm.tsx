@@ -3,7 +3,12 @@ import { useStore } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type DeviceRootState, selectSelectedDevice, toReadyDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+    toReadyDevice,
+} from '@suite-common/device';
 import { type SignVerifyOutcome, type SignVerifyPage } from '@suite-common/sign-verify';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { Button, Card, HStack, VStack } from '@suite-native/atoms';
@@ -81,8 +86,10 @@ export const SignVerifyForm = ({
                 return null;
             }
 
-            // Read after waiting: the device may have connected while the user was asked for it.
-            const device = toReadyDevice(selectSelectedDevice(store.getState()));
+            // Read the selection after waiting: the device may have connected and been selected
+            // while the user was asked for it.
+            const state = store.getState();
+            const device = toReadyDevice(selectDeviceByKey(state, selectSelectedDeviceKey(state)));
 
             return device !== undefined ? ok(device) : err(DeviceError('Device not connected'));
         };

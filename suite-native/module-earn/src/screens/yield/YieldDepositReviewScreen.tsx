@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type YieldRootState, selectYieldSessionByFlowKey } from '@suite-common/wallet-core';
 import { useYieldFlowData } from '@suite-native/earn';
 import {
@@ -26,7 +30,10 @@ export const YieldDepositReviewScreen = () => {
     const navigation = useNavigation<NavigationProps>();
     const yieldFlowData = useYieldFlowData(route.params);
     const { flowData, flowKey, resolutionStatus, vaultName } = yieldFlowData;
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const session = useSelector((state: YieldRootState) =>
         selectYieldSessionByFlowKey(state, 'deposit', flowKey),
     );

@@ -25,7 +25,10 @@ import { selectIsOnboardingFinished } from '@suite-native/settings';
 import { type FirmwareRevisionCheckError } from '@trezor/connect';
 
 import { type DeviceDangerBannerCause, deviceDangerBannerAtom } from '../deviceAtoms';
-import { selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled } from '../selectors';
+import {
+    type NativeDeviceRootState,
+    selectDeviceFirmwareRevisionCheckErrorIfEnabled,
+} from '../selectors';
 
 /**
  * On mobile, we should skip revision check errors that are defined as skipped, but also the offline error,
@@ -50,7 +53,9 @@ export const useRenderDeviceDangerBanner = (deviceKey: DeviceKey | undefined) =>
     const navigation = useNavigation();
     const lastRoute = useLastRouteName();
     const isOnboardingFinished = useSelector(selectIsOnboardingFinished);
-    const revisionCheckError = useSelector(selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled);
+    const revisionCheckError = useSelector((state: NativeDeviceRootState) =>
+        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, deviceKey),
+    );
     const isSkippedRevisionCheckError = getShouldSkipRevisionCheckError(revisionCheckError);
     const isDeviceBackupUnfinished = useSelector((state: DeviceRootState) =>
         selectIsDeviceBackupUnfinished(state, deviceKey),

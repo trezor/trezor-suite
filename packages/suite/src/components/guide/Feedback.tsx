@@ -14,6 +14,7 @@ import {
     ratingOptions,
     sendFeedbackThunk,
 } from '@suite-common/feedback';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Box, Button, CollapsibleBox, Select, Textarea } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { EmojiRatingSelector } from '@trezor/product-components';
@@ -49,10 +50,11 @@ type FeedbackCategoryOption = {
 
 type FeedbackProps = {
     type: FeedbackType;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const Feedback = ({ type }: FeedbackProps) => {
-    const { device } = useDevice();
+export const Feedback = ({ type, deviceKey }: FeedbackProps) => {
+    const { device } = useDevice(deviceKey);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const router = useSelector(selectRouter);
     const [description, setDescription] = useState('');

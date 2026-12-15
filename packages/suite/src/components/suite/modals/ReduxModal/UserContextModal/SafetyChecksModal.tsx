@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Banner,
     Card,
@@ -16,6 +17,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 /**
  * A Modal that allows user to set the `safety_checks` feature of connected Trezor.
@@ -24,7 +26,8 @@ import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions'
  * set only via command line and trezor-lib.
  */
 export const SafetyChecksModal = ({ onCancel }: ModalProps) => {
-    const { device, isLocked } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
     const [level, setLevel] = useState(device?.features?.safety_checks || undefined);
     const { dispatch } = useServices(injectDispatch);
 

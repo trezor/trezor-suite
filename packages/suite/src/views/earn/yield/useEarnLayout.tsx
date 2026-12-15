@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 
 import { type TranslationKey } from '@suite/intl';
 import { type EarnParams, gotoThunk } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type YieldDtoV2, useGetVaultByAddress } from '@suite-common/earn-stablecoin-api';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { type EarnAnalyticsStep } from '@suite-common/suite-types/src/staking';
 import { getNetworkByYieldXyzId, getNetworkOptional } from '@suite-common/wallet-config';
 import {
@@ -28,6 +28,7 @@ type EarnYieldAnalyticsStep = Extract<EarnAnalyticsStep, 'yield-deposit' | 'yiel
 type UseEarnLayoutParams = {
     type: YieldPositionFlowType;
     fallbackTitleId: TranslationKey;
+    deviceKey: DeviceKey | undefined;
 };
 
 type GetEarnLayoutResultParams = {
@@ -153,11 +154,17 @@ const getEarnLayoutResult = ({
     return { status: 'valid', account, vault };
 };
 
-export const useEarnLayout = ({ type, fallbackTitleId }: UseEarnLayoutParams): EarnLayoutState => {
+export const useEarnLayout = ({
+    type,
+    fallbackTitleId,
+    deviceKey,
+}: UseEarnLayoutParams): EarnLayoutState => {
     const analyticsStep = getAnalyticsStep(type);
     const { dispatch } = useServices(injectDispatch);
     const { account, routeParams, failure } = useEarnRouteAccount();
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     // Normalized so a hand-written URL resolves the same vault as one the app produced.
     const vaultAddress = routeParams?.vaultAddress
         ? getContractAddressForNetworkSymbol(routeParams.symbol, routeParams.vaultAddress)

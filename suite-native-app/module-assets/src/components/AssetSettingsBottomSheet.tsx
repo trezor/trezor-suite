@@ -41,7 +41,7 @@ export const AssetSettingsBottomSheet = ({
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
     const tokenInfo = useSelector((state: AssetsRootState) =>
-        selectAssetTokenInfo(state, networkSymbol, tokenContract),
+        selectAssetTokenInfo(state, networkSymbol, tokenContract, deviceKey),
     );
 
     return (

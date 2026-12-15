@@ -22,7 +22,7 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type TrezorDevice, asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
     type RenderResult,
@@ -48,6 +48,7 @@ export const TRX = asNetworkSymbol('trx');
 export const THOD = asNetworkSymbol('thod');
 
 export const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
+export const DEVICE_KEY = asDeviceKey('device-key');
 
 export const amount = (value: string) => stakingAmountSchema.parse(value);
 
@@ -179,7 +180,11 @@ export const TRON_DETAILS: Extract<
 const mockRate = (rate: number) => ({ rate, usdRate: rate }) as CurrentRate;
 
 const createDevice = (firmware: VersionArray): TrezorDevice => {
-    const device = mockSuiteDevice({ connected: true, state: { staticSessionId: DEVICE_STATE } });
+    const device = mockSuiteDevice({
+        key: DEVICE_KEY,
+        connected: true,
+        state: { staticSessionId: DEVICE_STATE },
+    });
 
     if (device.type !== 'acquired') {
         throw new Error('Expected an acquired device');

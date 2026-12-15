@@ -98,7 +98,8 @@ export const NeedsAttentionBanner = ({
     const deviceResolveIssueCTAMessage = getDeviceResolveStatusCTAMessage(deviceStatus);
     const deviceStatusBannerIntent = getDeviceStatusWarningIntent(deviceStatus);
     const deviceStatusMessage = getDeviceNeedsAttentionMessage(deviceStatus);
-    const isLocked = useDevice().isLocked(true);
+    // Ignoring the disconnected device leaves only the global lock, which is the same for any device.
+    const isLocked = useDevice(device.key).isLocked(true);
     const { dispatch } = useServices(injectDispatch);
 
     const selectDevice = () => {

@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import {
     MOCK_ACCOUNT_DEVICE_SESSION_ID,
     accounts,
@@ -15,11 +16,14 @@ import {
     renderHookWithTradingProvider,
 } from '../../test-utils/tradingTestUtils';
 
+const DEVICE_KEY = asDeviceKey('device-key');
+
 describe('useReceiveAccountsListData', () => {
     const defaultOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
         device: {
             devices: [],
             selectedDevice: {
+                key: DEVICE_KEY,
                 state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
             },
         },

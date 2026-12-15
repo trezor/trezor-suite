@@ -1,6 +1,7 @@
 import { setConnectionModal, setConnectionMode } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { cryptoIdToNetworkSymbol, parseCryptoId, useTradingUtils } from '@suite-common/trading';
 import { changeCoinVisibilityThunk, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
@@ -11,12 +12,18 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTradingReceiveAddressValues } from '../useTradingReceiveAddressValues';
 
-export const TradingReceiveAccountActivateNetworkButton = () => {
+type TradingReceiveAccountActivateNetworkButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const TradingReceiveAccountActivateNetworkButton = ({
+    deviceKey,
+}: TradingReceiveAccountActivateNetworkButtonProps) => {
     const { cryptoId } = useTradingReceiveAddressValues();
 
     const { dispatch } = useServices(injectDispatch);
-    const device = useSelector(selectSelectedDevice);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const { cryptoIdToPlatformName, cryptoIdToCoinName } = useTradingUtils();
 
     const symbol = cryptoIdToNetworkSymbol(cryptoId);

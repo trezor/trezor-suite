@@ -40,11 +40,11 @@ export const YieldPositionsCard = ({ deviceKey }: YieldPositionsCardProps) => {
     const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat();
 
     const positions = useSelector((state: EarnListRootState) =>
-        selectYieldListItems(state, yieldOpportunities),
+        selectYieldListItems(state, yieldOpportunities, deviceKey),
     );
 
     const claimItems = useSelector((state: EarnListRootState) =>
-        selectYieldClaimListItems(state, claimRewardsWithFiat),
+        selectYieldClaimListItems(state, claimRewardsWithFiat, deviceKey),
     );
 
     const {
@@ -85,7 +85,9 @@ export const YieldPositionsCard = ({ deviceKey }: YieldPositionsCardProps) => {
                         </PressableOpacity>
                     )}
 
-                    {isClaimRewardsVisible && <YieldClaimRewardsSummaryCard />}
+                    {isClaimRewardsVisible && (
+                        <YieldClaimRewardsSummaryCard deviceKey={deviceKey} />
+                    )}
                 </VStack>
             </Card>
 

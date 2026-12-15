@@ -17,6 +17,7 @@ import {
     selectDeviceUnavailableCapabilities,
 } from '@suite-common/device';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenMetadata, type TokenMetadataSource } from '@suite-common/token';
 import {
     type TokenDefinitionsRootState,
@@ -539,8 +540,9 @@ export const selectTradedAccountKeys = createMemoizedSelector([selectTradingTrad
 
 export const selectDeviceTradingTrades: (
     state: TradingRootStateWithDeviceAndAccounts,
+    deviceKey: DeviceKey | undefined,
 ) => TradingTransaction[] = createMemoizedSelectorWithDeviceAndAccounts(
-    [state => selectDeviceAccounts(state), selectTradingTrades],
+    [selectDeviceAccounts, selectTradingTrades],
     (accounts, trades) => {
         const accountKeys = new Set(accounts.map(({ key }) => key));
 
@@ -557,13 +559,16 @@ export const selectDeviceTradingTrades: (
 
 export const selectDeviceTradingTradesOrderedByDate: (
     state: TradingRootStateWithDeviceAndAccounts,
+    deviceKey: DeviceKey | undefined,
 ) => TradingTransaction[] = createMemoizedSelectorWithDeviceAndAccounts(
     [selectDeviceTradingTrades],
     trades => trades.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
 );
 
-export const selectDeviceHasTradingTrades = (state: TradingRootStateWithDeviceAndAccounts) =>
-    selectDeviceTradingTrades(state).length > 0;
+export const selectDeviceHasTradingTrades = (
+    state: TradingRootStateWithDeviceAndAccounts,
+    deviceKey: DeviceKey | undefined,
+) => selectDeviceTradingTrades(state, deviceKey).length > 0;
 
 export const selectTradingTradeByOrderId = (state: TradingRootState, orderId: string | undefined) =>
     selectTradingTrades(state).find(t => orderId && t.data.orderId === orderId);
@@ -1206,7 +1211,11 @@ const selectPreferredTradingAccount = (
  */
 export const selectTradingFormAccount = createMemoizedFormAccountSelector(
     [
-        selectVisibleDeviceAccounts,
+        (
+            state: TradingFormAccountRootState,
+            _tradingType: TradingType,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccounts(state, deviceKey),
         selectTokenDefinitions,
         selectTradingPrefilledFromAccount,
         selectPreferredTradingAccount,
@@ -1308,7 +1317,12 @@ export const selectTradingSendAccount = createMemoizedFormAccountSelector(
 
 const selectTradingExchangeSendAccountTransactions = (
     state: TradingFormAccountRootState & TransactionsRootState,
-) => selectAccountTransactions(state, selectTradingSendAccount(state, 'exchange')?.key ?? null);
+    deviceKey: DeviceKey | undefined,
+) =>
+    selectAccountTransactions(
+        state,
+        selectTradingSendAccount(state, 'exchange', deviceKey)?.key ?? null,
+    );
 
 export const selectTradingExchangePendingApprovalTxid =
     createMemoizedFormAccountTransactionsSelector(
@@ -1322,10 +1336,13 @@ export const selectTradingExchangeApprovalFlowSteps = createMemoizedFormAccountT
         selectTradingExchangeSelectedQuote,
         selectTradingExchangeSendAccountTransactions,
         selectTradingExchangePendingApprovalTxid,
-        state =>
+        (
+            state: TradingFormAccountRootState & TransactionsRootState,
+            deviceKey: DeviceKey | undefined,
+        ) =>
             selectTradingExchangeSelectedQuoteAllowance(
                 state,
-                selectTradingSendAccount(state, 'exchange')?.key,
+                selectTradingSendAccount(state, 'exchange', deviceKey)?.key,
             ),
     ],
     (approvalFlow, selectedQuote, transactions, pendingApprovalTxid, allowance) =>

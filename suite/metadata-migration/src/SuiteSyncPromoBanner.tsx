@@ -9,8 +9,8 @@ import {
 import { TurnOnSuiteSyncModals } from '@suite/suite-sync';
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceStaticSessionId,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import {
     type WithSuiteSyncAndDeviceState,
@@ -24,9 +24,12 @@ type SuiteSyncPromoBannerRootState = LegacyLabelingVisibleRootState &
     WithSuiteSyncAndDeviceState &
     DeviceRootState;
 
-export const selectShouldShowSuiteSyncPromoBanner = (state: SuiteSyncPromoBannerRootState) => {
-    const selectedDevice = selectSelectedDevice(state);
-    const deviceStaticSessionId = selectDeviceStaticSessionId(state, selectedDevice?.key);
+export const selectShouldShowSuiteSyncPromoBanner = (
+    state: SuiteSyncPromoBannerRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const selectedDevice = selectDeviceByKey(state, deviceKey);
+    const deviceStaticSessionId = selectDeviceStaticSessionId(state, deviceKey);
 
     return (
         selectIsLegacyLabelingVisible(state) &&

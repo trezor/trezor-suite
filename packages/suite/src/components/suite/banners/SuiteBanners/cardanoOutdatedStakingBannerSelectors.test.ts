@@ -4,6 +4,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
 import {
     ADA,
+    DEVICE_KEY,
     TRX,
     ZERO_BALANCES,
     adaFiveBinariesProduct,
@@ -45,6 +46,7 @@ describe('selectIsCardanoOutdatedStakingBannerShown', () => {
         expect(
             selectIsCardanoOutdatedStakingBannerShown(
                 createState(account, retiredPosition(HUNDRED_ADA)),
+                DEVICE_KEY,
             ),
         ).toBe(true);
     });
@@ -53,7 +55,10 @@ describe('selectIsCardanoOutdatedStakingBannerShown', () => {
         const account = mockWalletAccount({ symbol: ADA, availableBalance: '0' });
 
         expect(
-            selectIsCardanoOutdatedStakingBannerShown(createState(account, retiredPosition('0'))),
+            selectIsCardanoOutdatedStakingBannerShown(
+                createState(account, retiredPosition('0')),
+                DEVICE_KEY,
+            ),
         ).toBe(false);
     });
 
@@ -61,9 +66,9 @@ describe('selectIsCardanoOutdatedStakingBannerShown', () => {
         const account = mockWalletAccount({ symbol: ADA, availableBalance: HUNDRED_ADA });
         const position = { ...retiredPosition(HUNDRED_ADA), warnings: [] };
 
-        expect(selectIsCardanoOutdatedStakingBannerShown(createState(account, position))).toBe(
-            false,
-        );
+        expect(
+            selectIsCardanoOutdatedStakingBannerShown(createState(account, position), DEVICE_KEY),
+        ).toBe(false);
     });
 
     it('hides the banner for an outdated provider on another network', () => {
@@ -73,8 +78,8 @@ describe('selectIsCardanoOutdatedStakingBannerShown', () => {
             warnings: outdatedProviderWarning,
         });
 
-        expect(selectIsCardanoOutdatedStakingBannerShown(createState(account, position))).toBe(
-            false,
-        );
+        expect(
+            selectIsCardanoOutdatedStakingBannerShown(createState(account, position), DEVICE_KEY),
+        ).toBe(false);
     });
 });

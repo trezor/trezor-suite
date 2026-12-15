@@ -168,6 +168,7 @@ export const GlobalReceiveSearchStep = ({
 
                 {activeTab === 'assets' ? (
                     <GlobalReceiveAssetsTab
+                        deviceKey={deviceKey}
                         myAssets={myAssets}
                         otherAssets={otherAssets}
                         catalogStatus={catalogStatus}
@@ -179,6 +180,7 @@ export const GlobalReceiveSearchStep = ({
                     />
                 ) : (
                     <GlobalReceiveAccountsTab
+                        deviceKey={deviceKey}
                         onAccountClick={onAccountClick}
                         onAddAccountClick={onAddAccountClick}
                     />

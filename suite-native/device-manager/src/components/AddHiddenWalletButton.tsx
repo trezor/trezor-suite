@@ -2,7 +2,8 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { runDiscoveryThunk, startDiscoveryThunk } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Button } from '@suite-native/atoms';
@@ -26,15 +27,16 @@ type NavigationProp = StackToStackCompositeNavigationProps<
 >;
 
 type AddHiddenWalletButtonProps = {
+    deviceKey: DeviceKey | undefined;
     isDisabled?: boolean;
 };
 
-export const AddHiddenWalletButton = ({ isDisabled }: AddHiddenWalletButtonProps) => {
+export const AddHiddenWalletButton = ({ deviceKey, isDisabled }: AddHiddenWalletButtonProps) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
 
     const navigation = useNavigation<NavigationProp>();
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const { setIsDeviceManagerVisible } = useDeviceManager();
 

@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDeviceKey } from '@suite-common/device';
-import { selectDiscoveryForSelectedDevice } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import { type DiscoveryRootState, selectDiscovery } from '@suite-common/wallet-core';
 import { CenteredTitleHeader, Spinner, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -26,7 +26,10 @@ export const ReceiveDiscoveryScreen = ({
         deviceKey: selectedDeviceKey,
         isReplaceRequired: true,
     });
-    const { status } = useSelector(selectDiscoveryForSelectedDevice) ?? {};
+    const { status } =
+        useSelector((state: DiscoveryRootState & DeviceRootState) =>
+            selectDiscovery(state, selectedDeviceKey),
+        ) ?? {};
 
     const loadingState = useMemo(() => {
         if (status === 'cancelled' || status === 'failed') {

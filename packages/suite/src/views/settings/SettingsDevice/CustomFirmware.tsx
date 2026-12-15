@@ -2,14 +2,19 @@ import { useDevice } from '@suite/device';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor, gotoThunk } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getFirmwareDowngradeUrl } from '@suite-common/suite-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const CustomFirmware = () => {
+type CustomFirmwareProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const CustomFirmware = ({ deviceKey }: CustomFirmwareProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device, isLocked } = useDevice();
+    const { device, isLocked } = useDevice(deviceKey);
 
     const isDeviceLocked = isLocked();
     const firmwareDowngradeUrl = getFirmwareDowngradeUrl(device);

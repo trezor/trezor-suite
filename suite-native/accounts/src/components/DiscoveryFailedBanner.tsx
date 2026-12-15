@@ -1,7 +1,12 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectHasRunningDiscovery, startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    type DiscoveryRootState,
+    selectHasRunningDiscovery,
+    startOrRestartDiscoveryThunk,
+} from '@suite-common/wallet-core';
 import { BannerFull } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
@@ -15,7 +20,9 @@ type DiscoveryFailedBannerProps = {
 export const DiscoveryFailedBanner = ({ title, description }: DiscoveryFailedBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const hasRunningDiscovery = useSelector(selectHasRunningDiscovery);
+    const hasRunningDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     return (
         <BannerFull

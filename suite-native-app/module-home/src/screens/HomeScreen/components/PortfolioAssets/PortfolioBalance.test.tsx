@@ -1,4 +1,5 @@
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
 import { type StaticSessionId } from '@trezor/device-utils';
@@ -21,7 +22,11 @@ const createPreloadedState = ({
     isDiscoveryRunning = false,
 }: CreatePreloadedStateParams) => ({
     device: {
-        selectedDevice: { path: DEVICE_PATH, state: { staticSessionId: DEVICE_STATE } },
+        selectedDevice: {
+            key: asDeviceKey('device-key'),
+            path: DEVICE_PATH,
+            state: { staticSessionId: DEVICE_STATE },
+        },
     },
     wallet: {
         accounts: [

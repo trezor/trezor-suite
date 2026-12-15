@@ -14,7 +14,10 @@ const services: { networks: NetworkModuleRepositoryDep } = {
 describe('TradingHistoryDetail', () => {
     const renderDetail = (trade: TradingTransaction) =>
         renderWithTradingHistoryProvider(
-            <TradingHistoryDetail orderId={trade.data.orderId ?? 'missing-order-id'} />,
+            <TradingHistoryDetail
+                deviceKey={undefined}
+                orderId={trade.data.orderId ?? 'missing-order-id'}
+            />,
             {
                 overrides: {
                     wallet: {

@@ -6,6 +6,7 @@ import * as Device from 'expo-device';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { createStakingCompositionRoot } from '@suite-common/earn-staking';
 import {
     createStakingProductsCompositionRoot,
@@ -221,9 +222,8 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             knownCredentials: state.thp?.credentials,
         })),
         getAllowPrerelease: toGetter(deps.getState, () => false),
-        shouldRetryFirmwareRevisionCheckError: toGetter(
-            deps.getState,
-            selectShouldRetryFirmwareRevisionCheckError,
+        shouldRetryFirmwareRevisionCheckError: toGetter(deps.getState, state =>
+            selectShouldRetryFirmwareRevisionCheckError(state, selectSelectedDeviceKey(state)),
         ),
         rerunFwAuthenticityChecksCall: () => {
             deps.dispatch(rerunFwAuthenticityChecksThunk());

@@ -1,4 +1,5 @@
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 
 import type { BackupState } from './backupReducer';
 import type { BackupStatus } from './types';
@@ -9,8 +10,11 @@ export interface BackupRootState {
 
 export const selectBackup = (state: BackupRootState) => state.backup;
 
-export const selectBackupStatus = (state: BackupRootState & DeviceRootState): BackupStatus => {
-    const backup_availability = selectSelectedDevice(state)?.features?.backup_availability;
+export const selectBackupStatus = (
+    state: BackupRootState & DeviceRootState,
+    deviceKey: DeviceKey | undefined,
+): BackupStatus => {
+    const backup_availability = selectDeviceByKey(state, deviceKey)?.features?.backup_availability;
     if (state.backup.error !== undefined) return 'error';
     else if (backup_availability === 'Available' || backup_availability === 'NotAvailable')
         return 'finished';

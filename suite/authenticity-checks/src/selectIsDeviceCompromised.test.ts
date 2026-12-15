@@ -81,7 +81,7 @@ const firmwareHashCheckFailState: AuthenticityChecksRootState = {
 
 describe(selectIsDeviceCompromised.name, () => {
     it('returns false if all checks pass', () => {
-        expect(selectIsDeviceCompromised(allChecksPassState)).toBe(false);
+        expect(selectIsDeviceCompromised(allChecksPassState, defaultDevice.key)).toBe(false);
     });
 
     it('returns true if discovery entropy check failed, even if dismissed', () => {
@@ -93,7 +93,7 @@ describe(selectIsDeviceCompromised.name, () => {
             },
         };
 
-        expect(selectIsDeviceCompromised(state)).toBe(true);
+        expect(selectIsDeviceCompromised(state, defaultDevice.key)).toBe(true);
     });
 
     it.each([Feature.entropyCheckDiscovery, Feature.entropyCheck])(
@@ -104,7 +104,7 @@ describe(selectIsDeviceCompromised.name, () => {
                 messageSystem: mockMessageSystemStateWithFeatureFlags({ [feature]: false }),
             };
 
-            expect(selectIsDeviceCompromised(state)).toBe(false);
+            expect(selectIsDeviceCompromised(state, defaultDevice.key)).toBe(false);
         },
     );
 
@@ -117,7 +117,7 @@ describe(selectIsDeviceCompromised.name, () => {
             },
         };
 
-        expect(selectIsDeviceCompromised(state)).toBe(true);
+        expect(selectIsDeviceCompromised(state, defaultDevice.key)).toBe(true);
     });
 
     it('returns false if firmware revision check failed but is disabled', () => {
@@ -132,7 +132,7 @@ describe(selectIsDeviceCompromised.name, () => {
             },
         };
 
-        expect(selectIsDeviceCompromised(state)).toBe(false);
+        expect(selectIsDeviceCompromised(state, defaultDevice.key)).toBe(false);
     });
 
     it('returns true if firmware hash check failed, even if dismissed', () => {
@@ -144,7 +144,7 @@ describe(selectIsDeviceCompromised.name, () => {
             },
         };
 
-        expect(selectIsDeviceCompromised(state)).toBe(true);
+        expect(selectIsDeviceCompromised(state, defaultDevice.key)).toBe(true);
     });
 
     it('returns false if firmware hash check failed but is disabled', () => {
@@ -159,6 +159,6 @@ describe(selectIsDeviceCompromised.name, () => {
             },
         };
 
-        expect(selectIsDeviceCompromised(state)).toBe(false);
+        expect(selectIsDeviceCompromised(state, defaultDevice.key)).toBe(false);
     });
 });

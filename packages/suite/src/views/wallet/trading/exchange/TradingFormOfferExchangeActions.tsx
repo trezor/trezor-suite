@@ -6,6 +6,7 @@ import type { ExchangeTrade } from 'invity-api';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { useStartTradingFlow } from '@suite/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingFormAccountRootState,
     type TradingRootState,
@@ -49,7 +50,7 @@ export const TradingFormOfferExchangeActions = () => {
         form: { state, helpers },
     } = context;
     const account = useSelector((reduxState: TradingFormAccountRootState) =>
-        selectTradingSendAccount(reduxState, 'exchange'),
+        selectTradingSendAccount(reduxState, 'exchange', selectSelectedDeviceKey(reduxState)),
     );
 
     const modalControls = useReceiveAddressModalControls();

@@ -1,10 +1,11 @@
 import { useExternalLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import {
     noQuotaLeftWarningDismissed,
     selectShouldDisplayOutOfQuotaAlert,
 } from '@suite-common/suite-sync-quota-manager';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner, Button, IconButton } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon, XIcon } from '@trezor/icons';
@@ -13,11 +14,15 @@ import { TREZOR_SUPPORT_URL } from '@trezor/urls';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const OutOfQuotaBanner = () => {
+type OutOfQuotaBannerProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const OutOfQuotaBanner = ({ deviceKey }: OutOfQuotaBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
 
     const href = useExternalLink(TREZOR_SUPPORT_URL);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const shouldDisplay = useSelector(selectShouldDisplayOutOfQuotaAlert);
 

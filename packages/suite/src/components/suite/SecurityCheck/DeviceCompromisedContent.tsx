@@ -8,11 +8,13 @@ import {
 } from '@suite/authenticity-checks';
 import type { TranslationKey } from '@suite/intl';
 import {
+    type DeviceRootState,
+    selectDeviceByKey,
     selectIsFirmwareAuthenticityCheckDismissed,
-    selectSelectedDevice,
     selectWasFwHashCheckOtherErrorLastTime,
 } from '@suite-common/device';
 import type { SkippedHashCheckError } from '@suite-common/firmware-authenticity';
+import type { DeviceKey } from '@suite-common/suite-types';
 import type { FirmwareHashCheckError } from '@trezor/connect';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -36,18 +38,32 @@ const hashCheckSubtitleMap: Record<
     'takes-too-long': 'TR_DEVICE_COMPROMISED_FW_HASH_CHECK_TAKES_TOO_LONG_TEXT',
 };
 
-export const DeviceCompromisedContent = () => {
-    const device = useSelector(state => selectSelectedDevice(state));
+type DeviceCompromisedContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceCompromisedContent = ({ deviceKey }: DeviceCompromisedContentProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isFirmwareAuthenticityCheckDismissed = useSelector(state =>
         selectIsFirmwareAuthenticityCheckDismissed(state, device?.id),
     );
-    const isIdCheckFailure = useSelector(selectIsDeviceIdCheckEnabledAndFailed);
-    const isInvariabilityCheckFailure = useSelector(selectIsDeviceInvariabilityEnabledAndFailed);
-    const revisionCheckError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
-    const hashCheckError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
-    const isEntropyCheckFailed = useSelector(selectIsEntropyCheckEnabledAndFailed);
-    const isDiscoveryEntropyCheckFailed = useSelector(
-        selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed,
+    const isIdCheckFailure = useSelector(state =>
+        selectIsDeviceIdCheckEnabledAndFailed(state, device?.key),
+    );
+    const isInvariabilityCheckFailure = useSelector(state =>
+        selectIsDeviceInvariabilityEnabledAndFailed(state, device?.key),
+    );
+    const revisionCheckError = useSelector(state =>
+        selectFirmwareRevisionCheckErrorIfEnabled(state, device?.key),
+    );
+    const hashCheckError = useSelector(state =>
+        selectFirmwareHashCheckErrorIfEnabled(state, device?.key),
+    );
+    const isEntropyCheckFailed = useSelector(state =>
+        selectIsEntropyCheckEnabledAndFailed(state, device?.key),
+    );
+    const isDiscoveryEntropyCheckFailed = useSelector(state =>
+        selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed(state, device?.key),
     );
     const wasHashCheckOtherErrorLastTime = useSelector(state =>
         selectWasFwHashCheckOtherErrorLastTime(state, device?.key),
@@ -80,7 +96,7 @@ export const DeviceCompromisedContent = () => {
     if (isDiscoveryEntropyCheckFailed) {
         return (
             <SecurityCheckFail
-                ctaSection={<DiscoveryEntropyCheckCtas />}
+                ctaSection={<DiscoveryEntropyCheckCtas deviceKey={deviceKey} />}
                 heading="TR_DEVICE_COMPROMISED_HEADING"
                 text="TR_DEVICE_COMPROMISED_ENTROPY_CHECK_TEXT"
                 checklistItems={hardFailureChecklistItems}
@@ -92,7 +108,7 @@ export const DeviceCompromisedContent = () => {
         if (isInvariabilityCheckFailure) {
             return (
                 <SecurityCheckFail
-                    ctaSection={<FwAuthenticityChecksCtas />}
+                    ctaSection={<FwAuthenticityChecksCtas deviceKey={deviceKey} />}
                     heading="TR_DEVICE_COMPROMISED_HEADING"
                     text="TR_DEVICE_COMPROMISED_INVARIABILITY_CHECK_FAILED_TEXT"
                     checklistItems={hardFailureChecklistItems}
@@ -104,7 +120,7 @@ export const DeviceCompromisedContent = () => {
         if (revisionCheckError !== null) {
             return (
                 <SecurityCheckFail
-                    ctaSection={<FwAuthenticityChecksCtas />}
+                    ctaSection={<FwAuthenticityChecksCtas deviceKey={deviceKey} />}
                     heading="TR_DEVICE_COMPROMISED_HEADING"
                     text="TR_DEVICE_COMPROMISED_FW_REVISION_CHECK_TEXT"
                     checklistItems={hardFailureChecklistItems}
@@ -116,7 +132,7 @@ export const DeviceCompromisedContent = () => {
             if (wasHashCheckOtherErrorLastTime) {
                 return (
                     <SecurityCheckFail
-                        ctaSection={<FwAuthenticityChecksCtas />}
+                        ctaSection={<FwAuthenticityChecksCtas deviceKey={deviceKey} />}
                         heading="TR_FAILED_VERIFY_DEVICE_HEADING"
                         text="TR_FAILED_VERIFY_DEVICE_AGAIN_TEXT"
                         checklistItems={hardFailureChecklistItems}
@@ -127,7 +143,7 @@ export const DeviceCompromisedContent = () => {
             // for the first time, display a softer version without a CTA to contact support
             return (
                 <SecurityCheckFail
-                    ctaSection={<DismissFwAuthenticityCheckButton />}
+                    ctaSection={<DismissFwAuthenticityCheckButton deviceKey={deviceKey} />}
                     heading="TR_FAILED_VERIFY_DEVICE_HEADING"
                     text="TR_FAILED_VERIFY_DEVICE_TEXT"
                     checklistItems={softFailureChecklistItems}
@@ -138,7 +154,7 @@ export const DeviceCompromisedContent = () => {
         if (hashCheckError !== null) {
             return (
                 <SecurityCheckFail
-                    ctaSection={<FwAuthenticityChecksCtas />}
+                    ctaSection={<FwAuthenticityChecksCtas deviceKey={deviceKey} />}
                     heading="TR_DEVICE_COMPROMISED_HEADING"
                     text={hashCheckSubtitleMap[hashCheckError]}
                     checklistItems={hardFailureChecklistItems}
@@ -148,5 +164,5 @@ export const DeviceCompromisedContent = () => {
     }
 
     // should not happen, but default props will be used with no problem
-    return <SecurityCheckFail ctaSection={<FwAuthenticityChecksCtas />} />;
+    return <SecurityCheckFail ctaSection={<FwAuthenticityChecksCtas deviceKey={deviceKey} />} />;
 };

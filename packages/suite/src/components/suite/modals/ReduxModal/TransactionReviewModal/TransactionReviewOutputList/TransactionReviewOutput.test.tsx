@@ -23,26 +23,35 @@ import {
     mockInitialAppState,
 } from '../../../../../../../mocks/mockInitialAppState';
 
-const modelOneDevice = mockSuiteDevice(undefined, {
-    major_version: 1,
-    minor_version: 12,
-    patch_version: 1,
-});
-
-const clearSigningDevice = mockSuiteDevice(undefined, {
-    major_version: 2,
-    minor_version: 12,
-    patch_version: 4,
-});
-
-const RECIPIENT = '0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3';
-const CLAIM_DATA = `0x71ee95c0${'00'.repeat(32 * 4)}`;
-
 const ethereumAccount = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
     accountType: 'normal',
 });
 const cardanoAccount = mockWalletAccount({ symbol: asNetworkSymbol('ada'), accountType: 'normal' });
+
+// The output reads the device of its account, which both accounts share.
+const accountDeviceState = { staticSessionId: ethereumAccount.deviceState };
+
+const modelOneDevice = mockSuiteDevice(
+    { state: accountDeviceState },
+    {
+        major_version: 1,
+        minor_version: 12,
+        patch_version: 1,
+    },
+);
+
+const clearSigningDevice = mockSuiteDevice(
+    { state: accountDeviceState },
+    {
+        major_version: 2,
+        minor_version: 12,
+        patch_version: 4,
+    },
+);
+
+const RECIPIENT = '0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3';
+const CLAIM_DATA = `0x71ee95c0${'00'.repeat(32 * 4)}`;
 
 type RenderOutputParams = {
     device: TrezorDevice;
@@ -62,7 +71,7 @@ const renderOutput = ({
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: {
             ...mockInitialAppState,
-            device: { ...mockInitialAppState.device, selectedDevice: device },
+            device: { ...mockInitialAppState.device, devices: [device], selectedDevice: device },
         },
     });
 

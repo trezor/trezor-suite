@@ -10,10 +10,12 @@ import { MessageSystemBanner } from '@suite/message-system';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { SuiteSyncBanner, selectIsSuiteSyncBannerVisible } from '@suite/suite-sync';
 import {
+    type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceStaticSessionId,
     selectIsDeviceBackupRequired,
     selectIsDeviceBackupUnfinished,
-    selectSelectedDevice,
+    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { selectBannerMessage } from '@suite-common/message-system';
 import { isWeb } from '@trezor/env-utils';
@@ -50,11 +52,18 @@ type SuiteBannersProps = {
 
 export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     const legacyBridgeDetected = useLegacyBridgeDetection();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const isOnline = useSelector(selectIsSuiteOnline);
     const bannerMessage = useSelector(selectBannerMessage);
-    const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
-    const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
+    const firmwareRevisionError = useSelector(state =>
+        selectFirmwareRevisionCheckErrorIfEnabled(state, device?.key),
+    );
+    const firmwareHashError = useSelector(state =>
+        selectFirmwareHashCheckErrorIfEnabled(state, device?.key),
+    );
     const isDeviceBackupUnfinished = useSelector(state =>
         selectIsDeviceBackupUnfinished(state, device?.key),
     );
@@ -62,8 +71,8 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
         selectIsDeviceBackupRequired(state, device?.key),
     );
     const transport = useSelector(selectSuiteTransport);
-    const isCardanoOutdatedStakingBannerShown = useSelector(
-        selectIsCardanoOutdatedStakingBannerShown,
+    const isCardanoOutdatedStakingBannerShown = useSelector(state =>
+        selectIsCardanoOutdatedStakingBannerShown(state, device?.key),
     );
     const { localNetworkAccessPermission } = useLocalNetworkAccessPermission();
     const deviceStaticSessionId = useSelector(state =>
@@ -96,7 +105,7 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
         banner = <FirmwareAuthenticityCheckBanner deviceKey={device?.key} />;
         priority = 91;
     } else if (isDeviceBackupUnfinished) {
-        banner = <FailedBackup />;
+        banner = <FailedBackup deviceKey={device?.key} />;
         priority = 90;
     } else if (isDeviceBackupRequired) {
         banner = <NoBackup />;

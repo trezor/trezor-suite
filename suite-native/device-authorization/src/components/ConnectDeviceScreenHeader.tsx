@@ -3,7 +3,9 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
+    type DiscoveryRootState,
     selectHasRunningDiscovery,
     selectIsCreatingNewPassphraseWallet,
 } from '@suite-common/wallet-core';
@@ -45,8 +47,12 @@ export const ConnectDeviceScreenHeader = ({
     const navigation = useNavigation<NavigationProps>();
     const { showAlert, hideAlert } = useAlert();
 
-    const hasDiscovery = useSelector(selectHasRunningDiscovery);
-    const isAddingHiddenWallet = useSelector(selectIsCreatingNewPassphraseWallet);
+    const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
+    const isAddingHiddenWallet = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectIsCreatingNewPassphraseWallet(state, selectSelectedDeviceKey(state)),
+    );
     const hasDeviceRequestedPin = useSelector(selectDeviceRequestedPin);
 
     const handleCancel = useCallback(() => {

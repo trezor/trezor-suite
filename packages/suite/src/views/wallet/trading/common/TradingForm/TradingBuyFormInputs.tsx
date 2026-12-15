@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     TRADING_FORM_AMOUNT_IN_CRYPTO,
@@ -50,7 +51,8 @@ export const TradingBuyFormInputs = () => {
     const quotes = useSelector(selectTradingBuyQuotes);
     const { dispatch } = useServices(injectDispatch);
 
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const {
         setAmountLimits,
         getValues,

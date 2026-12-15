@@ -1,7 +1,10 @@
 import { type PropsWithChildren, memo, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectShouldDisplayDeviceCompromisedOnRoute } from '@suite/authenticity-checks';
+import {
+    type AuthenticityChecksRootState,
+    selectShouldDisplayDeviceCompromisedOnRoute,
+} from '@suite/authenticity-checks';
 import { useDevice } from '@suite/device';
 import { KillswitchMessageScreen } from '@suite/message-system';
 import {
@@ -18,6 +21,7 @@ import {
 } from '@suite/suite-lifecycle';
 import { Onboarding } from '@suite-app/module-onboarding';
 import { selectIsAnalyticsConfirmed } from '@suite-common/analytics-redux';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     useReportDeviceCompromised,
     useRetryFwAuthenticityChecks,
@@ -68,9 +72,13 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     const isOnboardingSettings = useSelector(selectIsOnboardingSettings);
     const isOnboardingDeviceDisconnected = useSelector(selectIsOnboardingDeviceDisconnected);
     const hasRoute = useSelector(selectHasRoute);
-    const prerequisite = useSelector(selectPrerequisite);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const prerequisite = useSelector((state: Parameters<typeof selectPrerequisite>[0]) =>
+        selectPrerequisite(state, selectedDeviceKey),
+    );
     const shouldDisplayDeviceCompromisedOnRoute = useSelector(
-        selectShouldDisplayDeviceCompromisedOnRoute,
+        (state: AuthenticityChecksRootState) =>
+            selectShouldDisplayDeviceCompromisedOnRoute(state, selectedDeviceKey),
     );
     const killswitch = useSelector(selectActiveKillswitchMessage);
 
@@ -80,9 +88,9 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     // Connect has not emitted "TRANSPORT" or the initial devices yet, which can take a while.
     const isInitialLoading = lifecycle.status !== 'ready' || !isRouterLoaded || waitForTransport;
 
-    const { device } = useDevice();
+    const { device } = useDevice(selectedDeviceKey);
     useReportDeviceCompromised({ device });
-    useDeviceCompromisedNotification();
+    useDeviceCompromisedNotification(selectedDeviceKey);
 
     const { dispatch } = useServices(injectDispatch);
     useRetryFwAuthenticityChecks();
@@ -111,7 +119,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         isInteractiveDeviceChecksFlowDisplayed,
         isAuthenticityCheckStepActive,
         setIsAuthenticityCheckStepActive,
-    } = useInteractiveDeviceChecksFlowState();
+    } = useInteractiveDeviceChecksFlowState(selectedDeviceKey);
 
     const isOnboarding = routerApp === 'onboarding';
     const isStartingOnboarding =
@@ -125,7 +133,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     // App-wide keyboard shortcuts; mounted here so they work regardless of the active
     // layout (e.g. also on the device-prerequisite screen). Each shortcut self-guards
     // on whether a device/account is required.
-    useAppShortcuts();
+    useAppShortcuts(selectedDeviceKey);
     useWindowVisibility();
 
     // Failed storage loading also prevents persisted analytics consent from loading.
@@ -155,7 +163,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     }
 
     if (shouldDisplayDeviceCompromisedOnRoute) {
-        return <DeviceCompromisedScreen />;
+        return <DeviceCompromisedScreen deviceKey={selectedDeviceKey} />;
     }
 
     if (isOnboarding || isStartingOnboarding) return <Onboarding sidebar={<OnboardingSidebar />} />;
@@ -174,6 +182,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return (
             <WelcomeLayoutWithoutModalSwitcher>
                 <InteractiveDeviceChecksFlow
+                    deviceKey={selectedDeviceKey}
                     isAuthenticityCheckStepActive={isAuthenticityCheckStepActive}
                     setIsAuthenticityCheckStepActive={setIsAuthenticityCheckStepActive}
                 />
@@ -191,7 +200,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return (
             <WelcomeLayout showAccounts={false}>
                 <Card paddingType="large">
-                    <PrerequisitesGuide />
+                    <PrerequisitesGuide deviceKey={selectedDeviceKey} />
                 </Card>
             </WelcomeLayout>
         );

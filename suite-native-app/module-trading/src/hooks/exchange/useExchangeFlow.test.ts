@@ -1,6 +1,6 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -98,9 +98,14 @@ describe('useExchangeFlow', () => {
         return {
             reportMock,
             result: (
-                await renderHookWithStoreProvider(() => useExchangeFlow({ flowType }), {
-                    services: { ...services, store },
-                })
+                await renderHookWithStoreProvider(
+                    () =>
+                        useExchangeFlow({
+                            flowType,
+                            deviceKey: selectSelectedDeviceKey(store.getState()),
+                        }),
+                    { services: { ...services, store } },
+                )
             ).result,
         };
     };

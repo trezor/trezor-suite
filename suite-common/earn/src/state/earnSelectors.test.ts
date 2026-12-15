@@ -187,17 +187,21 @@ const createState = ({
 });
 
 const getYieldFiatAmount = (state: EarnRootState, rate: number) =>
-    new BigNumber(selectYieldListItems(state, vaults)[0]?.tokenBalance ?? '0').times(rate);
+    new BigNumber(
+        selectYieldListItems(state, vaults, selectedDevice.key)[0]?.tokenBalance ?? '0',
+    ).times(rate);
 
 describe('selectEarnFiatValuations', () => {
     it('lists the staking valuations before the yield valuations', () => {
         const state = createState({ rates: completeRates });
 
         expect(
-            selectEarnFiatValuations(state, vaults).map(({ tickerId, fiatAmount }) => ({
-                tickerId,
-                fiatAmount: fiatAmount?.toFixed() ?? null,
-            })),
+            selectEarnFiatValuations(state, vaults, selectedDevice.key).map(
+                ({ tickerId, fiatAmount }) => ({
+                    tickerId,
+                    fiatAmount: fiatAmount?.toFixed() ?? null,
+                }),
+            ),
         ).toEqual([
             { tickerId: { symbol: ada }, fiatAmount: '2.5' },
             {
@@ -210,22 +214,39 @@ describe('selectEarnFiatValuations', () => {
     it('takes staking from the positions, not from the account', () => {
         const state = createState({ stakingPositions: [], rates: completeRates });
 
-        expect(selectEarnFiatValuations(state, vaults).map(({ tickerId }) => tickerId)).toEqual([
-            { symbol: eth, tokenAddress: usdcContract },
-        ]);
+        expect(
+            selectEarnFiatValuations(state, vaults, selectedDevice.key).map(
+                ({ tickerId }) => tickerId,
+            ),
+        ).toEqual([{ symbol: eth, tokenAddress: usdcContract }]);
     });
 
     it('keeps the reference across a recreated state', () => {
-        expect(selectEarnFiatValuations(createState({ rates: stakingOnlyRates }), vaults)).toBe(
-            selectEarnFiatValuations(createState({ rates: stakingOnlyRates }), vaults),
+        expect(
+            selectEarnFiatValuations(
+                createState({ rates: stakingOnlyRates }),
+                vaults,
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectEarnFiatValuations(
+                createState({ rates: stakingOnlyRates }),
+                vaults,
+                selectedDevice.key,
+            ),
         );
     });
 
     it('returns a new reference when a rate changes', () => {
-        const first = selectEarnFiatValuations(createState({ rates: stakingOnlyRates }), vaults);
+        const first = selectEarnFiatValuations(
+            createState({ rates: stakingOnlyRates }),
+            vaults,
+            selectedDevice.key,
+        );
         const second = selectEarnFiatValuations(
             createState({ rates: createRates([adaRate(0.75)]) }),
             vaults,
+            selectedDevice.key,
         );
 
         expect(second).not.toBe(first);
@@ -237,37 +258,62 @@ describe('selectEarnTotalFiatAmount', () => {
     it('sums the staking and yield valuations', () => {
         const state = createState({ rates: completeRates });
 
-        expect(selectEarnTotalFiatAmount(state, vaults)).toBe(
+        expect(selectEarnTotalFiatAmount(state, vaults, selectedDevice.key)).toBe(
             getYieldFiatAmount(state, 2).plus('2.5').toString(),
         );
     });
 
     it('leaves out a position without a rate', () => {
-        expect(selectEarnTotalFiatAmount(createState({ rates: stakingOnlyRates }), vaults)).toBe(
-            '2.5',
-        );
+        expect(
+            selectEarnTotalFiatAmount(
+                createState({ rates: stakingOnlyRates }),
+                vaults,
+                selectedDevice.key,
+            ),
+        ).toBe('2.5');
     });
 });
 
 describe('selectEarnMissingTickerIds', () => {
     it('reports the tickers of the positions without a rate', () => {
         expect(
-            selectEarnMissingTickerIds(createState({ rates: stakingOnlyRates }), vaults),
+            selectEarnMissingTickerIds(
+                createState({ rates: stakingOnlyRates }),
+                vaults,
+                selectedDevice.key,
+            ),
         ).toEqual([{ symbol: eth, tokenAddress: usdcContract }]);
     });
 
     it('returns the shared empty list when every position has a rate', () => {
-        expect(selectEarnMissingTickerIds(createState({ rates: completeRates }), vaults)).toBe(
+        expect(
+            selectEarnMissingTickerIds(
+                createState({ rates: completeRates }),
+                vaults,
+                selectedDevice.key,
+            ),
+        ).toBe(
             selectEarnMissingTickerIds(
                 createState({ accounts: [], stakingPositions: [], rates: completeRates }),
                 vaults,
+                selectedDevice.key,
             ),
         );
     });
 
     it('keeps the reference across a recreated state', () => {
-        expect(selectEarnMissingTickerIds(createState({ rates: stakingOnlyRates }), vaults)).toBe(
-            selectEarnMissingTickerIds(createState({ rates: stakingOnlyRates }), vaults),
+        expect(
+            selectEarnMissingTickerIds(
+                createState({ rates: stakingOnlyRates }),
+                vaults,
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectEarnMissingTickerIds(
+                createState({ rates: stakingOnlyRates }),
+                vaults,
+                selectedDevice.key,
+            ),
         );
     });
 });
@@ -277,16 +323,26 @@ describe('selectIsEarnFiatTotalIncomplete', () => {
         const missingState = createState({ rates: stakingOnlyRates });
         const completeState = createState({ rates: completeRates });
 
-        expect(selectIsEarnFiatTotalIncomplete(missingState, vaults, false)).toBe(true);
-        expect(selectIsEarnFiatTotalIncomplete(missingState, vaults, true)).toBe(false);
-        expect(selectIsEarnFiatTotalIncomplete(completeState, vaults, false)).toBe(false);
+        expect(
+            selectIsEarnFiatTotalIncomplete(missingState, vaults, false, selectedDevice.key),
+        ).toBe(true);
+        expect(
+            selectIsEarnFiatTotalIncomplete(missingState, vaults, true, selectedDevice.key),
+        ).toBe(false);
+        expect(
+            selectIsEarnFiatTotalIncomplete(completeState, vaults, false, selectedDevice.key),
+        ).toBe(false);
     });
 
     it('is true while a vault has no share price, whatever the rates', () => {
         const state = createState({ rates: completeRates });
 
-        expect(selectIsEarnFiatTotalIncomplete(state, [vault], false)).toBe(true);
-        expect(selectIsEarnFiatTotalIncomplete(state, [vault], true)).toBe(true);
+        expect(selectIsEarnFiatTotalIncomplete(state, [vault], false, selectedDevice.key)).toBe(
+            true,
+        );
+        expect(selectIsEarnFiatTotalIncomplete(state, [vault], true, selectedDevice.key)).toBe(
+            true,
+        );
     });
 });
 
@@ -295,9 +351,15 @@ describe('selectIsEarnFiatTotalUnavailable', () => {
         const partialState = createState({ rates: stakingOnlyRates });
         const unratedState = createState();
 
-        expect(selectIsEarnFiatTotalUnavailable(partialState, vaults, false)).toBe(false);
-        expect(selectIsEarnFiatTotalUnavailable(unratedState, vaults, false)).toBe(true);
-        expect(selectIsEarnFiatTotalUnavailable(unratedState, vaults, true)).toBe(false);
+        expect(
+            selectIsEarnFiatTotalUnavailable(partialState, vaults, false, selectedDevice.key),
+        ).toBe(false);
+        expect(
+            selectIsEarnFiatTotalUnavailable(unratedState, vaults, false, selectedDevice.key),
+        ).toBe(true);
+        expect(
+            selectIsEarnFiatTotalUnavailable(unratedState, vaults, true, selectedDevice.key),
+        ).toBe(false);
     });
 
     it('is true when the only position is a vault without a share price', () => {
@@ -306,6 +368,7 @@ describe('selectIsEarnFiatTotalUnavailable', () => {
                 createState({ stakingPositions: [], rates: completeRates }),
                 [vault],
                 false,
+                selectedDevice.key,
             ),
         ).toBe(true);
     });
@@ -313,8 +376,10 @@ describe('selectIsEarnFiatTotalUnavailable', () => {
     it('is false when another position is valued next to a vault without a share price', () => {
         const state = createState({ rates: completeRates });
 
-        expect(selectIsEarnFiatTotalUnavailable(state, [vault], false)).toBe(false);
-        expect(selectEarnTotalFiatAmount(state, [vault])).toBe('2.5');
+        expect(selectIsEarnFiatTotalUnavailable(state, [vault], false, selectedDevice.key)).toBe(
+            false,
+        );
+        expect(selectEarnTotalFiatAmount(state, [vault], selectedDevice.key)).toBe('2.5');
     });
 });
 
@@ -325,6 +390,7 @@ describe('selectIsEarnBalanceBreakdownDisplayed', () => {
                 createState({ rates: completeRates }),
                 vaults,
                 false,
+                selectedDevice.key,
             ),
         ).toBe(true);
     });
@@ -335,13 +401,19 @@ describe('selectIsEarnBalanceBreakdownDisplayed', () => {
                 createState({ stakingPositions: [], rates: completeRates }),
                 vaults,
                 false,
+                selectedDevice.key,
             ),
         ).toBe(false);
     });
 
     it('hides it without a yield position', () => {
         expect(
-            selectIsEarnBalanceBreakdownDisplayed(createState({ rates: completeRates }), [], false),
+            selectIsEarnBalanceBreakdownDisplayed(
+                createState({ rates: completeRates }),
+                [],
+                false,
+                selectedDevice.key,
+            ),
         ).toBe(false);
     });
 
@@ -351,6 +423,7 @@ describe('selectIsEarnBalanceBreakdownDisplayed', () => {
                 createState({ rates: stakingOnlyRates }),
                 vaults,
                 false,
+                selectedDevice.key,
             ),
         ).toBe(false);
     });
@@ -358,9 +431,17 @@ describe('selectIsEarnBalanceBreakdownDisplayed', () => {
 
 describe('selectEarnPositionsCount', () => {
     it('adds the staking and yield positions', () => {
-        expect(selectEarnPositionsCount(createState(), vaults)).toBe(2);
-        expect(selectEarnPositionsCount(createState({ stakingPositions: [] }), vaults)).toBe(1);
-        expect(selectEarnPositionsCount(createState(), [])).toBe(1);
-        expect(selectEarnPositionsCount(createState({ stakingPositions: [] }), [])).toBe(0);
+        expect(selectEarnPositionsCount(createState(), vaults, selectedDevice.key)).toBe(2);
+        expect(
+            selectEarnPositionsCount(
+                createState({ stakingPositions: [] }),
+                vaults,
+                selectedDevice.key,
+            ),
+        ).toBe(1);
+        expect(selectEarnPositionsCount(createState(), [], selectedDevice.key)).toBe(1);
+        expect(
+            selectEarnPositionsCount(createState({ stakingPositions: [] }), [], selectedDevice.key),
+        ).toBe(0);
     });
 });

@@ -28,7 +28,7 @@ export const DeviceConnectionScreen = () => {
             }
         >
             <VStack spacing="sp16">
-                {isThpDevice && <AutoConnectCard />}
+                {isThpDevice && <AutoConnectCard deviceKey={selectedDeviceKey} />}
                 <ForgetDeviceCard />
             </VStack>
         </Screen>

@@ -9,6 +9,7 @@ import { selectIsLegacyLabelingVisible, selectSelectedProviderForLabels } from '
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
 import { selectIsMevProtectionSettingsVisible } from '@suite-common/mev';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     selectEnabledNetworks,
@@ -61,10 +62,11 @@ import { TorOnionLinks } from './TorOnionLinks';
 import { VersionWithUpdate } from './VersionWithUpdate';
 
 type SettingsGeneralProps = {
+    deviceKey: DeviceKey | undefined;
     torSettings?: ReactNode;
 };
 
-export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
+export const SettingsGeneral = ({ deviceKey, torSettings }: SettingsGeneralProps) => {
     const shouldShowSettingsDesktopAppPromoBanner = useSelector(
         selectIsSettingsDesktopAppPromoBannerShown,
     );
@@ -123,14 +125,14 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
                 title={<Translation id="TR_LABELING" />}
                 icon={TagIcon}
             >
-                <LabelingSettings />
+                <LabelingSettings deviceKey={deviceKey} />
                 {isLegacyLabelingVisible &&
                     (isProviderConnected ? (
                         <DisconnectLabelingProvider />
                     ) : (
-                        <ConnectLabelingProvider />
+                        <ConnectLabelingProvider deviceKey={deviceKey} />
                     ))}
-                <LegacyLabelingMigration />
+                <LegacyLabelingMigration deviceKey={deviceKey} />
             </SettingsSection>
 
             <SettingsSection

@@ -24,8 +24,8 @@ import { useCloseDeviceCompromisedScreen } from '../components/useCloseDeviceCom
 export const DeviceCompromisedModalScreen = () => {
     const route = useRoute<RouteProp<RootStackParamList, RootStackRoutes.DeviceCompromisedModal>>();
     const { failedCheck } = route.params;
-    const { handleClose } = useCloseDeviceCompromisedScreen();
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { handleClose } = useCloseDeviceCompromisedScreen(selectedDeviceKey);
 
     if (!failedCheck) {
         console.error('DeviceCompromisedModalScreen requires failedCheck param to be passed');
@@ -40,11 +40,11 @@ export const DeviceCompromisedModalScreen = () => {
         case 'device-invariability':
             return <DeviceInvariabilityCheckFailModalContent deviceKey={selectedDeviceKey} />;
         case 'device-authenticity':
-            return <DeviceAuthenticityCheckFailModalContent />;
+            return <DeviceAuthenticityCheckFailModalContent deviceKey={selectedDeviceKey} />;
         case 'entropy':
-            return <EntropyCheckFailModalContent />;
+            return <EntropyCheckFailModalContent deviceKey={selectedDeviceKey} />;
         case 'entropy-discovery':
-            return <DiscoveryEntropyCheckFailModalContent />;
+            return <DiscoveryEntropyCheckFailModalContent deviceKey={selectedDeviceKey} />;
         case 'firmware-authenticity':
             return <FirmwareAuthenticityCheckFailModalContent deviceKey={selectedDeviceKey} />;
         default:

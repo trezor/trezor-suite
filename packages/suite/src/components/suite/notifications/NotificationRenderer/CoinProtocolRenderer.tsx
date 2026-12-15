@@ -4,6 +4,7 @@ import { selectSelectedAccountSymbol } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouteName } from '@suite/router';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { injectAddressValidator, selectNetworkSymbolForProtocol } from '@suite-common/networks';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
@@ -43,7 +44,7 @@ export const CoinProtocolRenderer = ({
     const displaySymbol = networkSymbol && <AssetSymbol networkSymbol={networkSymbol} />;
     const networkName = networkSymbol && getNetworkDisplaySymbolName(networkSymbol);
     const networkAccounts = useSelector(state =>
-        selectDeviceAccountsByNetworkSymbol(state, networkSymbol),
+        selectDeviceAccountsByNetworkSymbol(state, networkSymbol, selectSelectedDeviceKey(state)),
     ).filter(a => new BigNumber(a.balance).gt(0));
     const isOnSendPage = routeName === 'wallet-send' && selectedAccountSymbol === networkSymbol;
 

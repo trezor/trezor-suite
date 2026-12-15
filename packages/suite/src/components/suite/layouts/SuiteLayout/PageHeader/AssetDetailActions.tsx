@@ -7,6 +7,7 @@ import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingPrefilledFromAccount,
     getCryptoId,
@@ -32,16 +33,22 @@ const getTradePrefill = (
 ): TradingPrefilledFromAccount | undefined =>
     accountKey === undefined ? undefined : { cryptoId, key: accountKey };
 
-export const AssetDetailActions = () => {
+type AssetDetailActionsProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AssetDetailActions = ({ deviceKey }: AssetDetailActionsProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const assetKey = useSelector(selectRoutedAssetKey);
+    const assetKey = useSelector(state => selectRoutedAssetKey(state, deviceKey));
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     );
-    const tradeAccountKeys = useSelector(selectRoutedAssetTradeAccountKeys);
+    const tradeAccountKeys = useSelector(state =>
+        selectRoutedAssetTradeAccountKeys(state, deviceKey),
+    );
     const cryptoId =
         networkSymbol === undefined ? undefined : getCryptoId(networkSymbol, contractAddress);
     const services = useSelector(
@@ -76,7 +83,7 @@ export const AssetDetailActions = () => {
                 canBuy={!!services?.buy && buyPrefill !== undefined}
                 canSell={!!services?.sell && sellPrefill !== undefined}
             />
-            <AssetSendReceive assetKey={assetKey} />
+            <AssetSendReceive assetKey={assetKey} deviceKey={deviceKey} />
         </Row>
     );
 };

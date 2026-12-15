@@ -8,6 +8,7 @@ import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -21,6 +22,8 @@ import {
     selectWalletAssetUnstakedAccounts,
 } from './assetDetailSelectors';
 import { type AssetTableState } from './homeAssetTableSelectors';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 
@@ -100,7 +103,7 @@ const createState = ({ accounts, stakingPositions = {} }: MockStateParams): Asse
                 positions: stakingPositions,
             }),
         },
-        device: { selectedDevice: { state: { staticSessionId: ALICE } } },
+        device: { selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: ALICE } } },
         wallet: {
             accounts,
             settings: {
@@ -147,15 +150,14 @@ describe('the accounts the asset is on', () => {
     });
 
     it('lists every account of the coin, the empty ones too, since they keep a history', () => {
-        expect(selectWalletAssetAccounts(state, bitcoin).map(({ key }) => key)).toEqual([
-            `descriptor0-btc-${ALICE}`,
-            `descriptor1-btc-${ALICE}`,
-        ]);
+        expect(selectWalletAssetAccounts(state, bitcoin, DEVICE_KEY).map(({ key }) => key)).toEqual(
+            [`descriptor0-btc-${ALICE}`, `descriptor1-btc-${ALICE}`],
+        );
     });
 
     it('hands the same accounts back while they do not change', () => {
-        expect(selectWalletAssetAccounts(state, bitcoin)).toBe(
-            selectWalletAssetAccounts(state, bitcoin),
+        expect(selectWalletAssetAccounts(state, bitcoin, DEVICE_KEY)).toBe(
+            selectWalletAssetAccounts(state, bitcoin, DEVICE_KEY),
         );
     });
 });
@@ -170,7 +172,7 @@ describe('the keys of the accounts the asset is on', () => {
     });
 
     it('lists the key of every account of the coin', () => {
-        expect(selectWalletAssetHoldingAccountKeys(state, bitcoin)).toEqual([
+        expect(selectWalletAssetHoldingAccountKeys(state, bitcoin, DEVICE_KEY)).toEqual([
             `descriptor0-btc-${ALICE}`,
             `descriptor1-btc-${ALICE}`,
         ]);
@@ -185,13 +187,13 @@ describe('the keys of the accounts the asset is on', () => {
             ],
         });
 
-        expect(selectWalletAssetHoldingAccountKeys(changedState, bitcoin)).toBe(
-            selectWalletAssetHoldingAccountKeys(state, bitcoin),
+        expect(selectWalletAssetHoldingAccountKeys(changedState, bitcoin, DEVICE_KEY)).toBe(
+            selectWalletAssetHoldingAccountKeys(state, bitcoin, DEVICE_KEY),
         );
     });
 
     it('lists none before the asset on screen is known', () => {
-        expect(selectWalletAssetHoldingAccountKeys(state, undefined)).toEqual([]);
+        expect(selectWalletAssetHoldingAccountKeys(state, undefined, DEVICE_KEY)).toEqual([]);
     });
 });
 
@@ -204,7 +206,7 @@ describe('whether an asset can be sent', () => {
             ],
         });
 
-        expect(selectWalletAssetHasSpendableBalance(state, bitcoin)).toBe(true);
+        expect(selectWalletAssetHasSpendableBalance(state, bitcoin, DEVICE_KEY)).toBe(true);
     });
 
     it('returns false when all accounts holding a native asset have no spendable balance', () => {
@@ -215,7 +217,7 @@ describe('whether an asset can be sent', () => {
             ],
         });
 
-        expect(selectWalletAssetHasSpendableBalance(state, bitcoin)).toBe(false);
+        expect(selectWalletAssetHasSpendableBalance(state, bitcoin, DEVICE_KEY)).toBe(false);
     });
 
     it('checks the selected token balance across the accounts holding it', () => {
@@ -238,7 +240,7 @@ describe('whether an asset can be sent', () => {
             ],
         });
 
-        expect(selectWalletAssetHasSpendableBalance(state, usdc)).toBe(true);
+        expect(selectWalletAssetHasSpendableBalance(state, usdc, DEVICE_KEY)).toBe(true);
     });
 
     it('returns false before the asset on screen is known', () => {
@@ -246,13 +248,13 @@ describe('whether an asset can be sent', () => {
             accounts: [mockAccount({ symbol: BTC, index: 0, balance: '1' })],
         });
 
-        expect(selectWalletAssetHasSpendableBalance(state, undefined)).toBe(false);
+        expect(selectWalletAssetHasSpendableBalance(state, undefined, DEVICE_KEY)).toBe(false);
     });
 });
 
 describe('the accounts the staking banner speaks for', () => {
     const keysOf = (state: AssetTableState) =>
-        selectWalletAssetUnstakedAccounts(state, cardano).map(({ key }) => key);
+        selectWalletAssetUnstakedAccounts(state, cardano, DEVICE_KEY).map(({ key }) => key);
 
     it('lists every account of the coin, the one holding the most first', () => {
         const state = createState({
@@ -293,15 +295,15 @@ describe('the accounts the staking banner speaks for', () => {
             ],
         });
 
-        expect(selectWalletAssetUnstakedAccounts(state, cardano)).toBe(
-            selectWalletAssetUnstakedAccounts(state, cardano),
+        expect(selectWalletAssetUnstakedAccounts(state, cardano, DEVICE_KEY)).toBe(
+            selectWalletAssetUnstakedAccounts(state, cardano, DEVICE_KEY),
         );
     });
 });
 
 describe('the ether accounts the staking banner speaks for', () => {
     const keysOf = (state: AssetTableState) =>
-        selectWalletAssetUnstakedAccounts(state, ethereum).map(({ key }) => key);
+        selectWalletAssetUnstakedAccounts(state, ethereum, DEVICE_KEY).map(({ key }) => key);
 
     const idle = mockAccount({ symbol: ETH, index: 0 });
     const staking = mockAccount({ symbol: ETH, index: 1 });

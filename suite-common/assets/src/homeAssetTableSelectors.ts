@@ -17,6 +17,7 @@ import {
     selectNetworkNamesMap,
     selectSupportedNetworkSymbols,
 } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import { type TokenAddress, type TokenSymbol, toTokenSymbol } from '@suite-common/tokens';
 import {
@@ -145,17 +146,22 @@ const selectHiddenWalletAssets = createMemoizedSelector(
 
 const selectAccountHiddenAssets = createMemoizedSelector(
     [
-        (state: AssetTableState) => selectPartitionedAssetAccounts(state),
+        (state: AssetTableState, _accountKey: AccountKey, deviceKey: DeviceKey | undefined) =>
+            selectPartitionedAssetAccounts(state, deviceKey),
         (_state: AssetTableState, accountKey: AccountKey) => accountKey,
     ],
     ({ hidden }, accountKey) =>
         groupWalletAssets(hidden.filter(assetAccount => assetAccount.accountKey === accountKey)),
 );
 
-const selectHiddenAssets = (state: AssetTableState, accountKey?: AccountKey) =>
+const selectHiddenAssets = (
+    state: AssetTableState,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
+) =>
     accountKey === undefined
-        ? selectHiddenWalletAssets(state)
-        : selectAccountHiddenAssets(state, accountKey);
+        ? selectHiddenWalletAssets(state, deviceKey)
+        : selectAccountHiddenAssets(state, accountKey, deviceKey);
 
 const selectZeroBalanceWalletAssets = createMemoizedSelector(
     [selectDeviceZeroBalanceAssetAccounts, selectTokenDefinitions],
@@ -317,10 +323,13 @@ const byValue =
 
 // Enabled networks are what discovery looks for on a device. The Portfolio Tracker discovers
 // nothing: its accounts are imported one by one, on networks that setting may not hold.
-const selectAllowedNetworkSymbols = (state: AssetTableState): readonly NetworkSymbol[] =>
-    selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state))
+const selectAllowedNetworkSymbols = (
+    state: AssetTableState,
+    deviceKey: DeviceKey | undefined,
+): readonly NetworkSymbol[] =>
+    selectIsPortfolioTrackerDevice(state, deviceKey)
         ? selectSupportedNetworkSymbols(state)
-        : selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state));
+        : selectEnabledSupportedNetworks(state, deviceKey);
 
 export const selectShownWalletAssetKeys = createMemoizedSelector(
     [selectWalletAssets, selectWalletAssetValues, selectAllowedNetworkSymbols],
@@ -448,17 +457,23 @@ const selectAllDisplayedAssetKeys = createMemoizedSelector(
 );
 
 /** How many rows the table may show before it folds, `ASSET_TABLE_ROW_LIMIT` on both platforms. */
-const selectRowLimit = (_state: AssetTableState, rowLimit?: number) => rowLimit;
+const selectRowLimit = (_state: AssetTableState, rowLimit: number | undefined) => rowLimit;
+
+const selectAllDisplayedAssetKeysByRowLimit = (
+    state: AssetTableState,
+    _rowLimit: number | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectAllDisplayedAssetKeys(state, deviceKey);
 
 /** Whether the table has more to show than the limit allows: a boolean, so a reorder below it is no re-render. */
 export const selectIsHomeAssetTableFoldable = createMemoizedSelector(
-    [selectAllDisplayedAssetKeys, selectRowLimit],
+    [selectAllDisplayedAssetKeysByRowLimit, selectRowLimit],
     (assetKeys, rowLimit): boolean => rowLimit !== undefined && assetKeys.length > rowLimit,
 );
 
 /** The rows to draw, cut to `rowLimit` while the table is folded; every row when none is given. */
 export const selectDisplayedWalletAssetKeys = createMemoizedSelector(
-    [selectAllDisplayedAssetKeys, selectRowLimit],
+    [selectAllDisplayedAssetKeysByRowLimit, selectRowLimit],
     (assetKeys, rowLimit): readonly WalletAssetKey[] =>
         returnStableArrayIfEmpty(rowLimit === undefined ? assetKeys : assetKeys.slice(0, rowLimit)),
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
@@ -554,8 +569,19 @@ const selectSortedNetworkSymbols = createMemoizedSelector(
         ),
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
+const selectSortedNetworkSymbolsByRowLimit = (
+    state: AssetTableState,
+    _rowLimit: number | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectSortedNetworkSymbols(state, deviceKey);
+
 export const selectCappedAssetKeysByNetwork = createMemoizedSelector(
-    [selectSortedNetworkSymbols, selectDisplayedAssetKeysByNetwork, selectRowLimit],
+    [
+        selectSortedNetworkSymbolsByRowLimit,
+        (state: AssetTableState, _rowLimit: number | undefined, deviceKey: DeviceKey | undefined) =>
+            selectDisplayedAssetKeysByNetwork(state, deviceKey),
+        selectRowLimit,
+    ],
     (symbols, byNetwork, rowLimit): ReadonlyMap<NetworkSymbol, readonly WalletAssetKey[]> => {
         if (rowLimit === undefined) {
             return byNetwork;
@@ -587,7 +613,7 @@ const selectCappedNetworkSymbols = createMemoizedSelector(
 );
 
 export const selectDisplayedNetworkSymbols = createMemoizedSelector(
-    [selectSortedNetworkSymbols, selectCappedNetworkSymbols, selectRowLimit],
+    [selectSortedNetworkSymbolsByRowLimit, selectCappedNetworkSymbols, selectRowLimit],
     (sorted, capped, rowLimit): readonly NetworkSymbol[] =>
         rowLimit === undefined ? sorted : capped,
 );
@@ -599,8 +625,12 @@ export const selectDisplayedWalletAssetKeysOfNetwork = createMemoizedSelector(
     [
         // The limit is this selector's third argument and the grouping's second; the grouping is
         // already uncapped when none is given.
-        (state: AssetTableState, _symbol: NetworkSymbol, rowLimit?: number) =>
-            selectCappedAssetKeysByNetwork(state, rowLimit),
+        (
+            state: AssetTableState,
+            _symbol: NetworkSymbol,
+            rowLimit: number | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectCappedAssetKeysByNetwork(state, rowLimit, deviceKey),
         (_state: AssetTableState, symbol: NetworkSymbol) => symbol,
     ],
     (byNetwork, symbol): readonly WalletAssetKey[] =>
@@ -613,27 +643,40 @@ export const selectNetworkName = createMemoizedSelector(
 );
 
 export const selectNetworkFiatValue = createMemoizedSelector(
-    [selectNetworkFiatValues, (_state: AssetTableState, symbol: NetworkSymbol) => symbol],
+    [
+        (state: AssetTableState, _symbol: NetworkSymbol, deviceKey: DeviceKey | undefined) =>
+            selectNetworkFiatValues(state, deviceKey),
+        (_state: AssetTableState, symbol: NetworkSymbol) => symbol,
+    ],
     (worth, symbol) => worth.get(symbol)?.toFixed(),
 );
 
 const selectWalletAsset = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden = false,
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
     if (assetKey === undefined) {
         return undefined;
     }
 
-    const hiddenAsset = () => selectHiddenWalletAssets(state).get(assetKey);
+    const hiddenAsset = () => selectHiddenWalletAssets(state, deviceKey).get(assetKey);
 
-    return isHidden ? hiddenAsset() : (selectWalletAssets(state).get(assetKey) ?? hiddenAsset());
+    return isHidden
+        ? hiddenAsset()
+        : (selectWalletAssets(state, deviceKey).get(assetKey) ?? hiddenAsset());
 };
 
-const selectListedWalletAsset = (state: AssetTableState, assetKey: WalletAssetKey | undefined) =>
-    selectWalletAsset(state, assetKey) ??
-    (assetKey === undefined ? undefined : selectZeroBalanceWalletAssets(state).get(assetKey));
+const selectListedWalletAsset = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    deviceKey: DeviceKey | undefined,
+) =>
+    selectWalletAsset(state, assetKey, false, deviceKey) ??
+    (assetKey === undefined
+        ? undefined
+        : selectZeroBalanceWalletAssets(state, deviceKey).get(assetKey));
 
 export const selectWalletAssetKey = createMemoizedSelector(
     [
@@ -656,51 +699,60 @@ export const selectWalletAssetKey = createMemoizedSelector(
 export const selectWalletAssetNetworkSymbol = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden)?.networkSymbol;
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAsset(state, assetKey, isHidden, deviceKey)?.networkSymbol;
 
 export const selectWalletAssetContractAddress = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden)?.contractAddress;
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAsset(state, assetKey, isHidden, deviceKey)?.contractAddress;
 
 export const selectHasWalletAsset = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden) !== undefined;
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAsset(state, assetKey, isHidden, deviceKey) !== undefined;
 
 export const selectWalletAssetAmount = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden)?.amount;
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAsset(state, assetKey, isHidden, deviceKey)?.amount;
 
 export const selectListedWalletAssetNetworkSymbol = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectListedWalletAsset(state, assetKey)?.networkSymbol;
+    deviceKey: DeviceKey | undefined,
+) => selectListedWalletAsset(state, assetKey, deviceKey)?.networkSymbol;
 
 export const selectListedWalletAssetContractAddress = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectListedWalletAsset(state, assetKey)?.contractAddress;
+    deviceKey: DeviceKey | undefined,
+) => selectListedWalletAsset(state, assetKey, deviceKey)?.contractAddress;
 
 export const selectListedWalletAssetAmount = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectListedWalletAsset(state, assetKey)?.amount;
+    deviceKey: DeviceKey | undefined,
+) => selectListedWalletAsset(state, assetKey, deviceKey)?.amount;
 
 export const selectListedWalletAssetTokenSymbol = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectListedWalletAsset(state, assetKey)?.tokenSymbol ?? null;
+    deviceKey: DeviceKey | undefined,
+) => selectListedWalletAsset(state, assetKey, deviceKey)?.tokenSymbol ?? null;
 
 export const selectListedWalletAssetTokenDecimals = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectListedWalletAsset(state, assetKey)?.tokenDecimals;
+    deviceKey: DeviceKey | undefined,
+) => selectListedWalletAsset(state, assetKey, deviceKey)?.tokenDecimals;
 
 const getSignVerifyAccounts = (accounts: readonly Account[], networkSymbol?: NetworkSymbol) =>
     returnStableArrayIfEmpty(
@@ -711,18 +763,38 @@ const getSignVerifyAccounts = (accounts: readonly Account[], networkSymbol?: Net
     );
 
 export const selectWalletAssetSignVerifyAccounts = createMemoizedSelector(
-    [selectVisibleDeviceAccounts, selectWalletAssetNetworkSymbol],
+    [
+        (
+            state: AssetTableState,
+            _assetKey: WalletAssetKey | undefined,
+            _isHidden: boolean | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccounts(state, deviceKey),
+        selectWalletAssetNetworkSymbol,
+    ],
     getSignVerifyAccounts,
 );
 
 export const selectListedWalletAssetSignVerifyAccounts = createMemoizedSelector(
-    [selectVisibleDeviceAccounts, selectListedWalletAssetNetworkSymbol],
+    [
+        (
+            state: AssetTableState,
+            _assetKey: WalletAssetKey | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccounts(state, deviceKey),
+        selectListedWalletAssetNetworkSymbol,
+    ],
     getSignVerifyAccounts,
 );
 
 const selectWalletAssetStakingBalances = createMemoizedSelector(
     [
-        selectDeviceStakingPositionEntries,
+        (
+            state: AssetTableState,
+            _assetKey: WalletAssetKey | undefined,
+            _isHidden: boolean | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceStakingPositionEntries(state, deviceKey),
         selectWalletAssetNetworkSymbol,
         selectWalletAssetContractAddress,
     ],
@@ -754,12 +826,14 @@ const selectWalletAssetStakingBalances = createMemoizedSelector(
 export const selectWalletAssetStakingAmount = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectWalletAssetStakingBalances(state, assetKey).staked;
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAssetStakingBalances(state, assetKey, false, deviceKey).staked;
 
 export const selectWalletAssetUnstakingAmount = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-) => selectWalletAssetStakingBalances(state, assetKey).unstaking;
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAssetStakingBalances(state, assetKey, false, deviceKey).unstaking;
 
 export const selectWalletAssetAvailableAmount = createMemoizedSelector(
     [selectWalletAssetAmount, selectWalletAssetStakingBalances],
@@ -768,26 +842,44 @@ export const selectWalletAssetAvailableAmount = createMemoizedSelector(
 );
 
 export const selectWalletAssetStakingRatio = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetStakingAmount],
+    [
+        selectWalletAssetAmount,
+        (
+            state: AssetTableState,
+            assetKey: WalletAssetKey | undefined,
+            _isHidden: boolean | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectWalletAssetStakingAmount(state, assetKey, deviceKey),
+    ],
     getStakingRatio,
 );
 
 export const selectWalletAssetUnstakingRatio = createMemoizedSelector(
-    [selectWalletAssetAmount, selectWalletAssetUnstakingAmount],
+    [
+        selectWalletAssetAmount,
+        (
+            state: AssetTableState,
+            assetKey: WalletAssetKey | undefined,
+            _isHidden: boolean | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectWalletAssetUnstakingAmount(state, assetKey, deviceKey),
+    ],
     getStakingRatio,
 );
 
 export const selectWalletAssetTokenSymbol = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden)?.tokenSymbol ?? null;
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAsset(state, assetKey, isHidden, deviceKey)?.tokenSymbol ?? null;
 
 export const selectWalletAssetTokenDecimals = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
-    isHidden?: boolean,
-) => selectWalletAsset(state, assetKey, isHidden)?.tokenDecimals;
+    isHidden: boolean | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectWalletAsset(state, assetKey, isHidden, deviceKey)?.tokenDecimals;
 
 const byCryptoBalance =
     (assets: ReadonlyMap<WalletAssetKey, WalletAsset>) =>
@@ -843,7 +935,11 @@ const selectHiddenAssetKeysByReason = createMemoizedSelector(
         selectHiddenAssets,
         selectHiddenAssetValues,
         (state: AssetTableState) => selectHiddenTokenReasons(state),
-        (state: AssetTableState) => selectAllowedNetworkSymbols(state),
+        (
+            state: AssetTableState,
+            _accountKey: AccountKey | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectAllowedNetworkSymbols(state, deviceKey),
     ],
     groupHiddenAssetKeysByReason,
     // Rebuilt on every account write, so a rebuild that lands on the same lists is thrown away and
@@ -854,30 +950,41 @@ const selectHiddenAssetKeysByReason = createMemoizedSelector(
 export const selectHiddenAssetKeys = (
     state: AssetTableState,
     reason: HiddenTokenReason,
-    accountKey?: AccountKey,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ): readonly WalletAssetKey[] =>
-    returnStableArrayIfEmpty(selectHiddenAssetKeysByReason(state, accountKey).get(reason) ?? []);
+    returnStableArrayIfEmpty(
+        selectHiddenAssetKeysByReason(state, accountKey, deviceKey).get(reason) ?? [],
+    );
 
-export const selectHasHiddenAssets = (state: AssetTableState, accountKey?: AccountKey): boolean =>
-    selectHiddenAssetKeysByReason(state, accountKey).size > 0;
+export const selectHasHiddenAssets = (
+    state: AssetTableState,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
+): boolean => selectHiddenAssetKeysByReason(state, accountKey, deviceKey).size > 0;
 
 export const selectHiddenAssetAmount = (
     state: AssetTableState,
     assetKey: WalletAssetKey,
-    accountKey?: AccountKey,
-) => selectHiddenAssets(state, accountKey).get(assetKey)?.amount;
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
+) => selectHiddenAssets(state, accountKey, deviceKey).get(assetKey)?.amount;
 
 export const selectHiddenWalletAssetCount = createMemoizedSelector(
-    [(state: AssetTableState) => selectHiddenAssetKeysByReason(state, undefined)],
+    [
+        (state: AssetTableState, deviceKey: DeviceKey | undefined) =>
+            selectHiddenAssetKeysByReason(state, undefined, deviceKey),
+    ],
     byReason => [...byReason.values()].reduce((count, assetKeys) => count + assetKeys.length, 0),
 );
 
 export const selectWalletAssetHiddenReason = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ): HiddenTokenReason | undefined => {
-    const networkSymbol = selectWalletAssetNetworkSymbol(state, assetKey);
-    const contractAddress = selectWalletAssetContractAddress(state, assetKey);
+    const networkSymbol = selectWalletAssetNetworkSymbol(state, assetKey, false, deviceKey);
+    const contractAddress = selectWalletAssetContractAddress(state, assetKey, false, deviceKey);
 
     return networkSymbol === undefined || contractAddress === undefined
         ? undefined
@@ -886,8 +993,16 @@ export const selectWalletAssetHiddenReason = (
 
 export const selectWalletAssetFiatValue = createMemoizedSelector(
     [
-        selectWalletAssetValues,
-        (state: AssetTableState) => selectHiddenAssetValues(state, undefined),
+        (
+            state: AssetTableState,
+            _assetKey: WalletAssetKey | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectWalletAssetValues(state, deviceKey),
+        (
+            state: AssetTableState,
+            _assetKey: WalletAssetKey | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectHiddenAssetValues(state, undefined, deviceKey),
         (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
     ],
     (values, hiddenValues, assetKey): BaseCurrencyAmount | undefined => {
@@ -904,10 +1019,11 @@ export const selectWalletAssetFiatValue = createMemoizedSelector(
 export const selectListedWalletAssetFiatValue = (
     state: AssetTableState,
     assetKey: WalletAssetKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ): BaseCurrencyAmount | undefined =>
-    selectWalletAssetFiatValue(state, assetKey) ??
-    (selectWalletAsset(state, assetKey) === undefined &&
-    selectListedWalletAsset(state, assetKey) !== undefined
+    selectWalletAssetFiatValue(state, assetKey, deviceKey) ??
+    (selectWalletAsset(state, assetKey, false, deviceKey) === undefined &&
+    selectListedWalletAsset(state, assetKey, deviceKey) !== undefined
         ? ZERO_BASE_CURRENCY_AMOUNT
         : undefined);
 

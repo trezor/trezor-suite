@@ -1,6 +1,7 @@
 import { type PropsWithChildren, type ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 
+import { asDeviceKey } from '@suite-common/suite-types';
 import { selectIsEarnOnboardingConfirmed } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -111,7 +112,9 @@ const renderStakingForm = async (isDeviceConnected = true) => {
         services,
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
-            device: { selectedDevice: { connected: isDeviceConnected } },
+            device: {
+                selectedDevice: { key: asDeviceKey('device-key'), connected: isDeviceConnected },
+            },
         },
     });
 

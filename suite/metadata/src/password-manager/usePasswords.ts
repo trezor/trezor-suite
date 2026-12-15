@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type PasswordEntry } from '@suite-common/metadata-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typedObjectEntries } from '@trezor/utils';
@@ -15,14 +16,14 @@ import {
     selectSelectedProviderForPasswords,
 } from '../metadataReducer';
 
-export const usePasswords = () => {
+export const usePasswords = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
 
     const [providerConnecting, setProviderConnecting] = useState(false);
 
     const [selectedTags, setSelectedTags] = useState<Record<string, boolean>>({});
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const selectedProvider = useSelector(selectSelectedProviderForPasswords);
 
     const { fileName, aesKey } = device?.passwords?.[1] || {};

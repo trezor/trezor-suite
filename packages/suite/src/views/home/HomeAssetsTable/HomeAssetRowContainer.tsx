@@ -6,6 +6,7 @@ import {
     selectWalletAssetTokenDecimals,
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
 import { AssetApyBadge } from '#src/components/wallet/assets/AssetApyBadge';
@@ -25,13 +26,30 @@ export const HomeAssetRowContainer = ({
     assetNameTestId,
 }: HomeAssetRowContainerProps) => {
     const openAsset = useOpenAsset({ from: 'home-asset-table' });
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const tokenSymbol = useSelector(state => selectWalletAssetTokenSymbol(state, assetKey));
-    const tokenDecimals = useSelector(state => selectWalletAssetTokenDecimals(state, assetKey));
-    const amount = useSelector(state => selectWalletAssetAmount(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectWalletAssetNetworkSymbol(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+    );
+    const contractAddress = useSelector(state =>
+        selectWalletAssetContractAddress(
+            state,
+            assetKey,
+            undefined,
+            selectSelectedDeviceKey(state),
+        ),
+    );
+    const tokenSymbol = useSelector(state =>
+        selectWalletAssetTokenSymbol(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+    );
+    const tokenDecimals = useSelector(state =>
+        selectWalletAssetTokenDecimals(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+    );
+    const amount = useSelector(state =>
+        selectWalletAssetAmount(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+    );
 
-    const fiatAmount = useSelector(state => selectWalletAssetFiatValue(state, assetKey));
+    const fiatAmount = useSelector(state =>
+        selectWalletAssetFiatValue(state, assetKey, selectSelectedDeviceKey(state)),
+    );
 
     if (networkSymbol === undefined) {
         return null;

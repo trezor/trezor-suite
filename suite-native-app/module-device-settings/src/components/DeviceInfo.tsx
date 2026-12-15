@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { type DeviceRootState, selectIsDeviceInitialized } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { HStack, IconButton, Text, VStack } from '@suite-native/atoms';
 import { DeviceImage } from '@suite-native/device';
 import { useIsMultiline } from '@suite-native/helpers';
@@ -33,7 +33,9 @@ const textStyle = prepareNativeStyle(_utils => ({
 }));
 
 export const DeviceInfo = ({ deviceKey, deviceModel, deviceName }: DeviceInfoProps) => {
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const navigation = useNavigation<NavigationProp>();
     const { applyStyle } = useNativeStyles();
     const { onTextLayout, isMultiline } = useIsMultiline();

@@ -4,6 +4,7 @@ import { type CryptoId } from 'invity-api';
 
 import { useDevice } from '@suite/device';
 import { useTranslation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { activateNetworkWithDiscoveryThunk } from '@suite-common/wallet-core';
@@ -14,6 +15,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 
 type UseGlobalReceiveNetworkSetupParams = {
+    deviceKey: DeviceKey | undefined;
     selectedAsset: TradingAssetOption | undefined;
     selectedAssetAccounts: Account[];
     wasSelectedAssetNetworkInactive: boolean;
@@ -34,6 +36,7 @@ type UseGlobalReceiveNetworkSetupParams = {
  *   submits the sole account, requests account selection, or reports an error.
  */
 export const useGlobalReceiveNetworkSetup = ({
+    deviceKey,
     selectedAsset,
     selectedAssetAccounts,
     wasSelectedAssetNetworkInactive,
@@ -41,7 +44,7 @@ export const useGlobalReceiveNetworkSetup = ({
     onSetupFailure,
     submitSelection,
 }: UseGlobalReceiveNetworkSetupParams) => {
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const { isDiscoveryRunning } = useDiscovery();
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();

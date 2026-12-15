@@ -4,12 +4,11 @@ import { A } from '@mobily/ts-belt';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceInstances,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { startDiscoveryThunk } from '@suite-common/wallet-core';
 import { VStack } from '@suite-native/atoms';
 import {
@@ -24,17 +23,20 @@ import { WalletItemBase } from './WalletItemBase';
 import { useDeviceManager } from '../hooks/useDeviceManager';
 
 type WalletListProps = {
+    deviceKey: DeviceKey | undefined;
     onSelectDevice: (device: TrezorDevice) => void;
 };
 
-export const WalletList = ({ onSelectDevice }: WalletListProps) => {
+export const WalletList = ({ deviceKey, onSelectDevice }: WalletListProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const devices = useSelector((state: DeviceRootState) =>
         selectDeviceInstances(state, selectedDevice?.key),
     );
     const hasNoDeviceWithEmptyPassphrase = useSelector((state: NativeDeviceRootState) =>
-        selectHasNoDeviceWithEmptyPassphrase(state, selectSelectedDeviceKey(state)),
+        selectHasNoDeviceWithEmptyPassphrase(state, deviceKey),
     );
     const isPortfolioTrackerDevice = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, selectedDevice?.key),
@@ -82,6 +84,7 @@ export const WalletList = ({ onSelectDevice }: WalletListProps) => {
                     <WalletItem
                         key={`${device.path}-${device.state.staticSessionId}`}
                         device={device}
+                        selectedDeviceKey={deviceKey}
                         isSelectable={isSelectable}
                         onPress={() => onSelectDevice(device)}
                     />

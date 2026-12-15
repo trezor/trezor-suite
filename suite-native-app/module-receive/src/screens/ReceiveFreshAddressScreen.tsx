@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type AccountsRootState,
     selectDeviceAccountKeyForNetworkSymbolAndAccountTypeWithIndex,
@@ -14,6 +14,7 @@ import { ReceiveAddressContent } from '../components/ReceiveAddressContent';
 import { ReceiveAddressLoader } from '../components/ReceiveAddressLoader';
 
 export const ReceiveFreshAddressScreen = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const {
         params: {
             accountKey: routeAccountKey,
@@ -31,6 +32,7 @@ export const ReceiveFreshAddressScreen = () => {
             routeNetworkSymbol,
             routeAccountType,
             routeAccountIndex,
+            selectedDeviceKey,
         ),
     );
     const accountKey = routeAccountKey ?? foundAccountKey;

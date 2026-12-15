@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column } from '@trezor/components';
 
 import { YieldVaultDetailBalanceCard } from './YieldVaultDetailBalanceCard';
@@ -8,14 +9,18 @@ import { YieldVaultDetailProvider, type YieldVaultFlowData } from './useYieldVau
 
 type YieldVaultDetailContentProps = {
     yieldFlowData: YieldVaultFlowData;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const YieldVaultDetailContent = ({ yieldFlowData }: YieldVaultDetailContentProps) => (
+export const YieldVaultDetailContent = ({
+    yieldFlowData,
+    deviceKey,
+}: YieldVaultDetailContentProps) => (
     <YieldVaultDetailProvider yieldFlowData={yieldFlowData}>
         <Column gap={48} alignItems="stretch">
             <Column width="100%" maxWidth={480} gap={16} margin={{ horizontal: 'auto' }}>
                 <YieldVaultDetailBanners />
-                <YieldVaultDetailBalanceCard />
+                <YieldVaultDetailBalanceCard deviceKey={deviceKey} />
                 <YieldVaultDetailInfoCard />
             </Column>
 

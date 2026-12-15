@@ -11,6 +11,8 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldClaimRewardsSummaryCard } from './YieldClaimRewardsSummaryCard';
 
+const NO_DEVICE_STATE = { device: { selectedDevice: undefined } };
+
 const mockNavigate = mock<(...args: unknown[]) => void>();
 const mockOpen = mock<() => void>();
 const mockClose = mock<() => void>();
@@ -84,7 +86,13 @@ jest.mock('@suite-native/atoms', () => ({
 
 const openSelection = async () => {
     const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
-    const view = await renderWithStoreProvider(<YieldClaimRewardsSummaryCard />, { services });
+    const view = await renderWithStoreProvider(
+        <YieldClaimRewardsSummaryCard deviceKey={undefined} />,
+        {
+            preloadedState: NO_DEVICE_STATE,
+            services,
+        },
+    );
     await fireEvent.press(
         view.getByText(getTranslation('earn.earnScreen.depositsCard.claimRewardsButton')),
     );

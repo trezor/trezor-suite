@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useNetworkStakingPeriods, useNetworkStakingRate } from '@suite-common/earn-staking';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
@@ -34,6 +35,7 @@ export const StakingTransactionCompleteScreen = () => {
     const route = useRoute<RouteProps>();
     const { accountKey, stakeType, amountInBaseUnits, productId } = route.params;
     const navigation = useNavigation();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
@@ -69,6 +71,7 @@ export const StakingTransactionCompleteScreen = () => {
 
     return (
         <EarnCompleteScreenContent
+            deviceKey={selectedDeviceKey}
             type={stakeType}
             feedbackContext={{ feature: 'staking', productId }}
             buttonTranslationId="earn.transactionCompleteScreen.doneButton"

@@ -4,6 +4,7 @@ import { injectDesktopAnalytics } from '@suite/analytics';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Banner, Row, Skeleton, Text, Tooltip } from '@trezor/components';
@@ -46,7 +47,9 @@ export const EarnYieldClaimRewardsBanner = ({
     const { analytics } = useServices(injectDesktopAnalytics);
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
 
     const { value, currency } = rewards.data.totalRewardsToClaim;
     const { isLoading } = rewards;

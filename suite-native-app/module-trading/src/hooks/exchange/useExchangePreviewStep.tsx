@@ -4,6 +4,7 @@ import { useSelector, useStore } from 'react-redux';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingRootState,
     hasEip712SignData,
@@ -27,9 +28,13 @@ import { useCloseTradingFlow } from '../general/useCloseTradingFlow';
 
 type UseExchangePreviewStepParams = {
     onApprovalRequired: () => void;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePreviewStepParams) => {
+export const useExchangePreviewStep = ({
+    onApprovalRequired,
+    deviceKey,
+}: UseExchangePreviewStepParams) => {
     const { showAlert } = useAlert();
     const closeTradingFlow = useCloseTradingFlow();
     const debounce = useDebounce();
@@ -50,7 +55,7 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
     useSubscribeForSolanaBlockUpdates(fromAccount ?? null);
 
     const { txnErrorString, confirmTrade, abortConfirmTrade, composeTradingTransaction } =
-        useExchangeFlow();
+        useExchangeFlow({ deviceKey });
     const store = useStore<TradingRootState>();
 
     const [isConfirmationErrorRequested, setIsConfirmationErrorRequested] =

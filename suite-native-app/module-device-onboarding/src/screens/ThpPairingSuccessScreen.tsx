@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { nativeFirmwareActions } from '@suite-native/firmware';
 import { ThpPairingSuccessScreenContent } from '@suite-native/thp';
 import { useServices } from '@trezor/dependency-injection';
@@ -8,8 +11,9 @@ import { useNavigateToNextScreenAfterFirmwareInstallation } from '../hooks/useNa
 
 export const ThpPairingSuccessScreen = () => {
     const { dispatch } = useServices(injectDispatch);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { navigateToNextScreenAfterFirmwareInstallation } =
-        useNavigateToNextScreenAfterFirmwareInstallation();
+        useNavigateToNextScreenAfterFirmwareInstallation(selectedDeviceKey);
 
     const onContinue = () => {
         dispatch(nativeFirmwareActions.setIsFirmwareInstallationRunning(false));

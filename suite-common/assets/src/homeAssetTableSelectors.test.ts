@@ -9,6 +9,7 @@ import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import {
@@ -54,6 +55,8 @@ import {
     selectWalletAssetUnstakingAmount,
     selectWalletAssetUnstakingRatio,
 } from './homeAssetTableSelectors';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 const BOB = 'bobWallet@device:1' as StaticSessionId;
@@ -177,7 +180,7 @@ const createState = ({
         },
         device: {
             selectedDevice: {
-                key: 'device-key',
+                key: DEVICE_KEY,
                 id: isPortfolioTracker ? PORTFOLIO_TRACKER_DEVICE_ID : undefined,
                 state: { staticSessionId: ALICE },
                 firmwareType: hasBitcoinOnlyFirmware
@@ -207,7 +210,8 @@ const createState = ({
     } as unknown as AssetTableState;
 };
 
-const selectHomeAssetRowKeys = (state: AssetTableState) => selectShownWalletAssetKeys(state);
+const selectHomeAssetRowKeys = (state: AssetTableState) =>
+    selectShownWalletAssetKeys(state, DEVICE_KEY);
 
 describe('the rows the table is given', () => {
     it('lists one key per asset and network', () => {
@@ -320,7 +324,7 @@ describe('the rows the table is given', () => {
             `${ALICE}/btc/`,
             `${ALICE}/eth/${USDC_ON_ETH}`,
         ]);
-        expect(selectSmallBalanceSummary(priced)).toBeUndefined();
+        expect(selectSmallBalanceSummary(priced, DEVICE_KEY)).toBeUndefined();
     });
 
     it('leaves out a network the user has not enabled', () => {
@@ -350,7 +354,7 @@ describe('the rows the table is given', () => {
         expect(selectHomeAssetRowKeys(state)).toEqual([
             getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC }),
         ]);
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', undefined, DEVICE_KEY)).toEqual([
             getWalletAssetKey({
                 deviceState: ALICE,
                 networkSymbol: ETH,
@@ -375,7 +379,7 @@ describe('the rows the table is given', () => {
         expect(selectHomeAssetRowKeys(state)).toEqual([
             getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC }),
         ]);
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', undefined, DEVICE_KEY)).toEqual([]);
     });
 
     it('leaves out a token nothing vouches for', () => {
@@ -461,20 +465,20 @@ describe('the rows the table is given', () => {
         const before = stateWithEthereumBalance('1');
         const after = stateWithEthereumBalance('2');
 
-        const keysBefore = selectShownWalletAssetKeys(before);
-        const keysAfter = selectShownWalletAssetKeys(after);
+        const keysBefore = selectShownWalletAssetKeys(before, DEVICE_KEY);
+        const keysAfter = selectShownWalletAssetKeys(after, DEVICE_KEY);
 
-        expect(selectWalletAssetAmount(before, ethereumKey)).toBe('1');
-        expect(selectWalletAssetAmount(after, ethereumKey)).toBe('2');
+        expect(selectWalletAssetAmount(before, ethereumKey, undefined, DEVICE_KEY)).toBe('1');
+        expect(selectWalletAssetAmount(after, ethereumKey, undefined, DEVICE_KEY)).toBe('2');
         expect(keysAfter).toBe(keysBefore);
     });
 
     it('hands back a new list when a balance change reorders it', () => {
-        expect(selectShownWalletAssetKeys(stateWithEthereumBalance('1'))).toEqual([
+        expect(selectShownWalletAssetKeys(stateWithEthereumBalance('1'), DEVICE_KEY)).toEqual([
             bitcoinKey,
             ethereumKey,
         ]);
-        expect(selectShownWalletAssetKeys(stateWithEthereumBalance('100'))).toEqual([
+        expect(selectShownWalletAssetKeys(stateWithEthereumBalance('100'), DEVICE_KEY)).toEqual([
             ethereumKey,
             bitcoinKey,
         ]);
@@ -487,10 +491,14 @@ describe('the rows the table is given', () => {
         const before = selectWalletAssetAmount(
             createState({ accounts: [untouched, written] }),
             bitcoinKey,
+            undefined,
+            DEVICE_KEY,
         );
         const after = selectWalletAssetAmount(
             createState({ accounts: [untouched, { ...written, formattedBalance: '2' }] }),
             bitcoinKey,
+            undefined,
+            DEVICE_KEY,
         );
 
         expect(after).toBe(before);
@@ -515,9 +523,9 @@ describe('the work a rate write costs', () => {
             },
         });
 
-        selectDisplayedWalletAssetKeys(state);
-        selectSmallBalanceSummary(state);
-        selectHomeAssetTotals(state);
+        selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY);
+        selectSmallBalanceSummary(state, DEVICE_KEY);
+        selectHomeAssetTotals(state, DEVICE_KEY);
 
         // What a fetch of some other ticker writes: a new fiat state, every price the same.
         const touched = {
@@ -535,9 +543,9 @@ describe('the work a rate write costs', () => {
         } as unknown as AssetTableState;
         const times = jest.spyOn(BigNumber.prototype, 'times');
 
-        selectDisplayedWalletAssetKeys(touched);
-        selectSmallBalanceSummary(touched);
-        selectHomeAssetTotals(touched);
+        selectDisplayedWalletAssetKeys(touched, undefined, DEVICE_KEY);
+        selectSmallBalanceSummary(touched, DEVICE_KEY);
+        selectHomeAssetTotals(touched, DEVICE_KEY);
 
         expect(times).not.toHaveBeenCalled();
         times.mockRestore();
@@ -557,12 +565,12 @@ describe('the total over the wallet', () => {
     const cardanoKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: ADA });
 
     it('adds up every asset of the wallet', () => {
-        expect(selectHomeAssetTotals(state).fiatValue?.toFixed()).toBe('56000');
+        expect(selectHomeAssetTotals(state, DEVICE_KEY).fiatValue?.toFixed()).toBe('56000');
     });
 
     it('prices each asset on its own', () => {
-        expect(selectWalletAssetFiatValue(state, ethereumKey)?.toFixed()).toBe('6000');
-        expect(selectWalletAssetFiatValue(state, bitcoinKey)?.toFixed()).toBe('50000');
+        expect(selectWalletAssetFiatValue(state, ethereumKey, DEVICE_KEY)?.toFixed()).toBe('6000');
+        expect(selectWalletAssetFiatValue(state, bitcoinKey, DEVICE_KEY)?.toFixed()).toBe('50000');
     });
 
     it('lists the accounts of the asset network that can sign and verify messages', () => {
@@ -586,11 +594,16 @@ describe('the total over the wallet', () => {
         });
 
         expect(
-            selectWalletAssetSignVerifyAccounts(stateWithSigners, tokenKey).map(
-                ({ index }) => index,
-            ),
+            selectWalletAssetSignVerifyAccounts(
+                stateWithSigners,
+                tokenKey,
+                undefined,
+                DEVICE_KEY,
+            ).map(({ index }) => index),
         ).toEqual([0, 1]);
-        expect(selectWalletAssetSignVerifyAccounts(stateWithSigners, solanaKey)).toEqual([]);
+        expect(
+            selectWalletAssetSignVerifyAccounts(stateWithSigners, solanaKey, undefined, DEVICE_KEY),
+        ).toEqual([]);
     });
 
     it('separates available, earning and unstaking balances', () => {
@@ -617,13 +630,19 @@ describe('the total over the wallet', () => {
             rates: mockRate(ETH, 3000),
         });
 
-        expect(selectWalletAssetAmount(staked, ethereumKey)).toBe('3');
-        expect(selectWalletAssetAvailableAmount(staked, ethereumKey)).toBe('1');
-        expect(selectWalletAssetStakingAmount(staked, ethereumKey)).toBe('1.75');
-        expect(selectWalletAssetStakingRatio(staked, ethereumKey)).toBeCloseTo(1.75 / 3);
-        expect(selectWalletAssetUnstakingAmount(staked, ethereumKey)).toBe('0.25');
-        expect(selectWalletAssetUnstakingRatio(staked, ethereumKey)).toBeCloseTo(0.25 / 3);
-        expect(selectWalletAssetFiatValue(staked, ethereumKey)?.toFixed()).toBe('9000');
+        expect(selectWalletAssetAmount(staked, ethereumKey, undefined, DEVICE_KEY)).toBe('3');
+        expect(selectWalletAssetAvailableAmount(staked, ethereumKey, undefined, DEVICE_KEY)).toBe(
+            '1',
+        );
+        expect(selectWalletAssetStakingAmount(staked, ethereumKey, DEVICE_KEY)).toBe('1.75');
+        expect(
+            selectWalletAssetStakingRatio(staked, ethereumKey, undefined, DEVICE_KEY),
+        ).toBeCloseTo(1.75 / 3);
+        expect(selectWalletAssetUnstakingAmount(staked, ethereumKey, DEVICE_KEY)).toBe('0.25');
+        expect(
+            selectWalletAssetUnstakingRatio(staked, ethereumKey, undefined, DEVICE_KEY),
+        ).toBeCloseTo(0.25 / 3);
+        expect(selectWalletAssetFiatValue(staked, ethereumKey, DEVICE_KEY)?.toFixed()).toBe('9000');
     });
 
     it('counts unstaking and withdrawable TRX as unstaking', () => {
@@ -648,13 +667,19 @@ describe('the total over the wallet', () => {
         });
         const tronKey = getWalletAssetKey({ deviceState: ALICE, networkSymbol: TRX });
 
-        expect(selectWalletAssetAmount(unstaking, tronKey)).toBe('110');
-        expect(selectWalletAssetFiatValue(unstaking, tronKey)?.toFixed()).toBe('110');
-        expect(selectWalletAssetStakingAmount(unstaking, tronKey)).toBe('60');
-        expect(selectWalletAssetAvailableAmount(unstaking, tronKey)).toBe('10');
-        expect(selectWalletAssetStakingRatio(unstaking, tronKey)).toBeCloseTo(60 / 110);
-        expect(selectWalletAssetUnstakingAmount(unstaking, tronKey)).toBe('40');
-        expect(selectWalletAssetUnstakingRatio(unstaking, tronKey)).toBeCloseTo(40 / 110);
+        expect(selectWalletAssetAmount(unstaking, tronKey, undefined, DEVICE_KEY)).toBe('110');
+        expect(selectWalletAssetFiatValue(unstaking, tronKey, DEVICE_KEY)?.toFixed()).toBe('110');
+        expect(selectWalletAssetStakingAmount(unstaking, tronKey, DEVICE_KEY)).toBe('60');
+        expect(selectWalletAssetAvailableAmount(unstaking, tronKey, undefined, DEVICE_KEY)).toBe(
+            '10',
+        );
+        expect(
+            selectWalletAssetStakingRatio(unstaking, tronKey, undefined, DEVICE_KEY),
+        ).toBeCloseTo(60 / 110);
+        expect(selectWalletAssetUnstakingAmount(unstaking, tronKey, DEVICE_KEY)).toBe('40');
+        expect(
+            selectWalletAssetUnstakingRatio(unstaking, tronKey, undefined, DEVICE_KEY),
+        ).toBeCloseTo(40 / 110);
     });
 
     it('counts a liquid Cardano stake in the balance the account already holds', () => {
@@ -676,10 +701,14 @@ describe('the total over the wallet', () => {
             enabledNetworks: [ADA],
         });
 
-        expect(selectWalletAssetAmount(delegated, cardanoKey)).toBe('4');
-        expect(selectWalletAssetAvailableAmount(delegated, cardanoKey)).toBe('1');
-        expect(selectWalletAssetStakingAmount(delegated, cardanoKey)).toBe('3');
-        expect(selectWalletAssetStakingRatio(delegated, cardanoKey)).toBeCloseTo(3 / 4);
+        expect(selectWalletAssetAmount(delegated, cardanoKey, undefined, DEVICE_KEY)).toBe('4');
+        expect(selectWalletAssetAvailableAmount(delegated, cardanoKey, undefined, DEVICE_KEY)).toBe(
+            '1',
+        );
+        expect(selectWalletAssetStakingAmount(delegated, cardanoKey, DEVICE_KEY)).toBe('3');
+        expect(
+            selectWalletAssetStakingRatio(delegated, cardanoKey, undefined, DEVICE_KEY),
+        ).toBeCloseTo(3 / 4);
     });
 
     it('says nothing at all while no asset of the wallet can be priced', () => {
@@ -687,8 +716,8 @@ describe('the total over the wallet', () => {
             accounts: [mockAccount({ symbol: ETH, balance: '2' })],
         });
 
-        expect(selectHomeAssetTotals(unpriced).fiatValue).toBeUndefined();
-        expect(selectWalletAssetFiatValue(unpriced, ethereumKey)).toBeUndefined();
+        expect(selectHomeAssetTotals(unpriced, DEVICE_KEY).fiatValue).toBeUndefined();
+        expect(selectWalletAssetFiatValue(unpriced, ethereumKey, DEVICE_KEY)).toBeUndefined();
     });
 
     it('is zero, and so is its change, once the wallet holds nothing', () => {
@@ -696,7 +725,10 @@ describe('the total over the wallet', () => {
             accounts: [mockAccount({ symbol: ETH, balance: '0' })],
             rates: mockRate(ETH, 3000),
         });
-        const { fiatValue, weekChange, weekChangePercent } = selectHomeAssetTotals(empty);
+        const { fiatValue, weekChange, weekChangePercent } = selectHomeAssetTotals(
+            empty,
+            DEVICE_KEY,
+        );
 
         expect(fiatValue?.toFixed()).toBe('0');
         expect(weekChange?.toFixed()).toBe('0');
@@ -704,7 +736,7 @@ describe('the total over the wallet', () => {
     });
 
     it('says nothing about a week ago when no rate for it is known', () => {
-        expect(selectHomeAssetTotals(state).weekChange).toBeUndefined();
+        expect(selectHomeAssetTotals(state, DEVICE_KEY).weekChange).toBeUndefined();
     });
 });
 
@@ -724,15 +756,21 @@ describe('the ticker of an asset', () => {
         getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH, contractAddress });
 
     it('is the token’s own ticker', () => {
-        expect(selectWalletAssetTokenSymbol(state, tokenKey(USDC_ON_ETH))).toBe('USDC');
+        expect(
+            selectWalletAssetTokenSymbol(state, tokenKey(USDC_ON_ETH), undefined, DEVICE_KEY),
+        ).toBe('USDC');
     });
 
     it('is nothing for a token without one or for the network coin', () => {
-        expect(selectWalletAssetTokenSymbol(state, tokenKey(UNKNOWN_TOKEN))).toBeNull();
+        expect(
+            selectWalletAssetTokenSymbol(state, tokenKey(UNKNOWN_TOKEN), undefined, DEVICE_KEY),
+        ).toBeNull();
         expect(
             selectWalletAssetTokenSymbol(
                 state,
                 getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH }),
+                undefined,
+                DEVICE_KEY,
             ),
         ).toBeNull();
     });
@@ -753,38 +791,46 @@ describe('the networks the table can be grouped by', () => {
         });
 
     it('lists the networks held, the most valuable first', () => {
-        expect(selectDisplayedNetworkSymbols(stateWithEthereumBalance('1'))).toEqual([BTC, ETH]);
+        expect(
+            selectDisplayedNetworkSymbols(stateWithEthereumBalance('1'), undefined, DEVICE_KEY),
+        ).toEqual([BTC, ETH]);
     });
 
     it('hands back the same networks and rows when a balance changes but the order does not', () => {
         const before = stateWithEthereumBalance('1');
         const after = stateWithEthereumBalance('2');
 
-        const symbolsBefore = selectDisplayedNetworkSymbols(before);
+        const symbolsBefore = selectDisplayedNetworkSymbols(before, undefined, DEVICE_KEY);
         // Every section asks, as the table does: reselect keeps one previous result per selector,
         // not one per argument, so asking for a single network would hide a cross-argument miss.
         const rowsBefore = [BTC, ETH].map(symbol =>
-            selectDisplayedWalletAssetKeysOfNetwork(before, symbol),
+            selectDisplayedWalletAssetKeysOfNetwork(before, symbol, undefined, DEVICE_KEY),
         );
         const rowsAfter = [BTC, ETH].map(symbol =>
-            selectDisplayedWalletAssetKeysOfNetwork(after, symbol),
+            selectDisplayedWalletAssetKeysOfNetwork(after, symbol, undefined, DEVICE_KEY),
         );
 
-        expect(selectWalletAssetAmount(after, ethereumKey)).toBe('2');
-        expect(selectDisplayedNetworkSymbols(after)).toBe(symbolsBefore);
+        expect(selectWalletAssetAmount(after, ethereumKey, undefined, DEVICE_KEY)).toBe('2');
+        expect(selectDisplayedNetworkSymbols(after, undefined, DEVICE_KEY)).toBe(symbolsBefore);
         expect(rowsAfter[0]).toBe(rowsBefore[0]);
         expect(rowsAfter[1]).toBe(rowsBefore[1]);
     });
 
     it('hands back a new list when a balance change reorders the networks', () => {
-        expect(selectDisplayedNetworkSymbols(stateWithEthereumBalance('100'))).toEqual([ETH, BTC]);
+        expect(
+            selectDisplayedNetworkSymbols(stateWithEthereumBalance('100'), undefined, DEVICE_KEY),
+        ).toEqual([ETH, BTC]);
     });
 
     it('gives each network only the rows held on it', () => {
         const state = stateWithEthereumBalance('1');
 
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, BTC)).toEqual([bitcoinKey]);
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, ETH)).toEqual([ethereumKey]);
+        expect(selectDisplayedWalletAssetKeysOfNetwork(state, BTC, undefined, DEVICE_KEY)).toEqual([
+            bitcoinKey,
+        ]);
+        expect(selectDisplayedWalletAssetKeysOfNetwork(state, ETH, undefined, DEVICE_KEY)).toEqual([
+            ethereumKey,
+        ]);
     });
 
     it('is worth what the rows held on it are worth', () => {
@@ -801,8 +847,8 @@ describe('the networks the table can be grouped by', () => {
             rates: { ...rates, ...mockRate(ETH, 1, USDC_ON_ETH) },
         });
 
-        expect(selectNetworkFiatValue(state, BTC)).toBe('100000');
-        expect(selectNetworkFiatValue(state, ETH)).toBe('3500');
+        expect(selectNetworkFiatValue(state, BTC, DEVICE_KEY)).toBe('100000');
+        expect(selectNetworkFiatValue(state, ETH, DEVICE_KEY)).toBe('3500');
     });
 
     it('says nothing about what a network is worth while nothing it holds can be priced', () => {
@@ -811,8 +857,8 @@ describe('the networks the table can be grouped by', () => {
             rates: { ...mockRate(BTC, 100000) },
         });
 
-        expect(selectNetworkFiatValue(state, BTC)).toBe('100000');
-        expect(selectNetworkFiatValue(state, ETH)).toBeUndefined();
+        expect(selectNetworkFiatValue(state, BTC, DEVICE_KEY)).toBe('100000');
+        expect(selectNetworkFiatValue(state, ETH, DEVICE_KEY)).toBeUndefined();
     });
 });
 
@@ -835,10 +881,10 @@ describe('the tokens the table leaves out', () => {
     it('tells apart what the user hid from what nothing vouches for', () => {
         const state = stateWithBitcoinBalance('1');
 
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', undefined, DEVICE_KEY)).toEqual([
             `${ALICE}/eth/${USDC_ON_ETH}`,
         ]);
-        expect(selectHiddenAssetKeys(state, 'unrecognized')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'unrecognized', undefined, DEVICE_KEY)).toEqual([
             `${ALICE}/eth/${UNKNOWN_TOKEN}`,
         ]);
     });
@@ -863,10 +909,10 @@ describe('the tokens the table leaves out', () => {
             contractAddress: USDC_ON_ETH,
         });
 
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser', first.key)).toEqual([usdc]);
-        expect(selectHiddenAssetKeys(state, 'unrecognized', first.key)).toEqual([]);
-        expect(selectHiddenAssetAmount(state, usdc, first.key)).toBe('10');
-        expect(selectWalletAssetAmount(state, usdc, true)).toBe('15');
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', first.key, DEVICE_KEY)).toEqual([usdc]);
+        expect(selectHiddenAssetKeys(state, 'unrecognized', first.key, DEVICE_KEY)).toEqual([]);
+        expect(selectHiddenAssetAmount(state, usdc, first.key, DEVICE_KEY)).toBe('10');
+        expect(selectWalletAssetAmount(state, usdc, true, DEVICE_KEY)).toBe('15');
     });
 
     it('hands back the same lists when a balance elsewhere changes', () => {
@@ -875,11 +921,20 @@ describe('the tokens the table leaves out', () => {
 
         // Both groups ask, as the page does: reselect keeps one previous result per selector,
         // not one per argument, so asking for a single reason would hide a cross-argument miss.
-        const byUserBefore = selectHiddenAssetKeys(before, 'hiddenByUser');
-        const unrecognizedBefore = selectHiddenAssetKeys(before, 'unrecognized');
+        const byUserBefore = selectHiddenAssetKeys(before, 'hiddenByUser', undefined, DEVICE_KEY);
+        const unrecognizedBefore = selectHiddenAssetKeys(
+            before,
+            'unrecognized',
+            undefined,
+            DEVICE_KEY,
+        );
 
-        expect(selectHiddenAssetKeys(after, 'hiddenByUser')).toBe(byUserBefore);
-        expect(selectHiddenAssetKeys(after, 'unrecognized')).toBe(unrecognizedBefore);
+        expect(selectHiddenAssetKeys(after, 'hiddenByUser', undefined, DEVICE_KEY)).toBe(
+            byUserBefore,
+        );
+        expect(selectHiddenAssetKeys(after, 'unrecognized', undefined, DEVICE_KEY)).toBe(
+            unrecognizedBefore,
+        );
     });
 
     it('puts the most valuable hidden token first, and settles a tie on what is held', () => {
@@ -903,7 +958,7 @@ describe('the tokens the table leaves out', () => {
         });
 
         // Only the Ethereum one can be priced, so it leads; the other falls back to its balance.
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', undefined, DEVICE_KEY)).toEqual([
             `${ALICE}/eth/${USDC_ON_ETH}`,
             `${ALICE}/pol/${USDC_ON_POL}`,
         ]);
@@ -926,9 +981,11 @@ describe('the tokens the table leaves out', () => {
             contractAddress: USDC_ON_ETH,
         });
 
-        expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
-        expect(selectWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
-        expect(selectWalletAssetFiatValue(state, assetKey)?.toFixed()).toBe('10');
+        expect(selectWalletAssetNetworkSymbol(state, assetKey, undefined, DEVICE_KEY)).toBe(ETH);
+        expect(selectWalletAssetContractAddress(state, assetKey, undefined, DEVICE_KEY)).toBe(
+            USDC_ON_ETH,
+        );
+        expect(selectWalletAssetFiatValue(state, assetKey, DEVICE_KEY)?.toFixed()).toBe('10');
     });
 
     it('describes a token held at zero for its own screen, but lists it nowhere', () => {
@@ -947,13 +1004,17 @@ describe('the tokens the table leaves out', () => {
             contractAddress: USDC_ON_ETH,
         });
 
-        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBe(ETH);
-        expect(selectListedWalletAssetContractAddress(state, assetKey)).toBe(USDC_ON_ETH);
-        expect(selectListedWalletAssetAmount(state, assetKey)).toBe('0');
-        expect(selectWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey, DEVICE_KEY)).toBe(ETH);
+        expect(selectListedWalletAssetContractAddress(state, assetKey, DEVICE_KEY)).toBe(
+            USDC_ON_ETH,
+        );
+        expect(selectListedWalletAssetAmount(state, assetKey, DEVICE_KEY)).toBe('0');
+        expect(
+            selectWalletAssetNetworkSymbol(state, assetKey, undefined, DEVICE_KEY),
+        ).toBeUndefined();
         expect(selectHomeAssetRowKeys(state)).not.toContain(assetKey);
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
-        expect(selectHiddenAssetKeys(state, 'unrecognized')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', undefined, DEVICE_KEY)).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'unrecognized', undefined, DEVICE_KEY)).toEqual([]);
     });
 
     it('has no screen for a token at zero that nothing vouches for', () => {
@@ -971,7 +1032,7 @@ describe('the tokens the table leaves out', () => {
             contractAddress: UNKNOWN_TOKEN,
         });
 
-        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey, DEVICE_KEY)).toBeUndefined();
     });
 
     it('has no screen for a token at zero that the user hid', () => {
@@ -990,7 +1051,7 @@ describe('the tokens the table leaves out', () => {
             contractAddress: USDC_ON_ETH,
         });
 
-        expect(selectListedWalletAssetNetworkSymbol(state, assetKey)).toBeUndefined();
+        expect(selectListedWalletAssetNetworkSymbol(state, assetKey, DEVICE_KEY)).toBeUndefined();
     });
 
     it('says why a token is hidden, and nothing for one that is shown', () => {
@@ -998,14 +1059,17 @@ describe('the tokens the table leaves out', () => {
         const getTokenKey = (contractAddress: TokenAddress) =>
             getWalletAssetKey({ deviceState: ALICE, networkSymbol: ETH, contractAddress });
 
-        expect(selectWalletAssetHiddenReason(state, getTokenKey(USDC_ON_ETH))).toBe('hiddenByUser');
-        expect(selectWalletAssetHiddenReason(state, getTokenKey(UNKNOWN_TOKEN))).toBe(
+        expect(selectWalletAssetHiddenReason(state, getTokenKey(USDC_ON_ETH), DEVICE_KEY)).toBe(
+            'hiddenByUser',
+        );
+        expect(selectWalletAssetHiddenReason(state, getTokenKey(UNKNOWN_TOKEN), DEVICE_KEY)).toBe(
             'unrecognized',
         );
         expect(
             selectWalletAssetHiddenReason(
                 state,
                 getWalletAssetKey({ deviceState: ALICE, networkSymbol: BTC }),
+                DEVICE_KEY,
             ),
         ).toBeUndefined();
     });
@@ -1022,7 +1086,7 @@ describe('the tokens the table leaves out', () => {
             hiddenTokens: [USDC_ON_POL],
         });
 
-        expect(selectHiddenAssetKeys(state, 'hiddenByUser')).toEqual([]);
+        expect(selectHiddenAssetKeys(state, 'hiddenByUser', undefined, DEVICE_KEY)).toEqual([]);
     });
 });
 
@@ -1041,7 +1105,7 @@ describe('the hidden token count', () => {
             hiddenTokens: [USDC_ON_ETH],
         });
 
-        expect(selectHiddenWalletAssetCount(state)).toBe(2);
+        expect(selectHiddenWalletAssetCount(state, DEVICE_KEY)).toBe(2);
     });
 });
 
@@ -1066,30 +1130,31 @@ describe('the small balances the switch hides', () => {
         });
 
     it('draws every row while the switch is on', () => {
-        expect(selectDisplayedWalletAssetKeys(stateWithSmallBalances(true))).toEqual([
-            `${ALICE}/btc/`,
-            `${ALICE}/eth/${USDC_ON_ETH}`,
-        ]);
+        expect(
+            selectDisplayedWalletAssetKeys(stateWithSmallBalances(true), undefined, DEVICE_KEY),
+        ).toEqual([`${ALICE}/btc/`, `${ALICE}/eth/${USDC_ON_ETH}`]);
     });
 
     it('leaves out what is worth under a dollar while the switch is off', () => {
         const state = stateWithSmallBalances(false);
 
-        expect(selectDisplayedWalletAssetKeys(state)).toEqual([`${ALICE}/btc/`]);
+        expect(selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY)).toEqual([
+            `${ALICE}/btc/`,
+        ]);
         // What the wallet holds is unchanged — only what the table draws is.
-        expect(selectShownWalletAssetKeys(state)).toHaveLength(2);
+        expect(selectShownWalletAssetKeys(state, DEVICE_KEY)).toHaveLength(2);
     });
 
     it('leaves the wallet total alone, hidden or not', () => {
-        const shown = selectHomeAssetTotals(stateWithSmallBalances(true));
-        const hidden = selectHomeAssetTotals(stateWithSmallBalances(false));
+        const shown = selectHomeAssetTotals(stateWithSmallBalances(true), DEVICE_KEY);
+        const hidden = selectHomeAssetTotals(stateWithSmallBalances(false), DEVICE_KEY);
 
         expect(shown.fiatValue?.toFixed()).toBe('2.5');
         expect(hidden.fiatValue?.toFixed()).toBe('2.5');
     });
 
     it('says how many there are and what they come to', () => {
-        const summary = selectSmallBalanceSummary(stateWithSmallBalances(true));
+        const summary = selectSmallBalanceSummary(stateWithSmallBalances(true), DEVICE_KEY);
 
         expect(summary?.assetCount).toBe(1);
         expect(summary?.fiatValue.toFixed()).toBe('0.5');
@@ -1109,7 +1174,7 @@ describe('the small balances the switch hides', () => {
             hiddenTokens: [USDC_ON_ETH],
         });
 
-        expect(selectSmallBalanceSummary(state)).toBeUndefined();
+        expect(selectSmallBalanceSummary(state, DEVICE_KEY)).toBeUndefined();
     });
 
     describe('in a currency other than the dollar', () => {
@@ -1133,11 +1198,15 @@ describe('the small balances the switch hides', () => {
         });
 
         it('draws the line at a dollar, not at one of the currency', () => {
-            expect(selectDisplayedWalletAssetKeys(stateInCzk)).toEqual([`${ALICE}/btc/`]);
+            expect(selectDisplayedWalletAssetKeys(stateInCzk, undefined, DEVICE_KEY)).toEqual([
+                `${ALICE}/btc/`,
+            ]);
         });
 
         it('still says what they come to in the chosen currency', () => {
-            expect(selectSmallBalanceSummary(stateInCzk)?.fiatValue.toFixed()).toBe('10');
+            expect(selectSmallBalanceSummary(stateInCzk, DEVICE_KEY)?.fiatValue.toFixed()).toBe(
+                '10',
+            );
         });
 
         it('hides nothing until a dollar can be converted, which is the safe way round', () => {
@@ -1158,8 +1227,8 @@ describe('the small balances the switch hides', () => {
                 areSmallBalancesShown: false,
             });
 
-            expect(selectDisplayedWalletAssetKeys(state)).toHaveLength(1);
-            expect(selectSmallBalanceSummary(state)).toBeUndefined();
+            expect(selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY)).toHaveLength(1);
+            expect(selectSmallBalanceSummary(state, DEVICE_KEY)).toBeUndefined();
         });
     });
 
@@ -1181,22 +1250,24 @@ describe('the small balances the switch hides', () => {
             });
 
         it('goes below everything that can be priced, even what is worth little', () => {
-            expect(selectDisplayedWalletAssetKeys(stateWithAnUnpricedToken(true))).toEqual([
-                `${ALICE}/btc/`,
-                `${ALICE}/eth/`,
-                `${ALICE}/eth/${UNKNOWN_TOKEN}`,
-            ]);
+            expect(
+                selectDisplayedWalletAssetKeys(
+                    stateWithAnUnpricedToken(true),
+                    undefined,
+                    DEVICE_KEY,
+                ),
+            ).toEqual([`${ALICE}/btc/`, `${ALICE}/eth/`, `${ALICE}/eth/${UNKNOWN_TOKEN}`]);
         });
 
         it('is never a small balance, so the switch leaves it alone', () => {
             const state = stateWithAnUnpricedToken(false);
 
             // The coin, worth 50c, is small; the unpriced token is not.
-            expect(selectDisplayedWalletAssetKeys(state)).toEqual([
+            expect(selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY)).toEqual([
                 `${ALICE}/btc/`,
                 `${ALICE}/eth/${UNKNOWN_TOKEN}`,
             ]);
-            expect(selectSmallBalanceSummary(state)?.assetCount).toBe(1);
+            expect(selectSmallBalanceSummary(state, DEVICE_KEY)?.assetCount).toBe(1);
         });
     });
 
@@ -1206,7 +1277,7 @@ describe('the small balances the switch hides', () => {
             rates: mockRate(BTC, 1),
         });
 
-        expect(selectSmallBalanceSummary(state)).toBeUndefined();
+        expect(selectSmallBalanceSummary(state, DEVICE_KEY)).toBeUndefined();
     });
 });
 
@@ -1232,8 +1303,12 @@ describe('the networks the table shows once small balances are off', () => {
         });
 
     it('drops a network holding nothing but small balances, and brings it back', () => {
-        expect(selectDisplayedNetworkSymbols(stateWithASmallOnlyNetwork(true))).toEqual([BTC, POL]);
-        expect(selectDisplayedNetworkSymbols(stateWithASmallOnlyNetwork(false))).toEqual([BTC]);
+        expect(
+            selectDisplayedNetworkSymbols(stateWithASmallOnlyNetwork(true), undefined, DEVICE_KEY),
+        ).toEqual([BTC, POL]);
+        expect(
+            selectDisplayedNetworkSymbols(stateWithASmallOnlyNetwork(false), undefined, DEVICE_KEY),
+        ).toEqual([BTC]);
     });
 
     it('leaves what a network is worth alone, hidden or not', () => {
@@ -1251,12 +1326,17 @@ describe('the networks the table shows once small balances are off', () => {
                 areSmallBalancesShown,
             });
 
-        expect(selectNetworkFiatValue(stateWithBothSizes(true), ETH)).toBe('2.5');
-        expect(selectNetworkFiatValue(stateWithBothSizes(false), ETH)).toBe('2.5');
+        expect(selectNetworkFiatValue(stateWithBothSizes(true), ETH, DEVICE_KEY)).toBe('2.5');
+        expect(selectNetworkFiatValue(stateWithBothSizes(false), ETH, DEVICE_KEY)).toBe('2.5');
         // The small row is gone from the section even though the heading still counts it.
-        expect(selectDisplayedWalletAssetKeysOfNetwork(stateWithBothSizes(false), ETH)).toEqual([
-            `${ALICE}/eth/`,
-        ]);
+        expect(
+            selectDisplayedWalletAssetKeysOfNetwork(
+                stateWithBothSizes(false),
+                ETH,
+                undefined,
+                DEVICE_KEY,
+            ),
+        ).toEqual([`${ALICE}/eth/`]);
     });
 });
 
@@ -1304,12 +1384,16 @@ describe('the fold a long table shows', () => {
         // Thirty tokens: more than eight, fewer than a hundred.
         const state = stateWithTokenCounts({ eth: 30, pol: 0 });
 
-        expect(selectIsHomeAssetTableFoldable(state, ROW_LIMIT)).toBe(true);
-        expect(selectIsHomeAssetTableFoldable(state, 100)).toBe(false);
-        expect(selectIsHomeAssetTableFoldable(state)).toBe(false);
+        expect(selectIsHomeAssetTableFoldable(state, ROW_LIMIT, DEVICE_KEY)).toBe(true);
+        expect(selectIsHomeAssetTableFoldable(state, 100, DEVICE_KEY)).toBe(false);
+        expect(selectIsHomeAssetTableFoldable(state, undefined, DEVICE_KEY)).toBe(false);
         // Exactly the limit is not more than it.
         expect(
-            selectIsHomeAssetTableFoldable(stateWithTokenCounts({ eth: 8, pol: 0 }), ROW_LIMIT),
+            selectIsHomeAssetTableFoldable(
+                stateWithTokenCounts({ eth: 8, pol: 0 }),
+                ROW_LIMIT,
+                DEVICE_KEY,
+            ),
         ).toBe(false);
     });
 
@@ -1317,37 +1401,48 @@ describe('the fold a long table shows', () => {
         const state = stateWithTokenCounts({ eth: 30, pol: 0 });
 
         // Thirty tokens; the coins the accounts hold nothing of are left out.
-        expect(selectDisplayedWalletAssetKeys(state)).toHaveLength(30);
-        expect(selectDisplayedWalletAssetKeys(state, ROW_LIMIT)).toHaveLength(ROW_LIMIT);
+        expect(selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY)).toHaveLength(30);
+        expect(selectDisplayedWalletAssetKeys(state, ROW_LIMIT, DEVICE_KEY)).toHaveLength(
+            ROW_LIMIT,
+        );
     });
 
     it('counts assets, not networks, and can leave a whole network out', () => {
         // Eight on Ethereum fill the fold exactly, so Polygon waits for "show more".
         const state = stateWithTokenCounts({ eth: 8, pol: 3 });
 
-        expect(selectDisplayedNetworkSymbols(state)).toEqual([ETH, POL]);
-        expect(selectDisplayedNetworkSymbols(state, ROW_LIMIT)).toEqual([ETH]);
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, ETH, ROW_LIMIT)).toHaveLength(
-            ROW_LIMIT,
+        expect(selectDisplayedNetworkSymbols(state, undefined, DEVICE_KEY)).toEqual([ETH, POL]);
+        expect(selectDisplayedNetworkSymbols(state, ROW_LIMIT, DEVICE_KEY)).toEqual([ETH]);
+        expect(
+            selectDisplayedWalletAssetKeysOfNetwork(state, ETH, ROW_LIMIT, DEVICE_KEY),
+        ).toHaveLength(ROW_LIMIT);
+        expect(selectDisplayedWalletAssetKeysOfNetwork(state, POL, ROW_LIMIT, DEVICE_KEY)).toEqual(
+            [],
         );
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, POL, ROW_LIMIT)).toEqual([]);
     });
 
     it('stops part way through a network when the fold runs out there', () => {
         // Ethereum holds ten rows; the fold takes eight of them and nothing else.
         const state = stateWithTokenCounts({ eth: 10, pol: 3 });
 
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, ETH, ROW_LIMIT)).toEqual(
-            selectDisplayedWalletAssetKeysOfNetwork(state, ETH).slice(0, ROW_LIMIT),
+        expect(selectDisplayedWalletAssetKeysOfNetwork(state, ETH, ROW_LIMIT, DEVICE_KEY)).toEqual(
+            selectDisplayedWalletAssetKeysOfNetwork(state, ETH, undefined, DEVICE_KEY).slice(
+                0,
+                ROW_LIMIT,
+            ),
         );
-        expect(selectDisplayedNetworkSymbols(state, ROW_LIMIT)).toEqual([ETH]);
+        expect(selectDisplayedNetworkSymbols(state, ROW_LIMIT, DEVICE_KEY)).toEqual([ETH]);
     });
 
     it('hands every network its rows once the fold is past', () => {
         const state = stateWithTokenCounts({ eth: 6, pol: 6 });
 
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, ETH)).toHaveLength(6);
-        expect(selectDisplayedWalletAssetKeysOfNetwork(state, POL)).toHaveLength(6);
+        expect(
+            selectDisplayedWalletAssetKeysOfNetwork(state, ETH, undefined, DEVICE_KEY),
+        ).toHaveLength(6);
+        expect(
+            selectDisplayedWalletAssetKeysOfNetwork(state, POL, undefined, DEVICE_KEY),
+        ).toHaveLength(6);
     });
 });
 
@@ -1368,7 +1463,7 @@ describe('the menu over the table', () => {
         expect(selectIsHomeAssetTableMenuAvailable(state)).toBe(true);
         expect(selectHomeAssetGrouping(state)).toBe('networks');
         expect(selectAreAssetTableSmallBalancesDisplayed(state)).toBe(false);
-        expect(selectDisplayedWalletAssetKeys(state)).toEqual([]);
+        expect(selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY)).toEqual([]);
     });
 
     it('is not offered on Bitcoin-only firmware, which falls back to what it would set by default', () => {
@@ -1377,6 +1472,8 @@ describe('the menu over the table', () => {
         expect(selectIsHomeAssetTableMenuAvailable(state)).toBe(false);
         expect(selectHomeAssetGrouping(state)).toBe('default');
         expect(selectAreAssetTableSmallBalancesDisplayed(state)).toBe(true);
-        expect(selectDisplayedWalletAssetKeys(state)).toEqual([`${ALICE}/btc/`]);
+        expect(selectDisplayedWalletAssetKeys(state, undefined, DEVICE_KEY)).toEqual([
+            `${ALICE}/btc/`,
+        ]);
     });
 });

@@ -2,12 +2,14 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useThrottle } from 'react-use';
 
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type SuiteSyncDataRootState,
     selectAccountsWithSuiteSyncLabel,
 } from '@suite-common/suite-sync';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import {
+    type AccountsRootState,
     selectBaseCurrency,
     selectCurrentFiatRates,
     selectVisibleDeviceAccounts,
@@ -46,7 +48,9 @@ export function useAccountWithTokensOptions({
     expandedHiddenTokensGroups,
     staticSessionId,
 }: UseAccountWithTokensOptionsProps): AccountWithTokensOption[] {
-    const baseAccounts = useSelector(selectVisibleDeviceAccounts);
+    const baseAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
+        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
+    );
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>
         selectAccountsWithSuiteSyncLabel(state, baseAccounts, staticSessionId),

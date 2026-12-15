@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import {
     type TransactionNotification,
@@ -83,7 +83,12 @@ export const TransactionNotificationItem = ({ notification, seen, index }: Props
     const { type, descriptor, symbol, txid, amount, token } = getTxNotificationFields(notification);
 
     const account = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectDeviceAccountByDescriptorAndNetworkSymbol(state, descriptor, symbol),
+        selectDeviceAccountByDescriptorAndNetworkSymbol(
+            state,
+            descriptor,
+            symbol,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const accountKey = account?.key;

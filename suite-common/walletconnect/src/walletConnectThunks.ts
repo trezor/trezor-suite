@@ -3,7 +3,7 @@ import { type IWalletKit, type WalletKitTypes } from '@reown/walletkit';
 
 import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { isDevEnv } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
@@ -54,7 +54,10 @@ const sessionAuthenticateThunk = createThunk<
 
         // Support for Sign-In with Ethereum (SIWE) message, enhanced by ReCaps (ReCap Capabilities)
         try {
-            const accounts = selectAllSuccessfulAccountsToList(getState());
+            const accounts = selectAllSuccessfulAccountsToList(
+                getState(),
+                selectSelectedDeviceKey(getState()),
+            );
             const supportedNamespaces = getNamespaces(accounts);
             // @ts-expect-error: indexing with noUncheckedIndexedAccess
             const eip155Namespace: (typeof supportedNamespaces)[keyof typeof supportedNamespaces] =
@@ -141,7 +144,10 @@ const sessionProposalThunk = createThunk<
     { state: SessionProposalThunkState; extra: SessionProposalThunkDeps }
 >(`${WALLETCONNECT_MODULE}/sessionProposalThunk`, ({ event }, { dispatch, getState, extra }) => {
     // Check supported networks
-    const accounts = selectAllSuccessfulAccountsToList(getState());
+    const accounts = selectAllSuccessfulAccountsToList(
+        getState(),
+        selectSelectedDeviceKey(getState()),
+    );
     const networks: PendingConnectionProposalNetwork[] = [];
     processNamespaces(accounts, networks, event.params.requiredNamespaces, true);
     processNamespaces(accounts, networks, event.params.optionalNamespaces, false);
@@ -226,7 +232,10 @@ export const switchSelectedAccountThunk = createThunk<
 >(
     `${WALLETCONNECT_MODULE}/switchSelectedAccountThunk`,
     async ({ account, sessionTopic }, { getState }) => {
-        const accounts = selectAllSuccessfulAccountsToList(getState());
+        const accounts = selectAllSuccessfulAccountsToList(
+            getState(),
+            selectSelectedDeviceKey(getState()),
+        );
         const updatedNamespaces = getNamespaces([account, ...accounts]);
         const network = getNetwork(account.symbol);
         if (!network) {
@@ -314,7 +323,10 @@ export const sessionProposalApproveThunk = createThunk<
                 throw new Error('Proposal not found');
             }
 
-            const accounts = selectAllSuccessfulAccountsToList(getState());
+            const accounts = selectAllSuccessfulAccountsToList(
+                getState(),
+                selectSelectedDeviceKey(getState()),
+            );
             const supportedNamespaces = getNamespaces([
                 ...(selectedDefaultAccount ? [selectedDefaultAccount] : []),
                 ...accounts,

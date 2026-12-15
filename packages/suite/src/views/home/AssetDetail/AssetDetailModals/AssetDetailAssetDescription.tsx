@@ -4,6 +4,7 @@ import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
@@ -16,10 +17,10 @@ type AssetDetailAssetDescriptionProps = {
 export const AssetDetailAssetDescription = ({ assetKey }: AssetDetailAssetDescriptionProps) => {
     const { NetworkNameFormatter } = useFormatters();
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
     );
 
     if (networkSymbol === undefined) {

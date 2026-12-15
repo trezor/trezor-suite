@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     deviceNeedsAttention,
     getStatus,
@@ -16,6 +17,7 @@ import { selectPrerequisite } from '#src/selectors/suite/suiteSelectors';
 import { BannerAndTroubleshooting } from './BannerAndTroubleshooting';
 
 type PrerequisitesGuideProps = {
+    deviceKey: DeviceKey | undefined;
     showDeviceImage?: boolean;
 };
 
@@ -44,10 +46,13 @@ const BottomAnimation = ({ children }: BottomAnimationProps) => (
     </motion.div>
 );
 
-export const PrerequisitesGuide = ({ showDeviceImage = true }: PrerequisitesGuideProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const PrerequisitesGuide = ({
+    deviceKey,
+    showDeviceImage = true,
+}: PrerequisitesGuideProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const deviceStatus = device ? getStatus(device) : null;
-    const prerequisite = useSelector(selectPrerequisite);
+    const prerequisite = useSelector(state => selectPrerequisite(state, deviceKey));
 
     const showWarning =
         !!(device && deviceStatus && deviceNeedsAttention(deviceStatus)) ||
@@ -82,7 +87,7 @@ export const PrerequisitesGuide = ({ showDeviceImage = true }: PrerequisitesGuid
                 </Column>
             </TopAnimation>
             <BottomAnimation>
-                <BannerAndTroubleshooting deviceKey={device?.key} prerequisite={prerequisite} />
+                <BannerAndTroubleshooting deviceKey={deviceKey} prerequisite={prerequisite} />
             </BottomAnimation>
         </>
     );

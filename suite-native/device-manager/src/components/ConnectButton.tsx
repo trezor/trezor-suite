@@ -1,9 +1,9 @@
 import { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox, Button } from '@suite-native/atoms';
 import { useConnectDeviceHandler } from '@suite-native/device';
@@ -27,8 +27,10 @@ export const ConnectButton = ({ deviceKey, onSelectDevice }: ConnectButtonProps)
     const { setIsDeviceManagerVisible } = useDeviceManager();
     const { applyStyle } = useNativeStyles();
     const { analytics } = useServices(injectNativeAnalytics);
-    const hasDiscovery = useSelector(selectHasRunningDiscovery);
-    const device = useSelector(selectSelectedDevice);
+    const hasDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const { onConnectDevicePress } = useConnectDeviceHandler(deviceKey);
 

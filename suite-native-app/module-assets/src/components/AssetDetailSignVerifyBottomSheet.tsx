@@ -7,6 +7,7 @@ import {
     selectWalletAssetKey,
     selectWalletAssetSignVerifyAccounts,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -41,7 +42,12 @@ export const AssetDetailSignVerifyBottomSheet = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const signVerifyAccounts = useSelector((state: AssetTableState) =>
-        selectWalletAssetSignVerifyAccounts(state, assetKey),
+        selectWalletAssetSignVerifyAccounts(
+            state,
+            assetKey,
+            undefined,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const navigation = useNavigation<NavigationProps>();
 

@@ -69,7 +69,7 @@ const renderAssetSendReceive = (accounts: Account[]) => {
         services: () => ({ analytics: mockDesktopAnalytics(mockReport) }),
     });
 
-    renderWithProviders(services, <AssetSendReceive assetKey={ethKey} />);
+    renderWithProviders(services, <AssetSendReceive assetKey={ethKey} deviceKey={device.key} />);
 
     return userEvent.setup();
 };

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 import { selectKnownDeviceByDeviceId } from '@suite-common/bluetooth/src/bluetoothSelectors';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import { selectPersistentDeviceDataById } from '@suite-common/persistent-device-data';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getIsDeviceConnectedViaBluetooth, getIsThpDevice } from '@suite-common/suite-utils';
@@ -65,7 +65,8 @@ const resolveForgetDeviceState = (
 type ForgetDeviceModalProps = { onCancel: () => void };
 
 export const ForgetDeviceModal = ({ onCancel }: ForgetDeviceModalProps) => {
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const selectedDevice = useSelector(state => selectDeviceByKey(state, selectedDeviceKey));
     const persistentData = useSelector(state =>
         selectPersistentDeviceDataById(state, selectedDevice?.id),
     );

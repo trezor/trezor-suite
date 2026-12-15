@@ -13,6 +13,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite-common/device": "workspace:*",
         "@suite-common/earn-staking": "workspace:*",
         "@suite-common/earn-staking-api": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",

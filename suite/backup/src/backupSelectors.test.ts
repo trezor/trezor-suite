@@ -26,6 +26,9 @@ describe('selectBackupStatus', () => {
         error: undefined,
     };
 
+    // Every device mock gets the same key.
+    const deviceKey = mockSuiteDevice().key;
+
     const createState = (
         backup: BackupState,
         backup_availability: BackupAvailability,
@@ -41,36 +44,36 @@ describe('selectBackupStatus', () => {
     it('returns "finished" if backup_availability is Available and no error is set', () => {
         [baseBackup, inProgressBackup].forEach(backup => {
             const state = createState(backup, 'Available');
-            expect(selectBackupStatus(state)).toBe('finished');
+            expect(selectBackupStatus(state, deviceKey)).toBe('finished');
         });
     });
 
     it('returns "finished" if backup_availability is NotAvailable and no error is set', () => {
         [baseBackup, inProgressBackup].forEach(backup => {
             const state = createState(backup, 'NotAvailable');
-            expect(selectBackupStatus(state)).toBe('finished');
+            expect(selectBackupStatus(state, deviceKey)).toBe('finished');
         });
     });
 
     it('returns "error" if backup.error is set even when availability indicates finished', () => {
         (['Available', 'NotAvailable'] as const).forEach(availability => {
             const state = createState(errorBackup, availability);
-            expect(selectBackupStatus(state)).toBe('error');
+            expect(selectBackupStatus(state, deviceKey)).toBe('error');
         });
     });
 
     it('returns "error" if backup.error is set', () => {
         const state = createState(errorBackup, 'Required');
-        expect(selectBackupStatus(state)).toBe('error');
+        expect(selectBackupStatus(state, deviceKey)).toBe('error');
     });
 
     it('returns "in-progress" if backup.inProgress is true', () => {
         const state = createState(inProgressBackup, 'Required');
-        expect(selectBackupStatus(state)).toBe('in-progress');
+        expect(selectBackupStatus(state, deviceKey)).toBe('in-progress');
     });
 
     it('returns "initial" if none of the above', () => {
         const state = createState(baseBackup, 'Required');
-        expect(selectBackupStatus(state)).toBe('initial');
+        expect(selectBackupStatus(state, deviceKey)).toBe('initial');
     });
 });

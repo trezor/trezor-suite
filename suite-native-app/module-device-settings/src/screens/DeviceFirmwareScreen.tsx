@@ -7,7 +7,7 @@ import {
     selectIsFirmwareUpgradable,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { Button, VStack, useBottomSheetModal } from '@suite-native/atoms';
 import {
@@ -51,7 +51,9 @@ export const DeviceFirmwareScreen = ({
     const isDeviceBackupRequired = useSelector((state: DeviceRootState) =>
         selectIsDeviceBackupRequired(state, selectedDeviceKey),
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     const isFirmwareUpdateEnabled = useSelector(selectIsFirmwareUpdateFeatureEnabled);
 
     const withModalClose = (callback: () => void) => () => {

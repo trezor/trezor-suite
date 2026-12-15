@@ -6,6 +6,7 @@ import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Box, Column, Row } from '@trezor/components';
 import {
     AssetDetailBalance,
@@ -25,14 +26,15 @@ import {
 } from '@trezor/suite';
 
 export const AssetDetailPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { translationString } = useTranslation();
     const { isDiscoveryRunning } = useDiscovery();
-    const assetKey = useSelector(selectRoutedAssetKey);
+    const assetKey = useSelector(state => selectRoutedAssetKey(state, selectedDeviceKey));
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectedDeviceKey),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectedDeviceKey),
     );
     const name = useSelector(
         state => networkSymbol && selectAssetNameText(state, networkSymbol, contractAddress),

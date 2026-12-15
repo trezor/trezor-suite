@@ -10,6 +10,7 @@ import { openModal } from '@suite/modal';
 import { events } from '@suite-common/analytics';
 import { type YieldAccountRewards } from '@suite-common/earn-stablecoin-api';
 import { Context } from '@suite-common/message-system';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     YIELD_FLOW_AVAILABLE_STEPS,
     type YieldRootState,
@@ -42,12 +43,13 @@ import { useYieldPendingTransactionTracking } from '../hooks/useYieldPendingTran
 
 type YieldClaimProps = {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const YieldClaim = ({ account }: YieldClaimProps) => {
-    const deviceStatus = useEarnDeviceStatus();
+export const YieldClaim = ({ account, deviceKey }: YieldClaimProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { device } = useDevice();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
+    const { device } = useDevice(deviceKey);
     const { translationString } = useTranslation();
     const flowKey = account.key;
     const { isDisabled, content, variant } = useMessageSystemYield('claim');
@@ -245,6 +247,7 @@ export const YieldClaim = ({ account }: YieldClaimProps) => {
                                 isListItem: false,
                                 content: () => (
                                     <YieldFlowCompleteClaim
+                                        deviceKey={deviceKey}
                                         rewards={claimSession.result.completedRewards}
                                         networkSymbol={account.symbol}
                                     />

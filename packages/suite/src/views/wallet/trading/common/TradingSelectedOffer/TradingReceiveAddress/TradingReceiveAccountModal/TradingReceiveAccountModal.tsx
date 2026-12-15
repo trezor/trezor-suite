@@ -1,5 +1,6 @@
 import { DiscoveryWarning } from '@suite/discovery';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { CardList, Column, Modal, Row } from '@trezor/components';
 
@@ -14,10 +15,13 @@ import { TradingReceiveAccountSuiteOption } from './TradingReceiveAccountSuiteOp
 import { useTradingReceiveAddressValues } from '../useTradingReceiveAddressValues';
 
 export const TradingReceiveAccountModal = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { tradingReceiveAddress } = useTradingReceiveAddressValues();
     const modalControls = useReceiveAddressModalControls();
 
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     const { suiteReceiveAccounts, canAddSuiteAccount, canUseNonSuiteAccount } =
         tradingReceiveAddress;
 
@@ -55,9 +59,13 @@ export const TradingReceiveAccountModal = () => {
                     <Row gap={8}>
                         {canAddSuiteAccount &&
                             (hasSuiteAccounts ? (
-                                <TradingReceiveAccountAddSuiteButton />
+                                <TradingReceiveAccountAddSuiteButton
+                                    deviceKey={selectedDeviceKey}
+                                />
                             ) : (
-                                <TradingReceiveAccountActivateNetworkButton />
+                                <TradingReceiveAccountActivateNetworkButton
+                                    deviceKey={selectedDeviceKey}
+                                />
                             ))}
                         {canUseNonSuiteAccount && <TradingReceiveAccountNonSuiteButton />}
                     </Row>

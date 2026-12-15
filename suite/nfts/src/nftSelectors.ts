@@ -1,6 +1,7 @@
 import { shallowEqual } from 'react-redux';
 
 import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenDefinitionsRootState,
     selectTokenDefinitions,
@@ -72,9 +73,13 @@ const selectAccountAsList = createMemoizedSelector(
     (account): readonly Account[] => returnStableArrayIfEmpty(account === null ? [] : [account]),
 );
 
-const selectNftAccounts = (state: NftState, accountKey?: AccountKey): readonly Account[] =>
+const selectNftAccounts = (
+    state: NftState,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
+): readonly Account[] =>
     accountKey === undefined
-        ? selectWalletNftAccounts(state)
+        ? selectWalletNftAccounts(state, deviceKey)
         : selectAccountAsList(state, accountKey);
 
 const selectPartitionedNftHoldings = createMemoizedSelector(
@@ -256,31 +261,34 @@ export const selectNftCollection = (
     state: NftState,
     assetKey: WalletAssetKey,
     isHidden = false,
-    accountKey?: AccountKey,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ): NftCollection | undefined =>
     (isHidden
-        ? selectHiddenNftCollections(state, accountKey)
-        : selectShownNftCollections(state, accountKey)
+        ? selectHiddenNftCollections(state, accountKey, deviceKey)
+        : selectShownNftCollections(state, accountKey, deviceKey)
     ).get(assetKey);
 
 const selectNftCollectionHoldings = (
     state: NftState,
     assetKey: WalletAssetKey,
     isHidden: boolean,
-    accountKey?: AccountKey,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ) =>
     (isHidden
-        ? selectHiddenNftHoldingsByKey(state, accountKey)
-        : selectShownNftHoldingsByKey(state, accountKey)
+        ? selectHiddenNftHoldingsByKey(state, accountKey, deviceKey)
+        : selectShownNftHoldingsByKey(state, accountKey, deviceKey)
     ).get(assetKey);
 
 const selectNftCollectionExplorer = (
     state: NftState,
     assetKey: WalletAssetKey,
     isHidden: boolean,
-    accountKey?: AccountKey,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const held = selectNftCollectionHoldings(state, assetKey, isHidden, accountKey);
+    const held = selectNftCollectionHoldings(state, assetKey, isHidden, accountKey, deviceKey);
 
     return held === undefined ? undefined : selectExplorer(state, held[0].symbol);
 };
@@ -295,10 +303,11 @@ export const selectNftCollectionExplorerUrl = (
     state: NftState,
     assetKey: WalletAssetKey,
     isHidden: boolean,
-    accountKey?: AccountKey,
+    accountKey: AccountKey | undefined,
+    deviceKey: DeviceKey | undefined,
 ): string | undefined => {
-    const held = selectNftCollectionHoldings(state, assetKey, isHidden, accountKey);
-    const explorer = selectNftCollectionExplorer(state, assetKey, isHidden, accountKey);
+    const held = selectNftCollectionHoldings(state, assetKey, isHidden, accountKey, deviceKey);
+    const explorer = selectNftCollectionExplorer(state, assetKey, isHidden, accountKey, deviceKey);
 
     return held === undefined || explorer === undefined
         ? undefined

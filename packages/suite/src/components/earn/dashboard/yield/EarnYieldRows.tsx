@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Table } from '@trezor/components';
 
 import { EarnYieldAccountOpportunity } from './EarnYieldAccountOpportunity';
@@ -8,12 +9,14 @@ type EarnYieldRowsProps = {
     accountOpportunities: YieldAccountOpportunity[];
     inactiveVaultOpportunities: YieldInactiveVaultOpportunity[];
     isCardLayout: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const EarnYieldRows = ({
     accountOpportunities,
     inactiveVaultOpportunities,
     isCardLayout,
+    deviceKey,
 }: EarnYieldRowsProps) => {
     const rows = (
         <>
@@ -22,6 +25,7 @@ export const EarnYieldRows = ({
                     key={opportunity.key}
                     opportunity={opportunity}
                     isCardLayout={isCardLayout}
+                    deviceKey={deviceKey}
                 />
             ))}
 
@@ -30,6 +34,7 @@ export const EarnYieldRows = ({
                     key={opportunity.key}
                     opportunity={opportunity}
                     isCardLayout={isCardLayout}
+                    deviceKey={deviceKey}
                 />
             ))}
         </>

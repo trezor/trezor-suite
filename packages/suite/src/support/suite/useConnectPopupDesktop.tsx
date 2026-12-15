@@ -14,7 +14,7 @@ import {
     selectIsConnectAppSilentModeByOrigin,
     toConnectV9ErrorPayload,
 } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type HostMethodKeys,
     type PermissionRequest,
@@ -153,7 +153,10 @@ export const useConnectPopupDesktop = () => {
     // PIN, recovery word). Silent mode still focuses the window in these cases
     // because the user can't respond to the device without seeing Suite.
     const windowType = useSelector(selectDeviceContextWindowType);
-    const isDeviceDisconnected = useSelector(state => !selectSelectedDevice(state)?.connected);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const isDeviceDisconnected = useSelector(
+        state => !selectDeviceByKey(state, selectedDeviceKey)?.connected,
+    );
     const isUserInputModalOpen =
         windowType &&
         isArrayMember(windowType, [

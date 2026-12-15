@@ -1,5 +1,6 @@
 import { Translation } from '@suite/intl';
 import { selectHasHiddenAssets } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -15,7 +16,9 @@ type HiddenTokensListProps = {
 };
 
 export const HiddenTokensList = ({ accountKey }: HiddenTokensListProps) => {
-    const hasHiddenAssets = useSelector(state => selectHasHiddenAssets(state, accountKey));
+    const hasHiddenAssets = useSelector(state =>
+        selectHasHiddenAssets(state, accountKey, selectSelectedDeviceKey(state)),
+    );
     const { isDiscoveryRunning } = useDiscovery();
 
     if (!hasHiddenAssets && isDiscoveryRunning) {

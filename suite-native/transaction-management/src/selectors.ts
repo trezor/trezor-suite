@@ -2,10 +2,11 @@ import { A, pipe } from '@mobily/ts-belt';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectDeviceKeyByStaticSessionId,
     selectDevicePath,
-    selectSelectedDevice,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import type { TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -109,10 +110,16 @@ const selectSendReviewButtonRequestsCount = (
 export const selectTransactionReviewOutputs = createSendMemoizedSelector(
     [
         selectSendReviewButtonRequestsCount,
-        (_state, _accountKey: AccountKey, precomposedForm?: FormState | null) => precomposedForm,
+        (_state, _accountKey: AccountKey, precomposedForm: FormState | null | undefined) =>
+            precomposedForm,
         selectSendPrecomposedTx,
         selectAccountByKey,
-        selectSelectedDevice,
+        (
+            state: TransactionReviewOutputsState,
+            _accountKey: AccountKey,
+            _precomposedForm: FormState | null | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceByKey(state, deviceKey),
         selectIsTransactionAlreadySigned,
     ],
     (
@@ -168,29 +175,33 @@ export const selectTransactionReviewOutputsFromDraft = (
     state: TransactionReviewOutputsState,
     prefix: FormDraftWithSendKeyPrefix,
     accountKey: AccountKey,
-    tokenContract?: TokenAddress,
+    tokenContract: TokenAddress | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
     const formDraft = selectFormDraftByPrefix(state, prefix, accountKey, tokenContract);
 
-    return selectTransactionReviewOutputs(state, accountKey, formDraft);
+    return selectTransactionReviewOutputs(state, accountKey, formDraft, deviceKey);
 };
 
 export const selectTransactionReviewOutputsFromPrecomposedForm = (
     state: TransactionReviewOutputsState,
     accountKey: AccountKey,
-) => selectTransactionReviewOutputs(state, accountKey, selectPrecomposedSendForm(state));
+    deviceKey: DeviceKey | undefined,
+) => selectTransactionReviewOutputs(state, accountKey, selectPrecomposedSendForm(state), deviceKey);
 
 export const selectIsTransactionReviewInProgress = (
     state: TransactionReviewOutputsState,
     prefix: FormDraftWithSendKeyPrefix,
     accountKey: AccountKey,
-    tokenContract?: TokenAddress,
+    tokenContract: TokenAddress | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
     const outputs = selectTransactionReviewOutputsFromDraft(
         state,
         prefix,
         accountKey,
         tokenContract,
+        deviceKey,
     );
 
     return isNotNullOrUndefined(outputs) && A.isNotEmpty(outputs);
@@ -200,13 +211,15 @@ export const selectIsDestinationTagOutputConfirmed = (
     state: TransactionReviewOutputsState,
     prefix: FormDraftWithSendKeyPrefix,
     accountKey: AccountKey,
-    tokenContract?: TokenAddress,
+    tokenContract: TokenAddress | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
     const outputs = selectTransactionReviewOutputsFromDraft(
         state,
         prefix,
         accountKey,
         tokenContract,
+        deviceKey,
     );
     if (!outputs) {
         return false;
@@ -223,13 +236,15 @@ export const selectIsReceiveAddressOutputConfirmed = (
     state: TransactionReviewOutputsState,
     prefix: FormDraftWithSendKeyPrefix,
     accountKey: AccountKey,
-    tokenContract?: TokenAddress,
+    tokenContract: TokenAddress | undefined,
+    deviceKey: DeviceKey | undefined,
 ) => {
     const outputs = selectTransactionReviewOutputsFromDraft(
         state,
         prefix,
         accountKey,
         tokenContract,
+        deviceKey,
     );
     if (!outputs) {
         return false;
@@ -255,7 +270,8 @@ const selectReviewSummaryOutputFromForm = createSendMemoizedSelector(
             state: TransactionReviewOutputsState,
             accountKey: AccountKey,
             precomposedForm: FormState | null | undefined,
-        ) => selectTransactionReviewOutputs(state, accountKey, precomposedForm),
+            deviceKey: DeviceKey | undefined,
+        ) => selectTransactionReviewOutputs(state, accountKey, precomposedForm, deviceKey),
     ],
     (precomposedTx, isTransactionAlreadySigned, reviewOutputs) => {
         if (!precomposedTx) {
@@ -280,21 +296,39 @@ export const selectReviewSummaryOutput = (
     state: TransactionReviewOutputsState,
     prefix: FormDraftWithSendKeyPrefix,
     accountKey: AccountKey,
-    tokenContract?: TokenAddress,
+    tokenContract: TokenAddress | undefined,
+    deviceKey: DeviceKey | undefined,
 ) =>
     selectReviewSummaryOutputFromForm(
         state,
         accountKey,
         selectFormDraftByPrefix(state, prefix, accountKey, tokenContract),
+        deviceKey,
     );
 
 export const selectReviewSummaryOutputFromPrecomposedForm = (
     state: TransactionReviewOutputsState,
     accountKey: AccountKey,
-) => selectReviewSummaryOutputFromForm(state, accountKey, selectPrecomposedSendForm(state));
+    deviceKey: DeviceKey | undefined,
+) =>
+    selectReviewSummaryOutputFromForm(
+        state,
+        accountKey,
+        selectPrecomposedSendForm(state),
+        deviceKey,
+    );
 
 export const selectIsClearSignedTradingSwap = createSendMemoizedSelector(
-    [selectAccountByKey, selectSelectedDevice, selectPrecomposedSendForm, selectSendPrecomposedTx],
+    [
+        selectAccountByKey,
+        (
+            state: TransactionReviewOutputsState,
+            _accountKey: AccountKey,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceByKey(state, deviceKey),
+        selectPrecomposedSendForm,
+        selectSendPrecomposedTx,
+    ],
     (account, device, precomposedForm, precomposedTx) => {
         if (account && device && precomposedForm && precomposedTx) {
             return isClearSignedEvmTradingSwapTransaction({

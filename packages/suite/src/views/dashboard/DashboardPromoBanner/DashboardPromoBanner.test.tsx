@@ -73,18 +73,19 @@ describe('DashboardPromoBanner targeting', () => {
         'targets $model and links every offer to holiday deals',
         async ({ model, expectedBanners }) => {
             const btc = asNetworkSymbol('btc');
+            const device = mockSuiteDevice(
+                { remember: true, connected: false },
+                {
+                    internal_model: model,
+                    capabilities: ['Capability_Bitcoin'],
+                },
+            );
             const initialState: MockSuiteState = {
                 ...mockInitialAppState,
                 networks: mockNetworksState([btc]),
                 device: {
                     ...mockInitialAppState.device,
-                    selectedDevice: mockSuiteDevice(
-                        { remember: true, connected: false },
-                        {
-                            internal_model: model,
-                            capabilities: ['Capability_Bitcoin'],
-                        },
-                    ),
+                    selectedDevice: device,
                 },
                 wallet: {
                     ...mockInitialAppState.wallet,
@@ -116,7 +117,7 @@ describe('DashboardPromoBanner targeting', () => {
             renderWithProviders(
                 services,
                 <MotionConfig skipAnimations>
-                    <DashboardPromoBanner />
+                    <DashboardPromoBanner deviceKey={device.key} />
                 </MotionConfig>,
             );
 

@@ -8,7 +8,7 @@ import {
     selectIsPortfolioTrackerDevice,
 } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { IconButton } from '@suite-native/atoms';
 import {
     AccountsImportStackRoutes,
@@ -37,7 +37,9 @@ export const AddAccountButton = ({
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AccountsImport>>();
 
-    const hasDeviceDiscovery = useSelector(selectHasRunningDiscovery);
+    const hasDeviceDiscovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const isSelectedDevicePortfolioTracker = useSelector((state: DeviceRootState) =>
         selectIsPortfolioTrackerDevice(state, deviceKey),
     );

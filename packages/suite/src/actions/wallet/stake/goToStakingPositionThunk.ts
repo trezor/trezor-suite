@@ -1,5 +1,5 @@
 import { type AnchorType, type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingAccountProductRootState,
     selectStakingAccountShownProductDescriptor,
@@ -17,7 +17,7 @@ const findStakingAccountBySymbol = (
     state: GoToStakingPositionThunkState,
     symbol: NetworkSymbol,
 ): Account | undefined => {
-    const accounts = selectVisibleDeviceAccounts(state).filter(
+    const accounts = selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)).filter(
         account => account.symbol === symbol,
     );
 

@@ -6,18 +6,29 @@ import {
     getPermissionDeferred,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
-import { selectSelectedDevice, selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceLabelOrName,
+} from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Card, HStack, IconButton, Text, TitleHeader, VStack } from '@suite-native/atoms';
 import { AddressFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const AddressConfirmation = () => {
+type AddressConfirmationProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AddressConfirmation = ({ deviceKey }: AddressConfirmationProps) => {
     const { dispatch } = useServices(injectDispatch);
     const popupCall = useSelector(selectConnectPopupCall);
-    const device = useSelector(selectSelectedDevice);
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const deviceLabel = useSelector((state: DeviceRootState) =>
+        selectDeviceLabelOrName(state, deviceKey),
+    );
     // todo: only makes sense if device is already authorized (has state)
     const passphraseWalletLabel = device?.useEmptyPassphrase ? (
         <Translation id="deviceManager.wallet.standard" />

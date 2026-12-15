@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { type LayoutChangeEvent, View } from 'react-native';
 import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedView, Box, Button, HStack, Text, TitleHeader, VStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
@@ -61,6 +63,7 @@ export const PassphraseFormScreen = () => {
     const { translate } = useTranslate();
 
     const navigation = useNavigation<NavigationProp>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const openLink = useOpenLink();
 
@@ -102,7 +105,7 @@ export const PassphraseFormScreen = () => {
     useHandleUiRequestPassphraseOnDevice(navigateToEnterOnDevice);
 
     return (
-        <Screen header={<PassphraseScreenHeader />}>
+        <Screen header={<PassphraseScreenHeader deviceKey={selectedDeviceKey} />}>
             <VStack marginTop="sp8" spacing="sp16">
                 <TitleHeader
                     title={<Translation id="modulePassphrase.title" />}

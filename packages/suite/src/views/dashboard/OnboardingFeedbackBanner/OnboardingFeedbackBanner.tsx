@@ -111,7 +111,9 @@ export const OnboardingFeedbackBanner = () => {
     const { isBelowLaptop, isBelowDesktop } = useLayoutSize();
     const isVerticalLayout = useIsContentBelowBreakpoint();
 
-    const isEligible = useSelector(selectShouldShowOnboardingFeedbackBanner);
+    const isEligible = useSelector(state =>
+        selectShouldShowOnboardingFeedbackBanner(state, selectSelectedDeviceKey(state)),
+    );
 
     const handleBannerAction = (action: 'open' | 'close') => {
         analytics.report({

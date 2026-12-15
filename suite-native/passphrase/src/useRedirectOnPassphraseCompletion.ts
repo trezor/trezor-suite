@@ -3,7 +3,8 @@ import { useSelector, useStore } from 'react-redux';
 
 import { useRoute } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type DiscoveryRootState,
     cancelDiscoveryThunk,
@@ -20,12 +21,20 @@ import {
     selectPassphraseDiscoveryCompleted,
 } from './passphraseSelectors';
 
-export const useRedirectOnPassphraseCompletion = () => {
-    const device = useSelector(selectSelectedDevice);
+export const useRedirectOnPassphraseCompletion = (deviceKey: DeviceKey | undefined) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
-    const passphraseDiscoveryCompleted = useSelector(selectPassphraseDiscoveryCompleted);
-    const hasPassphraseError = useSelector(selectHasPassphraseError);
-    const hasVerificationCancelledError = useSelector(selectHasVerificationCancelledError);
+    const passphraseDiscoveryCompleted = useSelector(
+        (state: DiscoveryRootState & DeviceRootState) =>
+            selectPassphraseDiscoveryCompleted(state, deviceKey),
+    );
+    const hasPassphraseError = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasPassphraseError(state, deviceKey),
+    );
+    const hasVerificationCancelledError = useSelector(
+        (state: DiscoveryRootState & DeviceRootState) =>
+            selectHasVerificationCancelledError(state, deviceKey),
+    );
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const store = useStore();
     const navigateToInitialScreen = useNavigateToInitialScreen();

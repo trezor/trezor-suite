@@ -6,6 +6,7 @@ import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type AssetFiatBalance } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type StakingDeviceRootState,
     selectStakeableStakingProductDescriptorBySymbol,
@@ -135,7 +136,7 @@ export const AssetCard = ({
             selectStakeableStakingProductDescriptorBySymbol(state, symbol) !== null,
     );
     const assetStakingBalance = useSelector((state: StakingDeviceRootState) =>
-        selectDashboardAssetStakingAmount(state, symbol),
+        selectDashboardAssetStakingAmount(state, symbol, selectSelectedDeviceKey(state)),
     );
     const shouldRenderStakingRow = isPositiveBalance(assetStakingBalance);
 

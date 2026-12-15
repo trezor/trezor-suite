@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type WrappedNativeTokenStackParamList,
     type WrappedNativeTokenStackRoutes,
@@ -15,11 +18,13 @@ type RouteProps = RouteProp<
 export const UnwrapNativeTokenCompleteScreen = () => {
     const route = useRoute<RouteProps>();
     const { accountKey, amount } = route.params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     return (
         <WrappedNativeTokenCompleteContent
             accountKey={accountKey}
             amount={amount}
+            deviceKey={selectedDeviceKey}
             flowType="unwrap"
         />
     );

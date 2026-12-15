@@ -36,7 +36,7 @@ const renderUseNavigateAfterDeviceVisualCheck = ({
     persistentDeviceData,
     enabledNetworks = [],
 }: RenderParams) =>
-    renderHookWithStoreProvider(() => useNavigateAfterDeviceVisualCheck(), {
+    renderHookWithStoreProvider(() => useNavigateAfterDeviceVisualCheck(device.key), {
         preloadedState: {
             appSettings: { isDeviceAuthenticityCheckEnabled: true },
             device: { selectedDevice: device, devices: [device] },

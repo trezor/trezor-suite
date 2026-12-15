@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     selectDeviceTradingTrades,
@@ -11,7 +12,7 @@ import { useTransactionStateChangeAnalyticsReporting } from './useTransactionSta
 
 export const useWatchAllTrades = () => {
     const deviceTrades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
-        selectDeviceTradingTrades(state),
+        selectDeviceTradingTrades(state, selectSelectedDeviceKey(state)),
     );
 
     // Use the analytics reporting hook

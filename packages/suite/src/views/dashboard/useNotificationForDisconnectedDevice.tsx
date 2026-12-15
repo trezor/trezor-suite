@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 
 import { selectHasSeenDisconnectTooltip } from '@suite/flags';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -14,10 +15,12 @@ import {
 
 import { addDeviceIdToSeenDisconnectNotification } from '../../actions/suite/suiteActions';
 
-export const useNotificationForDisconnectedDevice = () => {
+export const useNotificationForDisconnectedDevice = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const seenDisconnectNotificationForDeviceIds = useSelector(
         selectSeenDisconnectNotificationForDeviceIds,
     );

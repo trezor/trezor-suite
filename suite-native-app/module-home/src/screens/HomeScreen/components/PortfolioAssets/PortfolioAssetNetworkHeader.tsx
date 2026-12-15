@@ -5,6 +5,7 @@ import {
     selectNetworkFiatValue,
     selectNetworkName,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { HStack, Text } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
@@ -18,7 +19,7 @@ type PortfolioAssetNetworkHeaderProps = {
 export const PortfolioAssetNetworkHeader = ({ symbol }: PortfolioAssetNetworkHeaderProps) => {
     const name = useSelector((state: AssetTableState) => selectNetworkName(state, symbol));
     const fiatValue = useSelector((state: AssetTableState) =>
-        selectNetworkFiatValue(state, symbol),
+        selectNetworkFiatValue(state, symbol, selectSelectedDeviceKey(state)),
     );
 
     return (

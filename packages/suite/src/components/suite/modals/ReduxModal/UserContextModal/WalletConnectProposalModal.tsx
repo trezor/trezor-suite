@@ -6,6 +6,7 @@ import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
 import { TxSimulationBanner } from '@suite/tx-simulation/src/common';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { useDappScan } from '@suite-common/tx-simulation';
 import { selectAllAccountsToList } from '@suite-common/wallet-core';
@@ -50,10 +51,11 @@ interface WalletConnectProposalModalProps {
 }
 
 export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const pendingProposal = useSelector(selectPendingProposal);
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector(state => selectAllAccountsToList(state, selectedDeviceKey));
     const selectableAccounts = useMemo<Account[]>(
         () =>
             sortByCoin(

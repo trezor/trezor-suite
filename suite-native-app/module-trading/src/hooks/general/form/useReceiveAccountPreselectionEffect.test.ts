@@ -1,5 +1,6 @@
 import { type Store } from '@reduxjs/toolkit';
 
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
@@ -19,6 +20,8 @@ import { type TradeableAsset } from '@suite-native/trading-types';
 
 import { useReceiveAccountPreselectionEffect } from './useReceiveAccountPreselectionEffect';
 import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 type State = TradingRootState & CombinedSelectorsRootState;
 
@@ -59,6 +62,7 @@ describe('useReceiveAccountPreselectionEffect', () => {
             overrides: {
                 device: {
                     selectedDevice: {
+                        key: DEVICE_KEY,
                         state: {
                             staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID,
                         },

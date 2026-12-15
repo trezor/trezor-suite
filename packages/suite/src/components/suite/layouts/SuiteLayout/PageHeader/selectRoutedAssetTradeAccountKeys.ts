@@ -4,8 +4,9 @@ import {
     selectDeviceAssetAccounts,
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
-import { selectDeviceStaticSessionId, selectSelectedDeviceKey } from '@suite-common/device';
+import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TokenDefinitionsRootState,
     selectTokenDefinitions,
@@ -41,13 +42,16 @@ export const selectRoutedAssetTradeAccountKeys = createMemoizedSelector(
         selectAccounts,
         selectVisibleDeviceAccountsMap,
         selectSupportedNetworkSymbols,
-        (state: RoutedAssetTradeState) =>
-            selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
+        selectDeviceStaticSessionId,
         selectIsDebugModeActive,
         selectTokenDefinitions,
         selectRoutedAssetKey,
-        (state: RoutedAssetTradeState) =>
-            selectListedWalletAssetNetworkSymbol(state, selectRoutedAssetKey(state)),
+        (state: RoutedAssetTradeState, deviceKey: DeviceKey | undefined) =>
+            selectListedWalletAssetNetworkSymbol(
+                state,
+                selectRoutedAssetKey(state, deviceKey),
+                deviceKey,
+            ),
     ],
     (
         assetAccounts,

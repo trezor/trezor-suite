@@ -6,6 +6,7 @@ import {
 } from '@suite/message-system';
 import { SuiteSyncSettings, suiteSyncErrorHandler } from '@suite/suite-sync';
 import { AppsEmbeddingSwitch } from '@suite-app/apps-embedding-demo';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Context } from '@suite-common/message-system';
 import { type SuiteSyncUpdateError } from '@suite-common/suite-sync-storage';
 import { type EnsureWalletSuiteSyncOnErrors } from '@suite-common/suite-sync-types';
@@ -51,6 +52,7 @@ import {
     SettingsLayout,
     TriggerActivityNotification,
     useIsContentBelowBreakpoint,
+    useSelector,
 } from '@trezor/suite';
 import { breakpoints } from '@trezor/theme';
 
@@ -59,6 +61,7 @@ import { ReduxLogger } from '../SettingsDebug/ReduxLogger';
 export const SettingsDebugPage = () => {
     const { dispatch } = useServices(injectDispatch);
     const hasContentBelowTabletWidth = useIsContentBelowBreakpoint(breakpoints.laptop);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     type HandleWipeSuiteSyncLabelsErrorParams = {
         error: EnsureWalletSuiteSyncOnErrors | SuiteSyncUpdateError;
@@ -81,11 +84,11 @@ export const SettingsDebugPage = () => {
             <ContextMessage context={Context.getSettings('debug')} />
 
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Debug">
-                <DebugGithubIssue />
+                <DebugGithubIssue deviceKey={selectedDeviceKey} />
                 {isDesktop() && <DebugWipeData />}
                 <DebugTriggerHighlight />
                 <DebugTriggerToast />
-                <TriggerActivityNotification />
+                <TriggerActivityNotification deviceKey={selectedDeviceKey} />
                 <ReduxLogger />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Analytics">
@@ -113,7 +116,7 @@ export const SettingsDebugPage = () => {
                 <DebugCheckFirmwareAuthenticity />
                 <DebugClearDevicePersistentData />
                 <DebugN4w1Backup />
-                <DebugPingDevice />
+                <DebugPingDevice deviceKey={selectedDeviceKey} />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Testing">
                 <DebugThrowTestingError />
@@ -166,7 +169,7 @@ export const SettingsDebugPage = () => {
                 hasVerticalLayout={hasContentBelowTabletWidth}
                 title="Trezor Host Protocol"
             >
-                <DebugResetThpCredentials />
+                <DebugResetThpCredentials deviceKey={selectedDeviceKey} />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="TrezorConnect">
                 <DebugTrezorConnectLogs />
@@ -179,7 +182,10 @@ export const SettingsDebugPage = () => {
             >
                 <DebugFirmwareUpdateEnvironmentSelect />
             </SettingsSection>
-            <SuiteSyncSettings onError={handleWipeSuiteSyncLabelsError} />
+            <SuiteSyncSettings
+                deviceKey={selectedDeviceKey}
+                onError={handleWipeSuiteSyncLabelsError}
+            />
             <DebugQuotaManagerSettings />
             <DebugReferAFriendApi />
             <DebugPlatformEncryption />

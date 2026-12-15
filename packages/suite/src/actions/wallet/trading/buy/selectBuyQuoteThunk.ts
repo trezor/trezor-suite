@@ -3,6 +3,7 @@ import { type BuyTrade } from 'invity-api';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type TradingFormAccountRootState,
     buyThunks,
@@ -35,7 +36,11 @@ export const selectBuyQuoteThunk = createThunk<
     const buyInfo = selectTradingBuyInfo(getState());
     const quotesRequest = selectTradingBuyQuotesRequest(getState());
     const receiveAddress = selectTradingBuyReceiveAddress(getState());
-    const account = selectTradingFormAccount(getState(), 'buy');
+    const account = selectTradingFormAccount(
+        getState(),
+        'buy',
+        selectSelectedDeviceKey(getState()),
+    );
     const receiveAccount = selectTradingBuyReceiveAccount(getState());
 
     const provider = buyInfo && quote.exchange ? buyInfo.providerInfos[quote.exchange] : null;

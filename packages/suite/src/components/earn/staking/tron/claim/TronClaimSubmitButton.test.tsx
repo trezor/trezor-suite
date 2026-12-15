@@ -5,6 +5,7 @@ import { act, screen } from '@testing-library/react';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
 
 import {
+    DEVICE_KEY,
     TRON_DETAILS,
     ZERO_BALANCES,
     amount,
@@ -47,6 +48,7 @@ describe('TronClaimSubmitButton', () => {
         jest.setSystemTime(NOW_MS);
         jest.mocked(useTronStakeContext).mockReturnValue({
             account: trxAccount,
+            deviceKey: DEVICE_KEY,
             actions: { isSubmitting: false, pendingTxid: null, submitAction },
             fees: { composedLevels: { normal: { type: 'final' } } },
         } as unknown as ReturnType<typeof useTronStakeContext>);

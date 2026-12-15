@@ -5,6 +5,7 @@ import {
     selectWalletAssetHiddenReason,
     selectWalletAssetKey,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     DefinitionType,
     type TokenDefinitionsRootState,
@@ -39,7 +40,7 @@ export const AssetSettingsHideTokenAction = ({
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const hiddenReason = useSelector((state: AssetTableState) =>
-        selectWalletAssetHiddenReason(state, assetKey),
+        selectWalletAssetHiddenReason(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const areCoinDefinitionsLoaded = useSelector((state: TokenDefinitionsRootState) =>
         selectAreCoinDefinitionsLoaded(state, networkSymbol),

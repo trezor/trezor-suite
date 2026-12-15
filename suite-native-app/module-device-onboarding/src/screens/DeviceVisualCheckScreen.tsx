@@ -6,9 +6,9 @@ import { useSetAtom } from 'jotai';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectHasDeviceFirmwareInstalled,
     selectIsDeviceInitialized,
-    selectSelectedDevice,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
 import {
@@ -16,6 +16,7 @@ import {
     persistentDeviceDataActions,
     selectDeviceNeedsManualCheck,
 } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Box, Button, Text, TextButton, VStack } from '@suite-native/atoms';
 import { useCoinLabel } from '@suite-native/device';
@@ -37,15 +38,18 @@ import { HeaderUnderlineSvg } from '../components/HeaderUnderlineSvg';
 import { useNavigateAfterDeviceVisualCheck } from '../hooks/useNavigateAfterDeviceVisualCheck';
 
 type DeviceVisualCheckScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
     deviceModel: DeviceModelInternal;
 };
 
-const DeviceVisualCheckScreenContent = ({ deviceModel }: DeviceVisualCheckScreenContentProps) => {
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+const DeviceVisualCheckScreenContent = ({
+    deviceKey,
+    deviceModel,
+}: DeviceVisualCheckScreenContentProps) => {
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
-        selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
+        selectHasDeviceFirmwareInstalled(state, deviceKey),
     );
-    const coinLabel = useCoinLabel(selectedDeviceKey);
+    const coinLabel = useCoinLabel(deviceKey);
 
     return (
         <VStack spacing="sp32">
@@ -88,13 +92,19 @@ export const DeviceVisualCheckScreen = ({
 >) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const { deviceModel } = params;
-    const device = useSelector(selectSelectedDevice);
+    // Onboarding follows the selection on purpose. The device being set up is not remembered, so
+    // its entry is removed when it disconnects (firmware installation, wipe) and the reconnected
+    // device is a new entry with a new key: a key kept for the whole flow would stop naming it.
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const deviceId = device?.id;
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
-        selectHasDeviceFirmwareInstalled(state, device?.key),
+        selectHasDeviceFirmwareInstalled(state, selectedDeviceKey),
     );
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInitialized(state, device?.key),
+        selectIsDeviceInitialized(state, selectedDeviceKey),
     );
     const shouldDoDeviceVisualCheck = useSelector((state: PersistentDeviceDataRootState) =>
         selectDeviceNeedsManualCheck(state, device),
@@ -104,7 +114,7 @@ export const DeviceVisualCheckScreen = ({
 
     const resetOnboardingAnalytics = useSetAtom(resetOnboardingAnalyticsAtom);
 
-    const { navigateAfterDeviceVisualCheck } = useNavigateAfterDeviceVisualCheck();
+    const { navigateAfterDeviceVisualCheck } = useNavigateAfterDeviceVisualCheck(selectedDeviceKey);
 
     const handleConfirmButtonPress = () => {
         dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
@@ -176,7 +186,10 @@ export const DeviceVisualCheckScreen = ({
         <DeviceOnboardingScreenWithExitButton {...screenHeaderProps}>
             <VStack justifyContent="space-between" flex={1}>
                 <VStack spacing="sp32">
-                    <DeviceVisualCheckScreenContent deviceModel={deviceModel} />
+                    <DeviceVisualCheckScreenContent
+                        deviceKey={selectedDeviceKey}
+                        deviceModel={deviceModel}
+                    />
                     <TextButton
                         isUnderlined
                         onPress={handleDeviceLooksDifferentButtonPress}

@@ -4,6 +4,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { formatDurationStrict } from '@suite-common/suite-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
@@ -27,11 +28,12 @@ const buildAutoLockOption = (seconds: number, locale?: Locale) => ({
 });
 
 interface AutoLockProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const AutoLock = ({ isDeviceLocked }: AutoLockProps) => {
-    const { device } = useDevice();
+export const AutoLock = ({ deviceKey, isDeviceLocked }: AutoLockProps) => {
+    const { device } = useDevice(deviceKey);
     const locale = useConnectedDateFnsLocale();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const autoLockDelay = device?.features?.auto_lock_delay_ms;

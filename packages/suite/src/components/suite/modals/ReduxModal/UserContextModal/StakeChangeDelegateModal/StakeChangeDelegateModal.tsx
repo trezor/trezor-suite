@@ -5,6 +5,7 @@ import { AssetSymbol } from '@suite/assets';
 import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
@@ -50,7 +51,8 @@ export const StakeChangeDelegateModalLoaded = ({
     selectedAccount,
 }: StakeChangeDelegateModalLoadedProps) => {
     const { account } = selectedAccount;
-    const deviceStatus = useEarnDeviceStatus();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const deviceStatus = useEarnDeviceStatus(selectedDeviceKey);
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 

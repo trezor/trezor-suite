@@ -3,7 +3,12 @@ import { useIntl } from 'react-intl';
 
 import { Translation, messages } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDeviceButtonRequestsByPath, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceButtonRequestsByPath,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
@@ -14,7 +19,10 @@ import { beginOnboardingTutorialThunk } from '#src/actions/onboarding/onboarding
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const DeviceTutorialStep = () => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const buttonRequests = useSelector(state =>
         selectDeviceButtonRequestsByPath(state, device?.path),
     );

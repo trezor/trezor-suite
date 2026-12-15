@@ -2,8 +2,12 @@ import { useSelector } from 'react-redux';
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { selectSelectedDevice } from '@suite-common/device';
-import { selectDiscoveryForSelectedDevice } from '@suite-common/wallet-core';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
+import { type DiscoveryRootState, selectDiscovery } from '@suite-common/wallet-core';
 import {
     type PassphraseStackParamList,
     PassphraseStackRoutes,
@@ -26,10 +30,15 @@ import { PassphraseVerifyEmptyWalletScreen } from './screens/PassphraseVerifyEmp
 const PassphraseStack = createNativeStackNavigator<PassphraseStackParamList>();
 
 export const PassphraseStackNavigator = () => {
-    const selectedDevice = useSelector(selectSelectedDevice);
-    const discovery = useSelector(selectDiscoveryForSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
+    const discovery = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectDiscovery(state, selectedDeviceKey),
+    );
 
-    useRedirectOnPassphraseCompletion();
+    useRedirectOnPassphraseCompletion(selectedDeviceKey);
 
     if (!selectedDevice || !discovery) return null;
 
@@ -91,7 +100,7 @@ export const PassphraseStackNavigator = () => {
                     name={PassphraseStackRoutes.PassphraseMismatchAlert}
                     component={function PassphraseMismatchAlertScreen() {
                         return (
-                            <PassphraseMismatchAlert>
+                            <PassphraseMismatchAlert deviceKey={selectedDeviceKey}>
                                 <PassphraseLoadingScreen />
                             </PassphraseMismatchAlert>
                         );

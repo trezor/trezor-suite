@@ -3,10 +3,12 @@ import { type ReactNode } from 'react';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectDeviceLabelOrName,
     selectIsDeviceBackedUp,
-    selectSelectedDevice,
-    selectSelectedDeviceLabelOrName,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner, Card, Checkbox, Column, H4, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { WarningIcon } from '@trezor/icons';
@@ -23,6 +25,7 @@ type StepCheckSeedProps = {
     resetReducer: () => void;
     install: () => void;
     modalHeading: ReactNode;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const StepCheckSeed = ({
@@ -33,15 +36,16 @@ export const StepCheckSeed = ({
     resetReducer,
     install,
     modalHeading,
+    deviceKey,
 }: StepCheckSeedProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, device?.key));
     const isDeviceBackedUp = useSelector(state => selectIsDeviceBackedUp(state, device?.key));
 
     const { dispatch } = useServices(injectDispatch);
 
     if (!device?.connected || !device?.features) {
-        return <PrerequisitesGuide />;
+        return <PrerequisitesGuide deviceKey={device?.key} />;
     }
 
     const getContent = () => {

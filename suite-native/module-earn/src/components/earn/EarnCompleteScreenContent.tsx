@@ -2,13 +2,14 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events as sharedEvents } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import {
     type EarnFeedbackContext,
     type Rating,
     buildUserFeedbackData,
     sendFeedbackThunk,
 } from '@suite-common/feedback';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type WrappedNativeFlowType,
     YIELD_FLOW_TYPES,
@@ -78,6 +79,7 @@ export type EarnCompleteSummaryRow = {
 type EarnCompleteScreenType = YieldFlowType | WrappedNativeFlowType | EarnFormDraftPrefix;
 
 type EarnCompleteScreenContentProps = {
+    deviceKey: DeviceKey | undefined;
     buttonTranslationId: TxKeyPath;
     onButtonPress: () => void;
     rows: EarnCompleteSummaryRow[];
@@ -88,6 +90,7 @@ type EarnCompleteScreenContentProps = {
 };
 
 export const EarnCompleteScreenContent = ({
+    deviceKey,
     buttonTranslationId,
     onButtonPress,
     rows,
@@ -98,7 +101,7 @@ export const EarnCompleteScreenContent = ({
 }: EarnCompleteScreenContentProps) => {
     const { applyStyle } = useNativeStyles();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const { feature, vaultId, productId, networkSymbol, tokenSymbols } = feedbackContext;
 

@@ -20,12 +20,16 @@ export const HomeAssetEmptyState = ({ deviceKey, kind }: HomeAssetEmptyStateProp
     const getContent = (): ReactNode => {
         switch (kind) {
             case 'noNetworkEnabled':
-                return <HomeAssetDiscoveryException type="discovery-empty" />;
+                return <HomeAssetDiscoveryException type="discovery-empty" deviceKey={deviceKey} />;
             case 'discoveryFailed':
             case 'passphraseCancelled':
-                return <HomeAssetDiscoveryException type="discovery-failed" />;
+                return (
+                    <HomeAssetDiscoveryException type="discovery-failed" deviceKey={deviceKey} />
+                );
             case 'deviceUnavailable':
-                return <HomeAssetDiscoveryException type="device-unavailable" />;
+                return (
+                    <HomeAssetDiscoveryException type="device-unavailable" deviceKey={deviceKey} />
+                );
             case 'loading':
                 return <EmptyWalletSkeleton />;
             case 'emptyWallet':

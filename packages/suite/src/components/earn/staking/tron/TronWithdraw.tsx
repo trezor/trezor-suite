@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -10,10 +11,11 @@ import { TronWithdrawForm } from './withdraw/TronWithdrawForm';
 
 interface TronWithdrawProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 }
 
-export const TronWithdraw = ({ account }: TronWithdrawProps) => {
-    const context = useTronStakeFlow({ account, flow: 'withdraw' });
+export const TronWithdraw = ({ account, deviceKey }: TronWithdrawProps) => {
+    const context = useTronStakeFlow({ account, deviceKey, flow: 'withdraw' });
     const { step } = context.actions;
 
     return (
@@ -23,6 +25,7 @@ export const TronWithdraw = ({ account }: TronWithdrawProps) => {
                     {step === 'complete' ? (
                         <TronStakeComplete
                             account={account}
+                            deviceKey={deviceKey}
                             flow="withdraw"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_WITHDRAW_COMPLETE" />}

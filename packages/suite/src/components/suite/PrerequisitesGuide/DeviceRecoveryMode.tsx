@@ -3,6 +3,7 @@ import { type MouseEventHandler } from 'react';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { selectRecoveryStatus } from '@suite/recovery';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { TrezorBodyIcon } from '@trezor/icons';
@@ -12,11 +13,15 @@ import { rerunRecoveryThunk } from '#src/actions/onboarding/onboardingActions';
 import { TroubleshootingTips } from '#src/components/suite/troubleshooting/TroubleshootingTips';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const DeviceRecoveryMode = () => {
+type DeviceRecoveryModeProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceRecoveryMode = ({ deviceKey }: DeviceRecoveryModeProps) => {
     const recoveryStatus = useSelector(selectRecoveryStatus);
     const { dispatch } = useServices(injectDispatch);
 
-    const { isLocked } = useDevice();
+    const { isLocked } = useDevice(deviceKey);
 
     if (recoveryStatus === 'in-progress') {
         return null;

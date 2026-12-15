@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     cancelDiscoveryForRestartThunk,
     runDiscoveryThunk,
@@ -34,7 +38,10 @@ export const PassphraseEmptyWalletScreen = () => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
 
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const handleTryAgain = () => {
         if (device) {
@@ -54,6 +61,7 @@ export const PassphraseEmptyWalletScreen = () => {
 
     return (
         <PassphraseContentScreenWrapper
+            deviceKey={selectedDeviceKey}
             title={<Translation id="modulePassphrase.emptyPassphraseWallet.title" />}
         >
             <Card style={applyStyle(cardStyle)}>

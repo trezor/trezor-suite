@@ -1,6 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { type SelectedAccountState, selectFullSelectedAccount } from '@suite/account';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     selectAccountTransactionsWithNulls,
     selectIsAccountTransactionListShown,
@@ -34,10 +36,11 @@ const Layout = ({ selectedAccount, children }: LayoutProps) => (
 
 type TransactionsPageTopProps = {
     selectedAccount: Extract<SelectedAccountState, { status: 'loaded' }>;
+    deviceKey: DeviceKey | undefined;
 };
 
 /** The top of the page as it was: the balance, the graph where the network has one, the trade box. */
-const TransactionsPageTop = ({ selectedAccount }: TransactionsPageTopProps) => {
+const TransactionsPageTop = ({ selectedAccount, deviceKey }: TransactionsPageTopProps) => {
     const { account } = selectedAccount;
 
     if (isNetworkWithGraphFeature(account.symbol, account.backendType)) {
@@ -47,7 +50,7 @@ const TransactionsPageTop = ({ selectedAccount }: TransactionsPageTopProps) => {
                     <AccountOverviewBalance selectedAccount={selectedAccount} />
                     <TransactionSummary account={account} />
                 </Column>
-                <TradeBox account={account} />
+                <TradeBox account={account} deviceKey={deviceKey} />
             </>
         );
     }
@@ -55,7 +58,7 @@ const TransactionsPageTop = ({ selectedAccount }: TransactionsPageTopProps) => {
     return (
         <Column gap={20}>
             <AccountOverviewBalance selectedAccount={selectedAccount} />
-            <TradeBox account={account} />
+            <TradeBox account={account} deviceKey={deviceKey} />
         </Column>
     );
 };
@@ -70,6 +73,7 @@ type TransactionsPageProps = {
 
 export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
     const selectedAccount = useSelector(selectFullSelectedAccount);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const accountKey = selectedAccount.account?.key || null;
     const accountTransactions = useSelector(state =>
         selectAccountTransactionsWithNulls(state, accountKey),
@@ -116,7 +120,12 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
         return (
             <Layout selectedAccount={selectedAccount}>
                 <TronResources account={account} />
-                {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
+                {topSection ?? (
+                    <TransactionsPageTop
+                        selectedAccount={selectedAccount}
+                        deviceKey={selectedDeviceKey}
+                    />
+                )}
                 <SolanaLimitedHistoryBanner account={account} />
                 <SingleAccountTransactionList account={account} symbol={account.symbol} />
             </Layout>
@@ -144,7 +153,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
                 <AccountOverviewBalance selectedAccount={selectedAccount} />
                 {emptyState}
             </Column>
-            <TradeBox account={account} />
+            <TradeBox account={account} deviceKey={selectedDeviceKey} />
         </Layout>
     );
 };

@@ -5,9 +5,10 @@ import { useNavigation } from '@react-navigation/native';
 import {
     type DeviceRootState,
     deviceActions,
+    selectDeviceByKey,
     selectIsDeviceConnected,
-    selectSelectedDevice,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -43,12 +44,20 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const DeviceAuthenticityCheckFailModalContent = () => {
+type DeviceAuthenticityCheckFailModalContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceAuthenticityCheckFailModalContent = ({
+    deviceKey,
+}: DeviceAuthenticityCheckFailModalContentProps) => {
     const navigation = useNavigation<NavigationProps>();
     const navigateToInitialScreen = useNavigateToInitialScreen();
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, deviceKey),
+    );
     const isDeviceConnected = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnected(state, selectedDevice?.key),
+        selectIsDeviceConnected(state, deviceKey),
     );
     const { dispatch } = useServices(injectDispatch);
 

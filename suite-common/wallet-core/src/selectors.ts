@@ -2,11 +2,10 @@ import {
     type DeviceRootState,
     selectDeviceKeyByStaticSessionId,
     selectHasOnlyPortfolioDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import {
     type Network,
     getNetwork,
@@ -65,11 +64,7 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<WalletCoreCompoun
  * Edge cases: accounts failed to be discovered, or remembered accounts no longer supported by the device.
  */
 export const selectAllAccountsToList = createMemoizedSelector(
-    [
-        selectVisibleDeviceAccounts,
-        (state: DeviceRootState & NetworksRootState & WalletSettingsRootState) =>
-            selectEnabledSupportedNetworks(state, selectSelectedDeviceKey(state)),
-    ],
+    [selectVisibleDeviceAccounts, selectEnabledSupportedNetworks],
     (accounts, enabledSupportedNetworks) => {
         const filteredAccounts = accounts.filter(({ symbol }) =>
             enabledSupportedNetworks.includes(symbol),
@@ -162,7 +157,7 @@ export const selectShowRediscoverButton = (
     const staticSessionId = device?.state?.staticSessionId;
     if (!staticSessionId) return false;
 
-    if (selectHasRunningDiscovery(state)) return false;
+    if (selectHasRunningDiscovery(state, device.key)) return false;
 
     const symbols = selectEnabledSupportedNetworks(state, device.key);
     const accounts = selectAccountsByDeviceState(state, staticSessionId);
@@ -185,7 +180,7 @@ export const selectRediscoveryReason = (
     state: WalletCoreCompoundRootState,
     device: TrezorDevice,
 ): RediscoveryReason | undefined => {
-    if (selectHasRunningDiscovery(state)) return undefined;
+    if (selectHasRunningDiscovery(state, device.key)) return undefined;
 
     const staticSessionId = device.state?.staticSessionId;
     if (!staticSessionId || !device.discovered) return 'device-connect';
@@ -241,11 +236,16 @@ export const selectHasOnlyEmptyPortfolioTracker = createMemoizedSelector(
  */
 export const selectIsTxOutputInternal = createMemoizedSelector(
     [
-        selectDeviceAccountsByNetworkSymbol,
+        (
+            state: WalletCoreCompoundRootState,
+            symbol: NetworkSymbol | undefined,
+            _output: TransactionReviewOutput | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectDeviceAccountsByNetworkSymbol(state, symbol ?? null, deviceKey),
         (
             _state: WalletCoreCompoundRootState,
-            symbol?: NetworkSymbol,
-            output?: TransactionReviewOutput,
+            symbol: NetworkSymbol | undefined,
+            output: TransactionReviewOutput | undefined,
         ) => ({
             symbol,
             output,

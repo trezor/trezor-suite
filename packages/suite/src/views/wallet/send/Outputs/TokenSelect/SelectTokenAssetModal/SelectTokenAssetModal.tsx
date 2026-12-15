@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { Translation, useTranslation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { type Timestamp } from '@suite-common/wallet-types';
@@ -22,6 +23,7 @@ import { useListScrollReset } from '#src/components/suite/asset-picker/hooks/use
 import { type AssetPickerListItem } from '#src/components/suite/asset-picker/types';
 import { createTokenOption } from '#src/components/suite/asset-picker/utils/assetOptions';
 import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import { type TokensWithRates } from '#src/utils/wallet/tokenUtils';
 
@@ -60,6 +62,7 @@ export function SelectTokenAssetModal({
 
     const { translationString } = useTranslation();
     const { dispatch } = useServices(injectDispatch);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const [search, setSearch] = useState('');
     const { expandedGroupKeys, toggleGroup } = useExpandableGroups();
@@ -221,6 +224,7 @@ export function SelectTokenAssetModal({
             <Divider margin={{ top: 16 }} />
 
             <AssetsListEmpty
+                deviceKey={selectedDeviceKey}
                 isEmpty={filteredOptions.length === 0}
                 heading="TR_TOKEN_NOT_FOUND"
                 description={search ? 'TR_TOKEN_TRY_DIFFERENT_SEARCH' : undefined}

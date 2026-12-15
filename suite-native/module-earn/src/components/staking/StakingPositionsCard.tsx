@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceStakingPositionEntries } from '@suite-common/earn-staking';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    type StakingDeviceRootState,
+    selectDeviceStakingPositionEntries,
+} from '@suite-common/earn-staking';
 import {
     Box,
     Card,
@@ -19,7 +23,9 @@ import { StakingPositionsIcons } from './StakingPositionsIcons';
 export const StakingPositionsCard = () => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
-    const positionEntries = useSelector(selectDeviceStakingPositionEntries);
+    const positionEntries = useSelector((state: StakingDeviceRootState) =>
+        selectDeviceStakingPositionEntries(state, selectSelectedDeviceKey(state)),
+    );
 
     if (positionEntries.length === 0) return null;
 

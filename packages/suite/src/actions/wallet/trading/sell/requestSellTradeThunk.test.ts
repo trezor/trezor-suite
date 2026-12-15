@@ -1,6 +1,7 @@
 import { type CryptoId, type SellFiatTrade } from 'invity-api';
 
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialState as tradingInitialState } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
@@ -55,6 +56,7 @@ jest.mock('../tradingCommonActions', () => ({
 }));
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ACCOUNT: Account = mockWalletAccount({
     symbol: asNetworkSymbol('btc'),
@@ -76,7 +78,9 @@ const QUOTE: SellFiatTrade = {
 const buildStore = (accounts: Account[] = [ACCOUNT]) =>
     createTestCompositionRoot<RequestSellTradeThunkDeps, RequestSellTradeThunkState>({
         preloadedState: {
-            device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
+            device: {
+                selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: DEVICE_STATE } },
+            },
             tokenDefinitions: {},
             wallet: {
                 accounts,

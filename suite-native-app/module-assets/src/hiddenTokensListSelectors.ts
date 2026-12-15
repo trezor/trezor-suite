@@ -3,6 +3,7 @@ import {
     type HiddenTokenReason,
     selectHiddenAssetKeys,
 } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -25,8 +26,10 @@ const toSectionEntries = (
 
 export const selectHiddenTokensListEntries = createMemoizedSelector(
     [
-        (state: AssetTableState) => selectHiddenAssetKeys(state, 'hiddenByUser'),
-        (state: AssetTableState) => selectHiddenAssetKeys(state, 'unrecognized'),
+        (state: AssetTableState, deviceKey: DeviceKey | undefined) =>
+            selectHiddenAssetKeys(state, 'hiddenByUser', undefined, deviceKey),
+        (state: AssetTableState, deviceKey: DeviceKey | undefined) =>
+            selectHiddenAssetKeys(state, 'unrecognized', undefined, deviceKey),
     ],
     (hiddenByUserAssetKeys, unrecognizedAssetKeys): readonly HiddenTokensListEntry[] => [
         ...toSectionEntries('hiddenByUser', hiddenByUserAssetKeys),

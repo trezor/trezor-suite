@@ -1,6 +1,7 @@
 import { Pressable } from 'react-native';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type WithSuiteSyncAndDeviceState,
     selectIsSuiteSyncDebugEnabled,
@@ -12,7 +13,7 @@ import { HStack, Radio, Text } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
-import { selectIsLabellingAllowed } from '@suite-native/labeling';
+import { type CombinedLabelingState, selectIsLabellingAllowed } from '@suite-native/labeling';
 import { WalletLabel } from '@suite-native/wallet';
 import { parseStaticSessionId } from '@trezor/device-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -64,7 +65,9 @@ const labelStyle = prepareNativeStyle(() => ({
 }));
 
 const SuiteSyncWalletDebug = ({ device }: { device?: TrezorDevice }) => {
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
     const isSuiteSyncDebugEnabled = useSelector(selectIsSuiteSyncDebugEnabled);
 
     const deviceStaticSessionId = device?.state?.staticSessionId;

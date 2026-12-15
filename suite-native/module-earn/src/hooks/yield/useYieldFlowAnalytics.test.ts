@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationInitialState } from '@suite-native/device-authorization';
@@ -25,7 +26,9 @@ const renderFlowAnalytics = async (
         services,
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
-            device: { selectedDevice: { connected: isDeviceConnected } },
+            device: {
+                selectedDevice: { key: asDeviceKey('device-key'), connected: isDeviceConnected },
+            },
         },
     });
 

@@ -3,10 +3,18 @@ import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
 
-import { selectShouldDisplayDeviceCompromised } from '@suite/authenticity-checks';
+import {
+    type AuthenticityChecksRootState,
+    selectShouldDisplayDeviceCompromised,
+} from '@suite/authenticity-checks';
 import { TrafficLightOffset } from '@suite/macos';
 import { suiteSettingsActions } from '@suite/settings';
-import { selectIsAnyDeviceSelected, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectIsAnyDeviceSelected,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Icon, ResizableBox, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { TrezorLogoIcon } from '@trezor/icons';
@@ -218,8 +226,13 @@ type DefaultSidebarProps = { showAccounts?: boolean };
 
 export const DefaultSidebar = ({ showAccounts = true }: DefaultSidebarProps) => {
     const { isSidebarCollapsed } = useResponsiveContext();
-    const shouldDisplayDeviceCompromised = useSelector(selectShouldDisplayDeviceCompromised);
-    const selectedDevice = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const selectedDevice = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
+    const shouldDisplayDeviceCompromised = useSelector((state: AuthenticityChecksRootState) =>
+        selectShouldDisplayDeviceCompromised(state, selectedDevice?.key),
+    );
 
     const showAccountsAndIsDeviceReady =
         !shouldDisplayDeviceCompromised && selectedDevice?.mode === 'normal' && showAccounts;
@@ -227,10 +240,12 @@ export const DefaultSidebar = ({ showAccounts = true }: DefaultSidebarProps) => 
     return (
         <Sidebar>
             <Navigation deviceKey={selectedDevice?.key} />
-            <HorizontalSpacer>{showAccountsAndIsDeviceReady && <AccountsMenu />}</HorizontalSpacer>
+            <HorizontalSpacer>
+                {showAccountsAndIsDeviceReady && <AccountsMenu deviceKey={selectedDeviceKey} />}
+            </HorizontalSpacer>
             {!isSidebarCollapsed && <SidebarBanners deviceKey={selectedDevice?.key} />}
             <BottomNavigation />
-            <QuickActions isSidebarCollapsed={isSidebarCollapsed} />
+            <QuickActions deviceKey={selectedDeviceKey} isSidebarCollapsed={isSidebarCollapsed} />
         </Sidebar>
     );
 };

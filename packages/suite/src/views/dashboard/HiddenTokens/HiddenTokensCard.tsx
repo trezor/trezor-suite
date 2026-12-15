@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { type HiddenTokenReason, selectHiddenAssetKeys } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Box, Card, Column, Divider, Row, Text, VirtualizedList } from '@trezor/components';
@@ -41,7 +42,9 @@ export const HiddenTokensCard = ({
     accountKey,
     'data-testid': dataTestId,
 }: HiddenTokensCardProps) => {
-    const assetKeys = useSelector(state => selectHiddenAssetKeys(state, reason, accountKey));
+    const assetKeys = useSelector(state =>
+        selectHiddenAssetKeys(state, reason, accountKey, selectSelectedDeviceKey(state)),
+    );
     const [assetKeyToUnhide, setAssetKeyToUnhide] = useState<WalletAssetKey>();
     const items = assetKeys.map(assetKey => ({ assetKey, height: ITEM_HEIGHT }));
     const getItemKey = (item: HiddenTokenItem) => item.assetKey;

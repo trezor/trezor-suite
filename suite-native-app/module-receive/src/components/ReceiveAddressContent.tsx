@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { type DeviceRootState, selectIsPortfolioTrackerDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectIsPortfolioTrackerDevice,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { selectCurrentFreshAddress } from '@suite-common/receive';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectDeviceKeyByAccountKey } from '@suite-common/wallet-core';
@@ -14,7 +18,10 @@ import {
     selectIsAccountDiscoveryFailed,
 } from '@suite-native/accounts';
 import { ErrorMessage, ScreenFooterGradient, VStack } from '@suite-native/atoms';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import {
+    type NativeDeviceRootState,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
+} from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
 import { type CloseActionType, Screen } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
@@ -62,8 +69,11 @@ export const ReceiveAddressContent = ({
         }, [accountKey, dispatch, initializedAccountKey]),
     );
 
-    const hasFirmwareAuthenticityCheckHardFailed = useSelector(
-        selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
+    const hasFirmwareAuthenticityCheckHardFailed = useSelector((state: NativeDeviceRootState) =>
+        selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey(
+            state,
+            selectSelectedDeviceKey(state),
+        ),
     );
     // The device of the account verifies its address, whichever device is selected.
     const isPortfolioTrackerDevice = useSelector((state: AccountsRootState & DeviceRootState) =>

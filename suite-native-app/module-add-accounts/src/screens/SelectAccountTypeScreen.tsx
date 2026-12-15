@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useSelector } from 'react-redux';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type AccountType } from '@suite-common/wallet-config';
 import {
     type AddCoinEnabledAccountType,
@@ -99,7 +101,10 @@ export const SelectAccountTypeScreen = ({
     const insets = useBannerAwareSafeAreaInsets();
     const { applyStyle, utils } = useNativeStyles();
 
-    const { getAvailableAccountTypesForNetworkSymbol, addCoinAccount } = useAddCoinAccount();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+
+    const { getAvailableAccountTypesForNetworkSymbol, addCoinAccount } =
+        useAddCoinAccount(selectedDeviceKey);
 
     const [selectedAccountType, setSelectedAccountType] = useState<AccountType>(defaultType);
 

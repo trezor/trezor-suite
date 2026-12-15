@@ -3,7 +3,11 @@ import { type ReactNode } from 'react';
 import { selectBackup, selectBackupStatus } from '@suite/backup';
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { Column, Image, Modal, Text } from '@trezor/components';
 import { CheckIcon, WarningIcon } from '@trezor/icons';
@@ -29,9 +33,12 @@ const getEdgeCaseModalHeading = (unfinishedBackup?: boolean) => {
 export const Backup = ({
     onCancel,
 }: ForegroundAppProps): NonNullable<ReactNode> /* NonNullable return type is required here to prevent default return from switch-case */ => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const backup = useSelector(selectBackup);
-    const backupStatus = useSelector(selectBackupStatus);
+    const backupStatus = useSelector(state => selectBackupStatus(state, device?.key));
 
     const isDeviceUnavailable = !isDeviceAcquired(device) || !device.connected;
 
@@ -97,7 +104,13 @@ export const Backup = ({
 
     switch (backupStatus) {
         case 'initial':
-            return <BackupStep1Initial onCancel={onCancel} backup={backup} />;
+            return (
+                <BackupStep1Initial
+                    onCancel={onCancel}
+                    backup={backup}
+                    deviceKey={selectedDeviceKey}
+                />
+            );
         case 'in-progress':
             return <BackupStep2InProgress onCancel={onCancel} />;
         case 'finished':

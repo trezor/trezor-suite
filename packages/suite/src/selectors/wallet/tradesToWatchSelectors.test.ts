@@ -129,6 +129,7 @@ describe('selectDeviceTradesToWatchByAccount', () => {
 
         const result = selectDeviceTradesToWatchByAccount(
             buildState([btcBuy, ethExchange, btcSell]),
+            selectedDevice.key,
         );
 
         expect(result).toEqual([
@@ -154,7 +155,9 @@ describe('selectDeviceTradesToWatchByAccount', () => {
             }),
         ];
 
-        expect(selectDeviceTradesToWatchByAccount(buildState(trades))).toEqual([]);
+        expect(selectDeviceTradesToWatchByAccount(buildState(trades), selectedDevice.key)).toEqual(
+            [],
+        );
     });
 
     it('skips trades whose account does not belong to the selected device', () => {
@@ -176,7 +179,9 @@ describe('selectDeviceTradesToWatchByAccount', () => {
             }),
         ];
 
-        expect(selectDeviceTradesToWatchByAccount(buildState(trades))).toEqual([]);
+        expect(selectDeviceTradesToWatchByAccount(buildState(trades), selectedDevice.key)).toEqual(
+            [],
+        );
     });
 
     it('returns the same empty array reference when there is nothing to watch', () => {
@@ -186,8 +191,8 @@ describe('selectDeviceTradesToWatchByAccount', () => {
             accountKey: btcAccount.key,
         });
 
-        const first = selectDeviceTradesToWatchByAccount(buildState([trade]));
-        const second = selectDeviceTradesToWatchByAccount(buildState([]));
+        const first = selectDeviceTradesToWatchByAccount(buildState([trade]), selectedDevice.key);
+        const second = selectDeviceTradesToWatchByAccount(buildState([]), selectedDevice.key);
 
         expect(first).toBe(second);
     });

@@ -1,5 +1,6 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TRON_FLOW_STEPS, type TronStakeStepId } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, StepList, type StepListItemState, Text } from '@trezor/components';
@@ -14,10 +15,11 @@ import { TronVoteStepTitle } from './vote/TronVoteStepTitle';
 
 interface TronStakeProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 }
 
-export const TronStake = ({ account }: TronStakeProps) => {
-    const context = useTronStakeFlow({ account, flow: 'stake' });
+export const TronStake = ({ account, deviceKey }: TronStakeProps) => {
+    const context = useTronStakeFlow({ account, deviceKey, flow: 'stake' });
     const { step } = context.actions;
 
     const stakeSteps: readonly TronStakeStepId[] = TRON_FLOW_STEPS.stake;
@@ -39,6 +41,7 @@ export const TronStake = ({ account }: TronStakeProps) => {
                     {step === 'complete' ? (
                         <TronStakeComplete
                             account={account}
+                            deviceKey={deviceKey}
                             flow="stake"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_STAKE_COMPLETE" />}

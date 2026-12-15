@@ -5,10 +5,11 @@ import { useSetAtom } from 'jotai';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceEntropyCheckSupported,
-    selectSelectedDevice,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectIsFirmwareUpdateRequiredInApp } from '@suite-native/device';
 import { ConfirmFirmwareUpdateScreenFooter, FirmwareVersionCard } from '@suite-native/firmware';
 import { Translation } from '@suite-native/intl';
@@ -26,10 +27,10 @@ import { useNavigateToNextScreenAfterFirmwareInstallation } from '../hooks/useNa
  * Whether the user may skip the offered firmware update and continue the onboarding with the current firmware.
  * Intentionally slightly differs from Desktop/Web implementation in packages/suite/src/views/onboarding/steps/FirmwareStep/FirmwareInitialStep.tsx:
  */
-const selectCanSkipFirmwareUpdate = (state: DeviceRootState) => {
+const selectCanSkipFirmwareUpdate = (state: DeviceRootState, deviceKey: DeviceKey | undefined) => {
     // Only an optional update ('outdated') can be skipped. 'required' is a distinct firmware status, not a subset
     // of 'outdated', so firmware which Connect marks as required can never be skipped.
-    const selectedDevice = selectSelectedDevice(state);
+    const selectedDevice = selectDeviceByKey(state, deviceKey);
     if (selectedDevice?.firmware !== 'outdated') return false;
 
     // Partially overlaps with the firmware 'required' above but the Mobile app has its own minimal supported FW versions, on top of those required by Connect.
@@ -47,13 +48,15 @@ export const ConfirmFirmwareUpdateScreen = ({
     DeviceOnboardingStackParamList,
     DeviceOnboardingStackRoutes.ConfirmFirmwareUpdate
 >) => {
-    const canSkipFirmwareUpdate = useSelector(selectCanSkipFirmwareUpdate);
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const canSkipFirmwareUpdate = useSelector((state: DeviceRootState) =>
+        selectCanSkipFirmwareUpdate(state, selectedDeviceKey),
+    );
 
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
 
     const { navigateToNextScreenAfterFirmwareInstallation } =
-        useNavigateToNextScreenAfterFirmwareInstallation();
+        useNavigateToNextScreenAfterFirmwareInstallation(selectedDeviceKey);
 
     const handleUpdateConfirmation = () => {
         navigation.replace(DeviceOnboardingStackRoutes.FirmwareInfo);

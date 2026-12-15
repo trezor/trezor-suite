@@ -1,7 +1,9 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Box } from '@suite-native/atoms';
 import {
+    type CombinedLabelingState,
     EditableLabelLayout,
     LabelEditForm,
     selectIsLabellingAllowed,
@@ -13,7 +15,9 @@ type SendFormLabelEditableProps = {
 };
 
 export const SendFormLabelEditable = ({ onLabelChange, label }: SendFormLabelEditableProps) => {
-    const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
+    const isLabellingAllowed = useSelector((state: CombinedLabelingState) =>
+        selectIsLabellingAllowed(state, selectSelectedDeviceKey(state)),
+    );
 
     if (!isLabellingAllowed) return null;
 

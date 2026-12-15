@@ -1,13 +1,15 @@
 import { type JSX } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectRouterApp } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type RouterRootState, selectRouterApp } from '@suite/router';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectThpStep } from '@suite-common/thp';
 
 import { ThpPairingStep } from '#src/components/onboarding/ThpPairingStep/ThpPairingStep';
 import { ID_BACKUP_TYPE_STEP, ID_CREATE_OR_RECOVER } from '#src/constants/onboarding/steps';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
+import { type SuiteRootState } from '#src/reducers/suite/suiteReducer';
 import { selectPrerequisite } from '#src/selectors/suite/suiteSelectors';
 
 import { DeviceDifferentStep } from './DeviceDifferentStep';
@@ -16,14 +18,17 @@ import { ShowPinMatrixStep } from './ShowPinMatrixStep';
 
 type UnexpectedStateProps = {
     children: JSX.Element;
+    deviceKey: DeviceKey | undefined;
 };
 
 /**
  * This component handles unexpected device states across various steps in the onboarding.
  */
-export const UnexpectedState = ({ children }: UnexpectedStateProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const prerequisite = useSelector(selectPrerequisite);
+export const UnexpectedState = ({ children, deviceKey }: UnexpectedStateProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const prerequisite = useSelector((state: SuiteRootState & RouterRootState & DeviceRootState) =>
+        selectPrerequisite(state, device?.key),
+    );
     const thpStep = useSelector(selectThpStep);
     const isOnboardingRoute = useSelector(selectRouterApp) === 'onboarding';
 
@@ -31,14 +36,14 @@ export const UnexpectedState = ({ children }: UnexpectedStateProps) => {
         useOnboarding();
 
     if (!isActive || !isOnboardingRoute) {
-        return <DeviceDisconnectedStep />;
+        return <DeviceDisconnectedStep deviceKey={device?.key} />;
     }
 
     // After the PIN is set it may happen that it takes too long for an user to finish the onboarding process.
     // Then the device will get auto locked and requests to show a PIN matrix next before changing its setting.
     // (which could happen on Final step where we set device name and homescreen)
     if (activeStepId !== 'set-pin' && showPinMatrix) {
-        return <ShowPinMatrixStep />;
+        return <ShowPinMatrixStep deviceKey={deviceKey} />;
     }
 
     const isDeviceDifferent = prevDeviceId && device?.id && prevDeviceId !== device.id;
@@ -60,10 +65,10 @@ export const UnexpectedState = ({ children }: UnexpectedStateProps) => {
     if (prerequisite && activeStep?.prerequisites?.includes(prerequisite)) {
         // ThpPairingStep renders default view. we want to show it only if thpStep is set
         if (thpStep && prerequisite === 'device-thp-locked') {
-            return <ThpPairingStep />;
+            return <ThpPairingStep deviceKey={deviceKey} />;
         }
 
-        return <DeviceDisconnectedStep />;
+        return <DeviceDisconnectedStep deviceKey={device?.key} />;
     }
 
     return children;

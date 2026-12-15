@@ -1,6 +1,7 @@
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { deviceActions } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { ejectAllWalletsThunk } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -62,8 +63,12 @@ export const RetryButton = ({ onClick }: DismissButtonProps) => (
     </SecurityCheckButton>
 );
 
-export const DismissFwAuthenticityCheckButton = () => {
-    const { device } = useDevice();
+type DeviceCtaProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DismissFwAuthenticityCheckButton = ({ deviceKey }: DeviceCtaProps) => {
+    const { device } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     // device.id should always defined at this point, but if it weren't, fail-close by disabling dismissing.
@@ -77,8 +82,8 @@ export const DismissFwAuthenticityCheckButton = () => {
     return <DismissButton onClick={goToSuite} />;
 };
 
-const DismissDiscoveryEntropyCheckButton = () => {
-    const { device } = useDevice();
+const DismissDiscoveryEntropyCheckButton = ({ deviceKey }: DeviceCtaProps) => {
+    const { device } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     // device incl. its id should always defined at this point, but if it weren't, fail-close by disabling dismissing.
@@ -94,16 +99,16 @@ const DismissDiscoveryEntropyCheckButton = () => {
     return <DismissButton onClick={goToSuite} />;
 };
 
-export const DiscoveryEntropyCheckCtas = () => (
+export const DiscoveryEntropyCheckCtas = ({ deviceKey }: DeviceCtaProps) => (
     <>
-        <DismissDiscoveryEntropyCheckButton />
+        <DismissDiscoveryEntropyCheckButton deviceKey={deviceKey} />
         <EntropyCheckSupportButton />
     </>
 );
 
-export const FwAuthenticityChecksCtas = () => (
+export const FwAuthenticityChecksCtas = ({ deviceKey }: DeviceCtaProps) => (
     <>
-        <DismissFwAuthenticityCheckButton />
+        <DismissFwAuthenticityCheckButton deviceKey={deviceKey} />
         <FwAuthenticityCheckSupportButton />
     </>
 );

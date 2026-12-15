@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type WrappedNativeFlowType, type YieldFlowDisplayToken } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -12,6 +13,7 @@ import { buildYieldReviewPreview } from '../../utils/yield/yieldReviewOutputUtil
 type UseWrappedNativeReviewPreviewParams = {
     account: Account | null | undefined;
     amount: string | undefined;
+    deviceKey: DeviceKey | undefined;
     flowType: WrappedNativeFlowType;
     unsignedTransaction: string | undefined;
 };
@@ -19,10 +21,11 @@ type UseWrappedNativeReviewPreviewParams = {
 export const useWrappedNativeReviewPreview = ({
     account,
     amount,
+    deviceKey,
     flowType,
     unsignedTransaction,
 }: UseWrappedNativeReviewPreviewParams) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const wrappedNative = account ? getWrappedNativeToken(account.symbol) : undefined;
 
     const spentToken: YieldFlowDisplayToken | null = useMemo(() => {

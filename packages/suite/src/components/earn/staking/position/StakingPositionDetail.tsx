@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { gotoThunk, selectCanNavigate } from '@suite/router';
 import { useRefreshStakingProductInfo } from '@suite-common/earn-staking';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -12,11 +13,15 @@ import { EarnLayoutFallback } from '#src/views/earn/EarnLayoutFallback';
 import { StakingPositionDetailContent } from './StakingPositionDetailContent';
 import { useStakingRouteProductDescriptor } from './useStakingRouteProductDescriptor';
 
-export const StakingPositionDetail = () => {
+type StakingPositionDetailProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const StakingPositionDetail = ({ deviceKey }: StakingPositionDetailProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { account, routeParams, failure, productId, descriptor } =
         useStakingRouteProductDescriptor();
-    const isAccountPending = useIsRouteAccountPending();
+    const isAccountPending = useIsRouteAccountPending(deviceKey);
 
     useRefreshStakingProductInfo();
 

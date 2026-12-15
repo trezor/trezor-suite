@@ -7,9 +7,9 @@ import {
 } from '@suite/settings';
 import {
     getIsDeviceIdValid,
+    selectDeviceByKey,
     selectIsDiscoveryEntropyCheckDismissed,
     selectIsFirmwareAuthenticityCheckDismissed,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import {
     getFirmwareAuthenticityCheckErrors,
@@ -25,12 +25,16 @@ import {
     selectIsDiscoveryEntropyCheckFailed,
     selectIsEntropyCheckFailed,
 } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 
 import { SHOULD_ROUTER_APP_SKIP_AUTHENTICITY_CHECKS } from './config';
 import type { AuthenticityChecksRootState } from './types';
 
-export const selectFirmwareRevisionCheckErrorIfEnabled = (state: AuthenticityChecksRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectFirmwareRevisionCheckErrorIfEnabled = (
+    state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
     const { revisionCheckError } = getFirmwareAuthenticityCheckErrors(device);
     if (revisionCheckError === null) return null;
     if (getIsSkippedRevisionCheckError(revisionCheckError)) return null;
@@ -46,10 +50,15 @@ export const selectFirmwareRevisionCheckErrorIfEnabled = (state: AuthenticityChe
 
 export const selectShouldRetryFirmwareRevisionCheckError = (
     state: AuthenticityChecksRootState,
-): boolean => getIsRetriableRevisionCheckError(selectFirmwareRevisionCheckErrorIfEnabled(state));
+    deviceKey: DeviceKey | undefined,
+): boolean =>
+    getIsRetriableRevisionCheckError(selectFirmwareRevisionCheckErrorIfEnabled(state, deviceKey));
 
-export const selectFirmwareHashCheckErrorIfEnabled = (state: AuthenticityChecksRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectFirmwareHashCheckErrorIfEnabled = (
+    state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
     const { hashCheckError } = getFirmwareAuthenticityCheckErrors(device);
     if (hashCheckError === null) return null;
     if (getIsSkippedHashCheckError(hashCheckError)) return null;
@@ -82,9 +91,10 @@ export const selectFirmwareHashCheckErrorIfEnabled = (state: AuthenticityChecksR
  */
 export const selectIsFirmwareAuthenticityCheckEnabledAndHardFailed = (
     state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const revisionError = selectFirmwareRevisionCheckErrorIfEnabled(state);
-    const hashError = selectFirmwareHashCheckErrorIfEnabled(state);
+    const revisionError = selectFirmwareRevisionCheckErrorIfEnabled(state, deviceKey);
+    const hashError = selectFirmwareHashCheckErrorIfEnabled(state, deviceKey);
 
     return getIsHardRevisionCheckError(revisionError) || getIsHardHashCheckError(hashError);
 };
@@ -92,8 +102,11 @@ export const selectIsFirmwareAuthenticityCheckEnabledAndHardFailed = (
 /**
  * Return true if entropy check has failed and is not disabled via settings nor message system.
  */
-export const selectIsEntropyCheckEnabledAndFailed = (state: AuthenticityChecksRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectIsEntropyCheckEnabledAndFailed = (
+    state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
     const isEntropyCheckEnabled = selectIsEntropyCheckEnabled(state);
     const isDisabledByMessageSystem = selectIsFeatureDisabled(state, Feature.entropyCheck);
     const isEntropyCheckFailed = selectIsEntropyCheckFailed(state, device?.id);
@@ -107,8 +120,9 @@ export const selectIsEntropyCheckEnabledAndFailed = (state: AuthenticityChecksRo
  */
 export const selectIsDiscoveryEntropyCheckEnabledAndFailed = (
     state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     const isEntropyCheckEnabled = selectIsEntropyCheckEnabled(state);
     // Discovery check relies on the wallet creation check, so it's disabled by both flags.
     const isDisabledByMessageSystem =
@@ -121,11 +135,12 @@ export const selectIsDiscoveryEntropyCheckEnabledAndFailed = (
 
 export const selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed = (
     state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     const isDismissed = selectIsDiscoveryEntropyCheckDismissed(state, device?.id);
 
-    return !isDismissed && selectIsDiscoveryEntropyCheckEnabledAndFailed(state);
+    return !isDismissed && selectIsDiscoveryEntropyCheckEnabledAndFailed(state, deviceKey);
 };
 
 /**
@@ -133,16 +148,25 @@ export const selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed = (
  * This selector is intended to alter the UI after dismissing a dismissable check, e.g. disable trade with a warning.
  * TODO rename, include other checks for completeness.
  */
-export function selectIsDeviceCompromised(state: AuthenticityChecksRootState): boolean {
-    const revisionError = selectFirmwareRevisionCheckErrorIfEnabled(state);
-    const hashError = selectFirmwareHashCheckErrorIfEnabled(state);
-    const isDiscoveryEntropyCheckFailed = selectIsDiscoveryEntropyCheckEnabledAndFailed(state);
+export function selectIsDeviceCompromised(
+    state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
+): boolean {
+    const revisionError = selectFirmwareRevisionCheckErrorIfEnabled(state, deviceKey);
+    const hashError = selectFirmwareHashCheckErrorIfEnabled(state, deviceKey);
+    const isDiscoveryEntropyCheckFailed = selectIsDiscoveryEntropyCheckEnabledAndFailed(
+        state,
+        deviceKey,
+    );
 
     return revisionError !== null || hashError !== null || isDiscoveryEntropyCheckFailed;
 }
 
-export const selectIsDeviceIdCheckEnabledAndFailed = (state: AuthenticityChecksRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectIsDeviceIdCheckEnabledAndFailed = (
+    state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
     const areDeviceMetaChecksEnabled = selectAreDeviceMetaChecksEnabled(state);
     const isDisabledByMessageSystem = selectIsFeatureDisabled(state, Feature.idCheck);
     const isDeviceIdValid = getIsDeviceIdValid(device);
@@ -150,8 +174,11 @@ export const selectIsDeviceIdCheckEnabledAndFailed = (state: AuthenticityChecksR
     return areDeviceMetaChecksEnabled && !isDisabledByMessageSystem && !isDeviceIdValid;
 };
 
-export const selectIsDeviceInvariabilityEnabledAndFailed = (state: AuthenticityChecksRootState) => {
-    const device = selectSelectedDevice(state);
+export const selectIsDeviceInvariabilityEnabledAndFailed = (
+    state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
+) => {
+    const device = selectDeviceByKey(state, deviceKey);
     const areDeviceMetaChecksEnabled = selectAreDeviceMetaChecksEnabled(state);
     const isDisabledByMessageSystem = selectIsFeatureDisabled(state, Feature.invariabilityCheck);
     const isDeviceInvariabilityCheckSuccess = selectIsDeviceInvariabilityCheckSuccess(
@@ -178,23 +205,27 @@ export const selectIsDeviceInvariabilityEnabledAndFailed = (state: AuthenticityC
  */
 export const selectShouldDisplayDeviceCompromised = (
     state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
 ): boolean => {
     // Entropy check won't be performed if disabled but we must also check it here to avoid showing the UI when the failed state is stored in database.
-    const isEntropyCheckEnabledAndFailed = selectIsEntropyCheckEnabledAndFailed(state);
+    const isEntropyCheckEnabledAndFailed = selectIsEntropyCheckEnabledAndFailed(state, deviceKey);
     // Entropy check is not dismissible.
     if (isEntropyCheckEnabledAndFailed) return true;
 
     // The following checks are dismissible together by a shared mechanism.
-    const device = selectSelectedDevice(state);
+    const device = selectDeviceByKey(state, deviceKey);
     const isFirmwareAuthenticityCheckDismissed = selectIsFirmwareAuthenticityCheckDismissed(
         state,
         device?.id,
     );
     if (!isFirmwareAuthenticityCheckDismissed) {
-        const isDeviceIdCheckFailed = selectIsDeviceIdCheckEnabledAndFailed(state);
-        const isDeviceInvariabilityCheckFailed = selectIsDeviceInvariabilityEnabledAndFailed(state);
+        const isDeviceIdCheckFailed = selectIsDeviceIdCheckEnabledAndFailed(state, deviceKey);
+        const isDeviceInvariabilityCheckFailed = selectIsDeviceInvariabilityEnabledAndFailed(
+            state,
+            deviceKey,
+        );
         const isFirmwareCheckEnabledAndFailed =
-            selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(state);
+            selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(state, deviceKey);
 
         if (
             isDeviceIdCheckFailed ||
@@ -206,7 +237,7 @@ export const selectShouldDisplayDeviceCompromised = (
     }
 
     // Discovery entropy check is dismissible separately.
-    return selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed(state);
+    return selectIsDiscoveryEntropyCheckEnabledAndUndismissedFailed(state, deviceKey);
 };
 
 export const selectShouldRouterAppSkipAuthenticityCheck = (state: RouterRootState): boolean =>
@@ -214,6 +245,7 @@ export const selectShouldRouterAppSkipAuthenticityCheck = (state: RouterRootStat
 
 export const selectShouldDisplayDeviceCompromisedOnRoute = (
     state: AuthenticityChecksRootState,
+    deviceKey: DeviceKey | undefined,
 ): boolean =>
     !selectShouldRouterAppSkipAuthenticityCheck(state) &&
-    selectShouldDisplayDeviceCompromised(state);
+    selectShouldDisplayDeviceCompromised(state, deviceKey);

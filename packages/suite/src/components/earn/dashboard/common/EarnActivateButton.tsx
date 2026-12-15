@@ -1,6 +1,7 @@
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     selectEnabledNetworks,
@@ -16,13 +17,14 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type EarnActivateButtonProps = {
     symbol: NetworkSymbol;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const EarnActivateButton = ({ symbol }: EarnActivateButtonProps) => {
+export const EarnActivateButton = ({ symbol, deviceKey }: EarnActivateButtonProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const enabledNetworks = useSelector(selectEnabledNetworks);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const isNetworkEnabled = enabledNetworks.includes(symbol);
     const isDiscoveringThisNetwork = isDiscoveryRunning && isNetworkEnabled;
     const { name } = getNetwork(symbol);

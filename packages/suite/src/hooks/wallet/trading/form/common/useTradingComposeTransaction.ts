@@ -3,7 +3,11 @@ import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { isTranslationKey, useTranslation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     TRADING_EXCHANGE_FROM_ADDRESS,
     TRADING_FEE_LEVEL_PRIORITY,
@@ -88,7 +92,9 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
 }: TradingUseComposeTransactionProps<T>): TradingUseComposeTransactionReturnProps => {
     const { dispatch } = useServices(injectDispatch);
     const accounts = useSelector(selectAccounts);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectSelectedDeviceKey(state)),
+    );
     const addressDisplayType = useSelector(selectAddressDisplayType);
     const btcSwapComposeTemplate = useSelector(selectTradingBtcSwapComposeTemplate);
     const { translationString } = useTranslation();

@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountTypeDecisionBottomSheet, useAddCoinAccount } from '@suite-native/add-coin-account';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { VStack } from '@suite-native/atoms';
@@ -21,6 +23,7 @@ export const AddCoinAccountScreen = ({
     route,
 }: StackProps<AddCoinAccountStackParamList, AddCoinAccountStackRoutes.AddCoinAccount>) => {
     const { analytics } = useServices(injectNativeAnalytics);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const reportSearchAnalytics = useCallback(
         () =>
@@ -47,7 +50,7 @@ export const AddCoinAccountScreen = ({
         handleAccountTypeConfirmation,
         getAccountTypeToBeAddedName,
         bottomSheetRef,
-    } = useAddCoinAccount(searchQuery);
+    } = useAddCoinAccount(selectedDeviceKey, searchQuery);
 
     const { flowType } = route.params;
 

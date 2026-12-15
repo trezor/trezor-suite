@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -14,6 +17,7 @@ import { useHandleNavigateToInitialScreenOnIdle } from '../../hooks/useHandleNav
 export const PassphraseEnterOnTrezorScreen = () => {
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const { analytics } = useServices(injectNativeAnalytics);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     useHandleNavigateToInitialScreenOnIdle();
 
@@ -28,6 +32,7 @@ export const PassphraseEnterOnTrezorScreen = () => {
 
     return (
         <PassphraseContentScreenWrapper
+            deviceKey={selectedDeviceKey}
             title={<Translation id="modulePassphrase.title" />}
             subtitle={
                 <Translation
@@ -38,7 +43,10 @@ export const PassphraseEnterOnTrezorScreen = () => {
                 />
             }
         >
-            <PassphraseEnterOnTrezorScreenContent onCancel={handleCancel} />
+            <PassphraseEnterOnTrezorScreenContent
+                deviceKey={selectedDeviceKey}
+                onCancel={handleCancel}
+            />
         </PassphraseContentScreenWrapper>
     );
 };

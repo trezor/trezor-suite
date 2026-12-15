@@ -6,6 +6,7 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, initPreloadedState } from '@suite-common/test-utils';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { type ServerInfo } from '@trezor/blockchain-link-types';
@@ -177,7 +178,7 @@ describe('useRbfForm hook', () => {
                     <RbfContext.Provider value={contextValues}>
                         <ChangeFee tx={f.tx} showChained={() => {}}>
                             <Component callback={callback} />
-                            <ReplaceTxButton />
+                            <ReplaceTxButton deviceKey={mockSuiteDevice().key} />
                         </ChangeFee>
                     </RbfContext.Provider>
                 );

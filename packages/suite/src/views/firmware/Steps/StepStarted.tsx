@@ -1,10 +1,12 @@
 import { type ReactNode } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Modal } from '@trezor/components';
 
 import { FirmwareInstallation } from '#src/components/firmware/FirmwareInstallation';
 
 type StepStartedProps = {
+    deviceKey: DeviceKey | undefined;
     onPromptClose: () => void;
     install: () => void;
     isCustomFirmwareUploaded?: boolean;
@@ -12,6 +14,7 @@ type StepStartedProps = {
 };
 
 export const StepStarted = ({
+    deviceKey,
     onPromptClose,
     modalHeading,
     isCustomFirmwareUploaded,
@@ -26,6 +29,7 @@ export const StepStarted = ({
             heading={modalHeading}
         >
             <FirmwareInstallation
+                deviceKey={deviceKey}
                 install={install}
                 onPromptClose={onPromptClose}
                 isCustomFirmware={isCustomFirmware}

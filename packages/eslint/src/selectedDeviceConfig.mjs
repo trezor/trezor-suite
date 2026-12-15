@@ -35,6 +35,7 @@ const selectedDeviceRootFiles = [
     '**/*Screen.tsx',
     '**/*Navigator.tsx',
     '**/*Modal.tsx',
+    '**/*Page.tsx',
     ...matchFromRootAndWorkspace([
         'suite-native-app/app/src/hooks/useReportAppInitToAnalytics.ts',
         'suite-native-app/module-home/src/screens/HomeScreen/components/AutoEjectAnimation.tsx',

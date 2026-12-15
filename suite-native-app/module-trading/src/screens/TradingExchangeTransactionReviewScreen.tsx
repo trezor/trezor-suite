@@ -1,3 +1,6 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingStackRoutes } from '@suite-native/navigation';
 import { useExchangeAnalyticReportCallback } from '@suite-native/trading-analytics';
 import { type TradingStackScreenProps } from '@suite-native/trading-types';
@@ -12,6 +15,7 @@ export const TradingExchangeTransactionReviewScreen = ({
     route,
 }: TradingExchangeTransactionReviewScreenProps) => {
     const { accountKey, tokenContract, orderId, flowType } = route.params;
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const {
         signAndSendTransaction,
@@ -19,7 +23,7 @@ export const TradingExchangeTransactionReviewScreen = ({
         isTransactionSendConsentRequested,
         resolveTransactionSendConsent,
         isDexExchange,
-    } = useExchangeFlow({ flowType });
+    } = useExchangeFlow({ flowType, deviceKey: selectedDeviceKey });
 
     const analyticsReportCallback = useExchangeAnalyticReportCallback();
 

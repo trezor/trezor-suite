@@ -1,6 +1,10 @@
 import { useState } from 'react';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getUnusedAddressFromAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
@@ -23,7 +27,10 @@ export const ReceiveAddressModal = ({
     onAddressSelect,
     onClose,
 }: ReceiveAddressModalProps) => {
-    const activeWallet = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const activeWallet = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const [utxoAccount, setUtxoAccount] = useState<Account | null>(null);
     const [wallet, setWallet] = useState<TrezorDevice | undefined>(activeWallet);

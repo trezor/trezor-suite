@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { ContinueOnTrezorScreenContent, useDeviceAuthenticityCheck } from '@suite-native/device';
 import {
     type DeviceOnboardingStackParamList,
@@ -22,7 +24,8 @@ type NavigationProp = StackToStackCompositeNavigationProps<
 
 export const DeviceAuthenticityScreen = ({ navigation }: { navigation: NavigationProp }) => {
     const [isDeviceAuthenticityCheckStarted, setIsDeviceAuthenticityCheckStarted] = useState(false);
-    const { checkDeviceAuthenticity } = useDeviceAuthenticityCheck();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { checkDeviceAuthenticity } = useDeviceAuthenticityCheck(selectedDeviceKey);
     useInterceptNativeNavigation();
 
     const handleSuccess = useCallback(() => {

@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type ExplorerState, type WalletAssetKey, selectExplorer } from '@suite-common/wallet-core';
@@ -18,20 +19,28 @@ type AssetTokenInfoState = AssetsRootState & AssetTableState;
 
 export type AssetExplorerState = AssetTokenInfoState & ExplorerState;
 
-type SelectAssetField<T> = (state: AssetTableState, assetKey: WalletAssetKey | undefined) => T;
+type SelectAssetField<T> = (
+    state: AssetTableState,
+    assetKey: WalletAssetKey | undefined,
+    deviceKey: DeviceKey | undefined,
+) => T;
 
 const createSelectTokenInfo =
     (
         selectNetworkSymbol: SelectAssetField<NetworkSymbol | undefined>,
         selectContractAddress: SelectAssetField<TokenAddress | undefined>,
     ) =>
-    (state: AssetTokenInfoState, assetKey: WalletAssetKey | undefined) => {
-        const networkSymbol = selectNetworkSymbol(state, assetKey);
-        const contractAddress = selectContractAddress(state, assetKey);
+    (
+        state: AssetTokenInfoState,
+        assetKey: WalletAssetKey | undefined,
+        deviceKey: DeviceKey | undefined,
+    ) => {
+        const networkSymbol = selectNetworkSymbol(state, assetKey, deviceKey);
+        const contractAddress = selectContractAddress(state, assetKey, deviceKey);
 
         return networkSymbol === undefined || contractAddress === undefined
             ? null
-            : selectAssetTokenInfo(state, networkSymbol, contractAddress);
+            : selectAssetTokenInfo(state, networkSymbol, contractAddress, deviceKey);
     };
 
 const createSelectExplorerUrl =
@@ -40,17 +49,22 @@ const createSelectExplorerUrl =
         selectTokenInfo: (
             state: AssetTokenInfoState,
             assetKey: WalletAssetKey | undefined,
+            deviceKey: DeviceKey | undefined,
         ) => TokenInfo | null,
     ) =>
-    (state: AssetExplorerState, assetKey: WalletAssetKey | undefined): string | undefined => {
-        const networkSymbol = selectNetworkSymbol(state, assetKey);
+    (
+        state: AssetExplorerState,
+        assetKey: WalletAssetKey | undefined,
+        deviceKey: DeviceKey | undefined,
+    ): string | undefined => {
+        const networkSymbol = selectNetworkSymbol(state, assetKey, deviceKey);
         const explorer = selectExplorer(state, networkSymbol);
 
         if (networkSymbol === undefined || explorer === undefined) {
             return undefined;
         }
 
-        const tokenInfo = selectTokenInfo(state, assetKey);
+        const tokenInfo = selectTokenInfo(state, assetKey, deviceKey);
 
         return tokenInfo === null
             ? `${explorer.base}${explorer.queryString ?? ''}`
@@ -58,12 +72,15 @@ const createSelectExplorerUrl =
     };
 
 export const selectWalletAssetTokenInfo = createSelectTokenInfo(
-    selectWalletAssetNetworkSymbol,
-    selectWalletAssetContractAddress,
+    (state, assetKey, deviceKey) =>
+        selectWalletAssetNetworkSymbol(state, assetKey, false, deviceKey),
+    (state, assetKey, deviceKey) =>
+        selectWalletAssetContractAddress(state, assetKey, false, deviceKey),
 );
 
 export const selectWalletAssetExplorerUrl = createSelectExplorerUrl(
-    selectWalletAssetNetworkSymbol,
+    (state, assetKey, deviceKey) =>
+        selectWalletAssetNetworkSymbol(state, assetKey, false, deviceKey),
     selectWalletAssetTokenInfo,
 );
 

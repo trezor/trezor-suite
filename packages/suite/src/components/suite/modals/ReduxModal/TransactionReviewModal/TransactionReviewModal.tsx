@@ -1,5 +1,6 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { gotoThunk } from '@suite/router';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     cancelSignSendFormTransactionThunk,
     selectPrecomposedSendForm,
@@ -39,6 +40,7 @@ import { type TransactionReview } from './utils';
 // This modal is opened either in Device (button request) or User (push tx) context
 // contexts are distinguished by `type` prop
 export const TransactionReviewModal = ({ type, decision }: TransactionReviewModalProps) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const send = useSelector(selectSend);
     const stake = useSelector(selectStake);
     const yieldTxReview = useSelector(selectYieldTxReview);
@@ -135,6 +137,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
     if (isExchange) {
         return (
             <TransactionReviewModalExchange
+                deviceKey={selectedDeviceKey}
                 decision={decision}
                 review={review}
                 cancelSignTx={cancelSignTx}
@@ -147,6 +150,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
     if (isSell) {
         return (
             <TransactionReviewModalSell
+                deviceKey={selectedDeviceKey}
                 decision={decision}
                 review={review}
                 cancelSignTx={cancelSignTx}
@@ -158,6 +162,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
 
     return (
         <TransactionReviewModalBody
+            deviceKey={selectedDeviceKey}
             decision={decision}
             review={review}
             tryAgainSignTx={handleTryAgainSignTx}

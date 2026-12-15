@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 
 import { selectIsDeviceLocked } from './deviceSelectors';
 
@@ -11,8 +11,8 @@ type Result = {
     isLocked: (ignoreDisconnectedDevice?: boolean) => boolean;
 };
 
-export const useDevice = (): Result => {
-    const device = useSelector(selectSelectedDevice);
+export const useDevice = (deviceKey: DeviceKey | undefined): Result => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceLocked = useSelector(selectIsDeviceLocked);
 
     const isLocked = useCallback(

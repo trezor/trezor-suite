@@ -5,7 +5,8 @@ import { useNavigation } from '@react-navigation/native';
 import { isFulfilled } from '@reduxjs/toolkit';
 
 import { events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { wipeDeviceThunk } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
@@ -24,11 +25,11 @@ type NavigationProps = StackNavigationProps<
     DeviceSettingsStackRoutes.WipeDeviceStack
 >;
 
-export const useWipeDevice = () => {
+export const useWipeDevice = (deviceKey: DeviceKey | undefined) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const navigation = useNavigation<NavigationProps>();
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const navigateToWipeDeviceStack = useCallback(() => {
         navigation.navigate(DeviceSettingsStackRoutes.WipeDeviceStack);

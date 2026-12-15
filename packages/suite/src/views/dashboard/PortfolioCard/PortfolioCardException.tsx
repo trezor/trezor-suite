@@ -4,6 +4,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import { startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
 import { type DiscoveryStatus, type FailedAccount } from '@suite-common/wallet-types';
@@ -39,11 +40,12 @@ interface ContainerProps {
     cta: CTA | CTA[];
     dataTestBase: string;
     image?: React.ReactNode;
+    deviceKey: DeviceKey | undefined;
 }
 
 // Common wrapper for all views
-const Container = ({ title, description, cta, dataTestBase, image }: ContainerProps) => {
-    const { isLocked } = useDevice();
+const Container = ({ title, description, cta, dataTestBase, image, deviceKey }: ContainerProps) => {
+    const { isLocked } = useDevice(deviceKey);
     const actions = Array.isArray(cta) ? cta : [cta];
 
     return (
@@ -132,12 +134,14 @@ type PortfolioCardExceptionProps = {
     exception: Extract<DiscoveryStatusType, { status: 'exception' }>;
     discovery?: DiscoveryStatus;
     failed: FailedAccount[];
+    deviceKey: DeviceKey | undefined;
 };
 
 export const PortfolioCardException = ({
     exception,
     discovery,
     failed,
+    deviceKey,
 }: PortfolioCardExceptionProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
@@ -164,6 +168,7 @@ export const PortfolioCardException = ({
                         },
                     ]}
                     dataTestBase={exception.type}
+                    deviceKey={deviceKey}
                 />
             );
         case 'discovery-failed':
@@ -181,6 +186,7 @@ export const PortfolioCardException = ({
                         icon: RepeatIcon,
                     }}
                     dataTestBase={exception.type}
+                    deviceKey={deviceKey}
                 />
             );
         case 'device-unavailable':
@@ -207,6 +213,7 @@ export const PortfolioCardException = ({
                         icon: PlusIcon,
                     }}
                     dataTestBase={exception.type}
+                    deviceKey={deviceKey}
                 />
             );
         default:

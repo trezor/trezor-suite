@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import * as deviceUtils from '@suite-common/suite-utils';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { SectionItem } from '@trezor/product-components';
@@ -10,10 +11,14 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { ForgetDeviceModal } from './ForgetDeviceModal';
 
-export const ForgetDevice = () => {
+type ForgetDeviceProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ForgetDevice = ({ deviceKey }: ForgetDeviceProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const selectedDevice = useSelector(selectSelectedDevice);
-    const hasRunningDiscovery = useSelector(selectHasRunningDiscovery);
+    const selectedDevice = useSelector(state => selectDeviceByKey(state, deviceKey));
+    const hasRunningDiscovery = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
 
     if (!selectedDevice || !deviceUtils.isDeviceAcquired(selectedDevice)) {
         return null;

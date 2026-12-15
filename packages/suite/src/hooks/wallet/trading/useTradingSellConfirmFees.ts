@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type TradingComposedTransactionInfo,
     buildRecomposeInputsFromTrade,
@@ -29,7 +30,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 
-export const useTradingSellConfirmFees = (account: Account | undefined) => {
+export const useTradingSellConfirmFees = (
+    account: Account | undefined,
+    deviceKey: DeviceKey | undefined,
+) => {
     const { dispatch } = useServices(injectDispatch);
 
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
@@ -37,7 +41,7 @@ export const useTradingSellConfirmFees = (account: Account | undefined) => {
     const feeInfo = useSelector((state: FeesRootState) =>
         selectConvertedNetworkFeeInfo(state, account?.symbol),
     );
-    const device = useSelector((state: DeviceRootState) => selectSelectedDevice(state));
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const providers = useSelector(selectTradingSellProviders);
     const formValues = useSelector(selectTradingSellFormValues);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);

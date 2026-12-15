@@ -16,6 +16,7 @@ import {
     selectWalletAssetAccounts,
     selectWalletAssetHiddenReason,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -83,26 +84,38 @@ type AssetDetailMenuProps = {
 export const AssetDetailMenu = ({ assetKey }: AssetDetailMenuProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const networkSymbol = useSelector(state =>
-        selectListedWalletAssetNetworkSymbol(state, assetKey),
+        selectListedWalletAssetNetworkSymbol(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const contractAddress = useSelector(state =>
-        selectListedWalletAssetContractAddress(state, assetKey),
+        selectListedWalletAssetContractAddress(state, assetKey, selectSelectedDeviceKey(state)),
     );
-    const accountCount = useSelector(state => selectWalletAccountsCountByAssetKey(state, assetKey));
-    const hasWalletAsset = useSelector(state => selectHasWalletAsset(state, assetKey));
-    const tokenInfo = useSelector(state => selectListedWalletAssetTokenInfo(state, assetKey));
-    const hiddenReason = useSelector(state => selectWalletAssetHiddenReason(state, assetKey));
+    const accountCount = useSelector(state =>
+        selectWalletAccountsCountByAssetKey(state, assetKey, selectSelectedDeviceKey(state)),
+    );
+    const hasWalletAsset = useSelector(state =>
+        selectHasWalletAsset(state, assetKey, undefined, selectSelectedDeviceKey(state)),
+    );
+    const tokenInfo = useSelector(state =>
+        selectListedWalletAssetTokenInfo(state, assetKey, selectSelectedDeviceKey(state)),
+    );
+    const hiddenReason = useSelector(state =>
+        selectWalletAssetHiddenReason(state, assetKey, selectSelectedDeviceKey(state)),
+    );
     const signVerifyAccounts = useSelector(state =>
-        selectListedWalletAssetSignVerifyAccounts(state, assetKey),
+        selectListedWalletAssetSignVerifyAccounts(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const explorerUrl = useExternalLink(
-        useSelector(state => selectListedWalletAssetExplorerUrl(state, assetKey)),
+        useSelector(state =>
+            selectListedWalletAssetExplorerUrl(state, assetKey, selectSelectedDeviceKey(state)),
+        ),
     );
     const contractTokenWatchingAccounts = useSelector(state =>
-        selectStellarContractTokenWatchingAccounts(state, assetKey),
+        selectStellarContractTokenWatchingAccounts(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const previousRoute = useSelector(selectSettingsBackRoute);
-    const holdingAccounts = useSelector(state => selectWalletAssetAccounts(state, assetKey));
+    const holdingAccounts = useSelector(state =>
+        selectWalletAssetAccounts(state, assetKey, selectSelectedDeviceKey(state)),
+    );
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const { isDisabled: isWrapDisabled } = useMessageSystemWrappedNative('wrap');
     const { isDisabled: isUnwrapDisabled } = useMessageSystemWrappedNative('unwrap');

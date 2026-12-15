@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import type { CryptoId, FiatCurrencyCode } from 'invity-api';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import {
     type TradingAssetOption,
@@ -112,6 +113,7 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
             state,
             trade?.tradeType === 'buy' ? undefined : trade?.sendAccountKey,
             payCryptoId,
+            selectSelectedDeviceKey(state),
         ),
     );
 
@@ -120,6 +122,7 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
             state,
             trade?.tradeType === 'sell' ? undefined : trade?.receiveAccountKey,
             getCryptoId,
+            selectSelectedDeviceKey(state),
         ),
     );
 

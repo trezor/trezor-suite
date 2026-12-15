@@ -4,6 +4,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Icon, SelectBar, Tooltip } from '@trezor/components';
 import { type DisplayRotation as DisplayRotationType, PROTO } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
@@ -59,11 +60,12 @@ const DISPLAY_ROTATIONS: Array<Rotation> = [
 const DEVICES_SUPPORTING_ROTATION = [DeviceModelInternal.T2T1, DeviceModelInternal.T3T1];
 
 interface DisplayRotationProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const DisplayRotation = ({ isDeviceLocked }: DisplayRotationProps) => {
-    const { device } = useDevice();
+export const DisplayRotation = ({ deviceKey, isDeviceLocked }: DisplayRotationProps) => {
+    const { device } = useDevice(deviceKey);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const isSupported =
         device?.features !== undefined &&

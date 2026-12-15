@@ -1,6 +1,7 @@
 import { TotalBalanceCard, TotalBalanceHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectHomeAssetTotals } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -9,7 +10,9 @@ import { HomeBalanceChange } from './HomeBalanceChange';
 
 export const HomeBalanceCard = () => {
     const { isDiscoveryRunning } = useDiscovery();
-    const { fiatValue, weekChange, weekChangePercent } = useSelector(selectHomeAssetTotals);
+    const { fiatValue, weekChange, weekChangePercent } = useSelector(state =>
+        selectHomeAssetTotals(state, selectSelectedDeviceKey(state)),
+    );
 
     return (
         <TotalBalanceCard

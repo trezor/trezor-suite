@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { setConnectionModal, useDevice } from '@suite/device';
 import { openModal } from '@suite/modal';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { selectIsAnyNetworkEnabled } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -11,7 +12,8 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const useTradingAssetPickerModal = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const { open, openModal: openAssetPicker, closeModal, toggleModal } = useModal();
     const hasEnabledNetworks = useSelector(selectIsAnyNetworkEnabled);
 

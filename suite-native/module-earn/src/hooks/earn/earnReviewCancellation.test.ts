@@ -75,7 +75,10 @@ const renderCancellation = async (flow: 'stake' | 'yield' | 'approve') => {
         useApprovalReviewNavigation;
     if (flow === 'stake') useReviewNavigation = useStakingReviewNavigation;
     else if (flow === 'yield') useReviewNavigation = useYieldReviewNavigation;
-    const view = await renderHookWithStoreProvider(() => useReviewNavigation(), { services });
+    const view = await renderHookWithStoreProvider(() => useReviewNavigation(), {
+        services,
+        preloadedState: { device: { devices: [], selectedDevice: undefined } },
+    });
     const listener = mockNavigation.addListener.mock.calls.at(-1)?.[1];
     if (!listener) throw new Error('Missing review removal listener');
 

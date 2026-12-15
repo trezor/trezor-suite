@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectAllAccountsToList } from '@suite-common/wallet-core';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    type WalletCoreCompoundRootState,
+    selectAllAccountsToList,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
     selectPendingProposal,
@@ -45,12 +49,15 @@ const networkStyle = prepareNativeStyle<{ isDisabled: boolean }>((_, { isDisable
 }));
 
 export const WalletConnectSessionPopupScreen = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { applyStyle } = useNativeStyles();
     const navigation = useNavigation();
 
     const { dispatch } = useServices(injectDispatch);
     const pendingProposal = useSelector(selectPendingProposal);
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector((state: WalletCoreCompoundRootState) =>
+        selectAllAccountsToList(state, selectedDeviceKey),
+    );
     const selectableAccounts = useMemo<Account[]>(
         () =>
             pendingProposal?.networks

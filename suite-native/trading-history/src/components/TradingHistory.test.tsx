@@ -1,4 +1,5 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { getTranslation } from '@suite-native/intl';
 import { fireEvent, userEvent } from '@suite-native/test-utils-store';
 import {
@@ -14,6 +15,8 @@ import {
     type TradingTestPreloadedState,
     renderWithTradingHistoryProvider,
 } from '../test-utils/tradingHistoryTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const mockGoBack = jest.fn();
 const mockOpenTradeDetail = jest.fn();
@@ -56,6 +59,7 @@ const getOverrides = (
     device: {
         devices: [],
         selectedDevice: {
+            key: DEVICE_KEY,
             state: {
                 staticSessionId: '1@2:3',
             },

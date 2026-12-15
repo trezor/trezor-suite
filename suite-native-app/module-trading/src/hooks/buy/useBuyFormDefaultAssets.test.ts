@@ -1,5 +1,6 @@
 import type { CryptoId } from 'invity-api';
 
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider, screen } from '@suite-native/test-utils-store';
@@ -18,6 +19,8 @@ import {
     createTradingTestStore,
 } from '../../test-utils/tradingTestUtils';
 
+const DEVICE_KEY = asDeviceKey('device-key');
+
 const BITCOIN = 'bitcoin' as CryptoId;
 const ETHEREUM = 'ethereum' as CryptoId;
 
@@ -32,6 +35,7 @@ describe('useBuyFormDefaultAssets', () => {
             overrides: {
                 device: {
                     selectedDevice: {
+                        key: DEVICE_KEY,
                         firmwareType: FirmwareType.Universal,
                         state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
                     },

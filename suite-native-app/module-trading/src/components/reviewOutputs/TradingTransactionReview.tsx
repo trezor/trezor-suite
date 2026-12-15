@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -97,12 +98,20 @@ export const TradingTransactionReview = memo(
 
         const reviewOutputs =
             useSelector((state: TransactionReviewOutputsState) =>
-                selectTransactionReviewOutputsFromPrecomposedForm(state, accountKey),
+                selectTransactionReviewOutputsFromPrecomposedForm(
+                    state,
+                    accountKey,
+                    selectSelectedDeviceKey(state),
+                ),
             ) || undefined;
 
         const summaryOutput =
             useSelector((state: TransactionReviewOutputsState) =>
-                selectReviewSummaryOutputFromPrecomposedForm(state, accountKey),
+                selectReviewSummaryOutputFromPrecomposedForm(
+                    state,
+                    accountKey,
+                    selectSelectedDeviceKey(state),
+                ),
             ) || undefined;
 
         // The button resolves the send consent the in-flight sign-and-send

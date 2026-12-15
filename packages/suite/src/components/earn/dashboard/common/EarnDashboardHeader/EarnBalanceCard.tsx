@@ -1,6 +1,7 @@
 import { TotalBalanceCard, TotalBalanceHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectEarnTotalFiatAmount,
     selectIsEarnFiatTotalIncomplete,
@@ -28,15 +29,25 @@ export const EarnBalanceCard = ({ positionsCount }: EarnBalanceCardProps) => {
     const { isFiatRatesLoading } = useEarnMissingRateTickersQuery();
 
     const totalEarnFiatAmount = useSelector(state =>
-        selectEarnTotalFiatAmount(state, yieldOpportunities),
+        selectEarnTotalFiatAmount(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     const isFiatTotalIncomplete = useSelector(state =>
-        selectIsEarnFiatTotalIncomplete(state, yieldOpportunities, isFiatRatesLoading),
+        selectIsEarnFiatTotalIncomplete(
+            state,
+            yieldOpportunities,
+            isFiatRatesLoading,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const isFiatTotalUnavailable = useSelector(state =>
-        selectIsEarnFiatTotalUnavailable(state, yieldOpportunities, isFiatRatesLoading),
+        selectIsEarnFiatTotalUnavailable(
+            state,
+            yieldOpportunities,
+            isFiatRatesLoading,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     const onMyPositionsClick = () => dispatch(gotoThunk({ routeName: 'earn-positions' }));

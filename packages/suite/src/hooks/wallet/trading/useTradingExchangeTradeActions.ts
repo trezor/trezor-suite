@@ -5,7 +5,11 @@ import type { ExchangeTrade } from 'invity-api';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { selectHasExperimentalFeature } from '@suite/settings';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -178,7 +182,7 @@ export const useTradingExchangeTradeActions = () => {
         const { returnUrl, triggerAnalyticsTradeConfirmation, processResponseData, nextStep } =
             commonFunctions;
 
-        const device = selectSelectedDevice(getState());
+        const device = selectDeviceByKey(getState(), selectSelectedDeviceKey(getState()));
         if (!device?.connected || !device.available) {
             showTradingErrorToast({ type: 'sign-tx-error', code: 'device-not-connected' });
 

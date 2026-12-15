@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -21,7 +22,13 @@ export const DeviceManagerScreenHeader = ({
     const isActivityCenterEnabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureEnabled(state, Feature.activityCenter, true),
     );
-    const hasUnseenNotifications = useSelector(selectHasUnseenNonPhishingTransactionNotifications);
+    const hasUnseenNotifications = useSelector(
+        (state: Parameters<typeof selectHasUnseenNonPhishingTransactionNotifications>[0]) =>
+            selectHasUnseenNonPhishingTransactionNotifications(
+                state,
+                selectSelectedDeviceKey(state),
+            ),
+    );
 
     return (
         <ScreenHeaderWrapper noBottomPadding={noBottomPadding}>

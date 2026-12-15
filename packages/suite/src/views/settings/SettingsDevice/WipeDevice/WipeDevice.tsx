@@ -3,17 +3,19 @@ import { useState } from 'react';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDeviceInBootloaderMode } from '@trezor/device-utils';
 import { SectionItem } from '@trezor/product-components';
 
 import { WipeDeviceModal } from './WipeDeviceModal';
 
 interface WipeDeviceProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const WipeDevice = ({ isDeviceLocked }: WipeDeviceProps) => {
-    const { device } = useDevice();
+export const WipeDevice = ({ deviceKey, isDeviceLocked }: WipeDeviceProps) => {
+    const { device } = useDevice(deviceKey);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const isBootloaderMode = isDeviceInBootloaderMode(device);

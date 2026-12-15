@@ -15,6 +15,7 @@
         "@suite-common/connect-popup": "workspace:^",
         "@suite-common/device": "workspace:*",
         "@suite-common/networks": "workspace:*",
+        "@suite-common/suite-types": "workspace:*",
         "@suite-common/wallet-constants": "workspace:^",
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:^",

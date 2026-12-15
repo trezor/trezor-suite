@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TradingType, getReceiveAccountPreselection } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -42,7 +43,11 @@ export const useReceiveAccountPreselectionEffect = ({
     const receiveAssetNetworkSymbol = getSymbolFromTradeableAsset(receiveAsset);
 
     const accounts = useSelector((state: CombinedSelectorsRootState) =>
-        selectVisibleDeviceAccountsByNetworkSymbolSorted(state, receiveAssetNetworkSymbol ?? null),
+        selectVisibleDeviceAccountsByNetworkSymbolSorted(
+            state,
+            receiveAssetNetworkSymbol ?? null,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const selectedReceiveAccount = useSelector(selectReceiveAccount);
     const selectedSendAccount = useSelector((state: TradingRootState & AccountsRootState) =>

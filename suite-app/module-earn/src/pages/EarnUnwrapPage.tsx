@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { gotoThunk } from '@suite/router';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useServices } from '@trezor/dependency-injection';
 import { getWrappedNativeToken, isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -10,10 +11,12 @@ import {
     WrappedNativePageHeader,
     useEarnRouteAccount,
     useLayout,
+    useSelector,
 } from '@trezor/suite';
 
 export const EarnUnwrapPage = () => {
     const { dispatch } = useServices(injectDispatch);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { account, routeParams } = useEarnRouteAccount();
     const wrappedNative = account ? getWrappedNativeToken(account.symbol) : undefined;
     // Held here rather than in UnwrapNativeToken because useLayout renders the header outside it.
@@ -53,6 +56,7 @@ export const EarnUnwrapPage = () => {
     return (
         <UnwrapNativeToken
             account={account}
+            deviceKey={selectedDeviceKey}
             tokenSymbol={wrappedNative.symbol}
             tokenDecimals={wrappedNative.decimals}
             tokenBalance={wrappedToken?.balance ?? '0'}

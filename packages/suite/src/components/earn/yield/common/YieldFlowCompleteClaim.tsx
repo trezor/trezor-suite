@@ -1,6 +1,7 @@
 import { Translation } from '@suite/intl';
 import { getYieldClaimFeedbackContext } from '@suite-common/feedback';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenSymbol } from '@suite-common/tokens';
 import { type YieldFlowCompleteRewardItem } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
@@ -12,15 +13,21 @@ import { YieldFlowComplete } from './YieldFlowComplete';
 import { YieldRewardItem } from './YieldRewardItem';
 
 type YieldFlowCompleteClaimProps = {
+    deviceKey: DeviceKey | undefined;
     rewards: YieldFlowCompleteRewardItem[];
     networkSymbol: NetworkSymbol;
 };
 
-export const YieldFlowCompleteClaim = ({ rewards, networkSymbol }: YieldFlowCompleteClaimProps) => {
+export const YieldFlowCompleteClaim = ({
+    deviceKey,
+    rewards,
+    networkSymbol,
+}: YieldFlowCompleteClaimProps) => {
     const { BaseCurrencyAmountFormatter, CryptoAmountFormatter } = useFormatters();
 
     return (
         <YieldFlowComplete
+            deviceKey={deviceKey}
             type="claim"
             feedbackContext={getYieldClaimFeedbackContext(rewards, networkSymbol)}
             heading={<Translation id="TR_EARN_YIELD_CLAIM_COMPLETE" />}

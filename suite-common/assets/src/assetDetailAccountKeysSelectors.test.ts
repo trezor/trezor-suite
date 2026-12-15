@@ -1,5 +1,6 @@
 import { deviceInitialState } from '@suite-common/device';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -24,6 +25,8 @@ import {
     selectWalletAssetCandidateAccountKeys,
 } from './assetDetailAccountKeysSelectors';
 import { type AssetTableState } from './homeAssetTableSelectors';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 const BOB = 'bobWallet@device:1' as StaticSessionId;
@@ -115,7 +118,7 @@ const createState = ({
     earn: { staking: mockStakingState() },
     device: {
         ...deviceInitialState,
-        selectedDevice: mockSuiteDevice({ state: { staticSessionId: ALICE } }),
+        selectedDevice: mockSuiteDevice({ key: DEVICE_KEY, state: { staticSessionId: ALICE } }),
     },
     wallet: {
         accounts,
@@ -139,7 +142,7 @@ describe('selectWalletAssetAccountKeys', () => {
             ],
         });
 
-        expect(selectWalletAssetAccountKeys(state, ETH)).toEqual([
+        expect(selectWalletAssetAccountKeys(state, ETH, undefined, DEVICE_KEY)).toEqual([
             mockAccount().key,
             emptyEthereum.key,
         ]);
@@ -149,14 +152,14 @@ describe('selectWalletAssetAccountKeys', () => {
         const holder = mockAccount({ tokens: [{ contract: USDC, balance: '1' }] });
         const state = createState({ accounts: [holder, mockAccount({ index: 1 })] });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([holder.key]);
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC, DEVICE_KEY)).toEqual([holder.key]);
     });
 
     it('takes an emptied account of a recognized token even without loaded transfers', () => {
         const emptied = mockAccount({ tokens: [{ contract: USDC, balance: '0' }] });
         const state = createState({ accounts: [emptied, mockAccount({ index: 1 })] });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([emptied.key]);
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC, DEVICE_KEY)).toEqual([emptied.key]);
     });
 
     it('takes an emptied account of a recognized token with a genuine transfer loaded', () => {
@@ -168,14 +171,14 @@ describe('selectWalletAssetAccountKeys', () => {
             },
         });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([emptied.key]);
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC, DEVICE_KEY)).toEqual([emptied.key]);
     });
 
     it('leaves out an emptied account of an unrecognized token without a genuine transfer', () => {
         const airdropped = mockAccount({ tokens: [{ contract: SPAM_TOKEN, balance: '0' }] });
         const state = createState({ accounts: [airdropped] });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN)).toEqual([]);
+        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN, DEVICE_KEY)).toEqual([]);
     });
 
     it('leaves out an emptied account of a recognized token whose loaded transfers are all phishing', () => {
@@ -187,7 +190,7 @@ describe('selectWalletAssetAccountKeys', () => {
             },
         });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, USDC)).toEqual([]);
+        expect(selectWalletAssetAccountKeys(state, ETH, USDC, DEVICE_KEY)).toEqual([]);
     });
 
     it('leaves out an emptied token account whose only transfers are phishing', () => {
@@ -202,7 +205,7 @@ describe('selectWalletAssetAccountKeys', () => {
             },
         });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN)).toEqual([]);
+        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN, DEVICE_KEY)).toEqual([]);
     });
 
     it('takes a phishing transfer the user marked as not a scam', () => {
@@ -217,14 +220,23 @@ describe('selectWalletAssetAccountKeys', () => {
             txsMarkedAsNotScam: { [spammed.key]: ['fake'] },
         });
 
-        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN)).toEqual([spammed.key]);
+        expect(selectWalletAssetAccountKeys(state, ETH, SPAM_TOKEN, DEVICE_KEY)).toEqual([
+            spammed.key,
+        ]);
     });
 
     it('hands back the same keys while the asset accounts stay the same', () => {
         const accounts = [mockAccount(), mockAccount({ index: 1 })];
 
-        expect(selectWalletAssetAccountKeys(createState({ accounts }), ETH)).toBe(
-            selectWalletAssetAccountKeys(createState({ accounts: [...accounts] }), ETH),
+        expect(
+            selectWalletAssetAccountKeys(createState({ accounts }), ETH, undefined, DEVICE_KEY),
+        ).toBe(
+            selectWalletAssetAccountKeys(
+                createState({ accounts: [...accounts] }),
+                ETH,
+                undefined,
+                DEVICE_KEY,
+            ),
         );
     });
 });
@@ -235,7 +247,7 @@ describe('selectWalletAssetCandidateAccountKeys', () => {
         const emptied = mockAccount({ index: 1, tokens: [{ contract: USDC, balance: '0' }] });
         const state = createState({ accounts: [holder, emptied, mockAccount({ index: 2 })] });
 
-        expect(selectWalletAssetCandidateAccountKeys(state, ETH, USDC)).toEqual([
+        expect(selectWalletAssetCandidateAccountKeys(state, ETH, USDC, DEVICE_KEY)).toEqual([
             holder.key,
             emptied.key,
         ]);
@@ -246,7 +258,9 @@ describe('selectWalletAssetCandidateAccountKeys', () => {
             accounts: [mockAccount(), mockAccount({ index: 1, isFailed: true })],
         });
 
-        expect(selectWalletAssetCandidateAccountKeys(state, ETH)).toEqual([mockAccount().key]);
+        expect(selectWalletAssetCandidateAccountKeys(state, ETH, undefined, DEVICE_KEY)).toEqual([
+            mockAccount().key,
+        ]);
     });
 });
 
@@ -278,7 +292,9 @@ describe('selectWalletAccountKeysByAssetKey', () => {
             contractAddress: USDC,
         });
 
-        expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([emptied.key]);
+        expect(selectWalletAccountKeysByAssetKey(state, usdcKey, DEVICE_KEY)).toEqual([
+            emptied.key,
+        ]);
     });
 
     it('takes no accounts for an asset the wallet does not have', () => {
@@ -289,6 +305,6 @@ describe('selectWalletAccountKeysByAssetKey', () => {
             contractAddress: USDC,
         });
 
-        expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([]);
+        expect(selectWalletAccountKeysByAssetKey(state, usdcKey, DEVICE_KEY)).toEqual([]);
     });
 });

@@ -19,7 +19,7 @@ import {
     feesActions,
     selectAccounts,
     selectDeviceAccounts,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
     selectEnabledNetworks,
     updateDiscoveryMatcher,
 } from '@suite-common/wallet-core';
@@ -62,7 +62,7 @@ const getAccountState = (state: SelectedAccountState): SelectedAccountStatus => 
         };
     }
 
-    const accounts = selectDeviceAccounts(state);
+    const accounts = selectDeviceAccounts(state, device.key);
 
     // account cannot exist since there are no discovered accounts (maybe no networks enabled)
     const enabledNetworks = selectEnabledNetworks(state);
@@ -149,7 +149,7 @@ const getAccountState = (state: SelectedAccountState): SelectedAccountStatus => 
         };
     }
 
-    const discovery = selectDiscoveryForSelectedDevice(state);
+    const discovery = selectDiscovery(state, device.key);
 
     // account doesn't exist (yet?) checking why...
     // discovery is still running

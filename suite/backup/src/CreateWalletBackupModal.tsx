@@ -10,7 +10,11 @@ import {
 } from '@suite/nfc';
 import { selectIsN4w1BackupEnabled } from '@suite/settings';
 import { isAdditionalShamirBackupInProgress } from '@suite-common/backup';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { Modal } from '@trezor/components';
 import TrezorConnect, { PROTO } from '@trezor/connect';
@@ -27,7 +31,10 @@ type CreateWalletBackupModalProps = {
 type Step = 'disclaimer' | 'how-it-works' | 'verify-ownership' | 'backup' | 'done';
 
 export const CreateWalletBackupModal = ({ onCancel }: CreateWalletBackupModalProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const { dispatch } = useServices(injectDispatch);
     const isN4w1BackupEnabled = useSelector(selectIsN4w1BackupEnabled);
 

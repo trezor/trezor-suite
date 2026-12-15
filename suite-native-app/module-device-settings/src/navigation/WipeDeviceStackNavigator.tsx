@@ -27,7 +27,7 @@ export const WipeDeviceStackNavigator = () => {
     const { isDeviceConnectionGuardVisible } = useDeviceConnectionGuard(selectedDeviceKey);
     const [isWipeDeviceStarted, setIsWipeDeviceStarted] = useState(false);
 
-    const { wipeDevice } = useWipeDevice();
+    const { wipeDevice } = useWipeDevice(selectedDeviceKey);
 
     useFocusEffect(
         useCallback(() => {

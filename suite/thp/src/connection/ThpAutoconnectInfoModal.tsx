@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { startThpAutoconnectThunk, thpActions } from '@suite-common/thp';
 import { Card, Modal, Paragraph } from '@trezor/components';
@@ -15,7 +17,8 @@ type ThpAutoconnectInfoModalParams = {
 export const ThpAutoconnectInfoModal = ({ device }: ThpAutoconnectInfoModalParams) => {
     const [isLoading, setIsLoading] = useState(false);
 
-    const { isLocked, device: selectedDevice } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { isLocked, device: selectedDevice } = useDevice(selectedDeviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     const onTurnOn = () => {

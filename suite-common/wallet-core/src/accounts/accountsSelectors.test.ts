@@ -171,6 +171,7 @@ describe('accountsSelectors', () => {
 
             const result = selectVisibleDeviceAccountsMap(
                 getStateWithSelectedDevice(mockState, BTC_DEVICE),
+                BTC_DEVICE.key,
             );
 
             expect(result).toBeInstanceOf(Map);
@@ -216,6 +217,7 @@ describe('accountsSelectors', () => {
                     solSymbol,
                     'normal',
                     2,
+                    BTC_DEVICE.key,
                 ),
             ).toBe(account.key);
         });
@@ -237,6 +239,7 @@ describe('accountsSelectors', () => {
                     solSymbol,
                     'normal',
                     0,
+                    BTC_DEVICE.key,
                 ),
             ).toBe(failedAccount.key);
             expect(
@@ -245,6 +248,7 @@ describe('accountsSelectors', () => {
                     solSymbol,
                     'normal',
                     0,
+                    BTC_DEVICE.key,
                 ),
             ).toBe(replacementAccount.key);
         });
@@ -265,6 +269,7 @@ describe('accountsSelectors', () => {
                     solSymbol,
                     'normal',
                     0,
+                    BTC_DEVICE.key,
                 ),
             ).toBeUndefined();
         });
@@ -278,6 +283,7 @@ describe('accountsSelectors', () => {
                     solSymbol,
                     'normal',
                     0,
+                    BTC_DEVICE.key,
                 ),
             ).toBeUndefined();
         });

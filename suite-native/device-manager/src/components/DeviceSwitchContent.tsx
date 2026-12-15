@@ -7,7 +7,11 @@ import {
     selectNumberOfDeviceInstances,
 } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasOnlyEmptyPortfolioTracker } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    type DiscoveryRootState,
+    selectHasOnlyEmptyPortfolioTracker,
+} from '@suite-common/wallet-core';
 import { HStack, Text } from '@suite-native/atoms';
 import {
     type NativeDeviceRootState,
@@ -25,7 +29,10 @@ type DeviceSwitchContentProps = {
 
 export const DeviceSwitchContent = ({ deviceKey }: DeviceSwitchContentProps) => {
     const isAnyDeviceSelected = useSelector(selectIsAnyDeviceSelected);
-    const hasOnlyEmptyPortfolioTracker = useSelector(selectHasOnlyEmptyPortfolioTracker);
+    const hasOnlyEmptyPortfolioTracker = useSelector(
+        (state: AccountsRootState & DeviceRootState & DiscoveryRootState) =>
+            selectHasOnlyEmptyPortfolioTracker(state, deviceKey),
+    );
     const shouldFactoryResetBeVisible = useSelector((state: NativeDeviceRootState) =>
         selectShouldFactoryResetBeVisible(state, deviceKey),
     );
@@ -51,6 +58,7 @@ export const DeviceSwitchContent = ({ deviceKey }: DeviceSwitchContentProps) => 
 
     return (
         <DeviceItemContent
+            deviceKey={deviceKey}
             headerTextVariant="body-md-strong"
             variant={numberOfDeviceInstances > 1 ? 'walletDetail' : 'simple'}
             isSubHeaderForceHidden={true}

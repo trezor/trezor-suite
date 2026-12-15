@@ -1,5 +1,5 @@
 import { type TorRootState, selectIsTorEnabled } from '@suite/tor';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { type GeolocationRootState, selectCountryCode } from '@suite-common/geolocation';
 import { type WalletSettingsRootState, selectEnabledNetworks } from '@suite-common/wallet-core';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -18,7 +18,7 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<MessageSystemVali
 
 export const selectMessageSystemValidationParams = createMemoizedSelector(
     [
-        selectSelectedDevice,
+        selectDeviceByKey,
         selectActiveTransports,
         selectIsTorEnabled,
         selectEnabledNetworks,

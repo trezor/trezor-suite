@@ -1,7 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { type FirmwareStatus, type TrezorDevice } from '@suite-common/suite-types';
 import { THP_BUTTON_REQUESTS_NAMES, selectThpStep } from '@suite-common/thp';
 import {
@@ -113,7 +117,9 @@ const shouldShowReconnectPrompt = ({
 export const useFirmwareInstallation = () => {
     const { dispatch } = useServices(injectDispatch);
     const firmware = useSelector(selectFirmware);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectSelectedDeviceKey(state)),
+    );
     const thpStep = useSelector(selectThpStep);
     const switchFirmwareType = useSelector(selectSwitchFirmwareType);
 

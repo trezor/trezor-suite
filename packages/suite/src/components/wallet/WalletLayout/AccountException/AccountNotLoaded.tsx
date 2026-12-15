@@ -2,6 +2,7 @@ import { selectSelectedAccount } from '@suite/account';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { blockchainActions, startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -21,11 +22,12 @@ import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/ba
 type AccountNotLoadedProps = {
     /** The account of a page that names it in its route; the wallet pages read the selected one. */
     account?: Account;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProps) => {
+export const AccountNotLoaded = ({ account: routeAccount, deviceKey }: AccountNotLoadedProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { isLocked } = useDevice();
+    const { isLocked } = useDevice(deviceKey);
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = routeAccount ?? selectedAccount;
 

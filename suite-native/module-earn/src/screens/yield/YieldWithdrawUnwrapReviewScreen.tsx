@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type YieldRootState,
     selectYieldSessionByFlowKey,
@@ -32,6 +33,7 @@ export const YieldWithdrawUnwrapReviewScreen = () => {
     const route = useRoute<RouteProps>();
     const navigation = useNavigation<NavigationProps>();
     const { dispatch } = useServices(injectDispatch);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const yieldFlowData = useYieldFlowData(route.params);
     const { account, flowKey, resolutionStatus, vault } = yieldFlowData;
@@ -60,6 +62,7 @@ export const YieldWithdrawUnwrapReviewScreen = () => {
     const { preview, spentToken } = useWrappedNativeReviewPreview({
         account,
         amount: review?.amount,
+        deviceKey: selectedDeviceKey,
         flowType: 'unwrap',
         unsignedTransaction: review?.unsignedTransaction,
     });

@@ -3,14 +3,19 @@ import { type MouseEventHandler } from 'react';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { acquireDeviceThunk } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { TroubleshootingTips } from '#src/components/suite/troubleshooting/TroubleshootingTips';
 
-export const DeviceTrezorHostProtocolPair = () => {
-    const { isLocked, device } = useDevice();
+type DeviceTrezorHostProtocolPairProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const DeviceTrezorHostProtocolPair = ({ deviceKey }: DeviceTrezorHostProtocolPairProps) => {
+    const { isLocked, device } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     const isDeviceLocked = isLocked();

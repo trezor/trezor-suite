@@ -1,3 +1,5 @@
+import { type DeviceKey } from '@suite-common/suite-types';
+
 import { EarnYieldEmptyState } from './EarnYieldEmptyState';
 import { EarnYieldErrorState } from './EarnYieldErrorState';
 import { EarnYieldLoadingState } from './EarnYieldLoadingState';
@@ -11,6 +13,7 @@ type EarnYieldTableBodyProps = {
     yieldAccountOpportunities: YieldAccountOpportunity[];
     yieldInactiveVaultOpportunities: YieldInactiveVaultOpportunity[];
     isCardLayout: boolean;
+    deviceKey: DeviceKey | undefined;
 };
 
 export const EarnYieldTableBody = ({
@@ -20,6 +23,7 @@ export const EarnYieldTableBody = ({
     yieldAccountOpportunities,
     yieldInactiveVaultOpportunities,
     isCardLayout,
+    deviceKey,
 }: EarnYieldTableBodyProps) => {
     if (isYieldOpportunitiesLoading) {
         return <EarnYieldLoadingState isCardLayout={isCardLayout} />;
@@ -38,6 +42,7 @@ export const EarnYieldTableBody = ({
             accountOpportunities={yieldAccountOpportunities}
             inactiveVaultOpportunities={yieldInactiveVaultOpportunities}
             isCardLayout={isCardLayout}
+            deviceKey={deviceKey}
         />
     );
 };

@@ -10,7 +10,11 @@ import {
 import { Translation } from '@suite/intl';
 import { selectDeviceContextWindowType } from '@suite/modal';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Card } from '@trezor/components';
 import { getFirmwareVersion } from '@trezor/device-utils';
 import { CircuitryIcon } from '@trezor/icons';
@@ -25,7 +29,10 @@ import { FirmwareInstallationStep } from './FirmwareInstallationStep';
 import { DeviceDisconnectedStep } from '../../UnexpectedState/DeviceDisconnectedStep';
 
 export const FirmwareStep = () => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
     const { goToNextStep, updateAnalytics } = useOnboarding();
     const { error, resetReducer, firmwareUpdate, targetType, status } = useFirmwareDesktopUpdate();
     const { isProgressCheckDisplayed, handleDismissProgressCheck } =
@@ -125,13 +132,13 @@ export const FirmwareStep = () => {
     if (['initial', 'done'].includes(status) && (!device?.connected || !device?.features)) {
         // Most users won't see this as they should come here with a connected device.
         // This is just for people who want to shoot themselves in the foot and disconnect the device before proceeding with fw update flow
-        return <DeviceDisconnectedStep />;
+        return <DeviceDisconnectedStep deviceKey={device?.key} />;
     }
 
     switch (status) {
         // check-seed is omitted as it is only relevant in separate fw update flow and it is not used in onboarding since user don't have any seed at that time
         case 'initial':
-            return <FirmwareInitialStep />;
+            return <FirmwareInitialStep deviceKey={selectedDeviceKey} />;
         case 'started': // called from firmwareUpdate()
         case 'done': // This is shown only for NON-THP devices, THP device goes directly to the next step after successful THP pairing. see onboardingMiddleware
             if (isProgressCheckDisplayed) {
@@ -146,12 +153,13 @@ export const FirmwareStep = () => {
 
             return (
                 <FirmwareInstallationStep
+                    deviceKey={selectedDeviceKey}
                     install={install}
                     onSuccess={goToNextStepAndResetReducer}
                 />
             );
         case 'thp-pairing': {
-            return <ThpPairingStep />;
+            return <ThpPairingStep deviceKey={selectedDeviceKey} />;
         }
 
         // This step does not make sense in onboarding; when installing firmware

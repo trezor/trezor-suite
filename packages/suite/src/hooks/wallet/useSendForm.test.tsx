@@ -14,6 +14,7 @@ import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { suiteSettingsInitialState } from '@suite/settings';
 import { mockAddressValidator, mockGetNamedAddressSupport } from '@suite-common/address/mocks';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type StakingDep } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
@@ -72,10 +73,15 @@ import { useSelector } from '../suite/useSelector';
 
 const SendFormWrapper = ({ children }: PropsWithChildren) => {
     const selectedAccount = useSelector(selectFullSelectedAccount);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     if (selectedAccount.status !== 'loaded') return null;
 
-    return <SendForm selectedAccount={selectedAccount}>{children}</SendForm>;
+    return (
+        <SendForm selectedAccount={selectedAccount} deviceKey={selectedDeviceKey}>
+            {children}
+        </SendForm>
+    );
 };
 
 const networkIcon = mockNetworkIcon();

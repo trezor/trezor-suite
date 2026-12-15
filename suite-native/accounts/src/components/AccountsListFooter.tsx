@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Box, Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
@@ -21,7 +22,11 @@ export const AccountsListFooter = ({
     onClearFilters,
 }: AccountsListFooterProps) => {
     const isNetworkFilterVisible = useSelector((state: NativeAccountsWithNetworksRootState) =>
-        selectIsAccountsListNetworkFilterVisible(state, networkFilterType),
+        selectIsAccountsListNetworkFilterVisible(
+            state,
+            networkFilterType,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     if (!isNetworkFilterVisible || activeFilterCount === 0) {

@@ -33,11 +33,11 @@ const getGuideContent = (activeView: ActiveView, deviceKey: DeviceKey | undefine
         case 'GUIDE_CATEGORY':
             return <GuideCategory />;
         case 'SUPPORT_FEEDBACK_SELECTION':
-            return <SupportFeedbackSelection />;
+            return <SupportFeedbackSelection deviceKey={deviceKey} />;
         case 'FEEDBACK_BUG':
-            return <Feedback type="BUG" />;
+            return <Feedback type="BUG" deviceKey={deviceKey} />;
         case 'FEEDBACK_SUGGESTION':
-            return <Feedback type="SUGGESTION" />;
+            return <Feedback type="SUGGESTION" deviceKey={deviceKey} />;
         case 'GUIDE_DEFAULT':
             return <Guide />;
         case 'KEYBOARD_SHORTCUTS':

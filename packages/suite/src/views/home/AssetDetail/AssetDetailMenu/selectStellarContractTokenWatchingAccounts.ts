@@ -3,6 +3,7 @@ import {
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type StellarContractTokensRootState,
     type WalletAssetKey,
@@ -18,12 +19,13 @@ const createMemoizedSelector =
 
 export const selectStellarContractTokenWatchingAccounts = createMemoizedSelector(
     [
-        selectVisibleDeviceAccounts,
+        (state, _assetKey: WalletAssetKey | undefined, deviceKey: DeviceKey | undefined) =>
+            selectVisibleDeviceAccounts(state, deviceKey),
         state => state.wallet.stellarContractTokens,
-        (state, assetKey: WalletAssetKey | undefined) =>
-            selectListedWalletAssetNetworkSymbol(state, assetKey),
-        (state, assetKey: WalletAssetKey | undefined) =>
-            selectListedWalletAssetContractAddress(state, assetKey),
+        (state, assetKey: WalletAssetKey | undefined, deviceKey: DeviceKey | undefined) =>
+            selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey),
+        (state, assetKey: WalletAssetKey | undefined, deviceKey: DeviceKey | undefined) =>
+            selectListedWalletAssetContractAddress(state, assetKey, deviceKey),
     ],
     (accounts, watchedContractsByAccount, networkSymbol, contractAddress): readonly Account[] =>
         returnStableArrayIfEmpty(

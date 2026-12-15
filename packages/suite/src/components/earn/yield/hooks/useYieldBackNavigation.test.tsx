@@ -58,6 +58,7 @@ jest.mock('@trezor/components', () => {
 
 const CompletionScreen = ({ children }: PropsWithChildren) => (
     <YieldFlowComplete
+        deviceKey={undefined}
         type="deposit"
         heading="Done"
         description=""

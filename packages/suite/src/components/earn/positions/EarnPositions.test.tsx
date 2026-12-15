@@ -73,7 +73,10 @@ const renderPositions = (hasStakingPosition: boolean, isDiscoveryRunning = false
             : state;
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
 
-    renderWithProviders({ ...services, networks: mockNetworksServices() }, <EarnPositions />);
+    renderWithProviders(
+        { ...services, networks: mockNetworksServices() },
+        <EarnPositions deviceKey={state.device.selectedDevice?.key} />,
+    );
 };
 
 const emptyTitle = messages.TR_EARN_NO_POSITIONS.defaultMessage;

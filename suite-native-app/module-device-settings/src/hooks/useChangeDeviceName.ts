@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
@@ -24,10 +25,10 @@ type NavigationProps = StackNavigationProps<
     DeviceNameStackRoutes.DeviceName
 >;
 
-export const useChangeDeviceName = () => {
+export const useChangeDeviceName = (deviceKey: DeviceKey | undefined) => {
     const { translate } = useTranslate();
     const navigation = useNavigation<NavigationProps>();
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { analytics } = useServices(injectNativeAnalytics);
     const form = useForm({
         validation: deviceNameFormValidationSchema(translate),

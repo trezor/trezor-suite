@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { BannerInline, Text, TitleHeader, VStack } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
@@ -26,6 +28,7 @@ type NavigationProp = StackToStackCompositeNavigationProps<
 export const PassphraseVerifyEmptyWalletScreen = () => {
     const { translate } = useTranslate();
     const navigation = useNavigation<NavigationProp>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const handleAfterSubmit = () => {
         navigation.navigate(PassphraseStackRoutes.PassphraseConfirmOnTrezor);
@@ -38,7 +41,7 @@ export const PassphraseVerifyEmptyWalletScreen = () => {
     useHandleUiRequestPassphraseOnDevice(navigateToEnterOnDevice);
 
     return (
-        <Screen header={<PassphraseScreenHeader />}>
+        <Screen header={<PassphraseScreenHeader deviceKey={selectedDeviceKey} />}>
             <VStack marginTop="sp8" spacing="sp16">
                 <TitleHeader
                     title={

@@ -7,7 +7,7 @@ import { type ThunkDispatch } from 'redux-thunk';
 
 import { type AmountLimitProps, type CryptoAmountLimitProps } from '@suite/amount';
 import type { TranslationKey } from '@suite/intl';
-import { type OpenModalDep } from '@suite-common/suite-types';
+import { type DeviceKey, type OpenModalDep } from '@suite-common/suite-types';
 import type {
     TRADING_FORM_CRYPTO_CURRENCY_SELECT,
     TRADING_FORM_CRYPTO_INPUT,
@@ -264,6 +264,7 @@ export interface TradingOfferBuyProps {
 }
 
 export interface TradingOfferSellProps {
+    deviceKey: DeviceKey | undefined;
     requestTrade: () => Promise<void>;
     isRequestDisabled: boolean;
 }

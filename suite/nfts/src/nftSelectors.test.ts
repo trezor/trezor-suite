@@ -1,3 +1,4 @@
+import { asDeviceKey } from '@suite-common/suite-types';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -23,6 +24,8 @@ import {
     selectShownNftCollectionCount,
     selectShownNftCollectionKeys,
 } from './nftSelectors';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 const BOB = 'bobWallet@device:1' as StaticSessionId;
@@ -101,7 +104,7 @@ const createState = ({
     };
 
     return {
-        device: { selectedDevice: { state: { staticSessionId: ALICE } } },
+        device: { selectedDevice: { key: DEVICE_KEY, state: { staticSessionId: ALICE } } },
         wallet: { accounts, settings: { enabledNetworks }, explorer: explorerInitialState },
         tokenDefinitions: { [ETH]: definitions, [POL]: definitions },
     } as unknown as NftState;
@@ -129,10 +132,12 @@ describe('the collections the section lists', () => {
             accounts: [mockAccount({ tokens: [erc721(PUNKS, 'CryptoPunks', ['1492', '4820'])] })],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([punksOnEth]);
-        expect(selectHiddenNftCollectionKeys(state)).toEqual([]);
-        expect(selectNftCollection(state, punksOnEth)?.name).toBe('CryptoPunks');
-        expect(selectNftCollectionItems(state, punksOnEth, false)).toEqual({
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([punksOnEth]);
+        expect(selectHiddenNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([]);
+        expect(selectNftCollection(state, punksOnEth, undefined, undefined, DEVICE_KEY)?.name).toBe(
+            'CryptoPunks',
+        );
+        expect(selectNftCollectionItems(state, punksOnEth, false, undefined, DEVICE_KEY)).toEqual({
             items: [
                 { id: '1492', amount: '1', explorerUrl: expect.any(String) },
                 { id: '4820', amount: '1', explorerUrl: expect.any(String) },
@@ -146,7 +151,7 @@ describe('the collections the section lists', () => {
             accounts: [mockAccount({ tokens: [erc1155(APES, 'Apes', [{ id: '7', value: '3' }])] })],
         });
 
-        expect(selectNftCollectionItems(state, apesOnEth, false)).toEqual({
+        expect(selectNftCollectionItems(state, apesOnEth, false, undefined, DEVICE_KEY)).toEqual({
             items: [{ id: '7', amount: '3', explorerUrl: expect.any(String) }],
             totalCount: 1,
         });
@@ -159,9 +164,11 @@ describe('the collections the section lists', () => {
             ],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([apesOnEth]);
-        expect(selectNftCollection(state, apesOnEth)?.itemCount).toBe(1);
-        expect(selectNftCollectionItems(state, apesOnEth, false)).toEqual({
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([apesOnEth]);
+        expect(
+            selectNftCollection(state, apesOnEth, undefined, undefined, DEVICE_KEY)?.itemCount,
+        ).toBe(1);
+        expect(selectNftCollectionItems(state, apesOnEth, false, undefined, DEVICE_KEY)).toEqual({
             items: [],
             totalCount: 1,
         });
@@ -175,8 +182,10 @@ describe('the collections the section lists', () => {
             ],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([punksOnEth]);
-        expect(selectNftCollection(state, punksOnEth)?.itemCount).toBe(2);
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([punksOnEth]);
+        expect(
+            selectNftCollection(state, punksOnEth, undefined, undefined, DEVICE_KEY)?.itemCount,
+        ).toBe(2);
     });
 
     it('counts the balance of a collection the backend lists no items for', () => {
@@ -188,11 +197,13 @@ describe('the collections the section lists', () => {
             ],
         });
 
-        expect(selectNftCollectionItems(state, punksOnEth, false)).toEqual({
+        expect(selectNftCollectionItems(state, punksOnEth, false, undefined, DEVICE_KEY)).toEqual({
             items: [],
             totalCount: 0,
         });
-        expect(selectNftCollection(state, punksOnEth)?.itemCount).toBe(3);
+        expect(
+            selectNftCollection(state, punksOnEth, undefined, undefined, DEVICE_KEY)?.itemCount,
+        ).toBe(3);
     });
 
     it('counts the balance of an account that lists no items next to one that does', () => {
@@ -206,7 +217,9 @@ describe('the collections the section lists', () => {
             ],
         });
 
-        expect(selectNftCollection(state, punksOnEth)?.itemCount).toBe(3);
+        expect(
+            selectNftCollection(state, punksOnEth, undefined, undefined, DEVICE_KEY)?.itemCount,
+        ).toBe(3);
     });
 
     it('orders the collections by name', () => {
@@ -218,7 +231,10 @@ describe('the collections the section lists', () => {
             ],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([apesOnEth, punksOnEth]);
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([
+            apesOnEth,
+            punksOnEth,
+        ]);
     });
 });
 
@@ -237,10 +253,17 @@ describe('the collections the section hides', () => {
             hiddenCollections: [APES],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([punksOnEth]);
-        expect(selectHiddenNftCollectionKeys(state)).toEqual([apesOnEth, scamOnEth]);
-        expect(selectNftCollection(state, scamOnEth, true)?.name).toBe('Claim your reward');
-        expect(selectNftCollection(state, scamOnEth)?.name).toBeUndefined();
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([punksOnEth]);
+        expect(selectHiddenNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([
+            apesOnEth,
+            scamOnEth,
+        ]);
+        expect(selectNftCollection(state, scamOnEth, true, undefined, DEVICE_KEY)?.name).toBe(
+            'Claim your reward',
+        );
+        expect(
+            selectNftCollection(state, scamOnEth, undefined, undefined, DEVICE_KEY)?.name,
+        ).toBeUndefined();
     });
 
     it.each([
@@ -256,7 +279,9 @@ describe('the collections the section hides', () => {
                 reducers: { storageLoadTokenManagement: mockReducer() },
             });
 
-            expect(selectHiddenNftCollectionKeys(state, account.key)).toEqual([assetKey]);
+            expect(selectHiddenNftCollectionKeys(state, account.key, DEVICE_KEY)).toEqual([
+                assetKey,
+            ]);
 
             const updatedState = {
                 ...state,
@@ -271,8 +296,12 @@ describe('the collections the section hides', () => {
                 ),
             };
 
-            expect(selectHiddenNftCollectionKeys(updatedState, account.key)).toEqual([]);
-            expect(selectShownNftCollectionKeys(updatedState, account.key)).toEqual([assetKey]);
+            expect(selectHiddenNftCollectionKeys(updatedState, account.key, DEVICE_KEY)).toEqual(
+                [],
+            );
+            expect(selectShownNftCollectionKeys(updatedState, account.key, DEVICE_KEY)).toEqual([
+                assetKey,
+            ]);
         },
     );
 
@@ -287,14 +316,14 @@ describe('the collections the section hides', () => {
             enabledNetworks: [SEPOLIA],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([
             getWalletAssetKey({
                 deviceState: ALICE,
                 networkSymbol: SEPOLIA,
                 contractAddress: SCAM_DROP,
             }),
         ]);
-        expect(selectHiddenNftCollectionKeys(state)).toEqual([]);
+        expect(selectHiddenNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([]);
     });
 });
 
@@ -312,8 +341,8 @@ describe('what the section leaves out', () => {
             enabledNetworks: [ETH],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([]);
-        expect(selectHiddenNftCollectionKeys(state)).toEqual([]);
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([]);
+        expect(selectHiddenNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([]);
     });
 
     it('leaves out a collection that holds nothing', () => {
@@ -321,8 +350,8 @@ describe('what the section leaves out', () => {
             accounts: [mockAccount({ tokens: [erc721(PUNKS, 'CryptoPunks', [])] })],
         });
 
-        expect(selectShownNftCollectionKeys(state)).toEqual([]);
-        expect(selectShownNftCollectionCount(state)).toBe(0);
+        expect(selectShownNftCollectionKeys(state, undefined, DEVICE_KEY)).toEqual([]);
+        expect(selectShownNftCollectionCount(state, undefined, DEVICE_KEY)).toBe(0);
     });
 });
 
@@ -339,7 +368,9 @@ describe('what a write leaves alone', () => {
             ],
         });
 
-        expect(selectShownNftCollectionKeys(after)).toBe(selectShownNftCollectionKeys(before));
+        expect(selectShownNftCollectionKeys(after, undefined, DEVICE_KEY)).toBe(
+            selectShownNftCollectionKeys(before, undefined, DEVICE_KEY),
+        );
     });
 
     it('hands back an equal collection when only a balance moves', () => {
@@ -348,8 +379,10 @@ describe('what a write leaves alone', () => {
                 accounts: [mockAccount({ balance, tokens: [erc721(PUNKS, 'CryptoPunks', ['1'])] })],
             });
 
-        expect(selectNftCollection(stateWith('2'), punksOnEth)).toEqual(
-            selectNftCollection(stateWith('1'), punksOnEth),
+        expect(
+            selectNftCollection(stateWith('2'), punksOnEth, undefined, undefined, DEVICE_KEY),
+        ).toEqual(
+            selectNftCollection(stateWith('1'), punksOnEth, undefined, undefined, DEVICE_KEY),
         );
     });
 });
@@ -361,7 +394,7 @@ describe('what an open collection builds', () => {
             accounts: [mockAccount({ tokens: [erc721(PUNKS, 'CryptoPunks', ids)] })],
         });
 
-        const result = selectNftCollectionItems(state, punksOnEth, false);
+        const result = selectNftCollectionItems(state, punksOnEth, false, undefined, DEVICE_KEY);
 
         expect(result?.items).toHaveLength(NFT_ITEMS_LIMIT);
         expect(result?.totalCount).toBe(60);
@@ -385,13 +418,13 @@ describe('what the collapsed section counts', () => {
             enabledNetworks: [ETH],
         });
 
-        expect(selectShownNftCollectionCount(state)).toBe(1);
-        expect(selectHiddenNftCollectionCount(state)).toBe(1);
-        expect(selectShownNftCollectionCount(state)).toBe(
-            selectShownNftCollectionKeys(state).length,
+        expect(selectShownNftCollectionCount(state, undefined, DEVICE_KEY)).toBe(1);
+        expect(selectHiddenNftCollectionCount(state, undefined, DEVICE_KEY)).toBe(1);
+        expect(selectShownNftCollectionCount(state, undefined, DEVICE_KEY)).toBe(
+            selectShownNftCollectionKeys(state, undefined, DEVICE_KEY).length,
         );
-        expect(selectHiddenNftCollectionCount(state)).toBe(
-            selectHiddenNftCollectionKeys(state).length,
+        expect(selectHiddenNftCollectionCount(state, undefined, DEVICE_KEY)).toBe(
+            selectHiddenNftCollectionKeys(state, undefined, DEVICE_KEY).length,
         );
     });
 });
@@ -402,10 +435,13 @@ describe('where a collection links to', () => {
             accounts: [mockAccount({ tokens: [erc721(PUNKS, 'CryptoPunks', ['1492'])] })],
         });
 
-        const [item] = selectNftCollectionItems(state, punksOnEth, false)?.items ?? [];
+        const [item] =
+            selectNftCollectionItems(state, punksOnEth, false, undefined, DEVICE_KEY)?.items ?? [];
 
         expect(item?.explorerUrl).toContain(`${PUNKS}/1492`);
-        expect(selectNftCollectionExplorerUrl(state, punksOnEth, false)).toContain(PUNKS);
+        expect(
+            selectNftCollectionExplorerUrl(state, punksOnEth, false, undefined, DEVICE_KEY),
+        ).toContain(PUNKS);
     });
 });
 
@@ -422,8 +458,13 @@ describe('what a row can open', () => {
             ],
         });
 
-        expect(selectNftCollection(state, punksOnEth)?.hasListedItems).toBe(true);
-        expect(selectNftCollection(state, apesOnEth)?.hasListedItems).toBe(false);
+        expect(
+            selectNftCollection(state, punksOnEth, undefined, undefined, DEVICE_KEY)
+                ?.hasListedItems,
+        ).toBe(true);
+        expect(
+            selectNftCollection(state, apesOnEth, undefined, undefined, DEVICE_KEY)?.hasListedItems,
+        ).toBe(false);
     });
 });
 
@@ -436,14 +477,18 @@ describe('the collections of one account', () => {
         });
         const state = createState({ accounts: [first, second] });
 
-        expect(selectShownNftCollectionKeys(state, first.key)).toEqual([punksOnEth]);
-        expect(selectShownNftCollectionCount(state, first.key)).toBe(1);
-        expect(selectNftCollection(state, punksOnEth, false, first.key)?.itemCount).toBe(1);
-        expect(selectNftCollectionItems(state, punksOnEth, false, first.key)).toEqual({
+        expect(selectShownNftCollectionKeys(state, first.key, DEVICE_KEY)).toEqual([punksOnEth]);
+        expect(selectShownNftCollectionCount(state, first.key, DEVICE_KEY)).toBe(1);
+        expect(
+            selectNftCollection(state, punksOnEth, false, first.key, DEVICE_KEY)?.itemCount,
+        ).toBe(1);
+        expect(selectNftCollectionItems(state, punksOnEth, false, first.key, DEVICE_KEY)).toEqual({
             items: [{ id: '1', amount: '1', explorerUrl: expect.any(String) }],
             totalCount: 1,
         });
-        expect(selectNftCollection(state, punksOnEth)?.itemCount).toBe(3);
+        expect(
+            selectNftCollection(state, punksOnEth, undefined, undefined, DEVICE_KEY)?.itemCount,
+        ).toBe(3);
     });
 
     it('lists an account asked for by key whatever networks the wallet has enabled', () => {
@@ -453,7 +498,7 @@ describe('the collections of one account', () => {
         });
         const state = createState({ accounts: [onPolygon], enabledNetworks: [ETH] });
 
-        expect(selectShownNftCollectionCount(state)).toBe(0);
-        expect(selectShownNftCollectionCount(state, onPolygon.key)).toBe(1);
+        expect(selectShownNftCollectionCount(state, undefined, DEVICE_KEY)).toBe(0);
+        expect(selectShownNftCollectionCount(state, onPolygon.key, DEVICE_KEY)).toBe(1);
     });
 });

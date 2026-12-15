@@ -10,6 +10,7 @@ import {
     selectSuiteSyncCustomRelayUrl,
 } from '@suite-common/suite-sync';
 import { injectChangeRelayUrl } from '@suite-common/suite-sync-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, ButtonGroup, Code, Column, Input, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem, SettingsSection } from '@trezor/product-components';
@@ -21,10 +22,11 @@ import { WipeSuiteSyncLabels, type WipeSuiteSyncLabelsOnError } from './WipeSuit
 const selectIsBelowLaptop = (state: { window: BreakpointFlags }) => state.window.isBelowLaptop;
 
 type SuiteSyncSettingsProps = {
+    deviceKey: DeviceKey | undefined;
     onError: WipeSuiteSyncLabelsOnError;
 };
 
-export const SuiteSyncSettings = ({ onError }: SuiteSyncSettingsProps) => {
+export const SuiteSyncSettings = ({ deviceKey, onError }: SuiteSyncSettingsProps) => {
     const [isRelayUrlLoading, setIsRelayUrlLoading] = useState(false);
 
     const { changeRelayUrl } = useServices(injectChangeRelayUrl);
@@ -131,7 +133,7 @@ export const SuiteSyncSettings = ({ onError }: SuiteSyncSettingsProps) => {
                 }
             />
 
-            <WipeSuiteSyncLabels onError={onError} />
+            <WipeSuiteSyncLabels deviceKey={deviceKey} onError={onError} />
             <SuiteSyncSettingsDebug />
         </SettingsSection>
     );

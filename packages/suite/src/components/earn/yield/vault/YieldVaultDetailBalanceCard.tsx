@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenSymbol } from '@suite-common/tokens';
 import { TokenIcon } from '@trezor/product-components';
 
@@ -6,7 +7,11 @@ import { YieldVaultDetailBalanceCardPromo } from './YieldVaultDetailBalanceCardP
 import { useYieldVaultDetail } from './useYieldVaultDetail';
 import { EarnPositionBalanceCard } from '../../common/position/EarnPositionBalanceCard';
 
-export const YieldVaultDetailBalanceCard = () => {
+type YieldVaultDetailBalanceCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldVaultDetailBalanceCard = ({ deviceKey }: YieldVaultDetailBalanceCardProps) => {
     const { account, vault, receiptToken, fiatAmount, hasDepositableBalance } =
         useYieldVaultDetail();
 
@@ -21,7 +26,7 @@ export const YieldVaultDetailBalanceCard = () => {
         />
     );
 
-    const actions = <YieldVaultDetailBalanceCardActions />;
+    const actions = <YieldVaultDetailBalanceCardActions deviceKey={deviceKey} />;
 
     const bottomContent =
         hasDepositableBalance && vault.status.enter ? (

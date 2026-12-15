@@ -30,6 +30,7 @@ jest.mock('@suite-common/bluetooth', () => ({
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectDevices: () => [],
+    selectSelectedDeviceKey: () => undefined,
 }));
 jest.mock('#src/hooks/suite/useSelector', () => ({
     useSelector: (selector: () => unknown) => selector(),

@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { AccountTypeDecisionBottomSheet, useAddCoinAccount } from '@suite-native/add-coin-account';
 import { Translation } from '@suite-native/intl';
 import {
@@ -17,6 +20,7 @@ export const TradingReceiveAccountsPickerScreen = () => {
     const {
         params: { symbol, tradingType },
     } = useRoute<RouteProp<TradingStackParamList, TradingStackRoutes.ReceiveAccounts>>();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     const {
         onSelectedNetworkItem,
@@ -25,7 +29,7 @@ export const TradingReceiveAccountsPickerScreen = () => {
         handleAccountTypeSelection,
         getAccountTypeToBeAddedName,
         bottomSheetRef,
-    } = useAddCoinAccount();
+    } = useAddCoinAccount(selectedDeviceKey);
 
     const data = useReceiveAccountsListData({ symbol });
     const hasAccounts = data.length > 0;

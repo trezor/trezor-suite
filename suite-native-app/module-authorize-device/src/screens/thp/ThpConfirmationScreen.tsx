@@ -23,11 +23,11 @@ export const ThpConfirmationScreen = ({
 }: {
     navigation: NativeStackNavigationProp<AuthorizeDeviceStackParamList>;
 }) => {
-    const { showEnableThpAutoconnectAlert } = useThpAutoconnectAlert();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { showEnableThpAutoconnectAlert } = useThpAutoconnectAlert(selectedDeviceKey);
 
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
 
     useInterceptNativeNavigation();
     useThpScreenDismissal(selectedDeviceKey);

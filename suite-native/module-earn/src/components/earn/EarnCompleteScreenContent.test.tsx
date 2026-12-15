@@ -53,6 +53,7 @@ const submitFeedback = async (props: FeedbackProps) => {
     };
     await renderWithStoreProvider(
         <EarnCompleteScreenContent
+            deviceKey={undefined}
             buttonTranslationId="generic.buttons.close"
             onButtonPress={mock()}
             rows={[]}

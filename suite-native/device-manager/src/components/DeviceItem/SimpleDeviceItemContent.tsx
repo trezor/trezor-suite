@@ -1,7 +1,12 @@
 import React, { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectHasOnlyEmptyPortfolioTracker } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
+import {
+    type AccountsRootState,
+    type DiscoveryRootState,
+    selectHasOnlyEmptyPortfolioTracker,
+} from '@suite-common/wallet-core';
 import { Box, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -34,7 +39,10 @@ export const SimpleDeviceItemContent = React.memo(
     }: SimpleDeviceItemContentProps) => {
         const { applyStyle } = useNativeStyles();
 
-        const hasOnlyEmptyPortfolioTracker = useSelector(selectHasOnlyEmptyPortfolioTracker);
+        const hasOnlyEmptyPortfolioTracker = useSelector(
+            (state: AccountsRootState & DeviceRootState & DiscoveryRootState) =>
+                selectHasOnlyEmptyPortfolioTracker(state, selectSelectedDeviceKey(state)),
+        );
 
         const isPortfolioTrackerSubHeaderVisible =
             isPortfolioTrackerDevice && !hasOnlyEmptyPortfolioTracker && !isSubHeaderForceHidden;

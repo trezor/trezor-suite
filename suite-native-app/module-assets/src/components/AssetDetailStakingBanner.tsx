@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import { type AssetTableState, selectWalletAssetKey } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useNativeYieldVault } from '@suite-common/earn-stablecoin';
 import { Box } from '@suite-native/atoms';
 import { EthEarnPromoBanner } from '@suite-native/banners';
@@ -22,7 +23,7 @@ export const AssetDetailStakingBanner = () => {
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const accounts = useSelector((state: AssetDetailStakingBannerState) =>
-        selectWalletAssetStakingBannerAccounts(state, assetKey),
+        selectWalletAssetStakingBannerAccounts(state, assetKey, selectSelectedDeviceKey(state)),
     );
     const account = accounts.at(0);
     const { hasYieldOption } = useNativeYieldVault({ account });

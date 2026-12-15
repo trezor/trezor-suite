@@ -104,12 +104,14 @@ export const selectShouldDisplaySuiteSyncFirmwareUpdateAlert = createMemoizedSel
 export const selectAreTransferButtonsEnabled = (
     state: DeviceRootState & DiscoveryRootState,
     deviceKey: DeviceKey | undefined,
-): boolean => selectIsDeviceAuthorized(state, deviceKey) && !selectHasRunningDiscovery(state);
+): boolean =>
+    selectIsDeviceAuthorized(state, deviceKey) && !selectHasRunningDiscovery(state, deviceKey);
 
 export const selectIsAssetListLoading = (
     state: DeviceRootState & DiscoveryRootState,
     deviceKey: DeviceKey | undefined,
-): boolean => selectHasRunningDiscovery(state) || !selectIsDeviceAuthorized(state, deviceKey);
+): boolean =>
+    selectHasRunningDiscovery(state, deviceKey) || !selectIsDeviceAuthorized(state, deviceKey);
 
 export const selectHomeScreenState = (
     state: NativeDeviceRootState,
@@ -123,9 +125,9 @@ export const selectHomeScreenState = (
     const isReconnectRequested = selectIsReconnectRequested(state, deviceKey);
     const isAnyNetworkEnabled = selectIsAnyNetworkEnabled(state);
     const isPortfolioTrackerDevice = selectIsPortfolioTrackerDevice(state, deviceKey);
-    const hasOnlyEmptyPortfolioTracker = selectHasOnlyEmptyPortfolioTracker(state);
-    const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state);
-    const hasRunningDiscovery = selectHasRunningDiscovery(state);
+    const hasOnlyEmptyPortfolioTracker = selectHasOnlyEmptyPortfolioTracker(state, deviceKey);
+    const isDiscoveredDeviceAccountless = selectIsDiscoveredDeviceAccountless(state, deviceKey);
+    const hasRunningDiscovery = selectHasRunningDiscovery(state, deviceKey);
     const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(
         state,
         selectDeviceByKey(state, deviceKey),

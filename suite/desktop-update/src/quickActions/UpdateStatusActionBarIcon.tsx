@@ -1,14 +1,16 @@
 import { useSelector } from 'react-redux';
 
 import { useTranslation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
 import { TrezorLogoIcon } from '@trezor/icons';
 import { QuickActionButton, mapTrezorModelToIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { type DesktopUpdateRootState } from '../desktopUpdateReducer';
 import { UpdateTooltip } from './UpdateTooltip';
 import { selectUpdateStatus } from './selectUpdateStatus';
 import {
@@ -20,16 +22,22 @@ import {
 } from './updateQuickActionTypes';
 
 type UpdateStatusActionBarIconProps = {
+    deviceKey: DeviceKey | undefined;
     isSidebarCollapsed: boolean;
 };
 
 export const UpdateStatusActionBarIcon = ({
+    deviceKey,
     isSidebarCollapsed,
 }: UpdateStatusActionBarIconProps) => {
     const { translationString } = useTranslation();
-    const discoveryInProgress = useSelector(selectHasRunningDiscovery);
+    const discoveryInProgress = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
 
-    const { updateStatus, updateStatusDevice, updateStatusSuite } = useSelector(selectUpdateStatus);
+    const { updateStatus, updateStatusDevice, updateStatusSuite } = useSelector(
+        (state: DesktopUpdateRootState & DeviceRootState) => selectUpdateStatus(state, deviceKey),
+    );
     const displayDeviceUpdateStatusBar = !discoveryInProgress;
     // Must match `selectShouldShowUpdateNotificationBanner`, as the banner replaces the tooltip.
     const hideUpdateQuickAction =
@@ -39,7 +47,7 @@ export const UpdateStatusActionBarIcon = ({
     const isSuiteUpdateStatusShown =
         isSuiteUpdateInstallable(updateStatusSuite) || updateStatus === 'os-not-supported';
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { dispatch } = useServices(injectDispatch);
 
     const updateSubIcon = mapUpdateStatusToIcon[updateStatus];
@@ -76,6 +84,7 @@ export const UpdateStatusActionBarIcon = ({
                 isActive: !hideUpdateQuickAction,
                 content: (
                     <UpdateTooltip
+                        deviceKey={deviceKey}
                         displayDeviceUpdateStatus={displayDeviceUpdateStatusBar}
                         updateStatusDevice={updateStatusDevice}
                         onClickSuite={suiteOnClickHandler}

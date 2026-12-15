@@ -2,14 +2,19 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAreFeesLoading } from '@suite-common/wallet-core';
 import { Modal } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useRbfContext } from '#src/hooks/wallet/useRbfForm';
 
-export const ReplaceTxButton = () => {
-    const { device, isLocked } = useDevice();
+type ReplaceTxButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ReplaceTxButton = ({ deviceKey }: ReplaceTxButtonProps) => {
+    const { device, isLocked } = useDevice(deviceKey);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { account, isLoading, signTransaction, getValues, composedLevels } = useRbfContext();

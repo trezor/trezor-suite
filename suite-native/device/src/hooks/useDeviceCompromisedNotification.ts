@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     type RevisionCheckErrorWithNotification,
     getIsRevisionCheckErrorWithNotification,
@@ -8,7 +9,10 @@ import {
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
 
-import { selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled } from '../selectors';
+import {
+    type NativeDeviceRootState,
+    selectDeviceFirmwareRevisionCheckErrorIfEnabled,
+} from '../selectors';
 
 const revisionCheckNotifications: Record<RevisionCheckErrorWithNotification, TxKeyPath> = {
     'other-error': 'moduleDevice.toasts.firmwareRevisionCheckOtherError',
@@ -22,7 +26,9 @@ const revisionCheckNotifications: Record<RevisionCheckErrorWithNotification, TxK
 export const useDeviceCompromisedNotification = () => {
     const { translate } = useTranslate();
     const { showToast } = useToast();
-    const revisionCheckError = useSelector(selectSelectedDeviceFirmwareRevisionCheckErrorIfEnabled);
+    const revisionCheckError = useSelector((state: NativeDeviceRootState) =>
+        selectDeviceFirmwareRevisionCheckErrorIfEnabled(state, selectSelectedDeviceKey(state)),
+    );
 
     useEffect(() => {
         if (revisionCheckError === null) return;

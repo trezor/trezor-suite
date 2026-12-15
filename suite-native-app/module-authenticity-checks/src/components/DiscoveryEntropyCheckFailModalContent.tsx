@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, deviceActions, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { ejectAllWalletsThunk } from '@suite-common/wallet-core';
 import { Translation } from '@suite-native/intl';
 import { ScreenHeader, useNavigationRemoveGuard } from '@suite-native/navigation';
@@ -12,11 +13,17 @@ import { CloseButton } from './CloseButton';
 import { DeviceCompromisedModalContent } from './DeviceCompromisedModalContent';
 import { useCloseDeviceCompromisedScreen } from './useCloseDeviceCompromisedScreen';
 
+type DiscoveryEntropyCheckFailModalContentProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
 // Unlike the wallet creation entropy check, the discovery entropy check is dismissible.
-export const DiscoveryEntropyCheckFailModalContent = () => {
-    const device = useSelector(selectSelectedDevice);
+export const DiscoveryEntropyCheckFailModalContent = ({
+    deviceKey,
+}: DiscoveryEntropyCheckFailModalContentProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { dispatch } = useServices(injectDispatch);
-    const { handleClose: closeScreen } = useCloseDeviceCompromisedScreen();
+    const { handleClose: closeScreen } = useCloseDeviceCompromisedScreen(deviceKey);
 
     // Should always be true, but if not, fail-closed by not allowing to dismiss the failed check.
     const deviceId = device?.id;

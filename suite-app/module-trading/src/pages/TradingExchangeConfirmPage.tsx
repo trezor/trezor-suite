@@ -1,4 +1,5 @@
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     TradingTokenMetadataProvider,
     selectTradingExchangeApprovalFlow,
@@ -18,12 +19,15 @@ import {
 } from '@trezor/suite';
 
 export const TradingExchangeConfirmPage = () => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     useTradingExchangeConfirm();
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const provider = useSelector(state =>
         selectTradingProviderByNameAndTradeType(state, selectedQuote?.exchange, 'exchange'),
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector(state =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     const approvalFlow = useSelector(selectTradingExchangeApprovalFlow);
     const stepLabel = approvalFlow && (
         <Translation
@@ -50,7 +54,7 @@ export const TradingExchangeConfirmPage = () => {
                             data-testid="@approval-step/approve"
                         />
                     )}
-                    <TradingOfferExchange stepLabel={stepLabel} />
+                    <TradingOfferExchange deviceKey={selectedDeviceKey} stepLabel={stepLabel} />
                 </FlowStepList>
             </Column>
             <TradingFooter provider={provider} />

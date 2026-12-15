@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Column, useScrollShadow } from '@trezor/components';
 
 import { ReduxAccountSearchProvider } from '#src/hooks/suite/useAccountSearch';
@@ -13,9 +14,13 @@ import { AccountsList } from './AccountsList';
 import { AccountsMenuHeader } from './AccountsMenuHeader';
 import { AccountsMenuNotice } from './AccountsMenuNotice';
 
-export const AccountsMenu = () => {
-    const device = useSelector(selectSelectedDevice);
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
+type AccountsMenuProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AccountsMenu = ({ deviceKey }: AccountsMenuProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const discoveryStatus = useSelector(state => selectDiscoveryOverallStatus(state, deviceKey));
     const { scrollElementRef, ScrollSentinels, ShadowTop, ShadowBottom, ShadowContainer } =
         useScrollShadow({
             backgroundColor: 'surfaceFillSunken',
@@ -44,11 +49,12 @@ export const AccountsMenu = () => {
 
     return (
         <ReduxAccountSearchProvider>
-            <AccountsMenuHeader />
+            <AccountsMenuHeader deviceKey={deviceKey} />
             <Column minHeight={0}>
                 <ShadowContainer>
                     <ShadowTop />
                     <AccountsList
+                        deviceKey={deviceKey}
                         scrollElementRef={scrollElementRef}
                         scrollSentinels={scrollSentinels}
                     />

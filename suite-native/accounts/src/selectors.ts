@@ -5,7 +5,6 @@ import {
     type DeviceRootState,
     selectDeviceStaticSessionId,
     selectIsPortfolioTrackerDevice,
-    selectSelectedDeviceKey,
 } from '@suite-common/device';
 import { type StakingRootState } from '@suite-common/earn-staking';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
@@ -14,6 +13,7 @@ import {
     selectAccountsWithSuiteSyncLabel,
     selectSuiteSyncAccountLabel,
 } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -83,11 +83,14 @@ const createNetworkMemoizedSelector =
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<NativeAccountsRootState>();
 
-const selectVisibleAccountsWithSuiteSyncLabel = (state: NativeAccountsRootState) =>
+const selectVisibleAccountsWithSuiteSyncLabel = (
+    state: NativeAccountsRootState,
+    deviceKey: DeviceKey | undefined,
+) =>
     selectAccountsWithSuiteSyncLabel(
         state,
-        selectVisibleDeviceAccounts(state),
-        selectDeviceStaticSessionId(state, selectSelectedDeviceKey(state)),
+        selectVisibleDeviceAccounts(state, deviceKey),
+        selectDeviceStaticSessionId(state, deviceKey),
     );
 
 export const selectAccountLabel = (
@@ -95,8 +98,9 @@ export const selectAccountLabel = (
     deviceStaticSessionId: StaticSessionId,
     accountDescriptor: AccountDescriptor,
     networkSymbol: NetworkSymbol,
+    deviceKey: DeviceKey | undefined,
 ) => {
-    const isLabellingAllowed = selectIsLabellingAllowed(state);
+    const isLabellingAllowed = selectIsLabellingAllowed(state, deviceKey);
 
     const { walletDescriptor } = parseStaticSessionId(deviceStaticSessionId);
 
@@ -128,7 +132,14 @@ export const selectAccountLabel = (
 // These are currently hidden in UI, but they should be made accessible in some way.
 const selectFilteredDeviceAccounts = createNetworkMemoizedSelector(
     [
-        selectVisibleAccountsWithSuiteSyncLabel,
+        (
+            state: NativeAccountsRootState,
+            _filterValue: string,
+            _isSendFlow: boolean | undefined,
+            _networkSymbols: NetworkSymbol[] | undefined,
+            _tokenContract: TokenAddress | undefined,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleAccountsWithSuiteSyncLabel(state, deviceKey),
         selectSupportedNetworkSymbols,
         (_state: NativeAccountsRootState, filterValue: string) => filterValue,
         (_state: NativeAccountsRootState, _filterValue: string, isSendFlow: boolean = false) =>
@@ -138,7 +149,7 @@ const selectFilteredDeviceAccounts = createNetworkMemoizedSelector(
             _filterValue: string,
             _isSendFlow: boolean = false,
             _networkSymbols: NetworkSymbol[] = [],
-            tokenContract?: TokenAddress,
+            tokenContract: TokenAddress | undefined,
         ) => tokenContract,
     ],
     (accounts, supportedNetworks, filterValue, isSendFlow, tokenContract) => {
@@ -215,7 +226,11 @@ const createNetworkFilterOption = weakMapMemoize(
 
 export const selectNetworkFilterOptions = createNetworkMemoizedSelector(
     [
-        selectVisibleAccountsWithSuiteSyncLabel,
+        (
+            state: NativeAccountsRootState,
+            _type: NetworkFilterType,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleAccountsWithSuiteSyncLabel(state, deviceKey),
         selectDiscoverySupportedNetworks,
         (_state: NativeAccountsRootState, type: NetworkFilterType) => type,
     ],
@@ -284,7 +299,11 @@ export const selectIsAccountDiscoveryFailed = createMemoizedSelector(
 
 export const selectHasDeviceAnyFailedAccountForNetworkSymbol = createMemoizedSelector(
     [
-        selectVisibleDeviceAccounts,
+        (
+            state: NativeAccountsRootState,
+            _networkSymbol: NetworkSymbol,
+            deviceKey: DeviceKey | undefined,
+        ) => selectVisibleDeviceAccounts(state, deviceKey),
         (_state: NativeAccountsRootState, networkSymbol: NetworkSymbol) => networkSymbol,
     ],
     (accounts, networkSymbol) =>
@@ -292,11 +311,7 @@ export const selectHasDeviceAnyFailedAccountForNetworkSymbol = createMemoizedSel
 );
 
 export const selectHasDeviceAnySendAvailableAccount = createMemoizedSelector(
-    [
-        (state: DeviceRootState) =>
-            selectIsPortfolioTrackerDevice(state, selectSelectedDeviceKey(state)),
-        selectVisibleDeviceAccounts,
-    ],
+    [selectIsPortfolioTrackerDevice, selectVisibleDeviceAccounts],
     (isPortfolioTrackerDevice, accounts) => {
         if (isPortfolioTrackerDevice) return false;
 

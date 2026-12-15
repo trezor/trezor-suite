@@ -198,7 +198,7 @@ describe(`${DeviceCompromisedContent.name} component`, () => {
             });
             const { getByText, unmount } = renderWithProviders(
                 { ...services, networks: { networkIcon } },
-                <DeviceCompromisedContent />,
+                <DeviceCompromisedContent deviceKey={device.selectedDevice?.key} />,
             );
             expect(getByText(result)).not.toBeNull();
             unmount();

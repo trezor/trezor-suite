@@ -4,7 +4,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { selectFilteredDeviceAccountListRows } from '@suite-native/accounts';
-import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
+import { selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey } from '@suite-native/device';
 import {
     type AssetsStackParamList,
     type AssetsStackRoutes,
@@ -65,7 +65,7 @@ jest.mock('@suite-common/device', () => ({
 
 jest.mock('@suite-native/device', () => ({
     ...jest.requireActual('@suite-native/device'),
-    selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice: jest.fn(),
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey: jest.fn(),
 }));
 
 jest.mock('@suite-common/receive', () => ({
@@ -76,7 +76,7 @@ const mockAssetAccounts = jest.mocked(selectWalletAssetAccounts);
 const mockSendableAccountRows = jest.mocked(selectFilteredDeviceAccountListRows);
 const mockIsPortfolioTrackerDevice = jest.mocked(selectIsPortfolioTrackerDevice);
 const mockHasFirmwareAuthenticityCheckHardFailed = jest.mocked(
-    selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice,
+    selectHasFirmwareAuthenticityCheckHardFailedByDeviceKey,
 );
 
 describe('AssetDetailActions', () => {

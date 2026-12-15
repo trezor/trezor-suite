@@ -1,3 +1,4 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { sendFormActions } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -10,6 +11,7 @@ import { type TransactionReviewModalProps } from './TransactionReviewModalProps'
 import { type TransactionReview } from './utils';
 
 type TransactionReviewModalSellProps = {
+    deviceKey: DeviceKey | undefined;
     review: TransactionReview;
     isRbfConfirmedError: boolean;
     cancelSignTx: () => void;
@@ -17,6 +19,7 @@ type TransactionReviewModalSellProps = {
 } & Pick<TransactionReviewModalProps, 'decision'>;
 
 export const TransactionReviewModalSell = ({
+    deviceKey,
     decision,
     review,
     cancelSignTx,
@@ -33,6 +36,7 @@ export const TransactionReviewModalSell = ({
 
     return (
         <TransactionReviewModalBody
+            deviceKey={deviceKey}
             decision={decision}
             review={review}
             tryAgainSignTx={handleTryAgainSignTx}

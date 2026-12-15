@@ -6,7 +6,8 @@ import { injectDesktopAnalytics } from '@suite/analytics';
 import { yup } from '@suite/forms';
 import { type TranslationFunction, useTranslation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceLabelOrName } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { isAscii } from '@trezor/utils';
@@ -32,13 +33,17 @@ const changeDeviceLabelSchema = (t: TranslationFunction) =>
             }),
     });
 
-export const useChangeDeviceLabel = (): {
+export const useChangeDeviceLabel = (
+    deviceKey: DeviceKey | undefined,
+): {
     form: UseFormReturn<yup.InferType<ReturnType<typeof changeDeviceLabelSchema>>, unknown>;
     handleSubmit: (onSuccess?: () => void) => void;
 } => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+    const deviceLabel = useSelector((state: DeviceRootState) =>
+        selectDeviceLabelOrName(state, deviceKey),
+    );
 
     const form = useForm({
         resolver: yupResolver(changeDeviceLabelSchema(translationString)),

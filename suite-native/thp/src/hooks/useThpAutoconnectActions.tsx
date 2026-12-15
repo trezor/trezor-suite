@@ -1,15 +1,16 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { startThpAutoconnectThunk, thpActions } from '@suite-common/thp';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-export const useThpAutoconnectActions = () => {
+export const useThpAutoconnectActions = (deviceKey: DeviceKey | undefined) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const startThpAutoconnect = useCallback(async () => {
         if (!device) return;

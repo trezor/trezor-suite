@@ -1,7 +1,8 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { UpdateState, selectDesktopUpdate } from '@suite/desktop-update';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { isDevEnv } from '@suite-common/suite-utils';
 import { Box, CardList, Column, Icon, IconCircle, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -35,10 +36,14 @@ const StatusText = ({ id }: StatusTextProps) => (
     </Text>
 );
 
-export const SupportFeedbackSelection = () => {
+type SupportFeedbackSelectionProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const SupportFeedbackSelection = ({ deviceKey }: SupportFeedbackSelectionProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const desktopUpdate = useSelector(selectDesktopUpdate);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const appUpToDate =
         isDesktop() &&

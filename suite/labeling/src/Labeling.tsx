@@ -17,11 +17,12 @@ import {
     selectDesktopSuiteSyncInteraction,
     suiteSyncErrorHandler,
 } from '@suite/suite-sync';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type MetadataAddPayload } from '@suite-common/metadata-types';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { injectEnsureWalletSuiteSyncOn } from '@suite-common/suite-sync-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type StaticSessionId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { EditableText, type EditableTextProps } from '@trezor/product-components';
@@ -55,7 +56,9 @@ export const Labeling = ({
     );
     const [showEnableSuiteSyncModal, setShowEnableSuiteSyncModal] = useState(false);
     const suiteSyncTurnOnEditResolveRef = useRef<((value: boolean) => void) | null>(null);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectSelectedDeviceKey(state)),
+    );
     const isMetadataInitiating = useSelector(selectMetadataInitiating);
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
     const isMetadataEnabled = useSelector(selectIsMetadataEnabled);

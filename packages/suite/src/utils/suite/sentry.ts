@@ -15,7 +15,7 @@ import { type ReportSecurityCheckParams } from '@suite-common/suite-types';
 import {
     type DiscoveryRootState,
     type WalletSettingsRootState,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
     selectEnabledNetworks,
 } from '@suite-common/wallet-core';
 
@@ -55,7 +55,7 @@ export const reportToSentryThunk =
         const instanceId = selectAnalyticsInstanceId(getState());
         const enabledNetworks = selectEnabledNetworks(getState());
         const device = selectSelectedDevice(getState());
-        const discovery = selectDiscoveryForSelectedDevice(getState());
+        const discovery = selectDiscovery(getState(), device?.key);
         const redactedActionsLog = selectRedactedActionsLog(getState(), true);
 
         Sentry.withScope(scope => {

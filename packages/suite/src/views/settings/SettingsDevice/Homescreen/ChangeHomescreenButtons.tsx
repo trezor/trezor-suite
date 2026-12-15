@@ -1,5 +1,6 @@
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, ButtonGroup, Tooltip } from '@trezor/components';
 import { type DeviceModelInternal, hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 
@@ -7,6 +8,7 @@ import { getHomescreens } from '#src/constants/suite/homescreens';
 import { useModalLoader } from '#src/hooks/suite/useModalLoader';
 
 type ChangeHomescreenButtonsParams = {
+    deviceKey: DeviceKey | undefined;
     deviceModelInternal: DeviceModelInternal;
     isDeviceLocked: boolean;
     isSupportedHomescreen: boolean;
@@ -14,13 +16,14 @@ type ChangeHomescreenButtonsParams = {
 };
 
 export const ChangeHomescreenButtons = ({
+    deviceKey,
     deviceModelInternal,
     isDeviceLocked,
     isSupportedHomescreen,
     onImageUploadClick,
 }: ChangeHomescreenButtonsParams) => {
     const { open, preload, isLoading } = useModalLoader();
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const openGallery = () => open({ type: 'device-background-gallery' });
     const preloadGallery = () => preload('device-background-gallery');
 

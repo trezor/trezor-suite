@@ -1,5 +1,6 @@
 import { type Store } from '@reduxjs/toolkit';
 
+import { asDeviceKey } from '@suite-common/suite-types';
 import { type TradingRootStateWithDeviceAndAccounts } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -19,6 +20,8 @@ import {
     createTradingTestStore,
     renderHookWithTradingProvider,
 } from '../../test-utils/tradingTestUtils';
+
+const DEVICE_KEY = asDeviceKey('device-key');
 
 type State = TradingRootState & AccountsRootState & TradingRootStateWithDeviceAndAccounts;
 
@@ -60,6 +63,7 @@ describe('useWatchAllTrades', () => {
                 },
                 device: {
                     selectedDevice: {
+                        key: DEVICE_KEY,
                         state: { staticSessionId: MOCK_ACCOUNT_DEVICE_SESSION_ID },
                     },
                 },

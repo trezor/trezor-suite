@@ -1,5 +1,6 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -11,10 +12,11 @@ import { TronUnstakeForm } from './unstake/TronUnstakeForm';
 
 interface TronUnstakeProps {
     account: Account;
+    deviceKey: DeviceKey | undefined;
 }
 
-export const TronUnstake = ({ account }: TronUnstakeProps) => {
-    const context = useTronStakeFlow({ account, flow: 'unstake' });
+export const TronUnstake = ({ account, deviceKey }: TronUnstakeProps) => {
+    const context = useTronStakeFlow({ account, deviceKey, flow: 'unstake' });
     const { step } = context.actions;
 
     return (
@@ -24,6 +26,7 @@ export const TronUnstake = ({ account }: TronUnstakeProps) => {
                     {step === 'complete' ? (
                         <TronStakeComplete
                             account={account}
+                            deviceKey={deviceKey}
                             flow="unstake"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_UNSTAKE_COMPLETE" />}

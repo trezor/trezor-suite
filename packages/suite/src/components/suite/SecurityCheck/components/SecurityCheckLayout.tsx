@@ -1,4 +1,8 @@
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Column, Image } from '@trezor/components';
 import { DeviceModelInternal, getDeviceColorVariant } from '@trezor/device-utils';
 import type { ModelFor } from '@trezor/product-components';
@@ -34,7 +38,9 @@ export const SecurityCheckLayout = ({
     children,
     imageMode,
 }: SecurityCheckLayoutProps) => {
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectSelectedDeviceKey(state)),
+    );
     const model = getDeviceModelForDisplay(device?.features?.internal_model);
     const isDeviceImageRotating = imageMode === 'ROTATE';
     const deviceUnitColor = getDeviceColorVariant(device);

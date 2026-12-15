@@ -3,8 +3,10 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation, useRoute } from '@react-navigation/native';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
+    type DiscoveryRootState,
     cancelDiscoveryThunk,
     selectIsCreatingNewPassphraseWallet,
 } from '@suite-common/wallet-core';
@@ -33,15 +35,21 @@ type NavigationProp = StackToTabCompositeProps<
     RootStackParamList
 >;
 
-export const PassphraseScreenHeader = () => {
+type PassphraseScreenHeaderProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const PassphraseScreenHeader = ({ deviceKey }: PassphraseScreenHeaderProps) => {
     const navigation = useNavigation<NavigationProp>();
     const route = useRoute();
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
 
     const { showAlert } = useAlert();
 
-    const isCreatingNewWalletInstance = useSelector(selectIsCreatingNewPassphraseWallet);
+    const isCreatingNewWalletInstance = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectIsCreatingNewPassphraseWallet(state, deviceKey),
+    );
 
     const navigateToInitialScreen = useNavigateToInitialScreen();
 

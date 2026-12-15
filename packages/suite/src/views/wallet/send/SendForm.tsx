@@ -11,6 +11,7 @@ import { Translation } from '@suite/intl';
 import { selectIsMetadataProviderConnected } from '@suite/metadata';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectBaseCurrency, selectFees, selectSendRaw } from '@suite-common/wallet-core';
 import { Banner, Column } from '@trezor/components';
 import { SCREEN_QUERY } from '@trezor/components/src/config/variables';
@@ -53,12 +54,13 @@ const FormGrid = styled.div`
 interface SendFormProps {
     children?: ReactNode;
     selectedAccount: UseSendFormProps['selectedAccount'];
+    deviceKey: DeviceKey | undefined;
 }
 
 // inner component for selectedAccount.status = "loaded"
 // separated to call `useSendForm` hook at top level
 // children are only for test purposes, this prop is not available in regular build
-export const SendForm = ({ children, selectedAccount }: SendFormProps) => {
+export const SendForm = ({ children, selectedAccount, deviceKey }: SendFormProps) => {
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
     const accountKey = selectedAccount.account.key;
 
@@ -102,7 +104,7 @@ export const SendForm = ({ children, selectedAccount }: SendFormProps) => {
                         <SendHeader />
 
                         <FormGrid data-testid="@wallet/send/outputs-and-options">
-                            <Outputs disableAnim={!!children} />
+                            <Outputs disableAnim={!!children} deviceKey={deviceKey} />
                             <Options />
                             <SendFees />
 
@@ -115,7 +117,7 @@ export const SendForm = ({ children, selectedAccount }: SendFormProps) => {
                                 />
                             )}
 
-                            <SendTotalSent />
+                            <SendTotalSent deviceKey={deviceKey} />
                         </FormGrid>
                     </Column>
 

@@ -2,13 +2,14 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { type DeviceRootState } from '@suite-common/device';
 import {
     selectActiveReferralAccount,
     selectIsReferralWalletDescriptorAvailable,
     selectReferralProgramData,
 } from '@suite-common/refer-a-friend';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { Box, Button, Card, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -61,7 +62,9 @@ export const ReferAFriendCard = ({ deviceKey }: ReferAFriendCardProps) => {
     const isReferralWalletDescriptorAvailable = useSelector(
         selectIsReferralWalletDescriptorAvailable,
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const activeReferralAccount = useSelector(selectActiveReferralAccount);
 
     if (!isReferAFriendFeatureAvailable || !programData) {

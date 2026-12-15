@@ -11,6 +11,8 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { HowStakeWorksScreen } from './HowStakeWorksScreen';
 
+const NO_DEVICE_STATE = { device: { selectedDevice: undefined } };
+
 type RemoveEvent = { data: { action: { type: string } } };
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const MANAGED_STAKE: ResolvedStakingProductAccess = {
@@ -78,7 +80,10 @@ describe('staking education exit analytics', () => {
         async isInfoOnly => {
             mockIsInfoOnly = isInfoOnly;
             const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
-            await renderWithStoreProvider(<HowStakeWorksScreen />, { services });
+            await renderWithStoreProvider(<HowStakeWorksScreen />, {
+                preloadedState: NO_DEVICE_STATE,
+                services,
+            });
             const listener = mockNavigation.addListener.mock.calls.at(-1)?.[1];
             if (!listener) throw new Error('Missing removal listener');
             await act(() => listener({ data: { action: { type: 'GO_BACK' } } }));
@@ -118,7 +123,10 @@ describe('stake availability', () => {
         mockStakingAccess = { access: 'manage', operations: ['unstake'], disabled: {} };
         const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
 
-        const view = await renderWithStoreProvider(<HowStakeWorksScreen />, { services });
+        const view = await renderWithStoreProvider(<HowStakeWorksScreen />, {
+            preloadedState: NO_DEVICE_STATE,
+            services,
+        });
 
         expect(view.getByText(getTranslation('generic.buttons.continue'))).toBeDisabled();
     });
@@ -126,7 +134,10 @@ describe('stake availability', () => {
     it('offers the continue while the platform offers stake', async () => {
         const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics() };
 
-        const view = await renderWithStoreProvider(<HowStakeWorksScreen />, { services });
+        const view = await renderWithStoreProvider(<HowStakeWorksScreen />, {
+            preloadedState: NO_DEVICE_STATE,
+            services,
+        });
 
         expect(view.getByText(getTranslation('generic.buttons.continue'))).toBeEnabled();
     });

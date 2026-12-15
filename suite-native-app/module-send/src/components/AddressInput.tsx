@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     injectAddressValidator,
     injectGetNamedAddressSupport,
@@ -88,7 +88,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         selectAccountByKey(state, accountKey),
     );
     const deviceAccounts = useSelector((state: AccountsRootState & DeviceRootState) =>
-        selectVisibleDeviceAccounts(state),
+        selectVisibleDeviceAccounts(state, selectSelectedDeviceKey(state)),
     );
     const navigation = useNavigation<AddressInputNavigationProp>();
 

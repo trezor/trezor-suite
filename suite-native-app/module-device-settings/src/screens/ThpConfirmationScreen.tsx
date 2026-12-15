@@ -30,14 +30,14 @@ type NavigationProp = StackNavigationProps<
 >;
 
 export const ThpConfirmationScreen = () => {
-    const { showEnableThpAutoconnectAlert } = useThpAutoconnectAlert();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { showEnableThpAutoconnectAlert } = useThpAutoconnectAlert(selectedDeviceKey);
     const navigateToInitialScreen = useNavigateToInitialScreen();
     const navigation = useNavigation<NavigationProp>();
     const { dispatch } = useServices(injectDispatch);
 
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
-    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const isDeviceThpLocked = useSelector((state: DeviceRootState) =>
         selectIsDeviceThpLocked(state, selectedDeviceKey),
     );

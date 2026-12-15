@@ -1,10 +1,15 @@
+import { type DeviceKey } from '@suite-common/suite-types';
 import { TouchableSwitchRow } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
 import { useDeviceAutoConnect } from '../hooks/useDeviceAutoConnect';
 
-export const AutoConnectCard = () => {
-    const { isAutoConnectEnabled, toggleAutoConnect } = useDeviceAutoConnect();
+type AutoConnectCardProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const AutoConnectCard = ({ deviceKey }: AutoConnectCardProps) => {
+    const { isAutoConnectEnabled, toggleAutoConnect } = useDeviceAutoConnect(deviceKey);
 
     return (
         <TouchableSwitchRow

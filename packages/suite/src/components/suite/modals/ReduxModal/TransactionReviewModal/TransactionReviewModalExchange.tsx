@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { closeModal } from '@suite/modal';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type ExchangeIssue,
     hasExpiringProviderTransaction,
@@ -20,6 +21,7 @@ import { TransactionReviewModalRefreshedQuoteGate } from './TransactionReviewMod
 import { type TransactionReview } from './utils';
 
 type TransactionReviewModalExchangeProps = {
+    deviceKey: DeviceKey | undefined;
     review: TransactionReview;
     isRbfConfirmedError: boolean;
     cancelSignTx: () => void;
@@ -27,6 +29,7 @@ type TransactionReviewModalExchangeProps = {
 } & Pick<TransactionReviewModalProps, 'decision'>;
 
 export const TransactionReviewModalExchange = ({
+    deviceKey,
     decision,
     review,
     cancelSignTx,
@@ -99,6 +102,7 @@ export const TransactionReviewModalExchange = ({
                 />
             )}
             <TransactionReviewModalBody
+                deviceKey={deviceKey}
                 decision={decision}
                 review={review}
                 tryAgainSignTx={handleTryAgainSignTx}

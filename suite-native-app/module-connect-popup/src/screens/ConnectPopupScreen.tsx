@@ -15,7 +15,7 @@ import {
     selectIsPortfolioTrackerDevice,
     selectSelectedDeviceKey,
 } from '@suite-common/device';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Box } from '@suite-native/atoms';
 import { DeviceManager } from '@suite-native/device-manager';
 import { Translation } from '@suite-native/intl';
@@ -44,7 +44,9 @@ export const ConnectPopupScreen = () => {
         selectIsPortfolioTrackerDevice(state, selectedDeviceKey),
     );
     const validDevice = deviceConnectedAndAuthorized && !isPortfolioTrackerDevice;
-    const discoveryActive = useSelector(selectHasRunningDiscovery);
+    const discoveryActive = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, selectedDeviceKey),
+    );
     const popupCall = useSelector(selectConnectPopupCall);
     // A running call names its device, so its button requests are read from that device even
     // when the selection moves meanwhile.
@@ -107,7 +109,7 @@ export const ConnectPopupScreen = () => {
         }
 
         if (popupCall?.state === 'call-error' || popupCall?.state === 'error') {
-            return <ConnectErrorMessage />;
+            return <ConnectErrorMessage deviceKey={selectedDeviceKey} />;
         }
 
         if (buttonRequests.length > 0) {
@@ -119,11 +121,11 @@ export const ConnectPopupScreen = () => {
                 title={<Translation id="moduleConnectPopup.connectionStatus.loading" />}
             />
         );
-    }, [validDevice, popupCall, discoveryActive, buttonRequests]);
+    }, [validDevice, popupCall, discoveryActive, buttonRequests, selectedDeviceKey]);
 
     // The address confirmation has its own screen layout to show the confirm on Trezor sheet.
     if (isAddressConfirmation) {
-        return <AddressConfirmationScreenContent />;
+        return <AddressConfirmationScreenContent deviceKey={selectedDeviceKey} />;
     }
 
     return (

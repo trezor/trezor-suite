@@ -26,11 +26,11 @@ import {
 } from '../utils/voteUtils';
 
 export const TronVoteSubmitButton = () => {
-    const deviceStatus = useEarnDeviceStatus();
-    const { device, isLocked } = useDevice();
+    const { account, form, actions, fees, representatives, deviceKey } = useTronStakeContext();
+    const deviceStatus = useEarnDeviceStatus(deviceKey);
+    const { device, isLocked } = useDevice(deviceKey);
     const { analytics } = useServices(injectDesktopAnalytics);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, form, actions, fees, representatives } = useTronStakeContext();
+    const isDiscoveryRunning = useSelector(state => selectHasRunningDiscovery(state, deviceKey));
     const { isSubmitting, pendingTxid, submitAction } = actions;
     const { control } = form.methods;
 

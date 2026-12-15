@@ -11,7 +11,7 @@ import {
     selectIsFirmwareUpgradable,
 } from '@suite-common/device';
 import { type DeviceKey } from '@suite-common/suite-types';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { type BannerInlineProps } from '@suite-native/atoms';
 import { selectIsFirmwareUpdateFeatureEnabled } from '@suite-native/firmware';
 import { Translation } from '@suite-native/intl';
@@ -46,7 +46,9 @@ export const DeviceFirmwareCard = ({ deviceKey }: DeviceFirmwareCardProps) => {
     const isDeviceBackedUp = useSelector((state: DeviceRootState) =>
         selectIsDeviceBackedUp(state, deviceKey),
     );
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const isFirmwareUpgradable = useSelector((state: DeviceRootState) =>
         selectIsFirmwareUpgradable(state, deviceKey),
     );

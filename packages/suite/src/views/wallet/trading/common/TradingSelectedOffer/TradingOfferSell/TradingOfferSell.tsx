@@ -4,6 +4,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
+import { type DeviceRootState } from '@suite-common/device';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingRootState,
@@ -19,7 +20,7 @@ import {
     selectTradingSellSelectedQuote,
     sellUtils,
 } from '@suite-common/trading';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Card, Column, H2, Skeleton, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowSquareOutIcon } from '@trezor/icons';
@@ -44,7 +45,11 @@ import { getTradingNetworkFeeEdit } from '../TradingInfo/getTradingNetworkFeeEdi
 
 const SELL_PROVIDER_CONFIRMATION_POLLING_INTERVAL_SECONDS = 10;
 
-export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOfferSellProps) => {
+export const TradingOfferSell = ({
+    deviceKey,
+    requestTrade,
+    isRequestDisabled,
+}: TradingOfferSellProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const { handleClick: handleRequestClick, disabled: isRequesting } = useAsyncClickHandler();
     const { handleClick: handleSendClick, disabled: isSending } = useAsyncClickHandler();
@@ -56,14 +61,16 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const providers = useSelector(selectTradingSellProviders);
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const isLoading = useSelector(selectTradingSellIsLoading);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
     const shouldAnimateSkeleton = useSelector(selectShouldAnimateLoadingSkeleton);
     const { composed } = useSelector(selectTradingComposedTransactionInfo);
     const networkFee = useSelector((state: TradingRootState) =>
         selectTradingDisplayComposedFee(state, undefined),
     );
     const { feeInfo, composeFormState, applySelectedFee, assumeNewAccount } =
-        useTradingSellConfirmFees(account);
+        useTradingSellConfirmFees(account, deviceKey);
 
     useTradingWatchTrade({
         account,

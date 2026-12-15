@@ -2,16 +2,16 @@ import { selectFullSelectedAccount } from '@suite/account';
 import { FormattedCryptoAmount } from '@suite/amount';
 import { useDevice } from '@suite/device';
 import { ReceiveContent } from '@suite/receive';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Column } from '@trezor/components';
 import { ConfirmEvmExplanationModal, WalletLayout, useSelector } from '@trezor/suite';
 
 export const ReceivePage = () => {
     const selectedAccount = useSelector(selectFullSelectedAccount);
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
 
     const { account } = selectedAccount;
-    const { isLocked } = useDevice();
 
     if (account === undefined) {
         return null;

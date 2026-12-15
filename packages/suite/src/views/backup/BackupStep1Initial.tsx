@@ -6,7 +6,8 @@ import {
 } from '@suite/backup';
 import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Badge, Column, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -24,10 +25,11 @@ const canStart = (userConfirmed: ConfirmKey[], isDeviceLocked: boolean) =>
 type BackupStep1InitialProps = {
     onCancel: () => void;
     backup: BackupState;
+    deviceKey: DeviceKey | undefined;
 };
 
-export const BackupStep1Initial = ({ onCancel, backup }: BackupStep1InitialProps) => {
-    const device = useSelector(selectSelectedDevice);
+export const BackupStep1Initial = ({ onCancel, backup, deviceKey }: BackupStep1InitialProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const { dispatch } = useServices(injectDispatch);
 

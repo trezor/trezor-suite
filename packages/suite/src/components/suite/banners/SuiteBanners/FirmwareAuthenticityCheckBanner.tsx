@@ -35,8 +35,12 @@ const hashCheckMessages: Record<
 };
 
 const useAuthenticityCheckMessage = (deviceKey: DeviceKey | undefined): TranslationKey | null => {
-    const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
-    const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
+    const firmwareRevisionError = useSelector(state =>
+        selectFirmwareRevisionCheckErrorIfEnabled(state, deviceKey),
+    );
+    const firmwareHashError = useSelector(state =>
+        selectFirmwareHashCheckErrorIfEnabled(state, deviceKey),
+    );
     const wasHashCheckOtherErrorLastTime = useSelector(state =>
         selectWasFwHashCheckOtherErrorLastTime(state, deviceKey),
     );
@@ -64,8 +68,12 @@ type FirmwareAuthenticityCheckBannerProps = {
 export const FirmwareAuthenticityCheckBanner = ({
     deviceKey,
 }: FirmwareAuthenticityCheckBannerProps) => {
-    const firmwareRevisionError = useSelector(selectFirmwareRevisionCheckErrorIfEnabled);
-    const firmwareHashError = useSelector(selectFirmwareHashCheckErrorIfEnabled);
+    const firmwareRevisionError = useSelector(state =>
+        selectFirmwareRevisionCheckErrorIfEnabled(state, deviceKey),
+    );
+    const firmwareHashError = useSelector(state =>
+        selectFirmwareHashCheckErrorIfEnabled(state, deviceKey),
+    );
     const wasOffline = firmwareRevisionError === 'cannot-perform-check-offline';
     const isHashCheckOtherError =
         firmwareRevisionError === null && firmwareHashError === 'other-error';

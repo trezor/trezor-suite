@@ -10,8 +10,8 @@ import { useInitiateThpConnection } from '../../hooks/useInitiateThpConnection';
 import { useThpScreenDismissal } from '../../hooks/useThpScreenDismissal';
 
 export const ThpCodeEntryScreen = () => {
-    const { initiateThpConnection } = useInitiateThpConnection();
     const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { initiateThpConnection } = useInitiateThpConnection(selectedDeviceKey);
 
     useThpScreenDismissal(selectedDeviceKey);
 

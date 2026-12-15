@@ -2,7 +2,8 @@ import { useRef } from 'react';
 
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getPackagingUrl } from '@suite-common/suite-utils';
 import { Column, Image, Paragraph, Row } from '@trezor/components';
 import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
@@ -12,8 +13,12 @@ import { TREZOR_RESELLERS_URL, TREZOR_SUPPORT_URL } from '@trezor/urls';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export const Hologram = () => {
-    const device = useSelector(selectSelectedDevice);
+type HologramProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const Hologram = ({ deviceKey }: HologramProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const hologramRef = useRef<HTMLVideoElement>(null);
 
     const packagingUrl = getPackagingUrl(device);

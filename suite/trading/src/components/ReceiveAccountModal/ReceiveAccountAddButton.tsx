@@ -3,8 +3,9 @@ import { useSelector } from 'react-redux';
 import { setConnectionModal, setConnectionMode } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { selectSelectedDevice } from '@suite-common/device';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
+import { type DiscoveryRootState, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { PlusIcon } from '@trezor/icons';
@@ -14,12 +15,18 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useReceiveContext } from '../ReceiveContext/receiveContext';
 
 type ReceiveAccountAddButtonProps = {
+    deviceKey: DeviceKey | undefined;
     networkSymbol: NetworkSymbol | undefined;
 };
 
-export const ReceiveAccountAddButton = ({ networkSymbol }: ReceiveAccountAddButtonProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+export const ReceiveAccountAddButton = ({
+    deviceKey,
+    networkSymbol,
+}: ReceiveAccountAddButtonProps) => {
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const isDiscoveryRunning = useSelector((state: DiscoveryRootState & DeviceRootState) =>
+        selectHasRunningDiscovery(state, deviceKey),
+    );
 
     const { dispatch } = useServices(injectDispatch);
     const receiveContext = useReceiveContext();

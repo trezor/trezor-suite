@@ -2,7 +2,11 @@ import { type ReactNode, useCallback, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import { Box, Divider } from '@trezor/components';
 import { useCurrentRef } from '@trezor/react-utils';
 
@@ -45,7 +49,10 @@ export function GlobalSendModal({
     const networkSymbolFilter = useSelector(globalSendReceiveFiltersSelectors.selectNetworkSymbol);
     const searchFilter = useSelector(globalSendReceiveFiltersSelectors.selectSearch);
     const { expandedGroupKeys, toggleGroup } = useExpandableGroups();
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     const accountsWithTokens = useAccountWithTokensOptions({
         networkSymbolFilter,
@@ -139,6 +146,7 @@ export function GlobalSendModal({
             )}
 
             <AssetsListEmpty
+                deviceKey={selectedDeviceKey}
                 isEmpty={listOptions.length === 0}
                 heading={filledSearch ? 'TR_ACCOUNT_SEARCH_NO_RESULTS' : 'TR_ACCOUNT_NO_ACCOUNTS'}
                 height={LIST_HEIGHT}

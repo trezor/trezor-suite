@@ -3,8 +3,8 @@ import * as semver from 'semver';
 import { useDevice } from '@suite/device';
 import { useFirmwareDesktopUpdate } from '@suite/firmware-upgrade';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { selectDeviceLabelOrName } from '@suite-common/device';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { Column, H2, Modal, Paragraph, Row, StepList } from '@trezor/components';
 import { type Device } from '@trezor/connect';
 import { DeviceModelInternal, getFirmwareVersion } from '@trezor/device-utils';
@@ -78,12 +78,17 @@ const RebootDeviceGraphics = ({ device, isManualRebootRequired }: RebootDeviceGr
 };
 
 interface ReconnectDevicePromptProps {
+    deviceKey: DeviceKey | undefined;
     onClose?: () => void;
     onSuccess: () => void;
 }
 
-export const ReconnectDevicePrompt = ({ onClose, onSuccess }: ReconnectDevicePromptProps) => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+export const ReconnectDevicePrompt = ({
+    deviceKey,
+    onClose,
+    onSuccess,
+}: ReconnectDevicePromptProps) => {
+    const deviceLabel = useSelector(state => selectDeviceLabelOrName(state, deviceKey));
     const isWebUsbTransport = useSelector(selectHasTransportOfType('WebUsbTransport'));
     const {
         showManualReconnectPrompt,
@@ -93,7 +98,7 @@ export const ReconnectDevicePrompt = ({ onClose, onSuccess }: ReconnectDevicePro
         deviceIsWaitingForConfirmationToInitiateConnection,
         pinRequested,
     } = useFirmwareDesktopUpdate();
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
 
     const eventDevice = usePreviousDefined(buttonEvent?.device || device);
 

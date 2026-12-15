@@ -10,6 +10,7 @@ import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { useFormatters } from '@suite-common/formatters';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
@@ -42,6 +43,7 @@ import { useYieldFiatInput } from '../hooks/useYieldFiatInput';
 
 type WrapNativeTokenProps = {
     account: Account;
+    deviceKey: DeviceKey | undefined;
     token: YieldFlowDisplayToken & { contractAddress: string };
     /** Reported upward because the page header lives outside this subtree, in the layout. */
     onFlowCompleteChange?: (isComplete: boolean) => void;
@@ -53,7 +55,12 @@ type BroadcastWrap = {
     nonce: number;
 };
 
-export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNativeTokenProps) => {
+export const WrapNativeToken = ({
+    account,
+    deviceKey,
+    token,
+    onFlowCompleteChange,
+}: WrapNativeTokenProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { CryptoAmountFormatter } = useFormatters();
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
@@ -88,6 +95,7 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
         status: pendingTxStatus,
         txid: broadcast?.txid ?? null,
         networkSymbol: account.symbol,
+        deviceKey,
     });
 
     const nativeToken: YieldFlowDisplayToken = {
@@ -259,6 +267,7 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
             return (
                 <WrappedNativeFlowComplete
                     account={account}
+                    deviceKey={deviceKey}
                     flow="wrap"
                     tokenSymbol={token.symbol}
                     heading={<Translation id="TR_WRAP_COMPLETE_HEADING" />}

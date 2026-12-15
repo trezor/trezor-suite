@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Account, type AccountKey, createAccountKey } from '@suite-common/wallet-types';
 import { HStack, Text, type TextProps } from '@suite-native/atoms';
 import { type CombinedLabelingState } from '@suite-native/labeling';
@@ -78,7 +79,13 @@ export const AccountLabel = (props: AccountLabelPropsWithAccount) => {
 
     // This selector already handles the Suite Sync Feature & Legacy Label fallback
     const accountLabel = useSelector((state: CombinedLabelingState) =>
-        selectAccountLabel(state, deviceStaticSessionId, accountDescriptor, networkSymbol),
+        selectAccountLabel(
+            state,
+            deviceStaticSessionId,
+            accountDescriptor,
+            networkSymbol,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     if (!accountLabel) {

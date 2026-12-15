@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
-import { tradingThunks } from '@suite-common/trading';
+import { selectSelectedDeviceKey } from '@suite-common/device';
+import { type TradingRootStateWithDeviceAndAccounts, tradingThunks } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { useFreshRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -11,7 +12,9 @@ import { selectDeviceTradesToWatchByAccount } from '#src/selectors/wallet/trades
 export const TRADING_TRANSACTIONS_REFRESH_INTERVAL_MS = 30_000;
 
 export const useTradingTransactionsWatcher = () => {
-    const tradesByAccount = useSelector(selectDeviceTradesToWatchByAccount);
+    const tradesByAccount = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
+        selectDeviceTradesToWatchByAccount(state, selectSelectedDeviceKey(state)),
+    );
     const { dispatch } = useServices(injectDispatch);
     const tradesByAccountRef = useFreshRef(tradesByAccount);
     const isRefreshingRef = useRef(false);

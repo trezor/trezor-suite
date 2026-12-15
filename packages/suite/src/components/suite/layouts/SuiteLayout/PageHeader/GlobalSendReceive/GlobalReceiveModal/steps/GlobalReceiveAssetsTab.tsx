@@ -6,6 +6,7 @@ import {
     type GlobalReceiveAssetCatalogStatus,
     type GlobalReceiveAssetSections,
 } from '@suite-common/receive';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { Button, Column, H4, Link, Paragraph, Row, Skeleton } from '@trezor/components';
 
@@ -68,6 +69,7 @@ const AssetsNoResults = ({ onViewAccountsClick }: AssetsNoResultsProps) => (
 );
 
 type GlobalReceiveAssetsTabProps = Omit<GlobalReceiveAssetSections, 'hasMoreOtherAssets'> & {
+    deviceKey: DeviceKey | undefined;
     catalogStatus: GlobalReceiveAssetCatalogStatus;
     isAssetDisabled: (asset: TradingAssetOption) => boolean;
     listRef: RefObject<HTMLDivElement | null>;
@@ -77,6 +79,7 @@ type GlobalReceiveAssetsTabProps = Omit<GlobalReceiveAssetSections, 'hasMoreOthe
 };
 
 export const GlobalReceiveAssetsTab = ({
+    deviceKey,
     myAssets,
     otherAssets,
     catalogStatus,
@@ -86,7 +89,7 @@ export const GlobalReceiveAssetsTab = ({
     onRetry,
     onViewAccountsClick,
 }: GlobalReceiveAssetsTabProps) => {
-    const { device } = useDevice();
+    const { device } = useDevice(deviceKey);
     const { isDiscoveryRunning } = useDiscovery();
     const disabledMessage = getAssetDisabledMessage(device?.connected, isDiscoveryRunning);
     const isAssetListEmpty = myAssets.length === 0 && otherAssets.length === 0;

@@ -226,10 +226,12 @@ const createState = ({
 });
 
 const describeEntries = (state: StakingDeviceRootState) =>
-    selectDeviceStakingPositionEntries(state).map(({ accountKey, descriptor }) => ({
-        accountKey,
-        productId: descriptor.id,
-    }));
+    selectDeviceStakingPositionEntries(state, selectedDevice.key).map(
+        ({ accountKey, descriptor }) => ({
+            accountKey,
+            productId: descriptor.id,
+        }),
+    );
 
 describe('selectDeviceStakingPositionEntries', () => {
     it('lists the counted positions of the visible device accounts in network order', () => {
@@ -267,26 +269,33 @@ describe('selectDeviceStakingPositionEntries', () => {
             device: { devices: [], selectedDevice: undefined, buttonRequestsByPath: {} },
         };
 
-        expect(selectDeviceStakingPositionEntries(state)).toBe(
-            selectDeviceStakingPositionEntries(createState({ positions: {} })),
+        expect(selectDeviceStakingPositionEntries(state, selectedDevice.key)).toBe(
+            selectDeviceStakingPositionEntries(createState({ positions: {} }), selectedDevice.key),
         );
     });
 
     it('keeps the references across a recreated state', () => {
-        const first = selectDeviceStakingPositionEntries(createState());
+        const first = selectDeviceStakingPositionEntries(createState(), selectedDevice.key);
 
-        selectDeviceActiveStakingPositionEntriesBySymbol(createState(), asNetworkSymbol('sol'));
+        selectDeviceActiveStakingPositionEntriesBySymbol(
+            createState(),
+            asNetworkSymbol('sol'),
+            selectedDevice.key,
+        );
 
-        expect(selectDeviceStakingPositionEntries(createState())).toBe(first);
-        expect(selectDeviceStakingPositionEntries(createState())[0]).toBe(first[0]);
+        expect(selectDeviceStakingPositionEntries(createState(), selectedDevice.key)).toBe(first);
+        expect(selectDeviceStakingPositionEntries(createState(), selectedDevice.key)[0]).toBe(
+            first[0],
+        );
     });
 });
 
 describe('selectDeviceActiveStakingPositionEntries', () => {
     it('keeps a registered key with an empty balance and drops an empty pool', () => {
-        const accountKeys = selectDeviceActiveStakingPositionEntries(createState()).map(
-            ({ accountKey }) => accountKey,
-        );
+        const accountKeys = selectDeviceActiveStakingPositionEntries(
+            createState(),
+            selectedDevice.key,
+        ).map(({ accountKey }) => accountKey);
 
         expect(accountKeys).toHaveLength(7);
         expect(accountKeys).toEqual(expect.arrayContaining([adaFiveBinariesAccount.key]));
@@ -294,8 +303,8 @@ describe('selectDeviceActiveStakingPositionEntries', () => {
     });
 
     it('keeps the references across a recreated state', () => {
-        expect(selectDeviceActiveStakingPositionEntries(createState())).toBe(
-            selectDeviceActiveStakingPositionEntries(createState()),
+        expect(selectDeviceActiveStakingPositionEntries(createState(), selectedDevice.key)).toBe(
+            selectDeviceActiveStakingPositionEntries(createState(), selectedDevice.key),
         );
     });
 });
@@ -305,6 +314,7 @@ describe('selectDeviceActiveStakingPositionEntriesBySymbol', () => {
         const accountKeys = selectDeviceActiveStakingPositionEntriesBySymbol(
             createState(),
             asNetworkSymbol('ada'),
+            selectedDevice.key,
         ).map(({ accountKey }) => accountKey);
 
         expect(accountKeys).toHaveLength(2);
@@ -319,30 +329,42 @@ describe('selectDeviceActiveStakingPositionEntriesBySymbol', () => {
         });
 
         expect(
-            selectDeviceActiveStakingPositionEntriesBySymbol(state, asNetworkSymbol('eth')),
-        ).toBe(selectDeviceActiveStakingPositionEntriesBySymbol(state, asNetworkSymbol('btc')));
+            selectDeviceActiveStakingPositionEntriesBySymbol(
+                state,
+                asNetworkSymbol('eth'),
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectDeviceActiveStakingPositionEntriesBySymbol(
+                state,
+                asNetworkSymbol('btc'),
+                selectedDevice.key,
+            ),
+        );
     });
 });
 
 describe('selectDeviceStakingSymbols', () => {
     it('lists each network once, in network order', () => {
-        expect(selectDeviceStakingSymbols(createState())).toEqual([
+        expect(selectDeviceStakingSymbols(createState(), selectedDevice.key)).toEqual([
             'eth',
             'thod',
             'sol',
             'ada',
             'trx',
         ]);
-        expect(selectDeviceStakingSymbols(createState())).toBe(
-            selectDeviceStakingSymbols(createState()),
+        expect(selectDeviceStakingSymbols(createState(), selectedDevice.key)).toBe(
+            selectDeviceStakingSymbols(createState(), selectedDevice.key),
         );
     });
 });
 
 describe('selectDeviceStakingPositionsCount', () => {
     it('counts the entries', () => {
-        expect(selectDeviceStakingPositionsCount(createState())).toBe(6);
-        expect(selectDeviceStakingPositionsCount(createState({ positions: {} }))).toBe(0);
+        expect(selectDeviceStakingPositionsCount(createState(), selectedDevice.key)).toBe(6);
+        expect(
+            selectDeviceStakingPositionsCount(createState({ positions: {} }), selectedDevice.key),
+        ).toBe(0);
     });
 });
 
@@ -363,32 +385,60 @@ describe('selectDeviceStakingEntryByWarning', () => {
             descriptor: adaFiveBinaries,
         };
 
-        expect(selectDeviceStakingEntryByWarning(fundedState(), 'outdated-provider')).toEqual(
-            entry,
-        );
-        expect(selectDeviceStakingEntriesByWarning(fundedState(), 'outdated-provider')).toEqual([
-            entry,
-        ]);
-        expect(selectDeviceStakingEntryByWarning(fundedState(), 'outdated-provider')).toBe(
-            selectDeviceStakingEntryByWarning(fundedState(), 'outdated-provider'),
+        expect(
+            selectDeviceStakingEntryByWarning(
+                fundedState(),
+                'outdated-provider',
+                selectedDevice.key,
+            ),
+        ).toEqual(entry);
+        expect(
+            selectDeviceStakingEntriesByWarning(
+                fundedState(),
+                'outdated-provider',
+                selectedDevice.key,
+            ),
+        ).toEqual([entry]);
+        expect(
+            selectDeviceStakingEntryByWarning(
+                fundedState(),
+                'outdated-provider',
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectDeviceStakingEntryByWarning(
+                fundedState(),
+                'outdated-provider',
+                selectedDevice.key,
+            ),
         );
     });
 
     it('skips an entry with the warning that holds no amount', () => {
-        expect(selectDeviceStakingEntryByWarning(createState(), 'outdated-provider')).toBeNull();
+        expect(
+            selectDeviceStakingEntryByWarning(
+                createState(),
+                'outdated-provider',
+                selectedDevice.key,
+            ),
+        ).toBeNull();
     });
 
     it('skips an entry with the warning whose account holds rewards alone', () => {
         const state = fundedState(adaFiveBinariesAccount);
 
-        expect(selectDeviceStakingEntryByWarning(state, 'outdated-provider')).toBeNull();
-        expect(selectDeviceStakingEntriesByWarning(state, 'outdated-provider')).toBe(
-            selectDeviceStakingEntriesByWarning(state, 'missing-drep'),
-        );
+        expect(
+            selectDeviceStakingEntryByWarning(state, 'outdated-provider', selectedDevice.key),
+        ).toBeNull();
+        expect(
+            selectDeviceStakingEntriesByWarning(state, 'outdated-provider', selectedDevice.key),
+        ).toBe(selectDeviceStakingEntriesByWarning(state, 'missing-drep', selectedDevice.key));
     });
 
     it('is null without the warning', () => {
-        expect(selectDeviceStakingEntryByWarning(fundedState(), 'missing-drep')).toBeNull();
+        expect(
+            selectDeviceStakingEntryByWarning(fundedState(), 'missing-drep', selectedDevice.key),
+        ).toBeNull();
     });
 
     it('ignores hidden accounts and other devices', () => {
@@ -400,6 +450,8 @@ describe('selectDeviceStakingEntryByWarning', () => {
             positions: { [adaFiveBinariesAccount.key]: [fundedFiveBinariesPosition] },
         });
 
-        expect(selectDeviceStakingEntryByWarning(state, 'outdated-provider')).toBeNull();
+        expect(
+            selectDeviceStakingEntryByWarning(state, 'outdated-provider', selectedDevice.key),
+        ).toBeNull();
     });
 });

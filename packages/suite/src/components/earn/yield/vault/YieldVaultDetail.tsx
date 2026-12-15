@@ -1,4 +1,5 @@
 import { useGetVaultByAddress } from '@suite-common/earn-stablecoin-api';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetworkOptional } from '@suite-common/wallet-config';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 
@@ -8,7 +9,11 @@ import { EarnLayoutFallback } from '#src/views/earn/EarnLayoutFallback';
 import { YieldVaultDetailContent } from './YieldVaultDetailContent';
 import { useYieldFlowData } from '../hooks/useYieldFlowData';
 
-export const YieldVaultDetail = () => {
+type YieldVaultDetailProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const YieldVaultDetail = ({ deviceKey }: YieldVaultDetailProps) => {
     const { account, routeParams, failure } = useEarnRouteAccount();
 
     const vaultAddress = routeParams?.vaultAddress
@@ -67,5 +72,5 @@ export const YieldVaultDetail = () => {
         return <EarnLayoutFallback layoutState={{ status: 'invalid', reason: 'missing-vault' }} />;
     }
 
-    return <YieldVaultDetailContent yieldFlowData={yieldFlowData} />;
+    return <YieldVaultDetailContent yieldFlowData={yieldFlowData} deviceKey={deviceKey} />;
 };

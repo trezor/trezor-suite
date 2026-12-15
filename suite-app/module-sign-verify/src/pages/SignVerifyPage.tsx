@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { selectFullSelectedAccount } from '@suite/account';
 import { useDevice } from '@suite/device';
-import { toReadyDevice } from '@suite-common/device';
+import { selectSelectedDeviceKey, toReadyDevice } from '@suite-common/device';
 import { type SignVerifyPage as Page } from '@suite-common/sign-verify';
 import { Card } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -18,7 +18,8 @@ import { SignVerifyTabs } from '../SignVerifyTabs';
 
 export const SignVerifyPage = () => {
     const selectedAccount = useSelector(selectFullSelectedAccount);
-    const { device } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device } = useDevice(selectedDeviceKey);
     const { getSignVerify } = useServices(injectGetSignVerify);
     const [page, setPage] = useState<Page>('sign');
 

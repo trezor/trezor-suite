@@ -5,6 +5,7 @@ import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
 import { selectSupportedDeviceLanguages } from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -13,11 +14,12 @@ import { changeLanguageThunk } from '#src/actions/settings/deviceSettingsActions
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface ChangeLanguageProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const ChangeLanguage = ({ isDeviceLocked }: ChangeLanguageProps) => {
-    const { device } = useDevice();
+export const ChangeLanguage = ({ deviceKey, isDeviceLocked }: ChangeLanguageProps) => {
+    const { device } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
 
     const supportedDeviceLanguages = useSelector(state =>

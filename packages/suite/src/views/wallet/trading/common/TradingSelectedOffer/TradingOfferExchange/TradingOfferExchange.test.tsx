@@ -193,7 +193,10 @@ const renderOfferExchange = ({
             suiteRouterHistory: { ...mockSuiteRouterHistory(), navigate },
         }),
     });
-    renderWithProviders({ ...services, networks: { networkIcon } }, <TradingOfferExchange />);
+    renderWithProviders(
+        { ...services, networks: { networkIcon } },
+        <TradingOfferExchange deviceKey={undefined} />,
+    );
 
     return { report, navigate };
 };

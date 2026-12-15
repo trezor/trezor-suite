@@ -5,13 +5,14 @@ import { useSetAtom } from 'jotai';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectHasDeviceFirmwareInstalled,
     selectIsDeviceInitialized,
     selectIsFirmwareUpdateAvailableInSuiteNative,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { selectIsDeviceAuthenticityCheckRequired } from '@suite-common/device-authenticity';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type DeviceOnboardingStackParamList,
     DeviceOnboardingStackRoutes,
@@ -33,21 +34,18 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 /**
  * Navigation to the next step once the Device Visual Check has been passed, either just now or previously.
  */
-export const useNavigateAfterDeviceVisualCheck = () => {
+export const useNavigateAfterDeviceVisualCheck = (deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation<NavigationProps>();
-    // Onboarding follows the selection on purpose. The device being set up is not remembered, so
-    // its entry is removed when it disconnects (firmware installation, wipe) and the reconnected
-    // device is a new entry with a new key: a key kept for the whole flow would stop naming it.
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInitialized(state, device?.key),
+        selectIsDeviceInitialized(state, deviceKey),
     );
     const hasDeviceFirmwareInstalled = useSelector((state: DeviceRootState) =>
-        selectHasDeviceFirmwareInstalled(state, device?.key),
+        selectHasDeviceFirmwareInstalled(state, deviceKey),
     );
     // Onboarding offers the latest firmware regardless of its staged rollout, same as on desktop.
     const isFirmwareUpdateAvailable = useSelector((state: DeviceRootState) =>
-        selectIsFirmwareUpdateAvailableInSuiteNative(state, device?.key),
+        selectIsFirmwareUpdateAvailableInSuiteNative(state, deviceKey),
     );
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
@@ -56,7 +54,7 @@ export const useNavigateAfterDeviceVisualCheck = () => {
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
 
     const { navigateToNextScreenAfterFirmwareInstallation } =
-        useNavigateToNextScreenAfterFirmwareInstallation();
+        useNavigateToNextScreenAfterFirmwareInstallation(deviceKey);
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
     const navigateAfterDeviceVisualCheck = () => {

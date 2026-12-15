@@ -4,6 +4,7 @@ import styled from 'styled-components';
 
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAreFeesLoading } from '@suite-common/wallet-core';
 import { hasValidationErrors, isLowAnonymityWarning } from '@suite-common/wallet-utils';
 import {
@@ -30,13 +31,17 @@ const Container = styled.div`
     gap: 16px;
 `;
 
-export const ReviewButton = () => {
+type ReviewButtonProps = {
+    deviceKey: DeviceKey | undefined;
+};
+
+export const ReviewButton = ({ deviceKey }: ReviewButtonProps) => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to
     // `useWatch` or out of render.
     'use no memo';
 
-    const { device, isLocked } = useDevice();
+    const { device, isLocked } = useDevice(deviceKey);
     const { dispatch } = useServices(injectDispatch);
     const {
         account: { networkType, symbol },

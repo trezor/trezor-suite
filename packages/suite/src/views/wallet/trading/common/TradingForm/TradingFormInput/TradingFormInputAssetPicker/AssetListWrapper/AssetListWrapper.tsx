@@ -1,5 +1,7 @@
 import { type ReactNode, memo, useRef } from 'react';
 
+import { type DeviceKey } from '@suite-common/suite-types';
+
 import { AssetsList } from '#src/components/suite/asset-picker/components/AssetsList/AssetsList';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
 import { useListScrollReset } from '#src/components/suite/asset-picker/hooks/useListScrollReset';
@@ -7,6 +9,7 @@ import { useListScrollReset } from '#src/components/suite/asset-picker/hooks/use
 const LIST_HEIGHT = 530;
 
 export type AssetListWrapperProps<T> = {
+    deviceKey: DeviceKey | undefined;
     listItems: T[];
     renderItem: (item: T) => ReactNode;
     getItemHeight: (item: T) => number;
@@ -15,6 +18,7 @@ export type AssetListWrapperProps<T> = {
 };
 
 function AssetListWrapperInner<T>({
+    deviceKey,
     listItems,
     renderItem,
     getItemHeight,
@@ -26,6 +30,7 @@ function AssetListWrapperInner<T>({
 
     return (
         <AssetsListEmpty
+            deviceKey={deviceKey}
             isEmpty={listItems.length === 0}
             heading="TR_ASSET_PICKER_SEARCH_NO_RESULTS"
             description="TR_ASSET_PICKER_SEARCH_NO_RESULTS_DESCRIPTION"

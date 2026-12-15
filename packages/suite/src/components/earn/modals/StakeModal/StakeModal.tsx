@@ -1,6 +1,7 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectIsStakingAccountActive,
     useRefreshStakingProductInfo,
@@ -27,6 +28,7 @@ type StakeModalProps = {
 
 export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const stakeContextValues = useStakeForm({ account });
     const { isBelowTablet } = useLayoutSize();
 
@@ -70,7 +72,7 @@ export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
                     />
                 }
                 onCancel={onCancelClick}
-                bottomContent={<StakeButton flow={flow} />}
+                bottomContent={<StakeButton flow={flow} deviceKey={selectedDeviceKey} />}
             >
                 <Grid columns={isBelowTablet ? 1 : 2} gap={32} forceEqualColumns>
                     <StakeForm flow={flow} />

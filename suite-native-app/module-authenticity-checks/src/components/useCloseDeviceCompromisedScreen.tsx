@@ -4,11 +4,12 @@ import { useNavigation } from '@react-navigation/native';
 
 import {
     type DeviceRootState,
+    selectDeviceByKey,
     selectIsDeviceInitialized,
-    selectSelectedDevice,
 } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
 import { selectIsAnyNetworkEnabled } from '@suite-common/wallet-core';
 import { type NativeDeviceRootState, selectIsDeviceSetupSupported } from '@suite-native/device';
@@ -32,16 +33,16 @@ type NavigationProps = StackToStackCompositeNavigationProps<
  * Functionality to navigate to the appropriate next screen based on the current state, because navigation
  * to the Device Compromised screen can occur inbetween different flows.
  */
-export const useCloseDeviceCompromisedScreen = () => {
+export const useCloseDeviceCompromisedScreen = (deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation<NavigationProps>();
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const isDeviceInitialized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceInitialized(state, device?.key),
+        selectIsDeviceInitialized(state, deviceKey),
     );
     const isDeviceSetupSupported = useSelector((state: NativeDeviceRootState) =>
-        selectIsDeviceSetupSupported(state, device?.key),
+        selectIsDeviceSetupSupported(state, deviceKey),
     );
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
     const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);

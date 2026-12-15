@@ -2,6 +2,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
@@ -10,11 +11,12 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { changePinThunk } from '#src/actions/settings/deviceSettingsActions';
 
 interface PinProtectionProps {
+    deviceKey: DeviceKey | undefined;
     isDeviceLocked: boolean;
 }
 
-export const PinProtection = ({ isDeviceLocked }: PinProtectionProps) => {
-    const { device } = useDevice();
+export const PinProtection = ({ deviceKey, isDeviceLocked }: PinProtectionProps) => {
+    const { device } = useDevice(deviceKey);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const pinProtection = device?.features?.pin_protection ?? null;

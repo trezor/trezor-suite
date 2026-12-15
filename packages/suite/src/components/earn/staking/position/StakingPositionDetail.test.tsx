@@ -191,7 +191,7 @@ const renderDetail = (
 
     renderWithProviders(
         { ...services, networks: mockNetworksServices() },
-        <StakingPositionDetail />,
+        <StakingPositionDetail deviceKey={initialState.device.selectedDevice?.key} />,
     );
 
     return { replace, navigate, store: services.store };

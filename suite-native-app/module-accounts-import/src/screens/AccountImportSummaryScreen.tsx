@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectSelectedDeviceKey } from '@suite-common/device';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
@@ -28,6 +28,7 @@ export const AccountImportSummaryScreen = ({
     AccountsImportStackRoutes.AccountImportSummary,
     RootStackParamList
 >) => {
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
     const { accountInfo, networkSymbol } = route.params;
 
     useInterceptNativeNavigation();
@@ -37,6 +38,7 @@ export const AccountImportSummaryScreen = ({
             state,
             accountInfo.descriptor,
             networkSymbol,
+            selectedDeviceKey,
         ),
     );
     const supportedNetworks = useSelector(selectDiscoveryNetworkSymbols);

@@ -5,8 +5,9 @@ import { selectAccountIncludingChosenInTrading } from '@suite/account';
 import { events, injectDesktopAnalytics, redactRouterUrl } from '@suite/analytics';
 import { closeModal, preserveModalOnTxTimeout } from '@suite/modal';
 import { selectRouterUrl } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { useYieldVaultName } from '@suite-common/earn-stablecoin';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     TokenMetadataProvider,
     transactionReviewOutputsToTokenMetadataSources,
@@ -30,6 +31,7 @@ import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
 import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/ExpiredTxValidityModal';
 
 export type TransactionReviewModalBodyProps = {
+    deviceKey: DeviceKey | undefined;
     decision: Deferred<boolean, string | number | undefined> | undefined;
     review: TransactionReview;
     tryAgainSignTx: () => void;
@@ -39,6 +41,7 @@ export type TransactionReviewModalBodyProps = {
 };
 
 export const TransactionReviewModalBody = ({
+    deviceKey,
     decision,
     review,
     tryAgainSignTx,
@@ -48,7 +51,7 @@ export const TransactionReviewModalBody = ({
 }: TransactionReviewModalBodyProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const account = useSelector(selectAccountIncludingChosenInTrading);
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const yieldTxReview = useSelector(selectYieldTxReview);
     const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
 

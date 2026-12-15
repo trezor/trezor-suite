@@ -9,7 +9,7 @@ import {
     changeCoinVisibilityThunk,
     changeNetworks,
     deleteDiscoveryThunk,
-    selectDiscoveryForSelectedDevice,
+    selectDiscovery,
     selectIsAnyNetworkEnabled,
     selectIsBitcoinEnabled,
     selectShouldRediscover,
@@ -132,7 +132,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
             const isRevertingAfterPassphraseFailure =
                 changeCoinVisibilityThunk.fulfilled.match(action) &&
                 action.meta.arg?.shouldBeVisible === false &&
-                isPassphraseDiscoveryFailure(selectDiscoveryForSelectedDevice(getState()));
+                isPassphraseDiscoveryFailure(selectDiscovery(getState(), device.key));
 
             const shouldRediscover = selectShouldRediscover(getState(), device);
             if (shouldRediscover && !isRevertingAfterPassphraseFailure) {

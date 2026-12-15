@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Button, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -42,7 +43,13 @@ export const AddressReviewStepList = () => {
     });
     const setWasAppLeftDuringReview = useSetAtom(wasAppLeftDuringReviewAtom);
     const isTransactionReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsTransactionReviewInProgress(state, 'send', accountKey, tokenContract),
+        selectIsTransactionReviewInProgress(
+            state,
+            'send',
+            accountKey,
+            tokenContract,
+            selectSelectedDeviceKey(state),
+        ),
     );
 
     useFocusEffect(

@@ -10,6 +10,7 @@ import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { openModal } from '@suite/modal';
 import { selectIsTestnetNetworksEnabled } from '@suite/settings';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { Context } from '@suite-common/message-system';
 import { type Network } from '@suite-common/wallet-config';
 import {
@@ -21,7 +22,11 @@ import {
 } from '@suite-common/wallet-core';
 import { Box, Button, Column, Switch, Text, Tooltip, motionEasing } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { hasBitcoinOnlyFirmware, isBitcoinOnlyDevice } from '@trezor/device-utils';
+import {
+    DeviceModelInternal,
+    hasBitcoinOnlyFirmware,
+    isBitcoinOnlyDevice,
+} from '@trezor/device-utils';
 import { CoinIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SettingsSection } from '@trezor/product-components';
@@ -57,14 +62,13 @@ export const SettingsCoinsPage = () => {
         selectFlag(state, 'firmwareTypeBannerClosed'),
     );
     const enabledNetworks = useSelector(selectEnabledNetworks);
-    const {
-        showUnsupportedCoins,
-        supportedMainnets,
-        unsupportedMainnets,
-        supportedTestnets,
-        unsupportedTestnets,
-    } = useNetworkSupport();
-    const { device, isLocked } = useDevice();
+    const { supportedMainnets, unsupportedMainnets, supportedTestnets, unsupportedTestnets } =
+        useNetworkSupport();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
+    const showUnsupportedCoins =
+        device?.features?.internal_model === DeviceModelInternal.T1B1 &&
+        !hasBitcoinOnlyFirmware(device);
     const deviceSupportedNetworkSymbols = useSelector(state =>
         selectDeviceSupportedNetworks(state, device?.key),
     );
@@ -171,6 +175,7 @@ export const SettingsCoinsPage = () => {
 
     const renderNetworkList = (networks: Network[]) => (
         <NetworkList
+            deviceKey={selectedDeviceKey}
             networks={networks}
             enabledNetworks={enabledNetworks}
             onClick={onToggle}
@@ -199,7 +204,9 @@ export const SettingsCoinsPage = () => {
         <SettingsLayout>
             <ContextMessage context={Context.getSettings('networks')} />
 
-            <Column gap={16}>{showFirmwareTypeBanner && <FirmwareTypeSuggestion />}</Column>
+            <Column gap={16}>
+                {showFirmwareTypeBanner && <FirmwareTypeSuggestion deviceKey={device?.key} />}
+            </Column>
 
             <SettingsSection
                 hasVerticalLayout={hasContentBelowTabletWidth}

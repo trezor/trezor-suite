@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { acquireDeviceThunk, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, acquireDeviceThunk, selectDeviceByKey } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type AuthorizeDeviceStackParamList,
     AuthorizeDeviceStackRoutes,
@@ -13,11 +14,11 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 type NavigationProp = NativeStackNavigationProp<AuthorizeDeviceStackParamList>;
 
-export const useInitiateThpConnection = () => {
+export const useInitiateThpConnection = (deviceKey: DeviceKey | undefined) => {
     const navigation = useNavigation<NavigationProp>();
     const { dispatch } = useServices(injectDispatch);
 
-    const device = useSelector(selectSelectedDevice);
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
 
     const initiateThpConnection = () => {
         // Navigate as soon as the action is called, do not wait for deviceConnectionMiddleware to

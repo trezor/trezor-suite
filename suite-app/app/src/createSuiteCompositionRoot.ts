@@ -22,7 +22,7 @@ import {
 } from '@suite-common/connect-init';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
-import { selectDeviceByStaticSessionId } from '@suite-common/device';
+import { selectDeviceByStaticSessionId, selectSelectedDeviceKey } from '@suite-common/device';
 import {
     createStakingCompositionRoot,
     createStakingDeviceAccess,
@@ -282,9 +282,8 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             knownCredentials: selectThpCredentials(state),
         })),
         getAllowPrerelease: toGetter(deps.getState, selectDesktopUpdateAllowPrerelease),
-        shouldRetryFirmwareRevisionCheckError: toGetter(
-            deps.getState,
-            selectShouldRetryFirmwareRevisionCheckError,
+        shouldRetryFirmwareRevisionCheckError: toGetter(deps.getState, (state: AppState) =>
+            selectShouldRetryFirmwareRevisionCheckError(state, selectSelectedDeviceKey(state)),
         ),
         rerunFwAuthenticityChecksCall: () => {
             deps.dispatch(rerunFwAuthenticityChecksThunk());

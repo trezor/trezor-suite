@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
 import { selectWalletAssetCandidateAccounts } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey, selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
@@ -27,7 +28,12 @@ export const AssetDetailStellarTokenDeactivation = ({
     onClose,
 }: AssetDetailStellarTokenDeactivationProps) => {
     const accounts = useSelector(state =>
-        selectWalletAssetCandidateAccounts(state, networkSymbol, contractAddress),
+        selectWalletAssetCandidateAccounts(
+            state,
+            networkSymbol,
+            contractAddress,
+            selectSelectedDeviceKey(state),
+        ),
     );
     const previousRoute = useSelector(selectSettingsBackRoute);
     const [chosenAccountKey, setChosenAccountKey] = useState(

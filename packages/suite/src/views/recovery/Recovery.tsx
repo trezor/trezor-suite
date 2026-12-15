@@ -14,7 +14,11 @@ import {
     selectRecoveryError,
     selectRecoveryStatus,
 } from '@suite/recovery';
-import { selectDeviceButtonRequestsByPath, usePin } from '@suite-common/device';
+import {
+    selectDeviceButtonRequestsByPath,
+    selectSelectedDeviceKey,
+    usePin,
+} from '@suite-common/device';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { Box, H2, Image, Modal, Paragraph } from '@trezor/components';
 import TrezorConnect, { UI_REQUESTS } from '@trezor/connect';
@@ -42,7 +46,8 @@ export const Recovery = ({ onCancel }: ForegroundAppProps) => {
     const recoveryError = useSelector(selectRecoveryError);
     const modal = useSelector(selectModal);
     const { dispatch } = useServices(injectDispatch);
-    const { device, isLocked } = useDevice();
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const { device, isLocked } = useDevice(selectedDeviceKey);
     const [isUnderstood, setIsUnderstood] = useState(false);
     const [wordCount, setWordCount] = useState<WordCount | undefined>();
     const [recoveryInputType, setRecoveryInputType] = useState<RecoveryInputType | undefined>();
@@ -103,7 +108,11 @@ export const Recovery = ({ onCancel }: ForegroundAppProps) => {
         switch (recoveryStatus) {
             case 'initial':
                 return (
-                    <InitialStep isUnderstood={isUnderstood} setIsUnderstood={setIsUnderstood} />
+                    <InitialStep
+                        isUnderstood={isUnderstood}
+                        setIsUnderstood={setIsUnderstood}
+                        deviceKey={selectedDeviceKey}
+                    />
                 );
             case 'select-word-count':
                 return <SelectWordCountStep setWordCount={setWordCount} wordCount={wordCount} />;

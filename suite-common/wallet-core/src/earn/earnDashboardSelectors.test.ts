@@ -184,14 +184,22 @@ describe('selectYieldClaimAccounts', () => {
             }),
         ];
 
-        expect(selectYieldClaimAccounts(createState(accounts))).toEqual(claimAccounts);
+        expect(selectYieldClaimAccounts(createState(accounts), selectedDevice.key)).toEqual(
+            claimAccounts,
+        );
     });
 
     it('lists only ethereum accounts with claim support and keeps the reference', () => {
         const ethAccount = createEthAccount('ethclaim');
         const accounts = [createAdaAccount('ada', '5000000'), ethAccount];
-        const firstAccounts = selectYieldClaimAccounts(createState([...accounts]));
-        const secondAccounts = selectYieldClaimAccounts(createState([...accounts]));
+        const firstAccounts = selectYieldClaimAccounts(
+            createState([...accounts]),
+            selectedDevice.key,
+        );
+        const secondAccounts = selectYieldClaimAccounts(
+            createState([...accounts]),
+            selectedDevice.key,
+        );
 
         expect(firstAccounts).toEqual([ethAccount]);
         expect(secondAccounts).toBe(firstAccounts);
@@ -269,7 +277,7 @@ describe('selectYieldClaimListItems', () => {
                 },
             ];
 
-            expect(selectYieldClaimAccountItems(state, rewards, [])).toEqual([
+            expect(selectYieldClaimAccountItems(state, rewards, [], selectedDevice.key)).toEqual([
                 {
                     summary: expect.objectContaining({
                         accountKey: account.key,
@@ -279,14 +287,16 @@ describe('selectYieldClaimListItems', () => {
                     vaults: [],
                 },
             ]);
-            expect(selectYieldClaimTotalFiatAmount(state, rewards)?.toString()).toBe('1');
+            expect(
+                selectYieldClaimTotalFiatAmount(state, rewards, selectedDevice.key)?.toString(),
+            ).toBe('1');
         },
     );
 
     it('builds one claim item per account with claimable rewards', () => {
         const state = createState([createAdaAccount('ada', '5000000'), emptyAccount, claimAccount]);
 
-        expect(selectYieldClaimListItems(state, createRewards())).toEqual([
+        expect(selectYieldClaimListItems(state, createRewards(), selectedDevice.key)).toEqual([
             {
                 accountKey: claimAccount.key,
                 networkSymbol: asNetworkSymbol('eth'),
@@ -304,16 +314,22 @@ describe('selectYieldClaimListItems', () => {
             },
         ]);
         expect(
-            selectYieldClaimListItems(state, createRewards())[0]?.fiatClaimableAmount?.toString(),
+            selectYieldClaimListItems(
+                state,
+                createRewards(),
+                selectedDevice.key,
+            )[0]?.fiatClaimableAmount?.toString(),
         ).toBe('2');
-        expect(selectYieldClaimTokens(state, createRewards())).toEqual([
+        expect(selectYieldClaimTokens(state, createRewards(), selectedDevice.key)).toEqual([
             {
                 networkSymbol: asNetworkSymbol('eth'),
                 contractAddress: REWARD_TOKEN_CONTRACT,
                 symbol: 'USDC',
             },
         ]);
-        expect(selectYieldClaimTotalFiatAmount(state, createRewards())?.toString()).toBe('2');
+        expect(
+            selectYieldClaimTotalFiatAmount(state, createRewards(), selectedDevice.key)?.toString(),
+        ).toBe('2');
     });
 
     it('returns null total when any claim item lacks a fiat value', () => {
@@ -324,36 +340,60 @@ describe('selectYieldClaimListItems', () => {
             ]),
         ];
 
-        expect(selectYieldClaimListItems(state, rewards)[0]?.fiatClaimableAmount).toBeNull();
-        expect(selectYieldClaimTotalFiatAmount(state, rewards)).toBeNull();
+        expect(
+            selectYieldClaimListItems(state, rewards, selectedDevice.key)[0]?.fiatClaimableAmount,
+        ).toBeNull();
+        expect(selectYieldClaimTotalFiatAmount(state, rewards, selectedDevice.key)).toBeNull();
     });
 
     it('keeps item, token, total and account item references across recreated accounts', () => {
         const rewards = createRewards();
         const createRecreatedState = () =>
             createState([{ ...claimAccount }, { ...emptyAccount }, createAdaAccount('ada', '1')]);
-        const first = selectYieldClaimListItems(createRecreatedState(), rewards);
-        const second = selectYieldClaimListItems(createRecreatedState(), rewards);
+        const first = selectYieldClaimListItems(
+            createRecreatedState(),
+            rewards,
+            selectedDevice.key,
+        );
+        const second = selectYieldClaimListItems(
+            createRecreatedState(),
+            rewards,
+            selectedDevice.key,
+        );
 
         expect(second).toBe(first);
         expect(second[0]).toBe(first[0]);
         expect(second[0]?.tokens).toBe(first[0]?.tokens);
         expect(second[0]?.fiatClaimableAmount).toBe(first[0]?.fiatClaimableAmount);
-        expect(selectYieldClaimTokens(createRecreatedState(), rewards)).toBe(
-            selectYieldClaimTokens(createRecreatedState(), rewards),
+        expect(selectYieldClaimTokens(createRecreatedState(), rewards, selectedDevice.key)).toBe(
+            selectYieldClaimTokens(createRecreatedState(), rewards, selectedDevice.key),
         );
-        expect(selectYieldClaimTotalFiatAmount(createRecreatedState(), rewards)).toBe(
-            selectYieldClaimTotalFiatAmount(createRecreatedState(), rewards),
+        expect(
+            selectYieldClaimTotalFiatAmount(createRecreatedState(), rewards, selectedDevice.key),
+        ).toBe(
+            selectYieldClaimTotalFiatAmount(createRecreatedState(), rewards, selectedDevice.key),
         );
-        expect(selectYieldClaimAccountItems(createRecreatedState(), rewards, [vault])).toBe(
-            selectYieldClaimAccountItems(createRecreatedState(), rewards, [vault]),
+        expect(
+            selectYieldClaimAccountItems(
+                createRecreatedState(),
+                rewards,
+                [vault],
+                selectedDevice.key,
+            ),
+        ).toBe(
+            selectYieldClaimAccountItems(
+                createRecreatedState(),
+                rewards,
+                [vault],
+                selectedDevice.key,
+            ),
         );
     });
 
     it('keeps token references when the rewards data is refreshed', () => {
         const state = createState([claimAccount, emptyAccount]);
-        const firstTokens = selectYieldClaimTokens(state, createRewards());
-        const secondTokens = selectYieldClaimTokens(state, createRewards());
+        const firstTokens = selectYieldClaimTokens(state, createRewards(), selectedDevice.key);
+        const secondTokens = selectYieldClaimTokens(state, createRewards(), selectedDevice.key);
 
         expect(secondTokens).toBe(firstTokens);
     });
@@ -361,11 +401,15 @@ describe('selectYieldClaimListItems', () => {
     it('returns a new reference when a claimable amount changes', () => {
         const state = createState([claimAccount]);
         const buildFor = (claimable: string) =>
-            selectYieldClaimListItems(state, [
-                createChainRewards(claimAccount, [
-                    createReward({ claimable, fiatClaimable: '1.25' }),
-                ]),
-            ]);
+            selectYieldClaimListItems(
+                state,
+                [
+                    createChainRewards(claimAccount, [
+                        createReward({ claimable, fiatClaimable: '1.25' }),
+                    ]),
+                ],
+                selectedDevice.key,
+            );
 
         expect(buildFor('2000000')).not.toBe(buildFor('1000000'));
     });
@@ -374,7 +418,14 @@ describe('selectYieldClaimListItems', () => {
         const state = createState([claimAccount, emptyAccount]);
         const secondVault = { ...vault, id: 'vault-second' } as YieldDtoV2;
 
-        expect(selectYieldClaimAccountItems(state, createRewards(), [vault, secondVault])).toEqual([
+        expect(
+            selectYieldClaimAccountItems(
+                state,
+                createRewards(),
+                [vault, secondVault],
+                selectedDevice.key,
+            ),
+        ).toEqual([
             {
                 summary: expect.objectContaining({ accountKey: claimAccount.key }),
                 vaults: [
@@ -383,7 +434,9 @@ describe('selectYieldClaimListItems', () => {
                 ],
             },
         ]);
-        expect(selectYieldClaimAccountItems(state, createRewards(), [])).toEqual([
+        expect(
+            selectYieldClaimAccountItems(state, createRewards(), [], selectedDevice.key),
+        ).toEqual([
             { summary: expect.objectContaining({ accountKey: claimAccount.key }), vaults: [] },
         ]);
     });
@@ -394,7 +447,7 @@ describe('selectYieldListItems', () => {
         const positionAccount = createEthAccount('ethposition', '1000000');
         const state = createState([createEthAccount('ethempty'), positionAccount]);
 
-        expect(selectYieldListItems(state, [vault])).toEqual([
+        expect(selectYieldListItems(state, [vault], selectedDevice.key)).toEqual([
             expect.objectContaining({
                 id: `${vault.id}-${positionAccount.key}`,
                 networkSymbol: asNetworkSymbol('eth'),
@@ -420,20 +473,28 @@ describe('selectYieldListItems', () => {
         });
         const state = createState([positionAccount, underlyingOnlyAccount]);
 
-        expect(selectYieldListItems(state, [vault])).toEqual([
+        expect(selectYieldListItems(state, [vault], selectedDevice.key)).toEqual([
             expect.objectContaining({
                 accountKey: positionAccount.key,
                 tokenBalance: null,
             }),
         ]);
-        expect(selectYieldFiatPositions(state, [vault])).toEqual([]);
-        expect(selectHasUnavailableYieldBalance(state, [vault])).toBe(true);
+        expect(selectYieldFiatPositions(state, [vault], selectedDevice.key)).toEqual([]);
+        expect(selectHasUnavailableYieldBalance(state, [vault], selectedDevice.key)).toBe(true);
     });
 
     it('keeps item and array references across recreated state', () => {
         const accounts = [createEthAccount('ethposition', '1000000')];
-        const firstItems = selectYieldListItems(createState([...accounts]), [vault]);
-        const secondItems = selectYieldListItems(createState([...accounts]), [vault]);
+        const firstItems = selectYieldListItems(
+            createState([...accounts]),
+            [vault],
+            selectedDevice.key,
+        );
+        const secondItems = selectYieldListItems(
+            createState([...accounts]),
+            [vault],
+            selectedDevice.key,
+        );
 
         expect(secondItems).toBe(firstItems);
         expect(secondItems[0]).toBe(firstItems[0]);
@@ -450,6 +511,7 @@ describe('selectYieldListItems', () => {
         const firstItems = selectYieldListItems(
             createState([positionAccount, unrelatedAccount]),
             yieldOpportunities,
+            selectedDevice.key,
         );
         const recomputations = getRecomputations(selectYieldListItems);
 
@@ -460,6 +522,7 @@ describe('selectYieldListItems', () => {
                 otherDeviceAccount,
             ]),
             yieldOpportunities,
+            selectedDevice.key,
         );
 
         expect(secondItems).toBe(firstItems);
@@ -471,12 +534,14 @@ describe('selectYieldListItems', () => {
         const firstItems = selectYieldListItems(
             createState([createEthAccount('ethposition', '1000000')]),
             yieldOpportunities,
+            selectedDevice.key,
         );
         const recomputations = getRecomputations(selectYieldListItems);
 
         const secondItems = selectYieldListItems(
             createState([createEthAccount('ethposition')]),
             yieldOpportunities,
+            selectedDevice.key,
         );
 
         expect(firstItems).toHaveLength(1);
@@ -517,10 +582,12 @@ describe('selectYieldListItems', () => {
         const state = createState([secondAccount, firstAccount]);
 
         expect(
-            selectYieldListItems(state, [usdtVault, vault]).map(({ id, accountKey }) => ({
-                id,
-                accountKey,
-            })),
+            selectYieldListItems(state, [usdtVault, vault], selectedDevice.key).map(
+                ({ id, accountKey }) => ({
+                    id,
+                    accountKey,
+                }),
+            ),
         ).toEqual([
             { id: `${vault.id}-${firstAccount.key}`, accountKey: firstAccount.key },
             { id: `${vault.id}-${secondAccount.key}`, accountKey: secondAccount.key },
@@ -536,10 +603,12 @@ describe('selectYieldListItems', () => {
         const firstItems = selectYieldListItems(
             createState([createEthAccount('ethposition', '1000000')]),
             [sameTokenVault],
+            selectedDevice.key,
         );
         const secondItems = selectYieldListItems(
             createState([createEthAccount('ethposition', '2000000')]),
             [sameTokenVault],
+            selectedDevice.key,
         );
 
         expect(secondItems).not.toBe(firstItems);
@@ -639,8 +708,8 @@ describe('selectYieldListVaultIcons', () => {
             createEthAccount('ethsecond', '2000000'),
         ]);
 
-        expect(selectYieldListItems(state, [vault])).toHaveLength(2);
-        expect(selectYieldListVaultIcons(state, [vault])).toEqual([
+        expect(selectYieldListItems(state, [vault], selectedDevice.key)).toHaveLength(2);
+        expect(selectYieldListVaultIcons(state, [vault], selectedDevice.key)).toEqual([
             {
                 networkSymbol: asNetworkSymbol('eth'),
                 tokenSymbol: 'USDC',
@@ -651,8 +720,16 @@ describe('selectYieldListVaultIcons', () => {
 
     it('keeps icon and array references across recreated state', () => {
         const accounts = [createEthAccount('ethposition', '1000000')];
-        const firstIcons = selectYieldListVaultIcons(createState([...accounts]), [vault]);
-        const secondIcons = selectYieldListVaultIcons(createState([...accounts]), [vault]);
+        const firstIcons = selectYieldListVaultIcons(
+            createState([...accounts]),
+            [vault],
+            selectedDevice.key,
+        );
+        const secondIcons = selectYieldListVaultIcons(
+            createState([...accounts]),
+            [vault],
+            selectedDevice.key,
+        );
 
         expect(secondIcons).toBe(firstIcons);
         expect(secondIcons[0]).toBe(firstIcons[0]);
@@ -660,8 +737,12 @@ describe('selectYieldListVaultIcons', () => {
 
     it('returns a stable empty array when there are no positions', () => {
         expect(
-            selectYieldListVaultIcons(createState([createEthAccount('ethempty')]), [vault]),
-        ).toBe(selectYieldListVaultIcons(createState([]), [vault]));
+            selectYieldListVaultIcons(
+                createState([createEthAccount('ethempty')]),
+                [vault],
+                selectedDevice.key,
+            ),
+        ).toBe(selectYieldListVaultIcons(createState([]), [vault], selectedDevice.key));
     });
 });
 
@@ -698,19 +779,21 @@ describe('earn fiat selectors', () => {
     } as YieldDtoV2;
 
     const getYieldTokenBalance = (state: EarnListRootState) =>
-        selectYieldListItems(state, [valuedVault])[0]?.tokenBalance ?? '0';
+        selectYieldListItems(state, [valuedVault], selectedDevice.key)[0]?.tokenBalance ?? '0';
 
     it('marks the underlying amount of a priced vault as available', () => {
         const state = createState(accounts);
 
         expect(getYieldTokenBalance(state)).not.toBe('0');
-        expect(selectHasUnavailableYieldBalance(state, [valuedVault])).toBe(false);
+        expect(selectHasUnavailableYieldBalance(state, [valuedVault], selectedDevice.key)).toBe(
+            false,
+        );
     });
 
     it('projects one fiat position per valued yield item', () => {
         const state = createState(accounts);
 
-        expect(selectYieldFiatPositions(state, [valuedVault])).toEqual([
+        expect(selectYieldFiatPositions(state, [valuedVault], selectedDevice.key)).toEqual([
             {
                 tickerId: { symbol: ethSymbol, tokenAddress: usdcContract },
                 fiatRateKey: usdcFiatRateKey,
@@ -723,7 +806,9 @@ describe('earn fiat selectors', () => {
         const state = createState(accounts, createRates([adaRate(0.5), usdcRate(2)]));
         const yieldFiatAmount = new BigNumber(getYieldTokenBalance(state)).times(2);
 
-        expect(selectYieldTotalFiatAmount(state, [valuedVault])).toBe(yieldFiatAmount.toString());
+        expect(selectYieldTotalFiatAmount(state, [valuedVault], selectedDevice.key)).toBe(
+            yieldFiatAmount.toString(),
+        );
     });
 
     it('values a yield item like the total when the rate key uses another contract casing', () => {
@@ -740,11 +825,11 @@ describe('earn fiat selectors', () => {
                 },
             ]),
         );
-        const [item] = selectYieldListItems(state, [valuedVault]);
+        const [item] = selectYieldListItems(state, [valuedVault], selectedDevice.key);
 
         expect(item && selectYieldListItemFiatAmount(state, item)?.toString()).toBe(
-            selectYieldTotalFiatAmount(state, [valuedVault]),
+            selectYieldTotalFiatAmount(state, [valuedVault], selectedDevice.key),
         );
-        expect(selectYieldTotalFiatAmount(state, [valuedVault])).not.toBe('0');
+        expect(selectYieldTotalFiatAmount(state, [valuedVault], selectedDevice.key)).not.toBe('0');
     });
 });

@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -70,7 +71,7 @@ export const TradingExchangeFormInputs = () => {
     const asset = useSelectedTradingAsset(type);
     const { CryptoAmountFormatter } = useFormatters();
     const account = useSelector((state: TradingFormAccountRootState) =>
-        selectTradingSendAccount(state, type),
+        selectTradingSendAccount(state, type, selectSelectedDeviceKey(state)),
     );
 
     const isRefetchDisabled = useIsFeeRefetchDisabled();

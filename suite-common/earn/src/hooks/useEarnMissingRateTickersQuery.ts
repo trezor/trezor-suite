@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     selectBaseCurrency,
     useMissingRateTickersQuery,
@@ -14,7 +15,7 @@ export const useEarnMissingRateTickersQuery = () => {
     const { yieldOpportunities } = useYieldOpportunities();
 
     const missingEarnRateTickers = useSelector((state: EarnRootState) =>
-        selectEarnMissingTickerIds(state, yieldOpportunities),
+        selectEarnMissingTickerIds(state, yieldOpportunities, selectSelectedDeviceKey(state)),
     );
 
     const missingRateTickersQuery = useMissingRateTickersQuery({

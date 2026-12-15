@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByKey,
+    selectSelectedDeviceKey,
+} from '@suite-common/device';
 import {
     useReportDeviceCompromised,
     useRetryFwAuthenticityChecks,
@@ -20,17 +24,20 @@ import { useConnectPopupNavigation } from '@suite-native-app/module-connect-popu
  * that are supposed to be active globally once the app is ready.
  */
 export const useGlobalHooks = () => {
-    const device = useSelector(selectSelectedDevice);
+    const selectedDeviceKey = useSelector(selectSelectedDeviceKey);
+    const device = useSelector((state: DeviceRootState) =>
+        selectDeviceByKey(state, selectedDeviceKey),
+    );
 
     useBlockchainConnectionManager();
     useConnectPopupNavigation();
 
     useBluetoothAdapter();
 
-    useDetectDeviceError();
+    useDetectDeviceError(selectedDeviceKey);
     useHandleDeviceAuthorization();
     useReportDeviceCompromised({ device });
-    useRenderDeviceDangerBanner(device?.key);
+    useRenderDeviceDangerBanner(selectedDeviceKey);
     useDeviceCompromisedNotification();
     useRetryFwAuthenticityChecks();
 };

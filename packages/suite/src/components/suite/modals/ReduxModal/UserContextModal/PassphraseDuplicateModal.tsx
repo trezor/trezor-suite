@@ -23,7 +23,7 @@ export const PassphraseDuplicateModal = ({
     discovery,
     device, // <- currently selected device
 }: PassphraseDuplicateModalProps) => {
-    const { isLocked } = useDevice();
+    const { isLocked } = useDevice(device.key);
     const { dispatch } = useServices(injectDispatch);
 
     const isDeviceLocked = isLocked();

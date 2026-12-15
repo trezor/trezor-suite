@@ -4,6 +4,7 @@ import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
 import type { PasswordEntry as PasswordEntryType } from '@suite-common/metadata-types';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Button, Column, H3, Modal, Paragraph } from '@trezor/components';
 import TrezorConnect, { type DeviceUniquePath } from '@trezor/connect';
 import { PencilIcon, TrashIcon } from '@trezor/icons';
@@ -34,6 +35,7 @@ const Row = styled.div`
 `;
 
 interface PasswordEntryProps extends PasswordEntryType {
+    deviceKey: DeviceKey | undefined;
     devicePath: DeviceUniquePath;
     onEncrypted: (entry: PasswordEntryType) => void;
     formActive: number | null;
@@ -49,6 +51,7 @@ export const PasswordEntry = ({
     password,
     safe_note,
     tags,
+    deviceKey,
     devicePath,
     onEncrypted,
     formActive,
@@ -98,7 +101,7 @@ export const PasswordEntry = ({
             });
     };
 
-    const { removePassword } = usePasswords();
+    const { removePassword } = usePasswords(deviceKey);
 
     return (
         <>
@@ -191,6 +194,7 @@ export const PasswordEntry = ({
             </PasswordEntryRow>
             {formActive === index && (
                 <EntryForm
+                    deviceKey={deviceKey}
                     cancel={() => setFormActive(null)}
                     onEncrypted={args => {
                         onEncrypted(args);

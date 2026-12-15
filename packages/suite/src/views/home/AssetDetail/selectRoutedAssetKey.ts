@@ -4,12 +4,16 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAssetKey,
 } from '@suite-common/assets';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
 export type RoutedAssetState = RouterRootState & AssetTableState;
 
-export const selectRoutedAssetKey = (state: RoutedAssetState): WalletAssetKey | undefined => {
+export const selectRoutedAssetKey = (
+    state: RoutedAssetState,
+    deviceKey: DeviceKey | undefined,
+): WalletAssetKey | undefined => {
     const params = selectRouterParams(state);
 
     if (params === undefined || !('symbol' in params) || params.symbol === undefined) {
@@ -24,7 +28,7 @@ export const selectRoutedAssetKey = (state: RoutedAssetState): WalletAssetKey | 
     );
 
     return assetKey !== undefined &&
-        selectListedWalletAssetNetworkSymbol(state, assetKey) !== undefined
+        selectListedWalletAssetNetworkSymbol(state, assetKey, deviceKey) !== undefined
         ? assetKey
         : undefined;
 };

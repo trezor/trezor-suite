@@ -1,10 +1,12 @@
 import { useSelector } from 'react-redux';
 
 import {
+    type AuthenticityChecksRootState,
     selectIsDeviceCompromised,
     selectIsDiscoveryEntropyCheckEnabledAndFailed,
     selectIsFirmwareAuthenticityCheckEnabledAndHardFailed,
 } from '@suite/authenticity-checks';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
@@ -16,12 +18,17 @@ import { type TradingTypeWithConcierge } from '@suite-common/trading';
 import { getTradingAvailability } from './getTradingAvailability';
 
 export const useTradingAvailability = (type: TradingTypeWithConcierge) => {
-    const isAnyDeviceCheckFailed = useSelector(selectIsDeviceCompromised);
-    const isFirmwareCheckHardFailed = useSelector(
-        selectIsFirmwareAuthenticityCheckEnabledAndHardFailed,
+    const isAnyDeviceCheckFailed = useSelector((state: AuthenticityChecksRootState) =>
+        selectIsDeviceCompromised(state, selectSelectedDeviceKey(state)),
     );
-    const isDiscoveryEntropyCheckFailed = useSelector(
-        selectIsDiscoveryEntropyCheckEnabledAndFailed,
+    const isFirmwareCheckHardFailed = useSelector((state: AuthenticityChecksRootState) =>
+        selectIsFirmwareAuthenticityCheckEnabledAndHardFailed(
+            state,
+            selectSelectedDeviceKey(state),
+        ),
+    );
+    const isDiscoveryEntropyCheckFailed = useSelector((state: AuthenticityChecksRootState) =>
+        selectIsDiscoveryEntropyCheckEnabledAndFailed(state, selectSelectedDeviceKey(state)),
     );
     const isTypeDisabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureDisabled(state, Feature.trading[type]),

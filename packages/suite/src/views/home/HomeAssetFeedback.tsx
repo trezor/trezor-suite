@@ -9,6 +9,7 @@ import {
     selectShownWalletAssetKeys,
     sendHomeAssetTableFeedbackThunk,
 } from '@suite-common/assets';
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type Rating } from '@suite-common/feedback';
 import {
     closeHomeAssetTableFeedback,
@@ -23,7 +24,9 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const HomeAssetFeedback = () => {
     const isClosed = useSelector(selectIsHomeAssetTableFeedbackClosed);
-    const assetKeys = useSelector(selectShownWalletAssetKeys);
+    const assetKeys = useSelector(state =>
+        selectShownWalletAssetKeys(state, selectSelectedDeviceKey(state)),
+    );
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const [isSubmitted, setIsSubmitted] = useState(false);
 

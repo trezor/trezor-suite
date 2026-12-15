@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { events } from '@suite-common/analytics';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -14,6 +15,7 @@ import { useNavigateToAccountTokens } from './useNavigateToAccountTokens';
 
 type WrappedNativeFlowCompleteProps = {
     account: Account;
+    deviceKey: DeviceKey | undefined;
     flow: WrappedNativeFlowType;
     tokenSymbol: string;
     heading: ReactNode;
@@ -23,6 +25,7 @@ type WrappedNativeFlowCompleteProps = {
 
 export const WrappedNativeFlowComplete = ({
     account,
+    deviceKey,
     flow,
     tokenSymbol,
     heading,
@@ -52,6 +55,7 @@ export const WrappedNativeFlowComplete = ({
             onBack={handleBackToOverview}
             feedback={
                 <EarnFlowFeedbackCard
+                    deviceKey={deviceKey}
                     featureTitleId="TR_EARN_DEFI_YIELD"
                     context={flow}
                     feedbackContext={{

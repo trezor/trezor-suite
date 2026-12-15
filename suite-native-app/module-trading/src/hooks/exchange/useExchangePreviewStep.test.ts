@@ -80,14 +80,17 @@ describe('useExchangePreviewStep', () => {
     const onApprovalRequired = jest.fn();
 
     const renderPreviewStepHook = () =>
-        renderHookWithTradingProvider(() => useExchangePreviewStep({ onApprovalRequired }), {
-            services: {
-                analytics: mockNativeAnalytics(mockAnalyticsReport),
-                store,
-                networks: mockNetworksServices(),
+        renderHookWithTradingProvider(
+            () => useExchangePreviewStep({ onApprovalRequired, deviceKey: undefined }),
+            {
+                services: {
+                    analytics: mockNativeAnalytics(mockAnalyticsReport),
+                    store,
+                    networks: mockNetworksServices(),
+                },
+                tradeType: 'exchange',
             },
-            tradeType: 'exchange',
-        });
+        );
 
     beforeEach(() => {
         jest.clearAllMocks();

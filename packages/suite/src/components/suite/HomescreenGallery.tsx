@@ -2,6 +2,7 @@ import styled from 'styled-components';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { Grid } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import {
@@ -46,12 +47,13 @@ const HomescreenImage = styled.img`
 `;
 
 type HomescreenGalleryProps = {
+    deviceKey: DeviceKey | undefined;
     onConfirm?: () => void;
 };
 
-export const HomescreenGallery = ({ onConfirm }: HomescreenGalleryProps) => {
+export const HomescreenGallery = ({ deviceKey, onConfirm }: HomescreenGalleryProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { device, isLocked } = useDevice();
+    const { device, isLocked } = useDevice(deviceKey);
 
     const deviceModelInternal = device?.features?.internal_model;
 

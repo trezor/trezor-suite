@@ -5,8 +5,9 @@ import { selectCoinjoinIsPreloading } from '@suite/coinjoin';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectAccountLabelsLegacy } from '@suite/metadata';
 import { type RouteParams, selectRouterApp, selectRouterParams } from '@suite/router';
-import { selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByKey } from '@suite-common/device';
 import { selectAccountsWithSuiteSyncLabel } from '@suite-common/suite-sync';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import { getAccountShownTokens, selectAllAccountsToList } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -48,13 +49,15 @@ type AccountsListItem = BaseItemProps &
     );
 
 type AccountsListProps = {
+    deviceKey: DeviceKey | undefined;
     scrollElementRef: RefObject<HTMLDivElement | null>;
     scrollSentinels: ReactNode;
 };
 
-export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: AccountsListProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const baseAccounts = useSelector(selectAllAccountsToList);
+export const AccountsList = memo((props: AccountsListProps) => {
+    const { deviceKey, scrollElementRef, scrollSentinels } = props;
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
+    const baseAccounts = useSelector(state => selectAllAccountsToList(state, deviceKey));
 
     const coinjoinIsPreloading = useSelector(selectCoinjoinIsPreloading);
     const accountLegacyLabels = useSelector(selectAccountLabelsLegacy);
@@ -72,7 +75,7 @@ export const AccountsList = memo(({ scrollElementRef, scrollSentinels }: Account
     const { translationString } = useTranslation();
     const { isSidebarCollapsed } = useResponsiveContext();
     const { coinFilter, searchString } = useAccountSearch();
-    const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
+    const discoveryStatus = useSelector(state => selectDiscoveryOverallStatus(state, deviceKey));
     const discoveryInProgress = discoveryStatus?.status === 'loading';
     const tokenDefinitions = useSelector(selectTokenDefinitions);
 

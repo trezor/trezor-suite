@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { motion } from 'framer-motion';
 
+import { type DeviceKey } from '@suite-common/suite-types';
 import { getNetworkFeatures } from '@suite-common/wallet-config';
 import { Card, Column, motionEasing, useHeightAnimationOnChange } from '@trezor/components';
 
@@ -16,9 +17,10 @@ import { DestinationTag } from '../Options/MiscNetworkOptions/DestinationTag';
 
 interface OutputsProps {
     disableAnim?: boolean; // used in tests, with animations enabled react-testing-library can't find output fields
+    deviceKey: DeviceKey | undefined;
 }
 
-export const Outputs = ({ disableAnim }: OutputsProps) => {
+export const Outputs = ({ disableAnim, deviceKey }: OutputsProps) => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to
     // `useWatch` or out of render.
@@ -79,6 +81,7 @@ export const Outputs = ({ disableAnim }: OutputsProps) => {
                                             output={output}
                                             outputId={index}
                                             outputsCount={outputs.length}
+                                            deviceKey={deviceKey}
                                         />
                                         <Amount output={output} outputId={index} />
                                         {outputs.length === 1 && isSendingTokens && (

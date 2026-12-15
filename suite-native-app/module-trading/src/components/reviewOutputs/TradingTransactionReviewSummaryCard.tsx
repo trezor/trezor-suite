@@ -1,6 +1,7 @@
 import { type LayoutChangeEvent, View } from 'react-native';
 import { useSelector } from 'react-redux';
 
+import { selectSelectedDeviceKey } from '@suite-common/device';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type SendRootState, selectSendPrecomposedTx } from '@suite-common/wallet-core';
@@ -100,7 +101,7 @@ export const TradingTransactionReviewSummaryCard = ({
     const { translate } = useTranslate();
 
     const isClearSignedTradingSwap = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsClearSignedTradingSwap(state, accountKey),
+        selectIsClearSignedTradingSwap(state, accountKey, selectSelectedDeviceKey(state)),
     );
     const composedTokenContract = useSelector(
         (state: SendRootState) => selectSendPrecomposedTx(state)?.token?.contract,
