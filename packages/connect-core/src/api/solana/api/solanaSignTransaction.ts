@@ -1,12 +1,16 @@
 import {
+    ERRORS,
     SolanaSignTransaction as SolanaSignTransactionSchema,
     SolanaTxAdditionalInfo,
+    UI_REQUESTS,
+    UI_RESPONSE,
+    createUiRequestMessage,
 } from '@trezor/connect-common';
 import type { PROTO } from '@trezor/connect-common';
 import solana from '@trezor/network-solana/runtime';
 import { Assert } from '@trezor/schema-utils';
 
-import type { MethodMessage } from '../../../core/AbstractMethod';
+import type { MethodContext, MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getMiscNetwork } from '../../../data/coinInfo';
 import { getDefinitionsVersion } from '../../../utils/definitionsUtils';
@@ -60,6 +64,7 @@ export default class SolanaSignTransaction extends AbstractMethod<'solanaSignTra
                   )
                 : undefined,
             chunkify: typeof payload.chunkify === 'boolean' ? payload.chunkify : false,
+            replace_blockhash: payload.replaceBlockhash,
         };
 
         const params = { proto, serialize: !!payload.serialize };
@@ -89,38 +94,74 @@ export default class SolanaSignTransaction extends AbstractMethod<'solanaSignTra
         additionalInfo.encoded_token = tokenDefinition;
     }
 
-    async run() {
+    // The device asks only after the user's review, so that a slow review does not let the
+    // blockhash expire.
+    private async requestBlockhash({ sendCoreMessage, createUiPromise }: MethodContext) {
+        const device = this.getDevice();
+        const uiPromise = createUiPromise(UI_RESPONSE.RECEIVE_SOLANA_BLOCKHASH, device);
+        sendCoreMessage(
+            createUiRequestMessage(
+                UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH,
+                { device: device.toMessageObject() },
+                { requestId: uiPromise.requestId },
+            ),
+        );
+        const { payload: response } = await uiPromise.promise;
+        if (!response.success) {
+            throw new ERRORS.TrezorError(response.error.code, response.error.message);
+        }
+
+        return response.payload.blockhash;
+    }
+
+    async run(context: MethodContext) {
         await this.setTokenDefinition();
 
         const cmd = this.getDevice().getCommands();
+        const { proto, serialize } = this.params;
+        const { createTransactionShimFromHex, getBlockhashHex } = await solana();
+        const tx = serialize ? createTransactionShimFromHex(proto.serialized_tx) : undefined;
+        const address = tx
+            ? (
+                  await cmd.typedCall('SolanaGetAddress', 'SolanaAddress', {
+                      address_n: proto.address_n,
+                      show_display: false,
+                      chunkify: false,
+                  })
+              ).message.address
+            : undefined;
 
-        if (this.params.serialize) {
-            const { createTransactionShimFromHex } = await solana();
-            const tx = createTransactionShimFromHex(this.params.proto.serialized_tx);
-
-            const addressCall = await cmd.typedCall('SolanaGetAddress', 'SolanaAddress', {
-                address_n: this.params.proto.address_n,
-                show_display: false,
-                chunkify: false,
-            });
-            const { address } = addressCall.message;
-            const { message } = await cmd.typedCall('SolanaSignTx', 'SolanaTxSignature', {
-                ...this.params.proto,
-                serialized_tx: tx.serializeMessage(),
-            });
-
-            tx.addSignature(address, message.signature);
-            const signedSerializedTx = tx.serialize();
-
-            return { signature: message.signature, serializedTx: signedSerializedTx };
-        }
-
-        const { message } = await cmd.typedCall(
+        const response = await cmd.typedCall(
             'SolanaSignTx',
-            'SolanaTxSignature',
-            this.params.proto,
+            ['SolanaBlockhashRequest', 'SolanaTxSignature'],
+            { ...proto, serialized_tx: tx ? tx.serializeMessage() : proto.serialized_tx },
         );
 
-        return { signature: message.signature };
+        let blockhash: string | undefined;
+        let signatureResponse;
+        if (response.type === 'SolanaBlockhashRequest') {
+            blockhash = await this.requestBlockhash(context);
+            let blockhashHex;
+            try {
+                blockhashHex = getBlockhashHex(blockhash);
+            } catch {
+                throw ERRORS.TypedError('Method_InvalidParameter', 'Invalid Solana blockhash');
+            }
+            signatureResponse = await cmd.typedCall('SolanaBlockhash', 'SolanaTxSignature', {
+                blockhash: blockhashHex,
+            });
+        } else {
+            signatureResponse = response;
+        }
+        const { signature } = signatureResponse.message;
+
+        if (tx && address) {
+            if (blockhash) tx.replaceBlockhash(blockhash);
+            tx.addSignature(address, signature);
+
+            return { signature, serializedTx: tx.serialize(), blockhash };
+        }
+
+        return { signature, blockhash };
     }
 }

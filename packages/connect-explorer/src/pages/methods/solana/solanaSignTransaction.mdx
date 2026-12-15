@@ -22,6 +22,8 @@ export const paramDescriptions = {
     serializedTx: '',
     serialize:
         'If `true`, the transaction will be deserialized before signing and serialized back after signing. Without this option, the method will only return the signature by itself.',
+    replaceBlockhash:
+        'If `true`, the device signs the transaction with a recent blockhash in place of the one in `serializedTx`. See [Replacing the blockhash](#replacing-the-blockhash).',
 };
 
 ## Solana: Sign transaction
@@ -47,6 +49,25 @@ const result = await TrezorConnect.solanaSignTransaction(params);
 The parameter is currently used only for sending `tokenAccountsInfos` to Trezor. `tokenAccountsInfos` are used when transferring tokens to associated token accounts. Using `tokenAccountsInfos` you can provide Trezor information about the recipient's base (system) account of the associated token account and Trezor can then safely display the base account address to the user instead of displaying the token account address which most users don't even know about.
 
 _Displaying base address only works for transactions which transfer tokens or which create a token account and transfer tokens to that account._
+
+### Replacing the blockhash
+
+A blockhash expires about a minute after it is fetched, which a long review on the device can exceed. With `replaceBlockhash: true`, the device asks for a recent blockhash once the user has confirmed the transaction and signs the transaction with it.
+
+Connect asks for the blockhash with the `UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH` request. The caller fetches a recent blockhash, for example with the `getLatestBlockhash` RPC method, and answers with its base58 value:
+
+```javascript
+TrezorConnect.on(UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH, async ({ requestId }) => {
+    const blockhash = await fetchLatestBlockhash();
+    TrezorConnect.uiResponse({
+        type: UI_RESPONSE.RECEIVE_SOLANA_BLOCKHASH,
+        payload: { success: true, payload: { blockhash } },
+        requestId,
+    });
+});
+```
+
+The result then carries the `blockhash` the transaction was signed with, and with `serialize: true` the returned `serializedTx` contains it. Firmware without the support and transactions with a durable nonce do not ask, and are signed as they are, without `blockhash` in the result. Signatures already in `serializedTx` are dropped when the blockhash is replaced, as they no longer verify.
 
 ### Examples
 
@@ -96,7 +117,9 @@ TrezorConnect.solanaSignTransaction({
 {
     success: true,
     payload: {
-        signature: string
+        signature: string,
+        serializedTx?: string, // with `serialize: true`
+        blockhash?: string, // when the blockhash was replaced
     }
 }
 ```

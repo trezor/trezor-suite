@@ -18,6 +18,7 @@ export const UI_RESPONSE = {
     RECEIVE_THP_PAIRING_TAG: 'ui-receive_thp_pairing_tag',
     RECEIVE_WORD: 'ui-receive_word',
     RECEIVE_DISCOVERY_ACCOUNT_INFO: 'ui-receive_discovery_account_info',
+    RECEIVE_SOLANA_BLOCKHASH: 'ui-receive_solana_blockhash',
 } as const;
 
 export interface UiResponseConfirmation {
@@ -72,6 +73,16 @@ export interface UiResponseDiscoveryAccountInfo {
     requestId: string;
 }
 
+export interface UiResponseSolanaBlockhash {
+    type: typeof UI_RESPONSE.RECEIVE_SOLANA_BLOCKHASH;
+    /**
+     * A recent base58 blockhash, as `getLatestBlockhash` returns it, asked for by
+     * `UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH`. An error cancels the signing.
+     */
+    payload: Ok<{ blockhash: string }> | Err<SerializedError>;
+    requestId: string;
+}
+
 export type UiResponseEvent =
     | UiResponseConfirmation
     | UiResponsePin
@@ -79,6 +90,7 @@ export type UiResponseEvent =
     | UiResponsePassphrase
     | UiResponseThpPairingTag
     | UiResponseFirmwares
-    | UiResponseDiscoveryAccountInfo;
+    | UiResponseDiscoveryAccountInfo
+    | UiResponseSolanaBlockhash;
 
 export type UiResponseMessage = UiResponseEvent & { event: typeof UI_REQUEST; requestId?: string };

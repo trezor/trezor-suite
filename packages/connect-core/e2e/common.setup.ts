@@ -6,6 +6,7 @@ import { MNEMONICS, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { createDeferred, versionUtils } from '@trezor/utils';
 
 import TrezorConnect from '../src';
+import { E2E_SOLANA_BLOCKHASH } from './common-solana-blockhash';
 import { THP_CREDENTIALS_AUTOCONNECT } from './common-thp-credentials';
 
 // Read emulator start options from EMULATOR_START_OPTS env var (JSON string set by run.ts).
@@ -217,6 +218,14 @@ export const initTrezorConnect = async (
         TrezorConnect.uiResponse({
             type: UI_RESPONSE.RECEIVE_CONFIRMATION,
             payload: true,
+        });
+    });
+
+    TrezorConnect.on(UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH, ({ requestId }) => {
+        TrezorConnect.uiResponse({
+            type: UI_RESPONSE.RECEIVE_SOLANA_BLOCKHASH,
+            payload: { success: true, payload: { blockhash: E2E_SOLANA_BLOCKHASH } },
+            requestId,
         });
     });
 
