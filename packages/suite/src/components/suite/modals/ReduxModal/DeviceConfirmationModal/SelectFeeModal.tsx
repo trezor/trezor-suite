@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { useIntl } from 'react-intl';
 
 import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
-import { Translation, messages } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import {
     type SelectFeeChoice,
@@ -13,7 +12,7 @@ import {
 } from '@suite-common/connect-popup';
 import { sortLevels } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
-import { Button, Column, Modal } from '@trezor/components';
+import { Button, Column, Modal, Text } from '@trezor/components';
 import type { ComposeOutput, UiRequestSelectFee } from '@trezor/connect';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { useServices } from '@trezor/dependency-injection';
@@ -25,59 +24,53 @@ import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useFees } from '#src/hooks/wallet/form/useFees';
 
-import { TransactionReviewOutputElement } from '../TransactionReviewModal/TransactionReviewOutputList/TransactionReviewOutputElement';
+import { TransactionReviewAmount } from '../TransactionReviewModal/TransactionReviewCard/TransactionReviewAmount';
+import { TransactionReviewCard } from '../TransactionReviewModal/TransactionReviewCard/TransactionReviewCard';
+import { TransactionReviewData } from '../TransactionReviewModal/TransactionReviewCard/TransactionReviewData';
+import { TransactionReviewLine } from '../TransactionReviewModal/TransactionReviewCard/TransactionReviewLine';
 
 interface OutputsSummaryProps {
     outputs: ComposeOutput[];
     account: Pick<Account, 'networkType' | 'symbol' | 'tokens'>;
 }
 
-export const OutputsSummary = ({ outputs, account }: OutputsSummaryProps) => {
-    const intl = useIntl();
+const getOutputTitle = (output: ComposeOutput, index: number) => {
+    if (output.type === 'opreturn') return 'OP_RETURN';
 
-    return (
-        <Column>
-            {outputs.map((output, index) => {
-                const lines = [];
-                let title = `#${index + 1}`;
-                if ('address' in output && output.address) {
-                    title = output.address;
-                }
-                if (output.type === 'opreturn') {
-                    title = 'OP_RETURN';
-                    lines.push({
-                        id: `${index}-data`,
-                        value: output.dataHex,
-                        type: 'data' as const,
-                    });
-                } else if (output.type === 'send-max') {
-                    lines.push({
-                        id: `${index}-amount`,
-                        value: intl.formatMessage(messages.AMOUNT_SEND_MAX),
-                        type: 'default' as const,
-                    });
-                } else if (output.amount) {
-                    lines.push({
-                        id: `${index}-amount`,
-                        value: output.amount,
-                        type: 'amount' as const,
-                    });
-                }
-
-                return (
-                    <TransactionReviewOutputElement
-                        key={index}
-                        account={account}
-                        lines={lines}
-                        title={title}
-                        state="active"
-                        fiatVisible
-                    />
-                );
-            })}
-        </Column>
-    );
+    return ('address' in output && output.address) || `#${index + 1}`;
 };
+
+export const OutputsSummary = ({ outputs, account }: OutputsSummaryProps) => (
+    <Column>
+        {outputs.map((output, index) => (
+            <TransactionReviewCard
+                key={index}
+                title={getOutputTitle(output, index)}
+                state="active"
+                networkSymbol={account.symbol}
+                isFiatVisible
+            >
+                {output.type === 'opreturn' && (
+                    <TransactionReviewLine id={`${index}-data`}>
+                        <TransactionReviewData value={output.dataHex} />
+                    </TransactionReviewLine>
+                )}
+                {output.type === 'send-max' && (
+                    <TransactionReviewLine id={`${index}-amount`}>
+                        <Text>
+                            <Translation id="AMOUNT_SEND_MAX" />
+                        </Text>
+                    </TransactionReviewLine>
+                )}
+                {output.type !== 'opreturn' && output.type !== 'send-max' && !!output.amount && (
+                    <TransactionReviewLine id={`${index}-amount`}>
+                        <TransactionReviewAmount value={output.amount} />
+                    </TransactionReviewLine>
+                )}
+            </TransactionReviewCard>
+        ))}
+    </Column>
+);
 
 interface SelectAccountModalProps {
     data: UiRequestSelectFee['payload'];

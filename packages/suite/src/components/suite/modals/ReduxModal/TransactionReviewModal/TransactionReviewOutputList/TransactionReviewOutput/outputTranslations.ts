@@ -2,8 +2,7 @@ import { type TranslationKey } from '@suite/intl';
 import { isApprovalFlowSupported } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type NetworkType } from '@suite-common/wallet-config';
-import { type StakeType } from '@suite-common/wallet-types';
-import { getIsClearSignedEvmClaimFlow } from '@suite-common/wallet-utils';
+import { type StakeType, type TronStakingFormState } from '@suite-common/wallet-types';
 import {
     type EvmApprovalPurpose,
     type EvmTransactionPurpose,
@@ -90,29 +89,27 @@ export const wrappedNativeIntentStrings: Record<WrappedNativeAction, Translation
     unwrap: 'TR_EARN_YIELD_UNWRAP_TITLE',
 };
 
-type GetTranslationValuesParams = {
+type GetFlowCopyParams = {
     networkType: NetworkType;
+    device: TrezorDevice;
     stakeType?: StakeType;
     evmTxType?: EvmTransactionPurpose;
-    device?: TrezorDevice;
-    isTronStakeFreeze?: boolean;
+    tronStaking?: TronStakingFormState;
 };
 
-export const getTranslationValues = ({
+/**
+ * How the flow in review names its recipient, amount and data rows (`label`) and what it says in
+ * place of the raw address or calldata (`value`). `null` for a plain payment.
+ */
+export const getFlowCopy = ({
     networkType,
+    device,
     stakeType,
     evmTxType,
-    device,
-    isTronStakeFreeze,
-}: GetTranslationValuesParams): OutputTranslation | null => {
-    const isEvmApproval = isEvmApprovalTxByTextSignature(evmTxType);
-
-    if (isEvmApproval && !isApprovalFlowSupported(device)) {
-        return null;
-    }
-
-    if (isEvmApproval) {
-        return approvalStrings[evmTxType];
+    tronStaking,
+}: GetFlowCopyParams): OutputTranslation | null => {
+    if (isEvmApprovalTxByTextSignature(evmTxType)) {
+        return isApprovalFlowSupported(device) ? approvalStrings[evmTxType] : null;
     }
 
     if (stakeType) {
@@ -130,12 +127,10 @@ export const getTranslationValues = ({
         };
     }
 
-    if (isTronStakeFreeze) {
+    // Staking for a resource goes to the account's own address, not to a recipient.
+    if (tronStaking?.kind === 'freeze' || tronStaking?.kind === 'unstake') {
         return { value: 'TR_ADDRESS', label: 'TR_ADDRESS' };
     }
 
     return null;
 };
-
-export const getIsClearSignedClaim = (networkType: NetworkType, device?: TrezorDevice) =>
-    !!device && getIsClearSignedEvmClaimFlow(device, networkType);

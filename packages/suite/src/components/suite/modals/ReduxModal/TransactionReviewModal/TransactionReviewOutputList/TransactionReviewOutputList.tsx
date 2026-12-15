@@ -3,224 +3,120 @@ import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import { injectGetNamedAddressSupport } from '@suite-common/networks';
-import { type ButtonRequest } from '@suite-common/suite-types';
 import {
-    getIsTransactionReviewSummaryShown,
-    getIsTronStakeFreeze,
     getIsVerifyAddressStep,
-    getPlaceholderAccountNativeToken,
     getTransactionReviewRowState,
 } from '@suite-common/transaction-review';
 import { selectAccounts } from '@suite-common/wallet-core';
-import type {
-    Account,
-    FormState,
-    StakeFormState,
-    TransactionReviewOutput as TransactionReviewOutputType,
-} from '@suite-common/wallet-types';
-import {
-    findAccountsByAddress,
-    getStakeType,
-    isRbfBumpFeeTransaction,
-} from '@suite-common/wallet-utils';
+import { findAccountsByAddress } from '@suite-common/wallet-utils';
 import { Column, H4 } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { getEvmTransactionPurpose } from '@trezor/network-ethereum-suite-common';
-import type { GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { TransactionReviewOutput } from './TransactionReviewOutput';
+import { TransactionReviewOutput } from './TransactionReviewOutput/TransactionReviewOutput';
 import { TransactionReviewTotalOutput } from './TransactionReviewTotalOutput';
 import { TransactionReviewVerifyAddress } from './TransactionReviewVerifyAddress';
-
-export type TransactionReviewOutputListProps = {
-    account: Account;
-    precomposedTx: GeneralPrecomposedTransactionFinal;
-    precomposedForm: FormState | StakeFormState;
-    signedTx?: { tx: string };
-    outputs: TransactionReviewOutputType[];
-    reviewStep: number;
-    isFirstStep: boolean;
-    lastButtonRequestCode: ButtonRequest['code'] | null;
-    onTryAgain: (close: boolean) => void;
-    isSending?: boolean;
-    deadline?: number;
-};
+import {
+    useTransactionReviewContext,
+    useTransactionReviewFlow,
+    useTransactionReviewTotal,
+} from '../TransactionReviewContext/useTransactionReviewContext';
 
 const Wrapper = styled.div`
     scroll-margin-top: 48px;
 `;
 
-type SectionHeadingProps = {
-    output: TransactionReviewOutputType;
-    index: number;
-};
-
-const SectionHeading = ({ output, index }: SectionHeadingProps) => (
-    <H4 margin={{ top: index === 0 ? 0 : 8 }}>
-        {output.type === 'address' ? (
-            <Translation
-                id="TR_SEND_RECIPIENT_ADDRESS"
-                values={{
-                    index: index + 1,
-                }}
-            />
-        ) : (
-            <Translation id="TR_SUMMARY" />
-        )}
-    </H4>
-);
-
-export const TransactionReviewOutputList = ({
-    account,
-    precomposedTx,
-    precomposedForm,
-    signedTx,
-    outputs,
-    deadline,
-    reviewStep,
-    isFirstStep,
-    lastButtonRequestCode,
-    onTryAgain,
-    isSending,
-}: TransactionReviewOutputListProps) => {
+/** The rows of the review in the order the device confirms them, ending with its summary. */
+export const TransactionReviewOutputList = () => {
+    const {
+        account,
+        precomposedForm,
+        serializedTx,
+        outputs,
+        reviewStep,
+        isFirstStep,
+        lastButtonRequestCode,
+    } = useTransactionReviewContext();
+    const flow = useTransactionReviewFlow();
+    const total = useTransactionReviewTotal();
+    const accounts = useSelector(selectAccounts);
     const outputRefs = useRef<(HTMLDivElement | null)[]>([]);
     const totalOutputRef = useRef<HTMLDivElement | null>(null);
-    const accounts = useSelector(selectAccounts);
-    const { getNamedAddressSupport } = useServices(injectGetNamedAddressSupport);
-    const { networkType, symbol } = account;
-    const namedAddress = getNamedAddressSupport(symbol);
-    const isMultirecipient =
-        outputs.filter(({ type }) => ['address', 'opreturn'].includes(type)).length > 1;
-    const stakeType = getStakeType(precomposedForm) ?? undefined;
-    const isRbfAction = isRbfBumpFeeTransaction(precomposedTx);
-    const isTrading = !!precomposedForm.trading;
+    const hasSignedTx = !!serializedTx;
 
-    const reviewState = getTransactionReviewRowState({
-        index: outputs.length,
-        currentStep: reviewStep,
-        hasSignedTx: !!signedTx,
-        lastButtonRequestCode,
-    });
-
-    // Resolved from the full context, not the calldata alone, so a WETH deposit()/withdraw() is
-    // classified as wrap/unwrap — the review rows for those mirror the device's clear-signing
-    // screens and need to know which of the two it is.
-    const evmTxType = getEvmTransactionPurpose({
-        networkSymbol: symbol,
-        to: precomposedTx.outputs.find(o => 'address' in o && typeof o.address === 'string')
-            ?.address,
-        data: precomposedForm.transactionData,
-    });
+    useEffect(() => {
+        if (reviewStep === outputs.length || hasSignedTx) {
+            // When the tx is signed, the outputs are updated, so we use instant scroll to prevent jumping
+            totalOutputRef.current?.scrollIntoView({
+                behavior: hasSignedTx ? 'instant' : 'smooth',
+            });
+        } else if (reviewStep !== 0) {
+            outputRefs.current[reviewStep]?.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [reviewStep, outputs.length, hasSignedTx]);
 
     const [firstOutput] = outputs;
     const isVerifyAddressStep = getIsVerifyAddressStep({
+        ...flow,
         outputs,
         isFirstStep,
-        hasSignedTx: !!signedTx,
+        hasSignedTx,
         isRecipientOwnAccount:
             firstOutput?.type === 'address' &&
-            findAccountsByAddress(symbol, firstOutput.value, accounts).length > 0,
-        isTrading,
-        stakeType,
-        evmTxType,
+            findAccountsByAddress(account.symbol, firstOutput.value, accounts).length > 0,
         transactionData: precomposedForm.transactionData,
     });
 
+    if (isVerifyAddressStep) {
+        return <TransactionReviewVerifyAddress />;
+    }
+
+    const recipients = outputs.filter(({ type }) => type === 'address' || type === 'opreturn');
+    const isMultirecipient = recipients.length > 1;
     const summaryIndex = outputs.findIndex(
         ({ type }) => !['address', 'amount', 'opreturn'].includes(type),
     );
 
-    const isTronStakeFreeze = getIsTronStakeFreeze(networkType, precomposedForm.tronStaking);
-    const isSummaryShown = getIsTransactionReviewSummaryShown({
-        networkType,
-        isBumpFeeRbfAction: isRbfAction,
-        isTronStakeFreeze,
-    });
-
-    const nativeToken = getPlaceholderAccountNativeToken(account, precomposedTx);
-
-    useEffect(() => {
-        if (reviewStep === outputs.length || signedTx) {
-            // When the tx is signed, the outputs are updated, so we use instant scroll to prevent jumping
-            totalOutputRef.current?.scrollIntoView({ behavior: signedTx ? 'instant' : 'smooth' });
-        } else if (reviewStep !== 0) {
-            outputRefs.current[reviewStep]?.scrollIntoView({ behavior: 'smooth' });
-        }
-    }, [reviewStep, outputs.length, signedTx]);
-
-    if (isVerifyAddressStep) {
-        // If the user typed an ENS name, the form keeps the original input on `address`
-        // and the resolved hex on `resolvedAddress`. Surface both so the user can cross-
-        // check what they entered against what the device shows.
-        const firstFormOutput =
-            'outputs' in precomposedForm ? precomposedForm.outputs?.[0] : undefined;
-        const isEnsResolved =
-            !!firstFormOutput &&
-            !!firstFormOutput.address &&
-            !!firstFormOutput.resolvedAddress &&
-            firstFormOutput.address !== firstFormOutput.resolvedAddress &&
-            namedAddress.isNameLike(firstFormOutput.address);
-        const ensName = isEnsResolved ? firstFormOutput.address : undefined;
-        const ensResolvedAddress = isEnsResolved ? firstFormOutput.resolvedAddress : undefined;
-
-        return (
-            <TransactionReviewVerifyAddress
-                networkType={networkType}
-                deadline={deadline}
-                onTryAgain={onTryAgain}
-                isSending={isSending}
-                ensName={ensName}
-                resolvedAddress={ensResolvedAddress}
-            />
-        );
-    }
-
     return (
         <Column gap={16}>
-            {outputs.map((output, index) => {
-                const isHeadingShown =
-                    isMultirecipient && (output.type === 'address' || index === summaryIndex);
-                const recipientIndex = outputs
-                    .filter(({ type }) => ['address', 'opreturn'].includes(type))
-                    .indexOf(output);
-
-                return (
-                    <Wrapper
-                        key={index}
-                        data-testid={`@modal/transaction-review/output-${index}`}
-                        ref={(ref: HTMLDivElement | null) => {
-                            outputRefs.current[index] = ref;
-                        }}
-                    >
-                        <Column gap={12}>
-                            {isHeadingShown && (
-                                <SectionHeading output={output} index={recipientIndex} />
+            {outputs.map((output, index) => (
+                <Wrapper
+                    key={index}
+                    data-testid={`@modal/transaction-review/output-${index}`}
+                    ref={(ref: HTMLDivElement | null) => {
+                        outputRefs.current[index] = ref;
+                    }}
+                >
+                    <Column gap={12}>
+                        {isMultirecipient && output.type === 'address' && (
+                            <H4 margin={{ top: recipients.indexOf(output) === 0 ? 0 : 8 }}>
+                                <Translation
+                                    id="TR_SEND_RECIPIENT_ADDRESS"
+                                    values={{ index: recipients.indexOf(output) + 1 }}
+                                />
+                            </H4>
+                        )}
+                        {isMultirecipient &&
+                            output.type !== 'address' &&
+                            index === summaryIndex && (
+                                <H4 margin={{ top: 8 }}>
+                                    <Translation id="TR_SUMMARY" />
+                                </H4>
                             )}
 
-                            <TransactionReviewOutput
-                                {...output}
-                                state={getTransactionReviewRowState({
-                                    index,
-                                    currentStep: reviewStep,
-                                    hasSignedTx: !!signedTx,
-                                })}
-                                account={account}
-                                isRbf={isRbfAction}
-                                isTrading={isTrading}
-                                stakeType={stakeType}
-                                evmTxType={evmTxType}
-                                nativeToken={nativeToken}
-                                isTronStakeFreeze={isTronStakeFreeze}
-                            />
-                        </Column>
-                    </Wrapper>
-                );
-            })}
+                        <TransactionReviewOutput
+                            output={output}
+                            state={getTransactionReviewRowState({
+                                index,
+                                currentStep: reviewStep,
+                                hasSignedTx,
+                            })}
+                        />
+                    </Column>
+                </Wrapper>
+            ))}
 
-            {isSummaryShown && (
+            {!!total && (
                 <Wrapper ref={totalOutputRef}>
                     <Column gap={12}>
                         {isMultirecipient && summaryIndex === -1 && (
@@ -229,12 +125,13 @@ export const TransactionReviewOutputList = ({
                             </H4>
                         )}
                         <TransactionReviewTotalOutput
-                            account={account}
-                            state={reviewState}
-                            precomposedTx={precomposedTx}
-                            precomposedForm={precomposedForm}
-                            stakeType={stakeType}
-                            isRbf={isRbfAction}
+                            total={total}
+                            state={getTransactionReviewRowState({
+                                index: outputs.length,
+                                currentStep: reviewStep,
+                                hasSignedTx,
+                                lastButtonRequestCode,
+                            })}
                         />
                     </Column>
                 </Wrapper>

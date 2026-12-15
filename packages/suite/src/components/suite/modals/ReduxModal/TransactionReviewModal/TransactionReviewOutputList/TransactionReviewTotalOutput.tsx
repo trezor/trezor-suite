@@ -1,26 +1,16 @@
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
+import { Translation, type TranslationKey } from '@suite/intl';
 import {
+    type TransactionReviewRowState,
     type TransactionReviewTotal,
     type TransactionReviewTotalLine,
-    getTransactionReviewTotal,
 } from '@suite-common/transaction-review';
-import {
-    type Account,
-    type FormState,
-    type StakeFormState,
-    type StakeType,
-} from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
-import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { Text } from '@trezor/components';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-
-import {
-    type OutputElementLine,
-    TransactionReviewOutputElement,
-    type TransactionReviewOutputElementProps,
-} from './TransactionReviewOutputElement';
+import { TransactionReviewAmount } from '../TransactionReviewCard/TransactionReviewAmount';
+import { TransactionReviewCard } from '../TransactionReviewCard/TransactionReviewCard';
+import { TransactionReviewLine } from '../TransactionReviewCard/TransactionReviewLine';
+import { useTransactionReviewContext } from '../TransactionReviewContext/useTransactionReviewContext';
 
 const TITLES: Record<TransactionReviewTotal['title'], TranslationKey> = {
     networkFee: 'TR_NETWORK_FEE',
@@ -42,66 +32,51 @@ const AMOUNT_LABELS: Record<
 };
 
 export type TransactionReviewTotalOutputProps = {
-    state: TransactionReviewOutputElementProps['state'];
-    precomposedTx: GeneralPrecomposedTransactionFinal;
-    precomposedForm: FormState | StakeFormState;
-    account: Account;
-    isRbf: boolean;
-    stakeType?: StakeType;
+    total: TransactionReviewTotal;
+    state: TransactionReviewRowState;
 };
 
+/** The last card of the review: what the device sums up before it signs. */
 export const TransactionReviewTotalOutput = ({
-    account,
+    total,
     state,
-    precomposedTx,
-    precomposedForm,
-    stakeType,
-    isRbf,
 }: TransactionReviewTotalOutputProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const { translationString } = useTranslation();
-
-    if (!device) {
-        return null;
-    }
-
-    const { title, lines } = getTransactionReviewTotal({
-        account,
-        device,
-        precomposedTx,
-        precomposedForm,
-        isRbfAction: isRbf,
-        stakeType,
-    });
-
-    const outputLines = lines.map((line): OutputElementLine => {
-        if (line.kind === 'tronResource') {
-            return {
-                id: line.id,
-                label: <Translation id="TR_TRON_RESOURCE" />,
-                value: translationString(
-                    line.resource === 'energy' ? 'TR_TRON_ENERGY' : 'TR_TRON_BANDWIDTH',
-                ),
-                type: 'default',
-            };
-        }
-
-        return {
-            id: line.id,
-            label: <Translation id={AMOUNT_LABELS[line.kind]} />,
-            value: line.value,
-            token: line.token,
-            type: 'amount',
-        };
-    });
+    const { symbol, accountType } = useTransactionReviewContext().account;
 
     return (
-        <TransactionReviewOutputElement
-            title={<Translation id={TITLES[title]} />}
-            account={account}
-            lines={outputLines}
+        <TransactionReviewCard
+            title={<Translation id={TITLES[total.title]} />}
             state={state}
-            fiatVisible={!isTestnet(account.symbol) && account.accountType !== 'placeholder'}
-        />
+            networkSymbol={symbol}
+            isFiatVisible={!isTestnet(symbol) && accountType !== 'placeholder'}
+        >
+            {total.lines.map(line =>
+                line.kind === 'tronResource' ? (
+                    <TransactionReviewLine
+                        id={line.id}
+                        key={line.id}
+                        label={<Translation id="TR_TRON_RESOURCE" />}
+                    >
+                        <Text>
+                            <Translation
+                                id={
+                                    line.resource === 'energy'
+                                        ? 'TR_TRON_ENERGY'
+                                        : 'TR_TRON_BANDWIDTH'
+                                }
+                            />
+                        </Text>
+                    </TransactionReviewLine>
+                ) : (
+                    <TransactionReviewLine
+                        id={line.id}
+                        key={line.id}
+                        label={<Translation id={AMOUNT_LABELS[line.kind]} />}
+                    >
+                        <TransactionReviewAmount value={line.value} token={line.token} />
+                    </TransactionReviewLine>
+                ),
+            )}
+        </TransactionReviewCard>
     );
 };

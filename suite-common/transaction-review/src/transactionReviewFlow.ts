@@ -1,49 +1,51 @@
-import { type NetworkType } from '@suite-common/wallet-config';
 import {
     type Account,
+    type FormState,
     type StakeType,
     type TransactionReviewOutput,
-    type TronStakingFormState,
 } from '@suite-common/wallet-types';
+import { getStakeType, isRbfBumpFeeTransaction } from '@suite-common/wallet-utils';
 import {
     type EvmTransactionPurpose,
+    getEvmTransactionPurpose,
     isEvmApprovalTx,
     isEvmYieldTxByTextSignature,
 } from '@trezor/network-ethereum-suite-common';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
-/** A Tron freeze or unstake, which the device confirms on its summary screen alone. */
-export const getIsTronStakeFreeze = (
-    networkType: NetworkType,
-    tronStaking: TronStakingFormState | undefined,
-) => networkType === 'tron' && (tronStaking?.kind === 'freeze' || tronStaking?.kind === 'unstake');
-
-type GetIsTransactionReviewSummaryShownParams = {
-    networkType: NetworkType;
-    isBumpFeeRbfAction: boolean;
-    isTronStakeFreeze: boolean;
+type GetTransactionReviewFlowParams = {
+    account: Pick<Account, 'accountType' | 'symbol'>;
+    precomposedTx: GeneralPrecomposedTransactionFinal;
+    precomposedForm: FormState;
 };
 
-/** Whether the review ends with the total row, which is also its last step. */
-export const getIsTransactionReviewSummaryShown = ({
-    networkType,
-    isBumpFeeRbfAction,
-    isTronStakeFreeze,
-}: GetIsTransactionReviewSummaryShownParams) =>
-    !(isBumpFeeRbfAction && networkType === 'bitcoin') &&
-    (networkType !== 'tron' || isTronStakeFreeze);
+/** What kind of transaction is in review, read once from the composed transaction and its form. */
+export const getTransactionReviewFlow = ({
+    account,
+    precomposedTx,
+    precomposedForm,
+}: GetTransactionReviewFlowParams) => ({
+    stakeType: getStakeType(precomposedForm) ?? undefined,
+    // Resolved from the full context, not the calldata alone, so a WETH deposit()/withdraw() is
+    // classified as wrap/unwrap, whose rows mirror the device's clear-signing screens.
+    evmTxType: getEvmTransactionPurpose({
+        networkSymbol: account.symbol,
+        to: precomposedTx.outputs.find(
+            output => 'address' in output && typeof output.address === 'string',
+        )?.address,
+        data: precomposedForm.transactionData,
+    }),
+    isRbfAction: isRbfBumpFeeTransaction(precomposedTx),
+    isTrading: !!precomposedForm.trading,
+    // The native currency of a network Suite has no account for (a Connect call on an unknown
+    // chain), which amounts are then shown in.
+    nativeToken:
+        account.accountType === 'placeholder' && 'nativeToken' in precomposedTx
+            ? precomposedTx.nativeToken
+            : undefined,
+});
 
-/**
- * The native currency of a network Suite has no account for (a Connect call on an unknown chain),
- * which amounts are then shown in.
- */
-export const getPlaceholderAccountNativeToken = (
-    account: Pick<Account, 'accountType'>,
-    precomposedTx: GeneralPrecomposedTransactionFinal,
-) =>
-    account.accountType === 'placeholder' && 'nativeToken' in precomposedTx
-        ? precomposedTx.nativeToken
-        : undefined;
+export type TransactionReviewFlow = ReturnType<typeof getTransactionReviewFlow>;
 
 type GetIsVerifyAddressStepParams = {
     outputs: TransactionReviewOutput[];

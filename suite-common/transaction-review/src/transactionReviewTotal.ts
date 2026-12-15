@@ -1,11 +1,6 @@
 import { isApprovalFlowSupported } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import {
-    type Account,
-    type FormState,
-    type StakeFormState,
-    type StakeType,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import {
     getIsUpdatedEthereumSendFlow,
     getIsUpdatedSendFlow,
@@ -21,7 +16,9 @@ import {
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
-import { getIsTronStakeFreeze, getPlaceholderAccountNativeToken } from './transactionReviewFlags';
+import { type TransactionReviewFlow, getTransactionReviewFlow } from './transactionReviewFlow';
+
+type TronResource = 'bandwidth' | 'energy';
 
 export type TransactionReviewTotalLine =
     | {
@@ -39,7 +36,7 @@ export type TransactionReviewTotalLine =
           value: string;
           token?: TokenInfo;
       }
-    | { id: 'resource'; kind: 'tronResource'; resource: 'bandwidth' | 'energy' };
+    | { id: 'resource'; kind: 'tronResource'; resource: TronResource };
 
 export type TransactionReviewTotal = {
     title: 'networkFee' | 'summary' | 'totalIncludingFee';
@@ -50,13 +47,12 @@ type GetTransactionReviewTotalParams = {
     account: Account;
     device: TrezorDevice;
     precomposedTx: GeneralPrecomposedTransactionFinal;
-    precomposedForm: FormState | StakeFormState;
-    isRbfAction: boolean;
-    stakeType?: StakeType;
+    precomposedForm: FormState;
 };
 
 type GetLinesParams = GetTransactionReviewTotalParams & {
-    isTronStakeFreeze: boolean;
+    flow: TransactionReviewFlow;
+    tronResource: TronResource | undefined;
     isClearSignedTradingSwap: boolean;
     isClearSignedWrapUnwrap: boolean;
 };
@@ -66,18 +62,15 @@ const getLines = ({
     device,
     precomposedTx,
     precomposedForm,
-    isRbfAction,
-    stakeType,
-    isTronStakeFreeze,
+    flow: { isRbfAction, stakeType, nativeToken },
+    tronResource,
     isClearSignedTradingSwap,
     isClearSignedWrapUnwrap,
 }: GetLinesParams): TransactionReviewTotalLine[] => {
     const { networkType } = account;
-    const { tronStaking } = precomposedForm;
     const isEthereum = networkType === 'ethereum';
     const isSolana = networkType === 'solana';
     const hasMaxFee = isEthereum || networkType === 'stellar';
-    const nativeToken = getPlaceholderAccountNativeToken(account, precomposedTx);
     const { token, fee, totalSpent } = precomposedTx;
     const amountWithoutFee = new BigNumber(totalSpent).minus(fee).toString();
     const evmTxType = getEvmTransactionTextSignature(precomposedForm.transactionData);
@@ -89,18 +82,10 @@ const getLines = ({
         return isSolana ? 'feeIncludingRent' : 'includingFee';
     };
 
-    if (isTronStakeFreeze) {
+    if (tronResource) {
         return [
             { id: 'amount', kind: 'amount', value: amountWithoutFee },
-            {
-                id: 'resource',
-                kind: 'tronResource',
-                resource:
-                    (tronStaking?.kind === 'freeze' || tronStaking?.kind === 'unstake') &&
-                    tronStaking.resource === 'energy'
-                        ? 'energy'
-                        : 'bandwidth',
-            },
+            { id: 'resource', kind: 'tronResource', resource: tronResource },
         ];
     }
 
@@ -165,15 +150,30 @@ const getLines = ({
         : [totalLine];
 };
 
-/** The last row of the review: what the device sums up before it signs. */
+/**
+ * The last row of the review: what the device sums up before it signs. `undefined` where the
+ * device shows no such screen: a bitcoin fee bump, and Tron apart from staking for a resource.
+ */
 export const getTransactionReviewTotal = (
     params: GetTransactionReviewTotalParams,
-): TransactionReviewTotal => {
+): TransactionReviewTotal | undefined => {
     const { account, device, precomposedTx, precomposedForm } = params;
-    const isTronStakeFreeze = getIsTronStakeFreeze(
-        account.networkType,
-        precomposedForm.tronStaking,
-    );
+    const { networkType } = account;
+    const flow = getTransactionReviewFlow(params);
+    const { tronStaking } = precomposedForm;
+    const tronResource =
+        networkType === 'tron' &&
+        (tronStaking?.kind === 'freeze' || tronStaking?.kind === 'unstake')
+            ? tronStaking.resource
+            : undefined;
+
+    if (
+        (flow.isRbfAction && networkType === 'bitcoin') ||
+        (networkType === 'tron' && !tronResource)
+    ) {
+        return undefined;
+    }
+
     const isClearSignedTradingSwap = isClearSignedEvmTradingSwapTransaction({
         account,
         device,
@@ -191,7 +191,7 @@ export const getTransactionReviewTotal = (
     const getTitle = (): TransactionReviewTotal['title'] => {
         // Both list the fee alone, so "Total including fee" would be misleading.
         if (isClearSignedTradingSwap || isClearSignedWrapUnwrap) return 'networkFee';
-        if (precomposedForm.trading?.isSlip24Active || isTronStakeFreeze) return 'summary';
+        if (precomposedForm.trading?.isSlip24Active || tronResource) return 'summary';
 
         return 'totalIncludingFee';
     };
@@ -200,7 +200,8 @@ export const getTransactionReviewTotal = (
         title: getTitle(),
         lines: getLines({
             ...params,
-            isTronStakeFreeze,
+            flow,
+            tronResource,
             isClearSignedTradingSwap,
             isClearSignedWrapUnwrap,
         }),
