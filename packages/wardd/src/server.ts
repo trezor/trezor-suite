@@ -19,6 +19,7 @@ import {
     toHex,
 } from '@trezor/ward-core';
 
+import { checkPrivate } from './dataDir';
 import { type Device, RelayFailure, type WardStore, type Wardd, expectReply } from './service';
 
 const DEVICE_REPLY_TIMEOUT_MS = 120_000;
@@ -84,16 +85,11 @@ export const defaultSocketPath = (dataDir: string) =>
         ? `\\\\.\\pipe\\trezor-wardd-${os.userInfo().username}`
         : path.join(dataDir, 'wardd.sock');
 
-// Refuses a directory others can enter, and removes a stale socket left by a crashed wardd.
+// Refuses a directory that is not this user's alone, and removes a stale socket left by a crashed
+// wardd.
 const prepareSocketPath = async (socketPath: string) => {
     if (process.platform === 'win32') return;
-    const dir = await fs.stat(path.dirname(socketPath));
-    if (dir.mode & 0o077) {
-        throw new Error(
-            `${path.dirname(socketPath)} is open to other users (mode ${(dir.mode & 0o777).toString(8)}); ` +
-                'put the socket in a directory only you can enter (chmod 700)',
-        );
-    }
+    await checkPrivate(path.dirname(socketPath), 'directory');
     const existing = await fs.lstat(socketPath).catch(() => null);
     if (!existing) return;
     if (!existing.isSocket()) throw new Error(`${socketPath} exists and is not a socket`);

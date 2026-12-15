@@ -9,7 +9,7 @@ const TOKEN_HEX = /^[0-9a-f]{64}$/i;
 const isPosix = process.platform !== 'win32';
 
 // A user's own directory or file: no symlink, owned by this user, closed to everyone else.
-const checkPrivate = async (target: string, kind: 'directory' | 'file') => {
+export const checkPrivate = async (target: string, kind: 'directory' | 'file') => {
     const stat = await fs.lstat(target);
     if (stat.isSymbolicLink()) throw new Error(`${target} is a symlink; use the ${kind} itself`);
     if (kind === 'directory' ? !stat.isDirectory() : !stat.isFile()) {
