@@ -44,7 +44,7 @@ it('rounds the crypto amount down to the decimals of the new asset', () => {
     ).toMatchObject({ amount: '1.123456', amountInput: 'crypto' });
 });
 
-it.each(['fiat', 'baseCurrency'] as const)(
+it.each(['fiat', 'base-currency'] as const)(
     'keeps the %s amount when the asset changes',
     amountInput => {
         const amount = reduce(undefined, actions.amountChanged({ amount: '1.123', amountInput }));

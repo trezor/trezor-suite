@@ -6,12 +6,19 @@ import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
 import { tradingActions } from '../../reducers/tradingCommonReducer';
-import { type TradingCountryCode, type TradingPaymentMethodProps } from '../../types';
+import {
+    type TradingAmountInputSource,
+    type TradingCountryCode,
+    type TradingPaymentMethodProps,
+} from '../../types';
 import { type ExternalReceiveChange, type ReceiveSelection } from '../../types/receiveSelection';
 
 const sliceName = 'tradingForms/buy';
 
-export type BuyFormAmountInput = 'fiat' | 'crypto' | 'baseCurrency';
+export type BuyFormAmountInput = Extract<
+    TradingAmountInputSource,
+    'fiat' | 'crypto' | 'base-currency'
+>;
 
 export type BuyFormState = {
     amount: string;

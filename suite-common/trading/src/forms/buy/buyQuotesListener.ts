@@ -131,8 +131,7 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
                             undefined,
                     }),
                 );
-                const amountInput = selectBuyFormAmountInput(api.getState());
-                const input = amountInput === 'baseCurrency' ? 'base-currency' : amountInput;
+                const input = selectBuyFormAmountInput(api.getState());
                 const quotesRequest = api.dispatch(buyThunks.handleRequestThunk(request));
                 const abortQuotesRequest = () => quotesRequest.abort();
                 api.signal.addEventListener('abort', abortQuotesRequest, { once: true });

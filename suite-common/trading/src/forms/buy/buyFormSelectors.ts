@@ -166,7 +166,7 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
 export const selectBuyFormAmount = createMemoizedSelector(
     [selectBuyFormTypedAmount, selectBuyFormAmountInput, selectBuyFormBaseCurrencyConversion],
     (amount, amountInput, conversion) => {
-        if (amountInput !== 'baseCurrency') {
+        if (amountInput !== 'base-currency') {
             return amount;
         }
 
@@ -229,7 +229,7 @@ export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
         selectBuyFormBaseCurrencyConversion,
     ],
     (amount, amountInput, cryptoAmount, conversion) => {
-        if (amountInput === 'baseCurrency') {
+        if (amountInput === 'base-currency') {
             return amount;
         }
 
