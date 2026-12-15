@@ -1,12 +1,11 @@
 import {
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
     type StakingAmount,
     type StakingFeeLevelLabel,
 } from '@suite-common/earn-staking-common';
 import { type EvmSignTransactionFee, fromGwei } from '@trezor/network-ethereum-suite-common';
-
-import { EVM_KIT_ERROR_CODES } from './types';
 
 /** The fee level the user chose, resolved once for the device call and for the placeholder. */
 export type EvmSelectedFee = {
@@ -24,7 +23,7 @@ export const getEvmSelectedFee = (
     const level = composedStep.feeLevels[feeLevel];
 
     if (level?.type !== 'final' || level.feePerUnit === null || level.feeLimit === null) {
-        throw new StakingAdapterError(EVM_KIT_ERROR_CODES.feeLevelUnavailable);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeLevelUnavailable);
     }
 
     return {

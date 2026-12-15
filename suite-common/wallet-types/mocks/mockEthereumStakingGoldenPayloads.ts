@@ -81,8 +81,11 @@ export const MOCK_ETHEREUM_STAKING_GOLDEN_FEE_INFO: FeeInfo = {
 export const MOCK_ETHEREUM_STAKING_GOLDEN_RESPONSES = {
     estimatedGasLimit: '300000',
     confirmedNonce: '7',
-    serializedTx: '0xsignedstakingtx',
+    serializedTx:
+        '0x02f8700180843b9aca00850430e2340083035b6094d523794c879d9ec028960a231f866758e405be34',
     txid: '0xstakingtxid',
+    // The txid a node gives the signed bytes, their keccak-256 hash.
+    signedTxid: '0x89ac0f00e31087457adfe7357504fdc58b5a3cc4cb9c654b800cf7ec5d4a7cab',
 } as const;
 
 // The wallet settings the signing and the push read: chunkified addresses on the device, the
@@ -444,7 +447,7 @@ export const mockEthereumStakingGoldenPayloads: Record<
                 {
                     method: 'pushTransaction',
                     params: {
-                        tx: '0xsignedstakingtx',
+                        tx: '0x02f8700180843b9aca00850430e2340083035b6094d523794c879d9ec028960a231f866758e405be34',
                         coin: 'eth',
                         identity: '1stTestnetAddress@device_id:0',
                         disableAlternativeRPC: false,
@@ -521,7 +524,7 @@ export const mockEthereumStakingGoldenPayloads: Record<
                 {
                     method: 'pushTransaction',
                     params: {
-                        tx: '0xsignedstakingtx',
+                        tx: '0x02f8700180843b9aca00850430e2340083035b6094d523794c879d9ec028960a231f866758e405be34',
                         coin: 'eth',
                         identity: '1stTestnetAddress@device_id:0',
                         disableAlternativeRPC: false,
@@ -598,7 +601,7 @@ export const mockEthereumStakingGoldenPayloads: Record<
                 {
                     method: 'pushTransaction',
                     params: {
-                        tx: '0xsignedstakingtx',
+                        tx: '0x02f8700180843b9aca00850430e2340083035b6094d523794c879d9ec028960a231f866758e405be34',
                         coin: 'eth',
                         identity: '1stTestnetAddress@device_id:0',
                         disableAlternativeRPC: false,

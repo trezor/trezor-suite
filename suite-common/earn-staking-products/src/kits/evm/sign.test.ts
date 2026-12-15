@@ -1,15 +1,18 @@
 import {
+    STAKING_PRODUCT_ERROR_CODES,
     STAKING_SIGNING_ERROR_CODES,
     StakingAdapterError,
     type StakingTransaction,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import {
+    MOCK_STAKING_CALL_ID,
     mockComposedStakingStep,
     mockStakingAccount,
     mockStakingErrorFeeLevel,
     mockStakingFeeLevels,
     mockStakingFinalFeeLevel,
+    mockStakingRunOnDevice,
     mockStakingSigningDevice,
     mockStakingTransaction,
 } from '@suite-common/earn-staking-common/mocks';
@@ -19,7 +22,7 @@ import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-inject
 import { err, ok } from '@trezor/type-utils';
 
 import { type SignEvmTransactionParams, signEvmTransaction } from './sign';
-import { EVM_KIT_ERROR_CODES, type EvmKitDeps, type EvmUnsignedTx } from './types';
+import { type EvmKitDeps, type EvmUnsignedTx } from './types';
 
 const POOL = '0xD523794C879D9eC028960a231F866758e405bE34';
 const DATA = '0x3a29dbae0000000000000000000000000000000000000000000000000000000000000001';
@@ -129,11 +132,9 @@ const sign = (
             account,
             composedStep,
             feeLevel: 'normal',
-            device,
-            chunkify: true,
             reportDetails: () => {},
             getTransactions: () => [],
-            isCancelled: () => false,
+            runOnDevice: mockStakingRunOnDevice({ device }),
             ...overrides,
         },
         deps,
@@ -169,6 +170,7 @@ describe('signEvmTransaction', () => {
                 maxPriorityFeePerGas: undefined,
             },
             chunkify: true,
+            callId: MOCK_STAKING_CALL_ID,
         });
         expect(signed).toEqual({
             serializedTx: SERIALIZED_TX,
@@ -206,22 +208,78 @@ describe('signEvmTransaction', () => {
         );
     });
 
-    it('stops before the device when the user cancelled while it fetched the nonce', async () => {
-        let isCancelled = false;
+    it('walks the nonce once the device slot opens, past an own transaction synced during the wait', async () => {
+        // Mobile waits for the device mutex: a send from another wallet on the same seed syncs in
+        // as pending with the nonce the walk would have picked before the slot opened.
+        const transactions: StakingTransaction[] = [];
         const reportDetails = mock<SignEvmTransactionParams['reportDetails']>(() => {});
+        const runOnDevice: SignEvmTransactionParams['runOnDevice'] = call => {
+            transactions.push(ownPending(7));
+
+            return mockStakingRunOnDevice({ device })(call);
+        };
+        const deps = createDeps();
+
+        const signed = await sign(deps, {
+            getTransactions: () => transactions,
+            runOnDevice,
+            reportDetails,
+        });
+
+        expect(signed.details).toEqual({ kind: 'ethereum', nonce: '8' });
+        expect(reportDetails).toHaveBeenCalledWith({ kind: 'ethereum', nonce: '8' });
+        expect(deps.connect.ethereumSignTransaction).toHaveBeenCalledWith(
+            expect.objectContaining({ transaction: expect.objectContaining({ nonce: '0x8' }) }),
+        );
+        // The backend is asked once, before the slot, which holds the device for the prompt alone.
+        expect(deps.blockchain.getAccountInfo).toHaveBeenCalledTimes(1);
+    });
+
+    it('resolves the nonce before the device and reports nothing when the device refuses', async () => {
+        const reportDetails = mock<SignEvmTransactionParams['reportDetails']>(() => {});
+        const deps = createDeps();
+        // The engine refuses the device call of a signing the user cancelled meanwhile.
+        const runOnDevice: SignEvmTransactionParams['runOnDevice'] = () =>
+            Promise.reject(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled));
+
+        await expect(sign(deps, { runOnDevice, reportDetails })).rejects.toEqual(
+            new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled),
+        );
+        expect(deps.blockchain.getAccountInfo).toHaveBeenCalled();
+        expect(deps.connect.ethereumSignTransaction).not.toHaveBeenCalled();
+        expect(reportDetails).not.toHaveBeenCalled();
+    });
+
+    it('runs the product check once the device slot opens and signs nothing it refuses', async () => {
+        const order: string[] = [];
         const deps = createDeps({
             getAccountInfo: () => {
-                isCancelled = true;
+                order.push('nonce');
 
                 return Promise.resolve(accountInfo('7'));
             },
         });
+        const runOnDevice: SignEvmTransactionParams['runOnDevice'] = call => {
+            order.push('slot');
 
-        await expect(sign(deps, { isCancelled: () => isCancelled, reportDetails })).rejects.toEqual(
-            new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled),
-        );
-        expect(deps.connect.ethereumSignTransaction).not.toHaveBeenCalled();
+            return mockStakingRunOnDevice({ device })(call);
+        };
+        const refusal = new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.operationUnavailable);
+        const reportDetails = mock<SignEvmTransactionParams['reportDetails']>(() => {});
+
+        await expect(
+            sign(deps, {
+                runOnDevice,
+                reportDetails,
+                verifyBeforeDevice: () => {
+                    order.push('verify');
+                    throw refusal;
+                },
+            }),
+        ).rejects.toBe(refusal);
+        expect(order).toEqual(['nonce', 'slot', 'verify']);
         expect(reportDetails).not.toHaveBeenCalled();
+        expect(deps.connect.ethereumSignTransaction).not.toHaveBeenCalled();
     });
 
     it('reports nothing when it cannot resolve the nonce', async () => {
@@ -231,7 +289,7 @@ describe('signEvmTransaction', () => {
             sign(createDeps({ getAccountInfo: () => Promise.resolve(accountInfo()) }), {
                 reportDetails,
             }),
-        ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.nonceUnavailable));
+        ).rejects.toEqual(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nonceUnavailable));
         expect(reportDetails).not.toHaveBeenCalled();
     });
 
@@ -254,7 +312,7 @@ describe('signEvmTransaction', () => {
                 }),
             }),
             feeLevel: 'custom',
-            chunkify: false,
+            runOnDevice: mockStakingRunOnDevice({ device, chunkify: false }),
         });
 
         expect(deps.connect.ethereumSignTransaction).toHaveBeenCalledWith(
@@ -275,10 +333,10 @@ describe('signEvmTransaction', () => {
         const unconfirmed = createDeps({ getAccountInfo: () => Promise.resolve(accountInfo()) });
 
         await expect(sign(failed)).rejects.toEqual(
-            new StakingAdapterError(EVM_KIT_ERROR_CODES.nonceUnavailable),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nonceUnavailable),
         );
         await expect(sign(unconfirmed)).rejects.toEqual(
-            new StakingAdapterError(EVM_KIT_ERROR_CODES.nonceUnavailable),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nonceUnavailable),
         );
         expect(failed.connect.ethereumSignTransaction).not.toHaveBeenCalled();
     });
@@ -292,7 +350,7 @@ describe('signEvmTransaction', () => {
                     unsignedTx: { ...unsignedTx, chainId: 560_048 },
                 }),
             }),
-        ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.chainMismatch));
+        ).rejects.toEqual(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.chainMismatch));
         expect(deps.blockchain.getAccountInfo).not.toHaveBeenCalled();
     });
 
@@ -306,9 +364,9 @@ describe('signEvmTransaction', () => {
                     feeLevels: mockStakingFeeLevels({ normal: mockStakingErrorFeeLevel() }),
                 }),
             }),
-        ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.feeLevelUnavailable));
+        ).rejects.toEqual(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeLevelUnavailable));
         await expect(sign(deps, { feeLevel: 'custom' })).rejects.toEqual(
-            new StakingAdapterError(EVM_KIT_ERROR_CODES.feeLevelUnavailable),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeLevelUnavailable),
         );
         expect(deps.blockchain.getAccountInfo).not.toHaveBeenCalled();
     });

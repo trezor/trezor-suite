@@ -1,16 +1,19 @@
 import {
     type ComposeStepParams,
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
 } from '@suite-common/earn-staking-common';
-import { Calldata } from '@trezor/network-ethereum-suite-common';
+import {
+    Calldata,
+    STAKE_GAS_LIMIT_RESERVE,
+    UNSTAKE_INTERCHANGES,
+} from '@trezor/network-ethereum-suite-common';
 import { BigNumber } from '@trezor/utils';
 
 import { verifyEverstakeCalldata } from './calldata';
-import { STAKE_GAS_LIMIT_RESERVE, UNSTAKE_INTERCHANGES } from './constants';
 import { type EverstakePoolDeployment } from './deployments';
 import {
-    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
     type EthereumEverstakePooledStepPayload,
     parseEthereumEverstakePooledStepPayload,
 } from './types';
@@ -20,7 +23,7 @@ import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
 
 const encode = (result: { isValid: boolean; data: string | null }): string => {
     if (!result.isValid || result.data === null) {
-        throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.calldataInvalid);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.calldataInvalid);
     }
 
     return result.data;

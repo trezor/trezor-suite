@@ -33,7 +33,7 @@ import {
 } from '@suite-common/earn-staking-products';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
 import {
     blockchainInitialState,
     fetchAndUpdateAccountThunk,
@@ -59,7 +59,7 @@ import type { GetTrezorBlockchain } from '@trezor/blockchain-core';
 import type { GetTrezorConnect } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
-import { ok } from '@trezor/type-utils';
+import { err, ok } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 // Legacy passed no call id; the engine's is checked apart.
@@ -384,5 +384,70 @@ describe('ethereum pooled write side on the engine', () => {
             }),
         ]);
         expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({ accountKey: account.key });
+    });
+
+    it('settles a broadcast retried after a lost push reply once the transaction mined', async () => {
+        const { store, productId, blockchain } = createStore();
+        const sessionKey = await store
+            .dispatch(
+                planStakingOperationThunk({
+                    accountKey: account.key,
+                    productId,
+                    operation: 'stake',
+                    amount: stakingAmountSchema.parse(MOCK_ETHEREUM_STAKING_GOLDEN_AMOUNTS.stake),
+                    options: {},
+                }),
+            )
+            .unwrap();
+
+        await store.dispatch(composeStakingStepThunk({ sessionKey })).unwrap();
+
+        const composedSession = selectStakingSession(store.getState(), sessionKey);
+        const sessionId = composedSession?.id ?? '';
+        const composedStep = composedSession?.steps[0];
+        const signing = await store.dispatch(
+            signStakingStepThunk({
+                sessionKey,
+                feeLevel: 'normal',
+                sessionId,
+                stepId: 'stake',
+                quoteId: composedStep?.status === 'composed' ? composedStep.quoteId : '',
+            }),
+        );
+        const attempt = { sessionId, stepId: 'stake', attemptId: signing.meta.requestId };
+
+        blockchain.pushTransaction.mockImplementationOnce(() =>
+            Promise.resolve(err({ code: 'Failure_UnknownCode', message: 'timeout' })),
+        );
+
+        await expect(
+            store.dispatch(broadcastStakingStepThunk({ sessionKey, attempt })).unwrap(),
+        ).rejects.toBe('adapter-failed');
+
+        // The node took it anyway; the next sync reports it mined, and a push now gets nonce too low.
+        store.dispatch(
+            transactionsActions.addTransaction({
+                account,
+                transactions: [
+                    testMocks.getWalletTransaction({
+                        descriptor: account.descriptor,
+                        deviceState: account.deviceState,
+                        symbol: ethSymbol,
+                        txid: MOCK_ETHEREUM_STAKING_GOLDEN_RESPONSES.signedTxid,
+                    }),
+                ],
+            }),
+        );
+
+        await expect(
+            store.dispatch(broadcastStakingStepThunk({ sessionKey, attempt })).unwrap(),
+        ).resolves.toEqual({ txid: MOCK_ETHEREUM_STAKING_GOLDEN_RESPONSES.signedTxid });
+        expect(blockchain.pushTransaction).toHaveBeenCalledTimes(1);
+        expect(selectStakingSession(store.getState(), sessionKey)?.steps).toEqual([
+            expect.objectContaining({
+                status: 'done',
+                txid: MOCK_ETHEREUM_STAKING_GOLDEN_RESPONSES.signedTxid,
+            }),
+        ]);
     });
 });

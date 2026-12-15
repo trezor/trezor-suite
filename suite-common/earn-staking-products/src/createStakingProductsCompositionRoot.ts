@@ -14,6 +14,7 @@ import type {
     StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
 import type { QueryClientDep } from '@suite-common/react-query';
+import { EVERSTAKE_SDK_SOURCE } from '@suite-common/wallet-constants';
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -32,7 +33,7 @@ import { createSolanaEverstakeNativeProduct } from './products/solana/everstake-
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
 import { TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/tron/native/messageSystemFeatures';
 import { createTronNativeProduct } from './products/tron/native/product';
-import { EVERSTAKE_SDK_SOURCE_BY_PLATFORM, everstakeProvider } from './providers/everstake';
+import { everstakeProvider } from './providers/everstake';
 import { fivebinariesProvider } from './providers/fivebinaries';
 import { luganodesProvider } from './providers/luganodes';
 import { p2pProvider } from './providers/p2p';
@@ -147,7 +148,7 @@ export const createStakingProductsCompositionRoot = (
         ...createEthereumStakingApi(deps),
         getTrezorConnect: deps.getTrezorConnect,
         getTrezorBlockchain: deps.getTrezorBlockchain,
-        sdkSource: EVERSTAKE_SDK_SOURCE_BY_PLATFORM[deps.platform],
+        sdkSource: EVERSTAKE_SDK_SOURCE[deps.platform],
     }),
     ...createSolanaStakingProducts(createSolanaStakingApi(deps)),
     ...createCardanoStakingProducts(createCardanoStakingApi(deps)),

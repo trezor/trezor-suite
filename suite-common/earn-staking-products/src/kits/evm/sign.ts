@@ -1,12 +1,12 @@
 import {
     type ComposedStakingStep,
-    STAKING_SIGNING_ERROR_CODES,
+    STAKING_PRODUCT_ERROR_CODES,
     type SignStepParams,
     type SignedStakingStep,
     type StakingAccount,
     StakingAdapterError,
     type StakingFeeLevelLabel,
-    type StakingSigningDevice,
+    type StakingTransaction,
     getStakingSigningErrorCode,
 } from '@suite-common/earn-staking-common';
 import { asCoinSymbol } from '@trezor/connect-common';
@@ -19,29 +19,30 @@ import { z } from '@trezor/zod';
 
 import { getEvmSelectedFee } from './fee';
 import { getEvmNetwork } from './network';
-import { EVM_KIT_ERROR_CODES, type EvmKitDeps, parseEvmUnsignedTx } from './types';
+import { type EvmKitBlockchainDep, type EvmKitDeps, parseEvmUnsignedTx } from './types';
 
 export type SignEvmTransactionParams = {
     account: StakingAccount;
     composedStep: ComposedStakingStep;
     feeLevel: StakingFeeLevelLabel;
-    device: StakingSigningDevice;
-    chunkify: boolean;
     reportDetails: SignStepParams['reportDetails'];
     getTransactions: SignStepParams['getTransactions'];
-    isCancelled: SignStepParams['isCancelled'];
+    runOnDevice: SignStepParams['runOnDevice'];
+    /**
+     * The product's last check, run once the device slot opens and before the nonce is reported:
+     * a transaction that arrived meanwhile, while the slot was busy on mobile too, is seen here.
+     */
+    verifyBeforeDevice?: () => void;
 };
 
 const confirmedNonceSchema = z.object({
     misc: z.object({ confirmedNonce: z.string().regex(/^\d+$/) }),
 });
 
-type ResolveEvmNonceParams = Pick<SignEvmTransactionParams, 'account' | 'getTransactions'>;
-
-const resolveEvmNonce = async (
-    { account, getTransactions }: ResolveEvmNonceParams,
-    deps: EvmKitDeps,
-): Promise<string> => {
+const fetchConfirmedNonce = async (
+    account: StakingAccount,
+    deps: EvmKitBlockchainDep,
+): Promise<number> => {
     const info = await deps.getTrezorBlockchain().getAccountInfo({
         coin: asCoinSymbol(account.symbol),
         descriptor: account.descriptor,
@@ -53,65 +54,85 @@ const resolveEvmNonce = async (
     const confirmedNonce = info.success ? confirmedNonceSchema.safeParse(info.payload) : null;
 
     if (!confirmedNonce?.success) {
-        throw new StakingAdapterError(EVM_KIT_ERROR_CODES.nonceUnavailable);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.nonceUnavailable);
     }
 
-    const ownTransactions = getTransactions().filter(transaction =>
-        isEvmTransactionSignedByDescriptor(transaction.details, account.descriptor),
-    );
-
-    const { nextNonce } = getEvmNonceInfoFromOwnTransactions({
-        confirmedNonce: parseInt(confirmedNonce.data.misc.confirmedNonce, 10),
-        ownTransactions,
-    });
-
-    return nextNonce.toString();
+    return parseInt(confirmedNonce.data.misc.confirmedNonce, 10);
 };
+
+type GetNextEvmNonceParams = {
+    descriptor: string;
+    confirmedNonce: number;
+    transactions: readonly StakingTransaction[];
+};
+
+const getNextEvmNonce = ({
+    descriptor,
+    confirmedNonce,
+    transactions,
+}: GetNextEvmNonceParams): string =>
+    getEvmNonceInfoFromOwnTransactions({
+        confirmedNonce,
+        ownTransactions: transactions.filter(transaction =>
+            isEvmTransactionSignedByDescriptor(transaction.details, descriptor),
+        ),
+    }).nextNonce.toString();
 
 export const signEvmTransaction = async (
     {
         account,
         composedStep,
         feeLevel,
-        device,
-        chunkify,
         reportDetails,
         getTransactions,
-        isCancelled,
+        runOnDevice,
+        verifyBeforeDevice,
     }: SignEvmTransactionParams,
     deps: EvmKitDeps,
 ): Promise<SignedStakingStep> => {
     const unsignedTx = parseEvmUnsignedTx(composedStep.unsignedTx);
 
     if (unsignedTx.chainId !== getEvmNetwork(account.symbol).chainId) {
-        throw new StakingAdapterError(EVM_KIT_ERROR_CODES.chainMismatch);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.chainMismatch);
     }
 
     const { selectedGasLimit, rates } = getEvmSelectedFee(composedStep, feeLevel);
-    const nonce = await resolveEvmNonce({ account, getTransactions }, deps);
+    const confirmedNonce = await fetchConfirmedNonce(account, deps);
 
-    if (isCancelled()) {
-        throw new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled);
-    }
+    // The callback stays synchronous up to the Connect call, so the engine's checks, the
+    // product's and the nonce walk all read the state the device prompt starts from.
+    const { signed, details } = await runOnDevice(({ device, chunkify, callId }) => {
+        verifyBeforeDevice?.();
 
-    const details = { kind: 'ethereum', nonce } as const;
+        // Walked once the slot opens: on mobile it may wait for another device call, and an own
+        // transaction that synced meanwhile, from another wallet on the same seed, takes a nonce.
+        const nonce = getNextEvmNonce({
+            descriptor: account.descriptor,
+            confirmedNonce,
+            transactions: getTransactions(),
+        });
+        const nonceDetails = { kind: 'ethereum', nonce } as const;
 
-    // The review shows the nonce while the device prompts for it.
-    reportDetails(details);
+        reportDetails(nonceDetails);
 
-    const signed = await deps.getTrezorConnect().ethereumSignTransaction({
-        device,
-        path: account.path,
-        transaction: toEvmSignTransaction({
-            to: unsignedTx.to,
-            value: unsignedTx.value,
-            data: unsignedTx.data,
-            gasLimit: selectedGasLimit,
-            nonce,
-            chainId: unsignedTx.chainId,
-            fee: rates,
-        }),
-        chunkify,
+        return deps
+            .getTrezorConnect()
+            .ethereumSignTransaction({
+                device,
+                path: account.path,
+                transaction: toEvmSignTransaction({
+                    to: unsignedTx.to,
+                    value: unsignedTx.value,
+                    data: unsignedTx.data,
+                    gasLimit: selectedGasLimit,
+                    nonce,
+                    chainId: unsignedTx.chainId,
+                    fee: rates,
+                }),
+                chunkify,
+                callId,
+            })
+            .then(result => ({ signed: result, details: nonceDetails }));
     });
 
     if (!signed.success) {

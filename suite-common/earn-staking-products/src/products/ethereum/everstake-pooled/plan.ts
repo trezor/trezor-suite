@@ -1,6 +1,7 @@
 import {
     type PlanOperationParams,
     STAKING_OPERATION_ERROR_CODES,
+    STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
     type StakingPlan,
     type StakingPlanTarget,
@@ -11,10 +12,7 @@ import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type EverstakePoolDeployment } from './deployments';
-import {
-    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
-    type EthereumEverstakePooledStepPayload,
-} from './types';
+import { type EthereumEverstakePooledStepPayload } from './types';
 import { everstakeProvider } from '../../../providers/everstake';
 import { isPositiveStakingAmount } from '../../../utils/stakingAmounts';
 
@@ -52,23 +50,23 @@ export const planEthereumEverstakePooledOperation = ({
     switch (operation) {
         case 'stake': {
             if (amount === null || !isPositiveStakingAmount(amount)) {
-                return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountRequired);
+                return refuse(STAKING_PRODUCT_ERROR_CODES.amountRequired);
             }
 
             if (new BigNumber(amount).lt(deployment.minStakeAmount)) {
-                return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountBelowMinimum);
+                return refuse(STAKING_PRODUCT_ERROR_CODES.amountBelowMinimum);
             }
 
             return plan([toStep({ kind: 'stake', amount })], [poolTarget]);
         }
         case 'unstake': {
             if (amount === null || !isPositiveStakingAmount(amount)) {
-                return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountRequired);
+                return refuse(STAKING_PRODUCT_ERROR_CODES.amountRequired);
             }
 
             // The sign-time pool check refuses this too, but only after the user confirmed.
             if (new BigNumber(amount).gt(position?.balances.staked ?? 0)) {
-                return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.unstakeAboveStaked);
+                return refuse(STAKING_PRODUCT_ERROR_CODES.unstakeAboveStaked);
             }
 
             return plan([toStep({ kind: 'unstake', amount })], [poolTarget]);
@@ -77,7 +75,7 @@ export const planEthereumEverstakePooledOperation = ({
             const withdrawable = position?.balances.withdrawable ?? null;
 
             if (withdrawable === null || !isPositiveStakingAmount(withdrawable)) {
-                return refuse(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.nothingToWithdraw);
+                return refuse(STAKING_PRODUCT_ERROR_CODES.nothingToWithdraw);
             }
 
             return plan([toStep({ kind: 'withdraw', amount: withdrawable })], []);

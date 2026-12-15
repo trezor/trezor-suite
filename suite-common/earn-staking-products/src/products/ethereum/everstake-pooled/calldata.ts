@@ -1,13 +1,17 @@
-import { StakingAdapterError, type StakingAmount } from '@suite-common/earn-staking-common';
-import { type HexString, Verifier } from '@trezor/network-ethereum-suite-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+    type StakingAmount,
+} from '@suite-common/earn-staking-common';
+import {
+    type HexString,
+    UNSTAKE_INTERCHANGES,
+    Verifier,
+} from '@trezor/network-ethereum-suite-common';
 import { BigNumber, isHex } from '@trezor/utils';
 
-import { UNSTAKE_INTERCHANGES } from './constants';
 import { type EverstakePoolDeployment } from './deployments';
-import {
-    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
-    type EthereumEverstakePooledStepPayload,
-} from './types';
+import { type EthereumEverstakePooledStepPayload } from './types';
 import { type EvmContractCall } from '../../../kits/evm/types';
 import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
 
@@ -62,6 +66,6 @@ export const verifyEverstakeCalldata = ({
         !isHex(call.data) ||
         !isCalldataOf(payload, call.data, BigInt(sdkSource))
     ) {
-        throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.calldataMismatch);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.calldataMismatch);
     }
 };

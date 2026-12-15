@@ -1,4 +1,5 @@
 import {
+    STAKING_PRODUCT_ERROR_CODES,
     type SignStepParams,
     type SignedStakingStep,
     type StakingAccount,
@@ -9,8 +10,8 @@ import { BigNumber } from '@trezor/utils';
 
 import { verifyEverstakeCalldata } from './calldata';
 import { type EverstakePoolDeployment } from './deployments';
+import { getEthereumEverstakePooledProductPosition } from './position';
 import {
-    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
     type EthereumEverstakePooledStepPayload,
     type EverstakePool,
     parseEthereumEverstakePooledStepPayload,
@@ -36,7 +37,7 @@ const fetchEverstakePool = async (
         : undefined;
 
     if (pool === undefined) {
-        throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.poolStateUnavailable);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.poolStateUnavailable);
     }
 
     return pool;
@@ -49,7 +50,11 @@ type VerifyEverstakePoolStateParams = {
 
 // The pool as it stands right before signing: an unstake must still be covered by the stake,
 // a withdrawal must have its request filled in full, for the amount the review showed. A stake has
-// nothing to check.
+// nothing to check. A pool that moved since the plan means the account position is stale.
+const refuseStalePool = (code: string): never => {
+    throw new StakingAdapterError(code, { isAccountStale: true });
+};
+
 export const verifyEverstakePoolState = async (
     { payload, account }: VerifyEverstakePoolStateParams,
     deps: EvmKitDeps,
@@ -60,31 +65,60 @@ export const verifyEverstakePoolState = async (
 
     if (payload.kind === 'unstake') {
         if (new BigNumber(pool.autocompoundBalance).lt(payload.amount)) {
-            throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.unstakeAboveStaked);
+            refuseStalePool(STAKING_PRODUCT_ERROR_CODES.unstakeAboveStaked);
         }
 
         return;
     }
 
     if (!isPositiveStakingAmount(pool.withdrawTotalAmount)) {
-        throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.nothingToWithdraw);
+        refuseStalePool(STAKING_PRODUCT_ERROR_CODES.nothingToWithdraw);
     }
 
     if (!new BigNumber(pool.claimableAmount).eq(pool.withdrawTotalAmount)) {
-        throw new StakingAdapterError(
-            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.withdrawRequestNotFilled,
-        );
+        refuseStalePool(STAKING_PRODUCT_ERROR_CODES.withdrawRequestNotFilled);
     }
 
     // Another request filled since the plan would claim more than the review showed.
     if (!new BigNumber(pool.claimableAmount).eq(payload.amount)) {
-        throw new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.withdrawAmountChanged);
+        refuseStalePool(STAKING_PRODUCT_ERROR_CODES.withdrawAmountChanged);
     }
 };
 
 export type SignEthereumEverstakePooledStepParams = SignStepParams & {
     deployment: EverstakePoolDeployment;
     sdkSource: string;
+};
+
+type VerifyEverstakeOperationAvailableParams = Pick<
+    SignEthereumEverstakePooledStepParams,
+    'account' | 'plan' | 'productInfo' | 'getTransactions' | 'deployment'
+> & {
+    payload: EthereumEverstakePooledStepPayload;
+};
+
+const verifyEverstakeOperationAvailable = ({
+    payload,
+    account,
+    plan,
+    productInfo,
+    getTransactions,
+    deployment,
+}: VerifyEverstakeOperationAvailableParams): void => {
+    if (payload.kind === 'stake') return;
+
+    const position = getEthereumEverstakePooledProductPosition({
+        productId: plan.productId,
+        poolAddress: deployment.poolAddress,
+        withdrawTreasuryAddress: deployment.withdrawTreasuryAddress,
+        account,
+        productInfo,
+        transactions: getTransactions(),
+    });
+
+    if (!position?.operations.includes(payload.kind)) {
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.operationUnavailable);
+    }
 };
 
 export const signEthereumEverstakePooledStep = async (
@@ -103,5 +137,11 @@ export const signEthereumEverstakePooledStep = async (
 
     await verifyEverstakePoolState({ payload, account: params.account }, deps);
 
-    return signEvmTransaction(params, deps);
+    return signEvmTransaction(
+        {
+            ...params,
+            verifyBeforeDevice: () => verifyEverstakeOperationAvailable({ ...params, payload }),
+        },
+        deps,
+    );
 };

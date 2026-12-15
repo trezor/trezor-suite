@@ -29,15 +29,3 @@ export const parseEthereumEverstakePooledStepPayload = (
     step: StakingStep,
 ): EthereumEverstakePooledStepPayload =>
     ethereumEverstakePooledStepPayloadSchema.parse(step.payload);
-
-export const ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES = {
-    amountRequired: 'amount-required',
-    amountBelowMinimum: 'amount-below-minimum',
-    nothingToWithdraw: 'nothing-to-withdraw',
-    calldataInvalid: 'calldata-invalid',
-    calldataMismatch: 'calldata-mismatch',
-    poolStateUnavailable: 'pool-state-unavailable',
-    unstakeAboveStaked: 'unstake-above-staked',
-    withdrawRequestNotFilled: 'withdraw-request-not-filled',
-    withdrawAmountChanged: 'withdraw-amount-changed',
-} as const;

@@ -34,6 +34,9 @@ const createDeps = () =>
 
 const HOODI_POOL = '0x7967AcFc9EB46cA2d20076B61B05e224F2d0B8b3';
 const TXID = '0x9f1c5d4c2a4e3f7b6c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d';
+// Connect answers the signed bytes as hex, which the broadcast hashes for its txid.
+const SIGNED_TX =
+    '0x02f8700180843b9aca00850430e2340083035b6094d523794c879d9ec028960a231f866758e405be34';
 const account = mockStakingAccount({
     symbol: asNetworkSymbol('thod'),
     availableBalance: '3000000000000000000',
@@ -71,7 +74,7 @@ const createScriptedDeps = () => {
     };
     const connect = {
         ethereumSignTransaction: mock<TrezorConnectCoreMethods['ethereumSignTransaction']>(() =>
-            Promise.resolve(ok({ v: '0x0', r: '0x1', s: '0x2', serializedTx: '0xsigned' })),
+            Promise.resolve(ok({ v: '0x0', r: '0x1', s: '0x2', serializedTx: SIGNED_TX })),
         ),
     };
 
@@ -253,11 +256,11 @@ describe('createEthereumEverstakePooledProduct', () => {
             }),
         );
         expect(signedStep).toEqual({
-            serializedTx: '0xsigned',
+            serializedTx: SIGNED_TX,
             details: { kind: 'ethereum', nonce: '7' },
         });
         expect(deps.blockchain.pushTransaction).toHaveBeenCalledWith(
-            expect.objectContaining({ tx: '0xsigned', disableAlternativeRPC: false }),
+            expect.objectContaining({ tx: SIGNED_TX, disableAlternativeRPC: false }),
         );
         expect(broadcast).toMatchObject({
             txid: TXID,

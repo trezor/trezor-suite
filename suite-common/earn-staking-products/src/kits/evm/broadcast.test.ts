@@ -1,10 +1,16 @@
-import { StakingAdapterError, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+    type StakingTransaction,
+    stakingAmountSchema,
+} from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
     mockSignedStakingStep,
     mockStakingAccount,
     mockStakingFeeLevels,
     mockStakingFinalFeeLevel,
+    mockStakingTransaction,
 } from '@suite-common/earn-staking-common/mocks';
 import type { TrezorBlockchainApi } from '@trezor/blockchain-core';
 import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-injection';
@@ -12,7 +18,7 @@ import { getEvmTransactionHash } from '@trezor/network-ethereum-suite-common';
 import { err, ok } from '@trezor/type-utils';
 
 import { broadcastEvmTransaction } from './broadcast';
-import { EVM_KIT_ERROR_CODES, type EvmKitBlockchainDep, type EvmUnsignedTx } from './types';
+import { type EvmKitBlockchainDep, type EvmUnsignedTx } from './types';
 
 const POOL = '0xD523794C879D9eC028960a231F866758e405bE34';
 const DATA = '0x3a29dbae0000000000000000000000000000000000000000000000000000000000000001';
@@ -72,6 +78,7 @@ const broadcast = (
             feeLevel: 'normal',
             signedStep,
             isMevProtectionEnabled: true,
+            transactions: [],
             ...overrides,
         },
         deps,
@@ -148,14 +155,14 @@ describe('broadcastEvmTransaction', () => {
     });
 
     it.each([
-        { message: '-32000: nonce too low', code: EVM_KIT_ERROR_CODES.nonceTooLow },
+        { message: '-32000: nonce too low', code: STAKING_PRODUCT_ERROR_CODES.nonceTooLow },
         {
             message: 'replacement transaction underpriced',
-            code: EVM_KIT_ERROR_CODES.replacementUnderpriced,
+            code: STAKING_PRODUCT_ERROR_CODES.replacementUnderpriced,
         },
         {
             message: 'insufficient funds for gas * price + value',
-            code: EVM_KIT_ERROR_CODES.insufficientFunds,
+            code: STAKING_PRODUCT_ERROR_CODES.insufficientFunds,
         },
     ])(
         'fails the broadcast with its own code when the node says $message',
@@ -179,6 +186,61 @@ describe('broadcastEvmTransaction', () => {
 
         expect(result.txid).toBe(getEvmTransactionHash(signedStep.serializedTx));
         expect(result.pendingTransaction).toMatchObject({ type: 'sent' });
+    });
+
+    describe('after a push whose reply was lost', () => {
+        const signedTxid = getEvmTransactionHash(signedStep.serializedTx);
+
+        const historyTransaction = (overrides: Partial<StakingTransaction>) =>
+            mockStakingTransaction({
+                txid: signedTxid,
+                ethereumSpecific: { status: 1, nonce: 8, gasLimit: 520_000 },
+                ...overrides,
+            });
+
+        it.each([
+            { name: 'pending', transaction: historyTransaction({ blockHeight: -1 }) },
+            { name: 'mined', transaction: historyTransaction({ blockHeight: 21_000_000 }) },
+            {
+                name: 'reported in upper case',
+                transaction: historyTransaction({ txid: signedTxid.toUpperCase() }),
+            },
+        ])(
+            'succeeds without pushing again once the account holds it, $name',
+            async ({ transaction }) => {
+                const deps = createDeps(mockNotExpected<PushTransaction>('pushTransaction'));
+
+                await expect(broadcast(deps, { transactions: [transaction] })).resolves.toEqual({
+                    txid: signedTxid,
+                    pendingTransaction: null,
+                });
+            },
+        );
+
+        it('fails without pushing again a transaction that mined and failed', async () => {
+            const deps = createDeps(mockNotExpected<PushTransaction>('pushTransaction'));
+
+            await expect(
+                broadcast(deps, {
+                    transactions: [
+                        historyTransaction({
+                            type: 'failed',
+                            ethereumSpecific: { status: 0, nonce: 8, gasLimit: 520_000 },
+                        }),
+                    ],
+                }),
+            ).rejects.toEqual(
+                new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.transactionFailed),
+            );
+        });
+
+        it('pushes when only another transaction with the same nonce is known', async () => {
+            const deps = createDeps();
+
+            await broadcast(deps, { transactions: [historyTransaction({ txid: TXID })] });
+
+            expect(deps.blockchain.pushTransaction).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('fails the broadcast with the backend code', async () => {

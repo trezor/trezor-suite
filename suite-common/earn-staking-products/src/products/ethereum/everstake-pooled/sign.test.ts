@@ -1,9 +1,15 @@
-import { StakingAdapterError, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+    type StakingTransaction,
+    stakingAmountSchema,
+} from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
     mockStakingPlan,
-    mockStakingSigningDevice,
+    mockStakingRunOnDevice,
     mockStakingStep,
+    mockStakingTransaction,
 } from '@suite-common/earn-staking-common/mocks';
 import {
     type EthereumStakingScenario,
@@ -18,10 +24,7 @@ import { err, ok } from '@trezor/type-utils';
 import { buildEverstakeContractCall } from './compose';
 import { getEverstakePoolDeployment } from './deployments';
 import { signEthereumEverstakePooledStep } from './sign';
-import {
-    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
-    type EthereumEverstakePooledStepPayload,
-} from './types';
+import { type EthereumEverstakePooledStepPayload } from './types';
 import { type EvmKitDeps, type EvmUnsignedTx } from '../../../kits/evm/types';
 
 const deployment = getEverstakePoolDeployment(asNetworkSymbol('eth'));
@@ -34,11 +37,20 @@ type AccountInfoResult = Awaited<ReturnType<GetAccountInfo>>;
 type CreateDepsParams = {
     scenario?: EthereumStakingScenario;
     isPoolUnavailable?: boolean;
+    /** The account's transactions; the sign reads them as they are when it asks. */
+    transactions?: StakingTransaction[];
+    /** A transaction the account syncs while the pool request is in flight. */
+    syncedDuringPoolLookup?: StakingTransaction;
 };
 
 // The backend answers the live pool state from the scenario account and the nonce from a fixed
 // confirmed nonce; the device signs everything.
-const createDeps = ({ scenario = 'active', isPoolUnavailable = false }: CreateDepsParams = {}) => {
+const createDeps = ({
+    scenario = 'active',
+    isPoolUnavailable = false,
+    transactions = [],
+    syncedDuringPoolLookup,
+}: CreateDepsParams = {}) => {
     const account = mockEthereumStakingAccount(scenario);
     const blockchain = {
         estimateFee: mock<TrezorBlockchainApi['estimateFee']>(() => {
@@ -47,6 +59,10 @@ const createDeps = ({ scenario = 'active', isPoolUnavailable = false }: CreateDe
         getAccountInfo: mock<GetAccountInfo>((params): Promise<AccountInfoResult> => {
             if (params.details === 'tokenBalances' && isPoolUnavailable) {
                 return Promise.resolve(err({ code: 'Failure_UnknownCode', message: 'timeout' }));
+            }
+
+            if (params.details === 'tokenBalances' && syncedDuringPoolLookup !== undefined) {
+                transactions.push(syncedDuringPoolLookup);
             }
 
             return Promise.resolve(
@@ -78,8 +94,28 @@ const createDeps = ({ scenario = 'active', isPoolUnavailable = false }: CreateDe
         account,
         blockchain,
         connect,
+        transactions,
     };
 };
+
+// A pending Everstake call the account signed: stake, unstake or claimWithdrawRequest.
+const EVERSTAKE_METHOD_IDS = {
+    stake: '0x3a29dbae',
+    unstake: '0x76ec871c',
+    withdraw: '0x33986ffa',
+} as const;
+
+const pendingEverstakeTransaction = (kind: keyof typeof EVERSTAKE_METHOD_IDS, nonce: number) =>
+    mockStakingTransaction({
+        txid: `${kind}-pending-${nonce}`,
+        blockHeight: undefined,
+        ethereumSpecific: {
+            status: -1,
+            nonce,
+            gasLimit: 300_000,
+            parsedData: { methodId: EVERSTAKE_METHOD_IDS[kind], name: 'staking' },
+        },
+    });
 
 type SignParams = {
     payload: EthereumEverstakePooledStepPayload;
@@ -103,11 +139,9 @@ const sign = ({ payload, deps = createDeps(), unsignedTx, sdkSource = SOURCE }: 
             productInfo: null,
             composedStep,
             feeLevel: 'normal',
-            device: mockStakingSigningDevice(),
-            chunkify: true,
             reportDetails: () => {},
-            getTransactions: () => [],
-            isCancelled: () => false,
+            getTransactions: () => deps.transactions,
+            runOnDevice: mockStakingRunOnDevice({ chunkify: true }),
             deployment,
             sdkSource,
         },
@@ -119,6 +153,9 @@ const liveStateCalls = (deps: ReturnType<typeof createDeps>) =>
     deps.blockchain.getAccountInfo.mock.calls.filter(
         ([params]) => params.details === 'tokenBalances',
     );
+
+// A pool that moved since the plan: the engine refreshes the account and the form plans again.
+const staleError = (code: string) => ({ code, isAccountStale: true });
 
 describe('signEthereumEverstakePooledStep', () => {
     it('signs a stake after checking its calldata, without reading the pool', async () => {
@@ -156,9 +193,7 @@ describe('signEthereumEverstakePooledStep', () => {
                 },
                 deps: tooMuch,
             }),
-        ).rejects.toEqual(
-            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.unstakeAboveStaked),
-        );
+        ).rejects.toMatchObject(staleError(STAKING_PRODUCT_ERROR_CODES.unstakeAboveStaked));
         expect(tooMuch.connect.ethereumSignTransaction).not.toHaveBeenCalled();
     });
 
@@ -174,17 +209,13 @@ describe('signEthereumEverstakePooledStep', () => {
                 payload: { kind: 'withdraw', amount },
                 deps: createDeps({ scenario: 'partiallyClaimable' }),
             }),
-        ).rejects.toEqual(
-            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.withdrawRequestNotFilled),
-        );
+        ).rejects.toMatchObject(staleError(STAKING_PRODUCT_ERROR_CODES.withdrawRequestNotFilled));
         await expect(
             sign({
                 payload: { kind: 'withdraw', amount },
                 deps: createDeps({ scenario: 'active' }),
             }),
-        ).rejects.toEqual(
-            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.nothingToWithdraw),
-        );
+        ).rejects.toMatchObject(staleError(STAKING_PRODUCT_ERROR_CODES.nothingToWithdraw));
     });
 
     it('refuses a withdrawal whose claimable amount changed since the plan', async () => {
@@ -198,15 +229,58 @@ describe('signEthereumEverstakePooledStep', () => {
                 },
                 deps,
             }),
+        ).rejects.toMatchObject(staleError(STAKING_PRODUCT_ERROR_CODES.withdrawAmountChanged));
+        expect(deps.connect.ethereumSignTransaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses an unstake once another Everstake transaction went pending during the checks', async () => {
+        // 2.05 ETH staked, a 1.5 ETH unstake composed, and another 1.5 ETH unstake synced while
+        // the pool request is in flight: the pool still covers both, the position no longer does.
+        const deps = createDeps({
+            syncedDuringPoolLookup: pendingEverstakeTransaction('unstake', 7),
+        });
+
+        await expect(
+            sign({
+                payload: {
+                    kind: 'unstake',
+                    amount: stakingAmountSchema.parse('1500000000000000000'),
+                },
+                deps,
+            }),
         ).rejects.toEqual(
-            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.withdrawAmountChanged),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.operationUnavailable),
         );
         expect(deps.connect.ethereumSignTransaction).not.toHaveBeenCalled();
     });
 
+    it('refuses a withdrawal while another withdrawal is pending', async () => {
+        const deps = createDeps({
+            scenario: 'claimable',
+            transactions: [pendingEverstakeTransaction('withdraw', 7)],
+        });
+
+        await expect(sign({ payload: { kind: 'withdraw', amount }, deps })).rejects.toEqual(
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.operationUnavailable),
+        );
+        expect(deps.connect.ethereumSignTransaction).not.toHaveBeenCalled();
+    });
+
+    it('signs a stake beside pending ones, a first stake included', async () => {
+        const beside = createDeps({ transactions: [pendingEverstakeTransaction('stake', 7)] });
+        const first = createDeps({ scenario: 'none' });
+
+        await expect(
+            sign({ payload: { kind: 'stake', amount }, deps: beside }),
+        ).resolves.toMatchObject({ details: { kind: 'ethereum', nonce: '7' } });
+        await expect(
+            sign({ payload: { kind: 'stake', amount }, deps: first }),
+        ).resolves.toBeDefined();
+    });
+
     it('refuses to sign without the pool state', async () => {
         const poolStateUnavailable = new StakingAdapterError(
-            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.poolStateUnavailable,
+            STAKING_PRODUCT_ERROR_CODES.poolStateUnavailable,
         );
 
         await expect(
@@ -222,7 +296,7 @@ describe('signEthereumEverstakePooledStep', () => {
 
     it('refuses calldata that is not the plan, before asking anyone', async () => {
         const calldataMismatch = new StakingAdapterError(
-            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.calldataMismatch,
+            STAKING_PRODUCT_ERROR_CODES.calldataMismatch,
         );
         const otherSource = createDeps();
         const otherAmount = createDeps();

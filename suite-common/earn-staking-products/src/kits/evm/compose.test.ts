@@ -1,4 +1,8 @@
-import { StakingAdapterError, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+    stakingAmountSchema,
+} from '@suite-common/earn-staking-common';
 import {
     mockStakingAccount,
     mockStakingFeeInfo,
@@ -10,7 +14,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 
 import { composeEvmContractCall } from './compose';
-import { EVM_KIT_ERROR_CODES, type EvmContractCall, type EvmKitBlockchainDep } from './types';
+import { type EvmContractCall, type EvmKitBlockchainDep } from './types';
 
 const POOL = '0xD523794C879D9eC028960a231F866758e405bE34';
 const DATA = '0x3a29dbae0000000000000000000000000000000000000000000000000000000000000001';
@@ -215,11 +219,11 @@ describe('composeEvmContractCall', () => {
 
     it('fails the compose when the backend estimates no gas', async () => {
         await expect(compose(createDeps(() => Promise.resolve(estimateFailure())))).rejects.toEqual(
-            new StakingAdapterError(EVM_KIT_ERROR_CODES.feeEstimateFailed),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeEstimateFailed),
         );
         await expect(
             compose(createDeps(() => Promise.resolve(estimateResponse()))),
-        ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.feeEstimateFailed));
+        ).rejects.toEqual(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeEstimateFailed));
     });
 
     it.each(['abc', '-5', '1.5', ''])(
@@ -227,7 +231,9 @@ describe('composeEvmContractCall', () => {
         async estimatedGas => {
             await expect(
                 compose(createDeps(() => Promise.resolve(estimateResponse(estimatedGas)))),
-            ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.feeEstimateFailed));
+            ).rejects.toEqual(
+                new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeEstimateFailed),
+            );
         },
     );
 
@@ -246,7 +252,9 @@ describe('composeEvmContractCall', () => {
                     }),
                     customFee,
                 }),
-            ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.networkRatesUnavailable));
+            ).rejects.toEqual(
+                new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.networkRatesUnavailable),
+            );
             expect(deps.blockchain.estimateFee).not.toHaveBeenCalled();
         },
     );
@@ -256,7 +264,7 @@ describe('composeEvmContractCall', () => {
 
         await expect(
             compose(deps, { account: mockStakingAccount({ symbol: asNetworkSymbol('sol') }) }),
-        ).rejects.toEqual(new StakingAdapterError(EVM_KIT_ERROR_CODES.unsupportedNetwork));
+        ).rejects.toEqual(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.unsupportedNetwork));
         expect(deps.blockchain.estimateFee).not.toHaveBeenCalled();
     });
 });

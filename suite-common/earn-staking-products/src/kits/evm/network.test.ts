@@ -1,8 +1,10 @@
-import { StakingAdapterError } from '@suite-common/earn-staking-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+} from '@suite-common/earn-staking-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getEvmNetwork } from './network';
-import { EVM_KIT_ERROR_CODES } from './types';
 
 describe('getEvmNetwork', () => {
     it('reads the chain id and the display symbol of an Ethereum network', () => {
@@ -15,7 +17,7 @@ describe('getEvmNetwork', () => {
 
     it('refuses a network the EVM kit does not serve', () => {
         expect(() => getEvmNetwork(asNetworkSymbol('sol'))).toThrow(
-            new StakingAdapterError(EVM_KIT_ERROR_CODES.unsupportedNetwork),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.unsupportedNetwork),
         );
     });
 });

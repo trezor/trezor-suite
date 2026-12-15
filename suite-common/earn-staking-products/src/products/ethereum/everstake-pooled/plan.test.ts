@@ -1,6 +1,7 @@
 import {
     type PlanOperationParams,
     STAKING_OPERATION_ERROR_CODES,
+    STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
     assertStakingPlan,
     stakingAmountSchema,
@@ -11,7 +12,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { getEverstakePoolDeployment } from './deployments';
 import { createEthereumEverstakePooledProductDescriptor } from './descriptor';
 import { planEthereumEverstakePooledOperation } from './plan';
-import { ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES } from './types';
 
 const deployment = getEverstakePoolDeployment(asNetworkSymbol('eth'));
 const { id: productId } = createEthereumEverstakePooledProductDescriptor({
@@ -95,9 +95,7 @@ describe('planEthereumEverstakePooledOperation', () => {
     });
 
     it('refuses a stake or an unstake without a positive amount', async () => {
-        const amountRequired = new StakingAdapterError(
-            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountRequired,
-        );
+        const amountRequired = new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.amountRequired);
 
         await expect(plan({ operation: 'stake', amount: null })).rejects.toEqual(amountRequired);
         await expect(
@@ -107,7 +105,7 @@ describe('planEthereumEverstakePooledOperation', () => {
 
     it('refuses an unstake above the stake of the position, as the form would', async () => {
         const unstakeAboveStaked = new StakingAdapterError(
-            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.unstakeAboveStaked,
+            STAKING_PRODUCT_ERROR_CODES.unstakeAboveStaked,
         );
 
         await expect(
@@ -127,14 +125,12 @@ describe('planEthereumEverstakePooledOperation', () => {
     it("refuses a stake below the deployment's minimum", async () => {
         await expect(
             plan({ operation: 'stake', amount: stakingAmountSchema.parse('9999999999999999') }),
-        ).rejects.toEqual(
-            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.amountBelowMinimum),
-        );
+        ).rejects.toEqual(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.amountBelowMinimum));
     });
 
     it('refuses a withdrawal with nothing claimable', async () => {
         const nothingToWithdraw = new StakingAdapterError(
-            ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.nothingToWithdraw,
+            STAKING_PRODUCT_ERROR_CODES.nothingToWithdraw,
         );
 
         await expect(plan({ operation: 'withdraw', position: null })).rejects.toEqual(

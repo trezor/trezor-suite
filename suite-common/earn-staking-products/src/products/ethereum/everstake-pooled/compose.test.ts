@@ -1,4 +1,8 @@
-import { StakingAdapterError, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+    stakingAmountSchema,
+} from '@suite-common/earn-staking-common';
 import {
     mockStakingAccount,
     mockStakingFeeInfo,
@@ -14,10 +18,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { buildEverstakeContractCall, composeEthereumEverstakePooledStep } from './compose';
 import { getEverstakePoolDeployment } from './deployments';
-import {
-    ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES,
-    type EthereumEverstakePooledStepPayload,
-} from './types';
+import { type EthereumEverstakePooledStepPayload } from './types';
 import { type EvmKitBlockchainDep } from '../../../kits/evm/types';
 
 const deployment = getEverstakePoolDeployment(asNetworkSymbol('eth'));
@@ -158,7 +159,7 @@ describe('composeEthereumEverstakePooledStep', () => {
         );
 
         await expect(compose({ kind: 'stake', amount }, deps)).rejects.toEqual(
-            new StakingAdapterError(ETHEREUM_EVERSTAKE_POOLED_ERROR_CODES.calldataMismatch),
+            new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.calldataMismatch),
         );
         expect(deps.blockchain.estimateFee).not.toHaveBeenCalled();
     });

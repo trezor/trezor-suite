@@ -17,20 +17,6 @@ export type EvmContractCall = {
     value: StakingAmount;
 };
 
-export const EVM_KIT_ERROR_CODES = {
-    chainMismatch: 'chain-mismatch',
-    feeEstimateFailed: 'fee-estimate-failed',
-    feeLevelUnavailable: 'fee-level-unavailable',
-    insufficientFunds: 'insufficient-funds',
-    networkRatesUnavailable: 'network-rates-unavailable',
-    nonceTooLow: 'nonce-too-low',
-    nonceUnavailable: 'nonce-unavailable',
-    replacementUnderpriced: 'replacement-underpriced',
-    unsupportedNetwork: 'unsupported-network',
-} as const;
-
-export type EvmKitErrorCode = (typeof EVM_KIT_ERROR_CODES)[keyof typeof EVM_KIT_ERROR_CODES];
-
 export const evmUnsignedTxSchema = z.strictObject({
     to: z.string().min(1),
     data: z.string(),

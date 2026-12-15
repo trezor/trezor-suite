@@ -1,10 +1,13 @@
 import {
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     type SignedStakingStep,
     type StakingAccount,
+    StakingAdapterError,
     type StakingBroadcastResult,
     type StakingFeeLevelLabel,
     type StakingPendingTransaction,
+    type StakingTransaction,
 } from '@suite-common/earn-staking-common';
 import { ensureHexPrefix, getEvmTransactionHash } from '@trezor/network-ethereum-suite-common';
 
@@ -14,7 +17,7 @@ import {
     pushStakingTransaction,
 } from '../pushStakingTransaction';
 import { getEvmSelectedFee, toEvmHistoryGasPrices } from './fee';
-import { EVM_KIT_ERROR_CODES, type EvmKitBlockchainDep, parseEvmUnsignedTx } from './types';
+import { type EvmKitBlockchainDep, parseEvmUnsignedTx } from './types';
 
 export type BroadcastEvmTransactionParams = {
     account: StakingAccount;
@@ -22,6 +25,7 @@ export type BroadcastEvmTransactionParams = {
     feeLevel: StakingFeeLevelLabel;
     signedStep: SignedStakingStep;
     isMevProtectionEnabled: boolean;
+    transactions: readonly StakingTransaction[];
 };
 
 type ToEvmPendingTransactionParams = Pick<
@@ -75,12 +79,12 @@ const toEvmPendingTransaction = ({
 };
 
 const EVM_PUSH_REFUSALS = [
-    { pattern: /nonce too low/i, code: EVM_KIT_ERROR_CODES.nonceTooLow },
+    { pattern: /nonce too low/i, code: STAKING_PRODUCT_ERROR_CODES.nonceTooLow },
     {
         pattern: /replacement transaction underpriced/i,
-        code: EVM_KIT_ERROR_CODES.replacementUnderpriced,
+        code: STAKING_PRODUCT_ERROR_CODES.replacementUnderpriced,
     },
-    { pattern: /insufficient funds/i, code: EVM_KIT_ERROR_CODES.insufficientFunds },
+    { pattern: /insufficient funds/i, code: STAKING_PRODUCT_ERROR_CODES.insufficientFunds },
 ] as const;
 
 const recoverEvmPushFailure =
@@ -99,11 +103,29 @@ const recoverEvmPushFailure =
         return { code: refusal.code };
     };
 
-export const broadcastEvmTransaction = (
+const findSignedTransaction = (
+    transactions: readonly StakingTransaction[],
+    txid: string,
+): StakingTransaction | undefined =>
+    transactions.find(transaction => transaction.txid.toLowerCase() === txid);
+
+export const broadcastEvmTransaction = async (
     params: BroadcastEvmTransactionParams,
     deps: EvmKitBlockchainDep,
-): Promise<StakingBroadcastResult> =>
-    pushStakingTransaction(
+): Promise<StakingBroadcastResult> => {
+    const txid = getEvmTransactionHash(params.signedStep.serializedTx);
+    const signedTransaction = findSignedTransaction(params.transactions, txid);
+
+    // Mined, the chain rejected it: sending the bytes again cannot change that, signing again can.
+    if (signedTransaction?.type === 'failed') {
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.transactionFailed);
+    }
+
+    if (signedTransaction !== undefined) {
+        return { txid, pendingTransaction: null };
+    }
+
+    return await pushStakingTransaction(
         {
             account: params.account,
             serializedTx: params.signedStep.serializedTx,
@@ -114,3 +136,4 @@ export const broadcastEvmTransaction = (
         },
         deps,
     );
+};

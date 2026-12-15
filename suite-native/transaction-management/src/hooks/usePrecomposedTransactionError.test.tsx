@@ -101,6 +101,24 @@ describe('usePrecomposedTransactionError', () => {
                 'transactionManagement.precomposedTransaction.errors.solanaStakingNothingToClaim',
             ),
         },
+        {
+            error: 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS',
+            expectedErrorMsg: getTranslation(
+                'transactionManagement.fees.custom.bottomSheet.errors.decimals',
+            ),
+        },
+        {
+            error: 'CUSTOM_PRIORITY_HIGHER_THAN_MAX',
+            expectedErrorMsg: getTranslation(
+                'transactionManagement.fees.custom.bottomSheet.errors.maxPriorityFee.higherThanMaxFee',
+            ),
+        },
+        {
+            error: 'CUSTOM_FEE_LIMIT_BELOW_RECOMMENDED',
+            expectedErrorMsg: getTranslation(
+                'transactionManagement.precomposedTransaction.errors.customFeeLimitBelowRecommended',
+            ),
+        },
     ])('should return correct translation data for $error', async ({ error, expectedErrorMsg }) => {
         const { getByText } = await renderWithBasicProvider(
             <ErrorText error={error} networkSymbol={networkSymbol} />,

@@ -1,5 +1,6 @@
 import {
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     type StakingAccount,
     StakingAdapterError,
     type StakingCustomFee,
@@ -14,15 +15,11 @@ import {
 } from '@suite-common/earn-staking-common';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { fromGwei, fromWei } from '@trezor/network-ethereum-suite-common';
+import { COMMON_PRECOMPOSE_ERRORS } from '@trezor/network-module-suite-common-types';
 import { BigNumber, typedObjectFromEntries } from '@trezor/utils';
 
 import { getEvmNetwork } from './network';
-import {
-    EVM_KIT_ERROR_CODES,
-    type EvmContractCall,
-    type EvmKitBlockchainDep,
-    type EvmUnsignedTx,
-} from './types';
+import { type EvmContractCall, type EvmKitBlockchainDep, type EvmUnsignedTx } from './types';
 import { toStakingAmount } from '../../utils/stakingAmounts';
 
 export type ComposeEvmContractCallParams = {
@@ -76,7 +73,13 @@ const GWEI_DECIMALS = 9;
 const hasGweiDecimals = (rate: string | undefined): boolean =>
     rate === undefined || (new BigNumber(rate).decimalPlaces() ?? 0) <= GWEI_DECIMALS;
 
-type CustomLevelErrorMessage = NonNullable<StakingErrorFeeLevel['errorMessage']>;
+// The reasons the forms validate a custom fee with, shared so both platforms have copy for them.
+type CustomLevelError = (typeof COMMON_PRECOMPOSE_ERRORS)[
+    | 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS'
+    | 'CUSTOM_PRIORITY_HIGHER_THAN_MAX'
+    | 'CUSTOM_FEE_LIMIT_BELOW_RECOMMENDED'];
+
+type CustomLevelErrorMessage = { id: CustomLevelError; values?: Record<string, string> };
 
 const refuseCustomLevel = (errorMessage: CustomLevelErrorMessage): StakingErrorFeeLevel => ({
     type: 'error',
@@ -92,7 +95,7 @@ const getCustomFeeLevelError = (
 
     if (![feePerUnit, maxFeePerGas, maxPriorityFeePerGas].every(hasGweiDecimals)) {
         return refuseCustomLevel({
-            id: 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS',
+            id: COMMON_PRECOMPOSE_ERRORS.AMOUNT_IS_NOT_IN_RANGE_DECIMALS,
             values: { decimals: String(GWEI_DECIMALS) },
         });
     }
@@ -102,11 +105,13 @@ const getCustomFeeLevelError = (
         maxPriorityFeePerGas !== undefined &&
         new BigNumber(maxPriorityFeePerGas).gt(maxFeePerGas)
     ) {
-        return refuseCustomLevel({ id: 'CUSTOM_PRIORITY_HIGHER_THAN_MAX' });
+        return refuseCustomLevel({ id: COMMON_PRECOMPOSE_ERRORS.CUSTOM_PRIORITY_HIGHER_THAN_MAX });
     }
 
     if (new BigNumber(feeLimit).lt(gasLimitWithReserve)) {
-        return refuseCustomLevel({ id: 'CUSTOM_FEE_LIMIT_BELOW_RECOMMENDED' });
+        return refuseCustomLevel({
+            id: COMMON_PRECOMPOSE_ERRORS.CUSTOM_FEE_LIMIT_BELOW_RECOMMENDED,
+        });
     }
 
     return null;
@@ -143,9 +148,9 @@ const priceLevel = ({
     if (totalSpent.gt(availableBalance)) {
         return {
             type: 'error',
-            error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+            error: COMMON_PRECOMPOSE_ERRORS.AMOUNT_NOT_ENOUGH_CURRENCY_FEE,
             errorMessage: {
-                id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+                id: COMMON_PRECOMPOSE_ERRORS.AMOUNT_NOT_ENOUGH_CURRENCY_FEE,
                 values: { networkDisplaySymbol },
             },
         };
@@ -179,7 +184,7 @@ export const composeEvmContractCall = async (
     // Every composed step needs a normal level; without the network's normal rate there is nothing
     // to price it at, so the form shows the failure with a retry instead of an empty picker.
     if (!feeInfo.levels.some(level => level.label === 'normal')) {
-        throw new StakingAdapterError(EVM_KIT_ERROR_CODES.networkRatesUnavailable);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.networkRatesUnavailable);
     }
 
     const estimate = await deps.getTrezorBlockchain().estimateFee({
@@ -201,7 +206,7 @@ export const composeEvmContractCall = async (
     );
 
     if (!estimatedGas.success) {
-        throw new StakingAdapterError(EVM_KIT_ERROR_CODES.feeEstimateFailed);
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeEstimateFailed);
     }
 
     const gasLimitWithReserve = new BigNumber(estimatedGas.data).plus(gasLimitReserve).toFixed();

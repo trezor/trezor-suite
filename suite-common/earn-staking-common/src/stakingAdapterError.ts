@@ -27,6 +27,34 @@ export const STAKING_OPERATION_ERROR_CODES = {
 export type StakingOperationErrorCode =
     (typeof STAKING_OPERATION_ERROR_CODES)[keyof typeof STAKING_OPERATION_ERROR_CODES];
 
+// The codes a product refuses an operation with, its network kit's included, in one table so a form
+// can name the reason and each code is spelled once across the products.
+export const STAKING_PRODUCT_ERROR_CODES = {
+    amountBelowMinimum: 'amount-below-minimum',
+    amountRequired: 'amount-required',
+    calldataInvalid: 'calldata-invalid',
+    calldataMismatch: 'calldata-mismatch',
+    chainMismatch: 'chain-mismatch',
+    feeEstimateFailed: 'fee-estimate-failed',
+    feeLevelUnavailable: 'fee-level-unavailable',
+    insufficientFunds: 'insufficient-funds',
+    networkRatesUnavailable: 'network-rates-unavailable',
+    nonceTooLow: 'nonce-too-low',
+    nonceUnavailable: 'nonce-unavailable',
+    nothingToWithdraw: 'nothing-to-withdraw',
+    operationUnavailable: 'operation-unavailable',
+    poolStateUnavailable: 'pool-state-unavailable',
+    replacementUnderpriced: 'replacement-underpriced',
+    transactionFailed: 'transaction-failed',
+    unstakeAboveStaked: 'unstake-above-staked',
+    unsupportedNetwork: 'unsupported-network',
+    withdrawAmountChanged: 'withdraw-amount-changed',
+    withdrawRequestNotFilled: 'withdraw-request-not-filled',
+} as const;
+
+export type StakingProductErrorCode =
+    (typeof STAKING_PRODUCT_ERROR_CODES)[keyof typeof STAKING_PRODUCT_ERROR_CODES];
+
 export const STAKING_SIGNING_ERROR_CODES = {
     cancelled: 'signing-cancelled',
     expired: 'signing-expired',
