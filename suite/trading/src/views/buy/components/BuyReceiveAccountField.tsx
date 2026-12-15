@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { useTranslation } from '@suite/intl';
 import {
     selectBuyFormCanUseExternalAddress,
@@ -13,7 +15,6 @@ import { ReceiveExternalAddressModal } from '../../../components/ReceiveExternal
 import { ReceiveUtxoAddressModal } from '../../../components/ReceiveUtxoAddressModal/ReceiveUtxoAddressModal';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormAsset } from '../hooks/useBuyFormAsset';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 import {
     selectBuyFormCanAddReceiveAccount,
     selectBuyFormReceiveAccount,
@@ -24,13 +25,13 @@ import { getBuyReceiveExtraFieldDescription } from '../utils/getBuyReceiveExtraF
 
 export const BuyReceiveAccountField = () => {
     const asset = useBuyFormAsset();
-    const cryptoId = useBuyFormSelector(selectBuyFormCryptoId);
-    const receiveAccount = useBuyFormSelector(selectBuyFormReceiveAccount);
-    const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);
-    const receiveExtraField = useBuyFormSelector(selectBuyFormReceiveExtraField);
-    const receiveAccounts = useBuyFormSelector(selectBuyFormReceiveAccounts);
-    const canAddReceiveAccount = useBuyFormSelector(selectBuyFormCanAddReceiveAccount);
-    const canUseExternalAddress = useBuyFormSelector(selectBuyFormCanUseExternalAddress);
+    const cryptoId = useSelector(selectBuyFormCryptoId);
+    const receiveAccount = useSelector(selectBuyFormReceiveAccount);
+    const receiveAddress = useSelector(selectBuyFormReceiveAddress);
+    const receiveExtraField = useSelector(selectBuyFormReceiveExtraField);
+    const receiveAccounts = useSelector(selectBuyFormReceiveAccounts);
+    const canAddReceiveAccount = useSelector(selectBuyFormCanAddReceiveAccount);
+    const canUseExternalAddress = useSelector(selectBuyFormCanUseExternalAddress);
 
     const { changeReceiveAccount, changeReceiveAccountAddress, changeExternalReceiveAddress } =
         useBuyFormActions();

@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { useTranslation } from '@suite/intl';
 import {
     selectBuyFormAmountError,
@@ -7,7 +9,6 @@ import {
 
 import { FieldErrorBadge } from '../../../components/FieldErrorBadge/FieldErrorBadge';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 import { selectBuyFormCanFillAmountLimit } from '../state/buyFormAmountLimitSelectors';
 
 type BuyFieldErrorProps = {
@@ -17,10 +18,10 @@ type BuyFieldErrorProps = {
 
 export const BuyFieldError = ({ side, 'data-testid': dataTestId }: BuyFieldErrorProps) => {
     const { translationString } = useTranslation();
-    const amountError = useBuyFormSelector(selectBuyFormAmountError);
-    const amountInCrypto = useBuyFormSelector(selectBuyFormAmountInCrypto);
-    const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
-    const canFillAmountLimit = useBuyFormSelector(selectBuyFormCanFillAmountLimit);
+    const amountError = useSelector(selectBuyFormAmountError);
+    const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
+    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const canFillAmountLimit = useSelector(selectBuyFormCanFillAmountLimit);
     const { fillAmountLimit } = useBuyFormActions();
 
     const isActive = amountInCrypto === (side === 'crypto');

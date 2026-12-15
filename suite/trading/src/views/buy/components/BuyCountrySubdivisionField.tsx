@@ -1,4 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import {
+    type BuyFormSelectorState,
     isCountrySubdivisionRequired,
     selectBuyFormCountry,
     selectBuyFormCountrySubdivision,
@@ -7,12 +10,13 @@ import {
 
 import { CountrySubdivisionSelect } from '../../../components/CountrySubdivisionSelect/CountrySubdivisionSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 export const BuyCountrySubdivisionField = () => {
     const { data: buyCatalog } = useTradingBuyCatalogQuery();
-    const country = useBuyFormSelector(state => selectBuyFormCountry(state, buyCatalog?.buyInfo));
-    const subdivision = useBuyFormSelector(state =>
+    const country = useSelector((state: BuyFormSelectorState) =>
+        selectBuyFormCountry(state, buyCatalog?.buyInfo),
+    );
+    const subdivision = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormCountrySubdivision(state, buyCatalog?.buyInfo),
     );
     const { changeCountrySubdivision } = useBuyFormActions();

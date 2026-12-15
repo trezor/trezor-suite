@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { buildTradingFiatOption, selectBuyFormFiatCurrency } from '@suite-common/trading';
 
 import { useBuyFiatCurrencyOptions } from './useBuyFiatCurrencyOptions';
@@ -7,10 +9,9 @@ import {
     mapCurrencyToCurrencyPickerOption,
 } from '../../../../components/CurrencyPicker/currencyPickerMapper';
 import { useBuyFormActions } from '../../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../../hooks/useBuyFormSelector';
 
 export const BuyFiatCurrencyField = () => {
-    const fiatCurrency = useBuyFormSelector(selectBuyFormFiatCurrency);
+    const fiatCurrency = useSelector(selectBuyFormFiatCurrency);
     const fiatCurrencies = useBuyFiatCurrencyOptions();
     const { changeFiatCurrency } = useBuyFormActions();
 

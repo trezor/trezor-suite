@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { selectNetworkConfigs } from '@suite-common/networks';
 import {
@@ -7,11 +8,9 @@ import {
     useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 
-import { useBuyFormSelector } from './useBuyFormSelector';
-
 export const useBuyFormAsset = () => {
-    const cryptoId = useBuyFormSelector(selectBuyFormCryptoId);
-    const networkConfigs = useBuyFormSelector(selectNetworkConfigs);
+    const cryptoId = useSelector(selectBuyFormCryptoId);
+    const networkConfigs = useSelector(selectNetworkConfigs);
     const { data: infoCatalog } = useTradingInfoCatalogQuery();
 
     return useMemo(

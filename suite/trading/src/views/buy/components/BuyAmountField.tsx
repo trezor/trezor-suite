@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { selectLanguage } from '@suite/settings';
 import {
+    type BuyFormSelectorState,
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
     selectBuyFormCryptoAmount,
@@ -9,7 +12,6 @@ import {
 
 import { AmountInput } from '../../../components/AmountInput/AmountInput';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 type BuyAmountFieldProps = {
     side: 'fiat' | 'crypto';
@@ -18,13 +20,13 @@ type BuyAmountFieldProps = {
 
 export const BuyAmountField = ({ side, 'data-testid': dataTestId }: BuyAmountFieldProps) => {
     const isCrypto = side === 'crypto';
-    const locale = useBuyFormSelector(selectLanguage);
-    const value = useBuyFormSelector(
-        isCrypto ? selectBuyFormCryptoAmount : selectBuyFormFiatAmount,
+    const locale = useSelector(selectLanguage);
+    const value = useSelector(isCrypto ? selectBuyFormCryptoAmount : selectBuyFormFiatAmount);
+    const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
+    const amountError = useSelector(selectBuyFormAmountError);
+    const isLoading = useSelector((state: BuyFormSelectorState) =>
+        selectBuyFormIsAmountLoading(state, side),
     );
-    const amountInCrypto = useBuyFormSelector(selectBuyFormAmountInCrypto);
-    const amountError = useBuyFormSelector(selectBuyFormAmountError);
-    const isLoading = useBuyFormSelector(state => selectBuyFormIsAmountLoading(state, side));
     const { changeAmount } = useBuyFormActions();
 
     const isActive = amountInCrypto === isCrypto;

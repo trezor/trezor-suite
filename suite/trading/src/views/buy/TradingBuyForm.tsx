@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
@@ -22,8 +23,8 @@ import { BuyOtcBanner } from './components/BuyOtcBanner';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { useBuyFormActions } from './hooks/useBuyFormActions';
-import { useBuyFormSelector } from './hooks/useBuyFormSelector';
 import {
+    type BuyFormReceiveSelectorState,
     selectBuyFormIsSubmittable,
     selectBuyFormReceiveAddress,
 } from './state/buyFormReceiveSelectors';
@@ -37,15 +38,15 @@ type TradingBuyFormProps = {
 };
 
 export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProps) => {
-    const hasQuote = useBuyFormSelector(selectBuyFormHasQuote);
-    const receiveAddress = useBuyFormSelector(selectBuyFormReceiveAddress);
-    const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
+    const hasQuote = useSelector(selectBuyFormHasQuote);
+    const receiveAddress = useSelector(selectBuyFormReceiveAddress);
+    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
     const { data: buyCatalog } = useTradingBuyCatalogQuery();
-    const isSubmittable = useBuyFormSelector(state =>
+    const isSubmittable = useSelector((state: BuyFormReceiveSelectorState) =>
         selectBuyFormIsSubmittable(state, buyCatalog?.buyInfo),
     );
-    const isDiscoveryRunning = useBuyFormSelector(selectHasRunningDiscovery);
-    const tradeServerEnvironment = useBuyFormSelector(selectTradeServerEnvironment);
+    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const tradeServerEnvironment = useSelector(selectTradeServerEnvironment);
     const { submit } = useBuyFormActions();
     const startTradingFlow = useStartTradingFlow();
     const { dispatch } = useServices(injectDispatch);
