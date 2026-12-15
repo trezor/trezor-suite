@@ -9,14 +9,12 @@ import {
     type TradingBuyFormProps,
     type TradingExchangeFormProps,
     type TradingSellFormProps,
-    useIsTradingSectionCatalogLoading,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 import { CaretDownIcon } from '@trezor/icons';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 
 import { AssetPickerInputContent } from './AssetPickerInputContent';
 
@@ -48,10 +46,7 @@ export const AssetPickerInput = memo(function AssetPickerInputInner({
     const { watch } = useFormContext<TradingFormValues>();
     const value = watch(name);
     const { translationString } = useTranslation();
-    const { type } = useTradingFormContext();
-    const isLoading = useIsTradingSectionCatalogLoading(type);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const isBusy = isLoading || isDiscoveryRunning;
 
     const content = useMemo(() => {
         if (value) {
@@ -68,7 +63,7 @@ export const AssetPickerInput = memo(function AssetPickerInputInner({
             priority="secondary"
             iconRight={CaretDownIcon}
             isDisabled={isDisabled}
-            isLoading={isBusy}
+            isLoading={isDiscoveryRunning}
             onClick={onClick}
             flex="0 0 auto"
             data-testid={dataTestId}

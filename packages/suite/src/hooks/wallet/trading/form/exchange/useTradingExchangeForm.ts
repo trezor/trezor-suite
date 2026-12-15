@@ -29,7 +29,6 @@ import {
     selectTradingVerifiedAddress,
     tradingExchangeActions,
     useTradingExchangeCatalogQuery,
-    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
@@ -49,7 +48,6 @@ import { useExchangeDexQuote } from './useExchangeDexQuote';
 import { useExchangeFormInputs } from './useExchangeFormInputs';
 import { useExchangeQuotes } from './useExchangeQuotes';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
-import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
@@ -77,12 +75,7 @@ export const useTradingExchangeForm = ({
     const amountLimits = useSelector(selectTradingExchangeAmountLimits);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
-    const {
-        data: exchangeCatalog,
-        isLoading: isExchangeCatalogLoading,
-        isPending: isExchangeCatalogPending,
-    } = useTradingExchangeCatalogQuery();
-    const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
+    const { data: exchangeCatalog } = useTradingExchangeCatalogQuery();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
     const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
@@ -103,14 +96,13 @@ export const useTradingExchangeForm = ({
         defaultCryptoId,
         receiveCryptoId,
     );
-    const initialValues = savedFormValues ?? defaultValues;
 
     const methods = useForm<TradingExchangeFormProps>({
         mode: 'onChange',
-        defaultValues: initialValues,
+        defaultValues: savedFormValues ?? defaultValues,
     });
 
-    const { reset, register, formState, control } = methods;
+    const { register, formState, control } = methods;
 
     // Watch only the values the orchestrator itself renders with; each atomic hook
     // owns its own narrow named subscription. Replaces the former broad useWatch.
@@ -179,7 +171,7 @@ export const useTradingExchangeForm = ({
             !selectedQuote,
     });
 
-    const isFormLoadingBase = isExchangeCatalogLoading || formState.isSubmitting || isLoading;
+    const isFormLoadingBase = formState.isSubmitting || isLoading;
     const isFormInvalid = !(formIsValid && hasValues) || !isReceiveAddressFormValid;
 
     useTradingAmountUnitSync({
@@ -235,13 +227,6 @@ export const useTradingExchangeForm = ({
     const { confirmTrade } = useTradingExchangeTradeActions();
 
     useTradingClearStaleQuotes({ type, isAmountEmpty });
-
-    useTradingFormReset({
-        // The default assets are built from the coin info, which can arrive after the swap catalog.
-        isInfoReady: !isExchangeCatalogPending && !isInfoCatalogPending,
-        reset,
-        defaultValues: initialValues,
-    });
 
     // Subscribe to blocks for Solana, since they are not fetched globally
     useSolanaSubscribeBlocks(account);

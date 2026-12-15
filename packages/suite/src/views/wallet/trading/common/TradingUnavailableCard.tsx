@@ -6,12 +6,14 @@ import { WarningIcon } from '@trezor/icons';
 type TradingUnavailableCardProps = {
     title: ReactNode;
     description: ReactNode;
+    children?: ReactNode;
     'data-testid'?: string;
 };
 
 export const TradingUnavailableCard = ({
     title,
     description,
+    children,
     'data-testid': dataTestId,
 }: TradingUnavailableCardProps) => (
     <Card
@@ -29,6 +31,7 @@ export const TradingUnavailableCard = ({
             <Paragraph typographyStyle="body-sm" color="contentSecondary" align="center">
                 {description}
             </Paragraph>
+            {!!children && <Column margin={{ top: 20 }}>{children}</Column>}
         </Column>
     </Card>
 );

@@ -16,7 +16,6 @@ import {
     type TradingExchangeType,
     type TradingFormAccountRootState,
     selectTradingSendAccount,
-    useIsTradingSectionCatalogLoading,
     useTradingExchangeBuySupportedCryptoIds,
     useTradingExchangeSellSupportedCryptoIds,
 } from '@suite-common/trading';
@@ -55,8 +54,6 @@ import { TradingReceiveAddress } from '../TradingSelectedOffer/TradingReceiveAdd
 
 export const TradingExchangeFormInputs = () => {
     const context = useTradingFormContext<TradingExchangeType>();
-
-    const isLoading = useIsTradingSectionCatalogLoading(context.type);
 
     const {
         type,
@@ -273,7 +270,7 @@ export const TradingExchangeFormInputs = () => {
 
             {receiveCryptoSelect && (
                 <TradingFormCard>
-                    {!isLoading && <TradingReceiveAddress />}
+                    <TradingReceiveAddress />
                     <TradingSelectedOfferProvider />
                     <TradingExchangeAllowanceDebug />
                 </TradingFormCard>

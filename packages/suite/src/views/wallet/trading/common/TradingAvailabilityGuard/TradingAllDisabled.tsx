@@ -7,7 +7,7 @@ import {
     selectAllTradingDisabledMessageContent,
 } from '@suite-common/message-system';
 
-import { TradingUnavailableCard } from './TradingUnavailableCard';
+import { TradingUnavailableCard } from '../TradingUnavailableCard';
 
 export const TradingAllDisabled = () => {
     const language = useSelector(selectLanguage);

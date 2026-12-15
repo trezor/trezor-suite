@@ -3,7 +3,7 @@ import { type TradingTypeWithConcierge } from '@suite-common/trading';
 
 import { useMessageSystemTrading } from '#src/hooks/suite/useMessageSystemTrading';
 
-import { TradingUnavailableCard } from './TradingUnavailableCard';
+import { TradingUnavailableCard } from '../TradingUnavailableCard';
 
 const typeTitles: Record<TradingTypeWithConcierge, TranslationKey> = {
     buy: 'TR_TRADING_DISABLED_TITLE_BUY',

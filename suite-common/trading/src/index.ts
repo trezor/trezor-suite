@@ -22,7 +22,6 @@ export * from './hooks/useDexExchangeTxSimulation';
 export * from './hooks/usePreferredCurrencyUsdThreshold';
 export * from './hooks/useBoundTradingAccount';
 export * from './hooks/useTradingProviders';
-export * from './hooks/useIsTradingSectionCatalogLoading';
 export * from './hooks/usePrefetchTradingCatalogs';
 export * from './tradeApi';
 export * from './reducers/buyReducer';

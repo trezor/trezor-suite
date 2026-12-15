@@ -7,7 +7,6 @@ import {
     createAssetNativeTokenOption,
     parseCryptoId,
     useTradingAssets,
-    useTradingCoins,
 } from '@suite-common/trading';
 import { type NetworkConfigWithoutTestnets } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -28,7 +27,6 @@ export function useTradingDefaultSellAsset({
 }: UseTradingDefaultSellAssetProps) {
     const findAccountOrToken = useTradingFindAccountOrToken();
     const { createAssetOptionFromCryptoId, resolveAssetTokenOption } = useTradingAssets();
-    const coins = useTradingCoins();
     const accountOrToken = useMemo(() => {
         if (!cryptoId || !accountKey) {
             return null;
@@ -39,8 +37,6 @@ export function useTradingDefaultSellAsset({
     const account = accountOrToken?.account ?? null;
 
     const defaultAsset: TradingAssetSellOption | undefined = useMemo(() => {
-        void coins;
-
         if (!accountOrToken || !cryptoId) {
             return undefined;
         }
@@ -68,7 +64,7 @@ export function useTradingDefaultSellAsset({
             ),
             accountKey: account.key,
         } satisfies TradingAssetSellOption;
-    }, [accountOrToken, coins, createAssetOptionFromCryptoId, cryptoId, resolveAssetTokenOption]);
+    }, [accountOrToken, createAssetOptionFromCryptoId, cryptoId, resolveAssetTokenOption]);
 
     return { account, defaultAsset };
 }

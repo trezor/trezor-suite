@@ -332,6 +332,16 @@ export const messages = defineMessages({
         defaultMessage:
             "Floating-rate offers may result in slight changes to the final amount due to market fluctuations, but they're typically higher, so you could receive more crypto.",
     },
+    TR_TRADING_CATALOG_ERROR_TITLE: {
+        defaultMessage: "It's not you, it's us.",
+        description:
+            'Title of the error shown in place of a trading form when its data fails to load',
+        id: 'TR_TRADING_CATALOG_ERROR_TITLE',
+    },
+    TR_TRADING_CATALOG_ERROR_DESCRIPTION: {
+        defaultMessage: 'Something went wrong. Try again in a moment.',
+        id: 'TR_TRADING_CATALOG_ERROR_DESCRIPTION',
+    },
     TR_TRADING_DISABLED_TITLE_BUY: {
         defaultMessage: 'Buy is temporarily unavailable',
         id: 'TR_TRADING_DISABLED_TITLE_BUY',
