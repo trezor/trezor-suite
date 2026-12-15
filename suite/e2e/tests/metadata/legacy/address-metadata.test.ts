@@ -23,8 +23,9 @@ test.describe(
         test(
             'google provider',
             { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-            async ({ page, metadataPage, walletPage }) => {
+            async ({ page, metadataPage, walletPage, dashboardPage }) => {
                 await test.step('Interact with accounts and metadata', async () => {
+                    await dashboardPage.closeLegacyNotification();
                     await walletPage.openAccount();
                     await walletPage.receiveButton.click();
                     await metadataPage.address.clickEditLabel(metadataAddress);
