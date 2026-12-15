@@ -297,7 +297,7 @@ describe('AssetDetailStakingBanner', () => {
         });
     });
 
-    it('stays visible while one of the accounts is not staking', async () => {
+    it('stays hidden when any account of the asset is already staking', async () => {
         const delegating = mockCardanoAccount('delegatingAda');
 
         await renderStakingBanner({
@@ -305,7 +305,7 @@ describe('AssetDetailStakingBanner', () => {
             stakingPositions: { [delegating.key]: [mockDelegation()] },
         });
 
-        expect(screen.getByText(exploreButtonLabel)).toBeTruthy();
+        expect(screen.queryByText(exploreButtonLabel)).toBeNull();
     });
 
     it('stays hidden once every account is staking', async () => {
