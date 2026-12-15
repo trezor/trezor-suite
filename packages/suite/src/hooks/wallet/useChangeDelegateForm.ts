@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { useFees } from '@suite/fees';
 import {
     getStakingContractAddress,
     selectBaseCurrency,
@@ -19,7 +20,6 @@ import { type ChangeDelegateFormState } from '#src/components/earn/forms/ChangeD
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
-import { useFees } from './form/useFees';
 import { useStakeCompose } from './form/useStakeCompose';
 import { type ChangeDelegateContextValues } from '../../components/earn/forms/ChangeDelegateFormContext';
 

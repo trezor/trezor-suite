@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { isFulfilled } from '@reduxjs/toolkit';
 
+import { useFees } from '@suite/fees';
 import { useMutation } from '@suite-common/react-query';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import {
@@ -22,8 +23,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { useCurrentRef, useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
-
-import { useFees } from '#src/hooks/wallet/form/useFees';
 
 type UseAllowanceComposeParams = {
     account: Account;

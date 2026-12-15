@@ -2,6 +2,8 @@ import { useCallback, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { AssetSymbol } from '@suite/assets';
+import { useComposedLevelsPlaceholder } from '@suite/fees';
+import { type FeesFormValues, useFees } from '@suite/fees';
 import { type TxSimulationEVMResult } from '@suite-common/tx-simulation';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
@@ -13,9 +15,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useComposedLevelsPlaceholder } from '#src/hooks/wallet/form/useComposedLevelsPlaceholder';
 import { useCustomFeeValidation } from '#src/hooks/wallet/form/useCustomFeeValidation';
-import { type FeesFormValues, useFees } from '#src/hooks/wallet/form/useFees';
 
 // Dapps and the yield builder pass the gas limit as a hex quantity; the gas limit input takes decimals.
 const toDecimalGasLimit = (gasLimit: string) => {

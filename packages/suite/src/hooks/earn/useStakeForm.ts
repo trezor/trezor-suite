@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
 import type { AmountLimitProps } from '@suite/amount';
+import { useFees } from '@suite/fees';
 import { selectIsStakingOperationPending } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -34,7 +35,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 
 import { type StakeContextValues } from '../../components/earn/forms/StakeFormContext';
-import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 export const StakeFormContext = createContext<StakeContextValues | null>(null);

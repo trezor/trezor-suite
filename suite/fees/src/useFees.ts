@@ -11,8 +11,6 @@ import {
 } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { type SendContextValues } from '#src/types/wallet/sendForm';
-
 export type FeesFormValues = Pick<
     FormState,
     | 'feeLimit'
@@ -29,7 +27,7 @@ interface Props<TFieldValues extends FeesFormValues> extends UseFormReturn<TFiel
     defaultValue?: FeeLevel['label'];
     feeInfo?: FeeInfo;
     onChange?: (prev?: FeeLevel['label'], current?: FeeLevel['label']) => void;
-    composeRequest?: SendContextValues['composeTransaction'];
+    composeRequest?: (field?: FieldPath<FormState>) => void;
     composedLevels?: PrecomposedLevels | PrecomposedLevelsCardano;
 }
 
@@ -128,10 +126,10 @@ export const useFees = <TFieldValues extends FeesFormValues>({
     const changeFeeLevel = (level: FeeLevel['label']) => {
         if (selectedFeeRef.current === level || !feeInfo) return;
 
-        let feePerUnit;
-        let feeLimit;
-        let maxPriorityFeePerGas;
-        let maxFeePerGas;
+        let nextFeePerUnit;
+        let nextFeeLimit;
+        let nextMaxPriorityFeePerGas;
+        let nextMaxFeePerGas;
         if (level === 'custom') {
             // switching to custom FeeLevel for the first time
             const currentLevel = feeInfo.levels.find(
@@ -143,14 +141,14 @@ export const useFees = <TFieldValues extends FeesFormValues>({
 
             const hasNoError = !baseFee && transactionInfo && transactionInfo.type !== 'error';
 
-            feePerUnit = hasNoError ? transactionInfo.feePerByte : currentLevel.feePerUnit;
-            feeLimit = getValues('estimatedFeeLimit') || currentLevel.feeLimit || '';
+            nextFeePerUnit = hasNoError ? transactionInfo.feePerByte : currentLevel.feePerUnit;
+            nextFeeLimit = getValues('estimatedFeeLimit') || currentLevel.feeLimit || '';
 
-            maxPriorityFeePerGas =
+            nextMaxPriorityFeePerGas =
                 hasNoError && 'maxPriorityFeePerGas' in transactionInfo
                     ? transactionInfo.maxPriorityFeePerGas
                     : currentLevel.maxPriorityFeePerGas;
-            maxFeePerGas =
+            nextMaxFeePerGas =
                 hasNoError && isEip1559(transactionInfo)
                     ? transactionInfo.maxFeePerGas
                     : currentLevel.maxFeePerGas;
@@ -163,32 +161,32 @@ export const useFees = <TFieldValues extends FeesFormValues>({
         ) {
             // switching from custom FeeLevel which has an error
             // error should be cleared and levels should be precomposed again
-            feePerUnit = '';
-            feeLimit = '';
+            nextFeePerUnit = '';
+            nextFeeLimit = '';
             clearErrors(['feePerUnit', 'feeLimit', 'maxPriorityFeePerGas', 'maxFeePerGas']);
             composeRequest?.();
         }
 
         setValue('selectedFee', level);
         // update local references
-        if (typeof feePerUnit === 'string') {
-            feePerUnitRef.current = feePerUnit;
-            setValue('feePerUnit', feePerUnit);
+        if (typeof nextFeePerUnit === 'string') {
+            feePerUnitRef.current = nextFeePerUnit;
+            setValue('feePerUnit', nextFeePerUnit);
         }
 
-        if (typeof feeLimit === 'string') {
-            feeLimitRef.current = feeLimit;
-            setValue('feeLimit', feeLimit);
+        if (typeof nextFeeLimit === 'string') {
+            feeLimitRef.current = nextFeeLimit;
+            setValue('feeLimit', nextFeeLimit);
         }
 
-        if (typeof maxPriorityFeePerGas === 'string') {
-            maxPriorityFeePerGasRef.current = maxPriorityFeePerGas;
-            setValue('maxPriorityFeePerGas', maxPriorityFeePerGas);
+        if (typeof nextMaxPriorityFeePerGas === 'string') {
+            maxPriorityFeePerGasRef.current = nextMaxPriorityFeePerGas;
+            setValue('maxPriorityFeePerGas', nextMaxPriorityFeePerGas);
         }
 
-        if (typeof maxFeePerGas === 'string') {
-            maxFeePerGasRef.current = maxFeePerGas;
-            setValue('maxFeePerGas', maxFeePerGas);
+        if (typeof nextMaxFeePerGas === 'string') {
+            maxFeePerGasRef.current = nextMaxFeePerGas;
+            setValue('maxFeePerGas', nextMaxFeePerGas);
         }
 
         // on change callback
