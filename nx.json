@@ -18,6 +18,9 @@
     "tui": {
         "autoExit": true
     },
+    // IMPORTANT: Treat remote cache outputs as untrusted. Never cache code that tests, tools or
+    // apps may execute, import or bundle, even in a later command. Prefer narrow output globs.
+    // Review package-level output overrides whenever adding or changing a cached target.
     "targetDefaults": {
         "build:lib": {
             // Compiling a package reads the type declarations (`libDev`) of the packages it imports,
@@ -30,7 +33,7 @@
                 "{workspaceRoot}/tsconfig.lib.json"
             ],
             "outputs": ["{projectRoot}/lib", "{projectRoot}/build"],
-            "cache": true
+            "cache": false
         },
         "type-check": {
             "dependsOn": [
@@ -45,7 +48,11 @@
                 "{workspaceRoot}/tsconfig.base.json",
                 "{workspaceRoot}/tsconfig.lib.json"
             ],
-            "outputs": ["{projectRoot}/libDev"],
+            "outputs": [
+                "{projectRoot}/libDev/**/*.d.{ts,mts,cts}",
+                "{projectRoot}/libDev/**/*.d.{ts,mts,cts}.map",
+                "{projectRoot}/libDev/**/tsconfig.tsbuildinfo"
+            ],
             "cache": true
         },
         "test:unit": {
@@ -81,11 +88,7 @@
                     "externalDependencies": ["eslint", "typescript-eslint", "typescript"]
                 }
             ],
-            "outputs": [
-                "{projectRoot}/.eslintcache",
-                "{projectRoot}/.eslintcache-type-aware",
-                "{projectRoot}/.eslintcache-all"
-            ],
+            "outputs": [],
             "cache": true
         },
         "lint:styles": {

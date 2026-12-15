@@ -98,9 +98,8 @@ jobs:
         id: eslint-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
         with:
-          # Nx restores a workspace's `.eslintcache*` only on a task cache hit, so on a miss a fresh
-          # runner lints the whole workspace from zero. This restores every workspace's cache file
-          # so ESLint relints only the files whose content changed.
+          # Nx caches the lint task result. When ESLint runs, these file caches let it reuse
+          # results for unchanged files.
           # The key ends in the commit SHA because a cache entry is immutable: without it only the
           # first run would save and every later run would start from that one snapshot. The
           # restore key takes the newest entry for the same toolchain instead.
