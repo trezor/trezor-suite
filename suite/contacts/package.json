@@ -23,6 +23,7 @@
         "@suite/address": "workspace:*",
         "@suite/debug": "workspace:*",
         "@suite/intl": "workspace:*",
+        "@suite/modal": "workspace:*",
         "@suite/settings": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/connect": "workspace:*",
@@ -30,10 +31,12 @@
         "@trezor/device-utils": "workspace:*",
         "@trezor/dom-utils": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/icons": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
+        "qrcode.react": "^4.2.0",
         "react": "19.3.0",
         "react-redux": "9.3.1"
     }
