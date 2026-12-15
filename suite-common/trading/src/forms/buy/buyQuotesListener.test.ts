@@ -11,7 +11,10 @@ import { buyFormActions } from './buyFormSlice';
 import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
-import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import {
+    type TradingBuyCatalog,
+    getTradingBuyCatalogQueryOptions,
+} from '../../queries/catalogs/useTradingBuyCatalogQuery';
 import {
     type QuoteRefetchingState,
     initialState as tradingInitialState,
@@ -327,4 +330,42 @@ it('sets the trade API key of the receive account before every quotes refetch', 
     expect(
         Math.min(...jest.mocked(tradingThunks.setTradeApiKeyThunk).mock.invocationCallOrder),
     ).toBeLessThan(Math.min(...jest.mocked(buyThunks.handleRequestThunk).mock.invocationCallOrder));
+});
+
+it('refetches quotes with the buy catalog in the query cache at the time of the refetch', async () => {
+    const queryClient = mockTradingQueryClient({ buyCatalog });
+    const store = createStore(queryClient);
+
+    store.dispatch(buyFormActions.opened());
+    jest.mocked(selectTradingQuoteRefetchingState).mockReturnValue(runningRefetching);
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+    queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, {
+        ...buyCatalog,
+        buyInfo: { ...buyCatalog.buyInfo, country: 'unknown' },
+    });
+
+    await jest.advanceTimersByTimeAsync(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000);
+
+    expect(buyThunks.handleRequestThunk).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            formValues: expect.objectContaining({ country: 'unknown' }),
+        }),
+    );
+});
+
+it('skips a quotes refetch while the form has no complete request', async () => {
+    const queryClient = mockTradingQueryClient({ buyCatalog });
+    const store = createStore(queryClient);
+
+    store.dispatch(buyFormActions.opened());
+    jest.mocked(selectTradingQuoteRefetchingState).mockReturnValue(runningRefetching);
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+    jest.mocked(getCachedBuyFormAsset).mockReturnValue(undefined);
+    jest.mocked(buyThunks.handleRequestThunk).mockClear();
+
+    await jest.advanceTimersByTimeAsync(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000);
+
+    expect(buyThunks.handleRequestThunk).not.toHaveBeenCalled();
 });

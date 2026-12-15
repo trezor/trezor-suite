@@ -123,7 +123,7 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
                 await api.delay(BUY_QUOTES_DEBOUNCE_MS);
             }
 
-            const fetchQuotes = async () => {
+            const fetchQuotes = async (quotesRequestProps: HandleBuyRequestThunkProps) => {
                 api.dispatch(
                     tradingThunks.setTradeApiKeyThunk({
                         account:
@@ -132,7 +132,9 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
                     }),
                 );
                 const input = selectBuyFormAmountInput(api.getState());
-                const quotesRequest = api.dispatch(buyThunks.handleRequestThunk(request));
+                const quotesRequest = api.dispatch(
+                    buyThunks.handleRequestThunk(quotesRequestProps),
+                );
                 const abortQuotesRequest = () => quotesRequest.abort();
                 api.signal.addEventListener('abort', abortQuotesRequest, { once: true });
                 const result = await api.pause(quotesRequest);
@@ -146,12 +148,16 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
                 }
             };
 
-            await fetchQuotes();
+            await fetchQuotes(request);
 
             while (selectTradingQuoteRefetchingState(api.getState()).status === 'running') {
                 await api.delay(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000);
-                api.dispatch(buyFormActions.quotesFetchStarted());
-                await fetchQuotes();
+                const refreshRequest = getQuotesRequest(api.getState());
+
+                if (refreshRequest) {
+                    api.dispatch(buyFormActions.quotesFetchStarted());
+                    await fetchQuotes(refreshRequest);
+                }
             }
         },
     });
