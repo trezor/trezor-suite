@@ -16,7 +16,6 @@ import {
     createUiEventMessage,
     createUiRequestMessage,
 } from '@trezor/connect-common';
-import { HD_HARDENED_PATH_PART } from '@trezor/crypto-utils';
 import { arrayPartition, getSynchronize, versionUtils } from '@trezor/utils';
 
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
@@ -24,14 +23,16 @@ import { AbstractMethod } from '../core/AbstractMethod';
 import { getCoinInfoOrThrow } from '../data/coinInfo';
 import { ENTROPY_CHECK_ETHEREUM_XPUB_PATH } from '../data/config';
 import type { AccountDescriptor } from '../device/DeviceCommands';
-import { deriveEthereumAddressFromXpub } from '../utils/ethereumAddressUtils';
+import {
+    ETHEREUM_XPUB_ADDRESS_N,
+    deriveEthereumAddressFromXpub,
+    getEthereumRelativePath,
+} from '../utils/ethereumAddressUtils';
 import { validatePath } from '../utils/pathUtils';
 import { getFirmwareRange, validateParams } from './common/paramsValidator';
 import { checkXPubWithHashes } from './firmware/calculateXPubHash';
 
 const ACCOUNT_LIMIT = 10;
-
-const ETHEREUM_XPUB_ADDRESS_N = validatePath(ENTROPY_CHECK_ETHEREUM_XPUB_PATH);
 
 type CardanoDerivation = (typeof CARDANO_DERIVATIONS)[keyof typeof CARDANO_DERIVATIONS];
 
@@ -74,15 +75,6 @@ const isSingleAccountType = (account: AccountTypeItem) => !account.path.includes
 
 // TODO use substituteBip43Path from wallet-utils somehow
 const substituteBip43Path = (path: string, index: number) => path.replace('i', String(index));
-
-/** Path relative to `m/44'/60'/0'`, or undefined if the path is not its non-hardened descendant. */
-const getEthereumRelativePath = (addressN: number[]) => {
-    const isUnderEthereumXPub = ETHEREUM_XPUB_ADDRESS_N.every((part, i) => addressN[i] === part);
-    const relativePath = addressN.slice(ETHEREUM_XPUB_ADDRESS_N.length);
-    const isNonHardened = relativePath.every(part => part < HD_HARDENED_PATH_PART);
-
-    return isUnderEthereumXPub && isNonHardened ? relativePath : undefined;
-};
 
 type CheckEthereumEntropyParams = {
     address: string;

@@ -5,6 +5,11 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { HD_HARDENED_PATH_PART } from '@trezor/crypto-utils';
 import { bip32 } from '@trezor/utxo-lib';
 
+import { validatePath } from './pathUtils';
+import { ENTROPY_CHECK_ETHEREUM_XPUB_PATH } from '../data/config';
+
+export const ETHEREUM_XPUB_ADDRESS_N = validatePath(ENTROPY_CHECK_ETHEREUM_XPUB_PATH);
+
 const ADDRESS_BYTE_LENGTH = 20;
 
 /**
@@ -28,4 +33,13 @@ export const deriveEthereumAddressFromXpub = (xpub: string, relativePath: number
     const publicKeyHash = keccak_256(uncompressedPublicKey.subarray(1));
 
     return `0x${bytesToHex(publicKeyHash.subarray(-ADDRESS_BYTE_LENGTH))}`;
+};
+
+/** Path relative to `m/44'/60'/0'`, or undefined if the path is not its non-hardened descendant. */
+export const getEthereumRelativePath = (addressN: number[]) => {
+    const isUnderEthereumXPub = ETHEREUM_XPUB_ADDRESS_N.every((part, i) => addressN[i] === part);
+    const relativePath = addressN.slice(ETHEREUM_XPUB_ADDRESS_N.length);
+    const isNonHardened = relativePath.every(part => part < HD_HARDENED_PATH_PART);
+
+    return isUnderEthereumXPub && isNonHardened ? relativePath : undefined;
 };
