@@ -66,7 +66,10 @@ export const createEthereumEverstakePooledProduct = ({
         planEthereumEverstakePooledOperation({ ...params, productId: descriptor.id, deployment });
 
     const composeStep = (params: ComposeStepParams) =>
-        composeEthereumEverstakePooledStep({ ...params, deployment, sdkSource }, deps);
+        composeEthereumEverstakePooledStep(
+            { ...params, deployment, sdkSource, limits: descriptor.limits },
+            deps,
+        );
 
     const signStep = (params: SignStepParams) =>
         signEthereumEverstakePooledStep({ ...params, deployment, sdkSource }, deps);

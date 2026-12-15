@@ -51,6 +51,10 @@ export const stakingErrorFeeLevelSchema = z.strictObject({
         })
         .nullable(),
     isAccountStale: z.literal(true).optional(),
+    /** What the level would cost, when it was priced and only the balance falls short. */
+    fee: stakingAmountSchema.optional(),
+    /** The amount the balance can pay at this level's fee, for the form's Max to compose again. */
+    max: stakingAmountSchema.optional(),
 });
 
 export type StakingErrorFeeLevel = z.infer<typeof stakingErrorFeeLevelSchema>;

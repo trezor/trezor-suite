@@ -164,12 +164,13 @@ describe('composeEvmContractCall', () => {
         });
     });
 
-    it('marks a level the available balance cannot pay', async () => {
+    it('marks a level the available balance cannot pay, keeping the fee it would cost', async () => {
         const composed = await compose(createDeps(), {
             account: mockStakingAccount({ availableBalance: '1001000000000000000' }),
         });
 
         expect(composed.feeLevels.low).toMatchObject({ type: 'final' });
+        // 2.1 gwei at 520 000 gas, which the product sizes its Max from.
         expect(composed.feeLevels.normal).toEqual({
             type: 'error',
             error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
@@ -177,6 +178,7 @@ describe('composeEvmContractCall', () => {
                 id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
                 values: { networkDisplaySymbol: 'ETH' },
             },
+            fee: '1092000000000000',
         });
     });
 

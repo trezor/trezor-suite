@@ -3,13 +3,15 @@ import {
     type ComposedStakingStep,
     STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
+    type StakingFeeLevels,
+    type StakingProductLimits,
 } from '@suite-common/earn-staking-common';
 import {
     Calldata,
     STAKE_GAS_LIMIT_RESERVE,
     UNSTAKE_INTERCHANGES,
 } from '@trezor/network-ethereum-suite-common';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, typedObjectTransformValues } from '@trezor/utils';
 
 import { verifyEverstakeCalldata } from './calldata';
 import { type EverstakePoolDeployment } from './deployments';
@@ -19,6 +21,7 @@ import {
 } from './types';
 import { composeEvmContractCall } from '../../../kits/evm/compose';
 import { type EvmContractCall, type EvmKitBlockchainDep } from '../../../kits/evm/types';
+import { getMaxStakeAmountAfterFee } from '../../../utils/getMaxStakeAmount';
 import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
 
 const encode = (result: { isValid: boolean; data: string | null }): string => {
@@ -71,9 +74,32 @@ export const buildEverstakeContractCall = ({
     }
 };
 
+type GetStakeFeeLevelsParams = {
+    feeLevels: StakingFeeLevels;
+    availableBalance: string;
+    limits: StakingProductLimits;
+};
+
+// A level the balance cannot pay keeps its fee, so it gets a max too: the form composes that
+// amount again, as Max from the amount bounds leaves nothing for the fee.
+const getStakeFeeLevels = ({
+    feeLevels,
+    availableBalance,
+    limits,
+}: GetStakeFeeLevelsParams): StakingFeeLevels =>
+    typedObjectTransformValues(feeLevels, level =>
+        level?.fee === undefined
+            ? level
+            : {
+                  ...level,
+                  max: getMaxStakeAmountAfterFee({ availableBalance, fee: level.fee, limits }),
+              },
+    );
+
 export type ComposeEthereumEverstakePooledStepParams = ComposeStepParams & {
     deployment: EverstakePoolDeployment;
     sdkSource: string;
+    limits: StakingProductLimits;
 };
 
 // The review shows the amount of the operation, which an unstake carries in its calldata and a
@@ -86,6 +112,7 @@ export const composeEthereumEverstakePooledStep = async (
         customFee,
         deployment,
         sdkSource,
+        limits,
     }: ComposeEthereumEverstakePooledStepParams,
     deps: EvmKitBlockchainDep,
 ): Promise<ComposedStakingStep> => {
@@ -99,5 +126,14 @@ export const composeEthereumEverstakePooledStep = async (
         deps,
     );
 
-    return { ...composed, outputs: [{ address: call.to, amount: payload.amount }] };
+    const feeLevels =
+        payload.kind === 'stake'
+            ? getStakeFeeLevels({
+                  feeLevels: composed.feeLevels,
+                  availableBalance: account.availableBalance,
+                  limits,
+              })
+            : composed.feeLevels;
+
+    return { ...composed, feeLevels, outputs: [{ address: call.to, amount: payload.amount }] };
 };

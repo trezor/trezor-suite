@@ -153,6 +153,7 @@ const priceLevel = ({
                 id: COMMON_PRECOMPOSE_ERRORS.AMOUNT_NOT_ENOUGH_CURRENCY_FEE,
                 values: { networkDisplaySymbol },
             },
+            fee: toStakingAmount(fee),
         };
     }
 

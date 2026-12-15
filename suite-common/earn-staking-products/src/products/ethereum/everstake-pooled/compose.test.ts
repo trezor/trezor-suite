@@ -16,12 +16,21 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { ok } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { buildEverstakeContractCall, composeEthereumEverstakePooledStep } from './compose';
+import {
+    type ComposeEthereumEverstakePooledStepParams,
+    buildEverstakeContractCall,
+    composeEthereumEverstakePooledStep,
+} from './compose';
 import { getEverstakePoolDeployment } from './deployments';
+import { createEthereumEverstakePooledProductDescriptor } from './descriptor';
 import { type EthereumEverstakePooledStepPayload } from './types';
 import { type EvmKitBlockchainDep } from '../../../kits/evm/types';
 
 const deployment = getEverstakePoolDeployment(asNetworkSymbol('eth'));
+const { limits } = createEthereumEverstakePooledProductDescriptor({
+    networkSymbol: asNetworkSymbol('eth'),
+    deployment,
+});
 const amount = stakingAmountSchema.parse('1000000000000000000');
 const SOURCE = '111';
 
@@ -50,7 +59,11 @@ const createDeps = () => {
     };
 };
 
-const compose = (payload: EthereumEverstakePooledStepPayload, deps = createDeps()) =>
+const compose = (
+    payload: EthereumEverstakePooledStepPayload,
+    deps = createDeps(),
+    overrides: Partial<ComposeEthereumEverstakePooledStepParams> = {},
+) =>
     composeEthereumEverstakePooledStep(
         {
             account: mockStakingAccount(),
@@ -63,6 +76,8 @@ const compose = (payload: EthereumEverstakePooledStepPayload, deps = createDeps(
             stepOptions: {},
             deployment,
             sdkSource: SOURCE,
+            limits,
+            ...overrides,
         },
         deps,
     );
@@ -151,6 +166,78 @@ describe('composeEthereumEverstakePooledStep', () => {
         expect(withdraw.outputs).toEqual([{ address: deployment.accountingAddress, amount }]);
     });
 
+    it("puts on each stake level the most the balance can stake after that level's fee", async () => {
+        // 1.5 ETH available; 20 gwei at 300 000 gas plus the 220 000 reserve is a 0.0104 ETH fee.
+        const composed = await compose({ kind: 'stake', amount }, createDeps(), {
+            account: mockStakingAccount({ availableBalance: '1500000000000000000' }),
+            feeInfo: mockStakingFeeInfo({ levels: [{ label: 'normal', feePerUnit: '20' }] }),
+            customFee: { feePerUnit: '10' },
+        });
+
+        expect(composed.feeLevels.normal).toMatchObject({
+            type: 'final',
+            fee: '10400000000000000',
+            max: '1484600000000000000',
+        });
+        expect(composed.feeLevels.custom).toMatchObject({
+            type: 'final',
+            fee: '5200000000000000',
+            max: '1489800000000000000',
+        });
+    });
+
+    it('puts the max on a stake level the balance cannot pay, and that max composes', async () => {
+        // 1.5 ETH available, so the amount bounds offer 1.495 ETH, which leaves nothing for the
+        // 0.0104 ETH fee at 20 gwei: the level stays unsignable and names the amount that fits.
+        const account = mockStakingAccount({ availableBalance: '1500000000000000000' });
+        const feeInfo = mockStakingFeeInfo({ levels: [{ label: 'normal', feePerUnit: '20' }] });
+
+        const boundsMax = await compose(
+            { kind: 'stake', amount: stakingAmountSchema.parse('1495000000000000000') },
+            createDeps(),
+            { account, feeInfo },
+        );
+
+        expect(boundsMax.feeLevels.normal).toMatchObject({
+            type: 'error',
+            error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+            fee: '10400000000000000',
+            max: '1484600000000000000',
+        });
+
+        const levelMax = await compose(
+            { kind: 'stake', amount: stakingAmountSchema.parse('1484600000000000000') },
+            createDeps(),
+            { account, feeInfo },
+        );
+
+        expect(levelMax.feeLevels.normal).toMatchObject({
+            type: 'final',
+            totalSpent: '1495000000000000000',
+            max: '1484600000000000000',
+        });
+    });
+
+    it('puts no max on a custom level refused before it is priced', async () => {
+        const composed = await compose({ kind: 'stake', amount }, createDeps(), {
+            customFee: { feePerUnit: '5', maxFeePerGas: '5', maxPriorityFeePerGas: '6' },
+        });
+
+        expect(composed.feeLevels.custom).toEqual({
+            type: 'error',
+            error: 'CUSTOM_PRIORITY_HIGHER_THAN_MAX',
+            errorMessage: { id: 'CUSTOM_PRIORITY_HIGHER_THAN_MAX' },
+        });
+    });
+
+    it('leaves the max off an unstake and a withdrawal, whose amount the position fixes', async () => {
+        const unstake = await compose({ kind: 'unstake', amount });
+        const withdraw = await compose({ kind: 'withdraw', amount });
+
+        expect(unstake.feeLevels.normal).toMatchObject({ type: 'final', max: null });
+        expect(withdraw.feeLevels.normal).toMatchObject({ type: 'final', max: null });
+    });
+
     it('refuses calldata that does not verify as the plan, before estimating its gas', async () => {
         const deps = createDeps();
         // An encoder that attributes the stake to another source.
@@ -178,6 +265,7 @@ describe('composeEthereumEverstakePooledStep', () => {
                     stepOptions: {},
                     deployment,
                     sdkSource: SOURCE,
+                    limits,
                 },
                 createDeps(),
             ),
