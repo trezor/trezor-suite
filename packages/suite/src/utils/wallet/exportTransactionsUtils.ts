@@ -5,7 +5,7 @@ import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { trezorLogo } from '@suite-common/suite-constants';
 import { type TokenDefinitions, isPhishingTransaction } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
 import { subtypeToStakeTypeMap } from '@suite-common/wallet-core';
 import {
     type ExportFileType,
@@ -21,7 +21,7 @@ import {
     isNftTokenTransfer,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
-import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import type { BaseCurrencyCode, TransferType } from '@trezor/blockchain-link-types';
 import { type TransactionTarget } from '@trezor/connect';
 import { fromWei, getEffectiveGasPrice } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
@@ -151,6 +151,7 @@ const prepareContent = (
     historicFiatRates?: RatesByTimestamps,
 ): Fields[] => {
     const { transactions, symbol, baseCurrencyCode } = data;
+    const isEvm = getNetworkType(symbol) === 'ethereum';
 
     return transactions
         .filter(
@@ -180,7 +181,13 @@ const prepareContent = (
             const roundedTimestamp = roundTimestampToNearestPastHour(t.blockTime as Timestamp);
             const historicRate = historicFiatRates?.[fiatRateKey]?.[roundedTimestamp];
 
-            let hasFeeBeenAlreadyUsed = t.type === 'recv'; // TODO: use similar logic as in TransactionItem
+            const hasOwnedInput = isEvm && t.details.vin.some(input => input.isAccountOwned);
+            // An outgoing token transfer can be initiated (and paid for) by someone else.
+            let hasFeeBeenAlreadyUsed = isEvm ? !hasOwnedInput : t.type === 'recv';
+            const getLegType = (type: TransferType) =>
+                isEvm && t.type !== 'failed' && type !== 'unknown'
+                    ? type.toUpperCase()
+                    : sharedData.type;
             let tokens: Array<Fields | null> = [];
             let internalTransfers: Array<Fields | null> = [];
             let targets: Array<Fields | null> = [];
@@ -203,6 +210,10 @@ const prepareContent = (
                     }
                     const targetData = {
                         ...sharedData,
+                        type:
+                            !hasOwnedInput && target.isAccountTarget
+                                ? getLegType('recv')
+                                : sharedData.type,
                         fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
                         feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: target.isAddress ? (target.addresses[0] ?? '') : '', // SENT - it is destination address, RECV - it is MY address
@@ -234,6 +245,7 @@ const prepareContent = (
 
                     const tokenData = {
                         ...sharedData,
+                        type: getLegType(token.type),
                         fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
                         feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: token.to || '', // SENT - it is destination address, RECV - it is MY address
@@ -251,8 +263,15 @@ const prepareContent = (
 
             if (t.internalTransfers.length > 0) {
                 internalTransfers = t.internalTransfers.map(internal => {
+                    // The parser retains staking pool-to-treasury traces for staking calculations.
+                    // They do not move funds into or out of this account.
+                    if (isEvm && internal.type === 'external') {
+                        return null;
+                    }
+
                     const internalTransferData = {
                         ...sharedData,
+                        type: getLegType(internal.type === 'external' ? 'unknown' : internal.type),
                         fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
                         feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: internal.to || '', // SENT - it is destination address, RECV - it is MY address
