@@ -133,7 +133,9 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         try {
             await deps.bluetoothManager.connectDevice({ deviceId });
         } catch {
-            // The transport reports errors and pairing cancellation through connection events.
+            // The manager reports expected failures as connection events, so this one is a bug.
+            // The error itself is not logged, it can contain the device id.
+            console.error('BluetoothService', 'Unexpected connection failure');
         } finally {
             state.connectingDeviceIds.delete(deviceId);
         }

@@ -350,11 +350,15 @@ describe(createBluetoothService.name, () => {
         advertise([{ ...nearby, manufacturerData: [1, 0, 6] }]);
         expect(manager.connectDevice).not.toHaveBeenCalled();
 
-        manager.connectDevice.mockRejectedValueOnce(new Error('Connection failed'));
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        manager.connectDevice.mockRejectedValueOnce(new Error(known.id));
         advertise([nearby]);
         advertise([nearby]);
         await service.connect(known.id);
         expect(manager.connectDevice).toHaveBeenCalledTimes(1);
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(consoleError.mock.calls)).not.toContain(known.id);
+        consoleError.mockRestore();
         await service.connect(known.id);
         expect(manager.connectDevice).toHaveBeenCalledTimes(2);
         dispose();
