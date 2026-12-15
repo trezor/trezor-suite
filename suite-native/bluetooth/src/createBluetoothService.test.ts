@@ -153,6 +153,30 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
+    it('lets a remounted pairing screen inherit the permission request still in flight', async () => {
+        const { service, activity, deps, store, dispose } = setup('denied');
+        await activity(true);
+        let deny: () => void = () => {};
+        deps.queryPermission.mockReturnValueOnce(
+            new Promise(resolve => {
+                deny = () => resolve('denied');
+            }),
+        );
+        const leaveFirst = service.startPairing(mock());
+        leaveFirst();
+        const leave = service.startPairing(mock());
+        deny();
+        await waitFor(() => expect(store.getState().bluetooth.permissionStatus).toBe('denied'));
+        await activity(false);
+        await activity(true);
+        expect(deps.queryPermission.mock.calls).toEqual([['check'], ['request'], ['check']]);
+
+        leave();
+        service.startPairing(mock());
+        expect(deps.queryPermission.mock.calls.at(-1)).toEqual(['request']);
+        dispose();
+    });
+
     it('ignores a stale permission check that resolves after a grant', async () => {
         const { manager, service, activity, deps, store, dispose } = setup();
         let deny: () => void = () => {};
@@ -273,6 +297,46 @@ describe(createBluetoothService.name, () => {
         expect(onConnection.mock.calls).toEqual([['pairing-canceled'], ['pairing-error']]);
         expect(deps.reportDevicePaired).toHaveBeenCalledTimes(1);
         leave();
+        dispose();
+    });
+
+    it('subscribes once when started again and stops only on the latest dispose', async () => {
+        const { service, deps, manager, powerOn, setKnownDevices, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        const latestOnConnection = mock<() => void>();
+        const disposeLatest = service.start(latestOnConnection);
+        expect(deps.subscribe).toHaveBeenCalledTimes(1);
+        expect(deps.observeAppActivity).toHaveBeenCalledTimes(1);
+
+        dispose();
+        expect(manager.stopDeviceScan).not.toHaveBeenCalled();
+        manager.onDeviceConnectionStatusChange.mock.calls[0]![0]({
+            deviceId: known.id,
+            connectionStatus: { type: 'pairing-canceled' },
+        });
+        expect(latestOnConnection).toHaveBeenCalledWith('pairing-canceled');
+
+        disposeLatest();
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the latest pairing screen win and ignores leaving an earlier one', async () => {
+        const { service, manager, powerOn, dispose } = setup();
+        await powerOn();
+        const earlierStatus = mock<() => void>();
+        const leaveEarlier = service.startPairing(earlierStatus);
+        const latestStatus = mock<() => void>();
+        const leaveLatest = service.startPairing(latestStatus);
+        expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
+
+        leaveEarlier();
+        expect(manager.stopDeviceScan).not.toHaveBeenCalled();
+        manager.startDeviceScan.mock.calls[0]![0].onError('location-disabled');
+        expect(earlierStatus).not.toHaveBeenCalledWith('location-disabled');
+        expect(latestStatus).toHaveBeenCalledWith('location-disabled');
+
+        leaveLatest();
         dispose();
     });
 });

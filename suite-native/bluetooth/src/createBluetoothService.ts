@@ -37,7 +37,15 @@ export type BluetoothServiceDeps = DispatchDep & {
 };
 
 export type BluetoothService = {
+    /**
+     * Starts discovery and auto-connect for the app. Starting again while running only replaces
+     * the listener; the earlier unsubscribe becomes a no-op and the latest one stops the service.
+     */
     start: (listener: ConnectionListener) => Unsubscribe;
+    /**
+     * Registers the open pairing screen. The latest call wins: it replaces the listener, and the
+     * unsubscribe of an earlier call becomes a no-op.
+     */
     startPairing: (listener: PairingListener) => Unsubscribe;
     requestPermission: () => Promise<void>;
     remove: (id: BluetoothDeviceId) => void;
@@ -66,8 +74,9 @@ type BluetoothServiceState = {
     // Bumped by every scan start and stop; an error from an older scan is stale.
     scanId: number;
     connectingDeviceIds: Set<BluetoothDeviceId>;
-    onConnection?: ConnectionListener;
-    onPairingStatus?: PairingListener;
+    // The session objects identify the latest start and startPairing calls.
+    appSession?: { onConnection: ConnectionListener; stop: Unsubscribe };
+    pairingSession?: { onPairingStatus: PairingListener };
     unsubscribeAdapter?: Unsubscribe;
 };
 
@@ -124,7 +133,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             hasPermission: permission === 'granted',
             isAdapterEnabled: adapter === 'enabled',
             hasScanFailed: state.scanPhase === 'failed',
-            isPairingActive: state.onPairingStatus !== undefined,
+            isPairingActive: state.pairingSession !== undefined,
             hasKnownDevices,
         });
         if (!isScanNeeded) {
@@ -143,7 +152,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
                 if (isStaleScan) return;
 
                 stopScan('failed');
-                if (reason === 'location-disabled') state.onPairingStatus?.(reason);
+                if (reason === 'location-disabled') state.pairingSession?.onPairingStatus(reason);
             },
         });
     };
@@ -162,7 +171,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     };
 
     const updatePairingScreen = () => {
-        const { onPairingStatus } = state;
+        const onPairingStatus = state.pairingSession?.onPairingStatus;
         if (!onPairingStatus || !state.isAppActive || state.permissionQueryPhase !== 'idle') return;
 
         const { permission, adapter } = deps.getDiscovery();
@@ -187,7 +196,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         if (type === 'connected' || type === 'paired') {
             deps.reportDevicePaired();
         } else if (type === 'pairing-canceled' || type === 'pairing-error') {
-            state.onConnection?.(type);
+            state.appSession?.onConnection(type);
         }
     };
 
@@ -255,7 +264,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     const shouldRequestPermission = () =>
         state.isAppActive &&
         state.permissionQueryPhase === 'idle' &&
-        state.onPairingStatus !== undefined &&
+        state.pairingSession !== undefined &&
         !state.hasRequestedPermission &&
         deps.getDiscovery().permission === 'denied';
 
@@ -277,8 +286,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         syncDiscovery();
     };
 
-    const start: BluetoothService['start'] = listener => {
-        state.onConnection = listener;
+    const startApp = (): Unsubscribe => {
         let previous = deps.getDiscovery();
         const unsubscribe = deps.subscribe(() => {
             const current = deps.getDiscovery();
@@ -306,14 +314,28 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             // Makes a permission query still in flight stale.
             state.permissionQueryId++;
             state.permissionQueryPhase = 'idle';
-            state.onConnection = undefined;
             stopScan();
             detachAdapter();
         };
     };
 
-    const startPairing: BluetoothService['startPairing'] = listener => {
-        state.onPairingStatus = listener;
+    const start: BluetoothService['start'] = onConnection => {
+        const session = { onConnection, stop: state.appSession?.stop ?? startApp() };
+        state.appSession = session;
+
+        return () => {
+            if (state.appSession !== session) return;
+
+            state.appSession = undefined;
+            session.stop();
+        };
+    };
+
+    const startPairing: BluetoothService['startPairing'] = onPairingStatus => {
+        const session = { onPairingStatus };
+        state.pairingSession = session;
+        // A screen that replaces the previous one right away, e.g. a remount, inherits its request.
+        if (state.permissionQueryPhase !== 'requesting') state.hasRequestedPermission = false;
         resetFailedScan();
         if (shouldRequestPermission()) {
             void requestPermission();
@@ -323,10 +345,9 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         }
 
         return () => {
-            if (state.onPairingStatus !== listener) return;
+            if (state.pairingSession !== session) return;
 
-            state.onPairingStatus = undefined;
-            state.hasRequestedPermission = false;
+            state.pairingSession = undefined;
             syncScan();
         };
     };
