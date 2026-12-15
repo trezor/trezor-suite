@@ -59,11 +59,12 @@ export const selectKnownConnectableBluetoothDevices = createMemoizedSelector(
     (nearbyBluetoothDevices, knownBluetoothDevices, autoConnectPolicy) =>
         returnStableArrayIfEmpty(
             nearbyBluetoothDevices.filter(
-                ({ id, manufacturerData, connectionStatus }) =>
+                ({ id, manufacturerData, connectionStatus, isStale }) =>
                     knownBluetoothDevices.some(knownDevice => knownDevice.id === id) &&
                     autoConnectPolicy[id]?.type !== 'autoconnect-disabled' &&
                     manufacturerData.filterPolicy?.pairing !== true &&
-                    connectionStatus.type === 'disconnected',
+                    connectionStatus.type === 'disconnected' &&
+                    !isStale,
             ),
         ),
 );

@@ -223,6 +223,19 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
+    it('forgets idle devices only when the scan is no longer needed', async () => {
+        const { service, manager, activity, powerOn, dispose } = setup();
+        await powerOn();
+        const leave = service.startPairing(mock());
+        await activity(false);
+        expect(manager.stopDeviceScan).toHaveBeenLastCalledWith({ forgetIdleDevices: false });
+
+        await activity(true);
+        leave();
+        expect(manager.stopDeviceScan).toHaveBeenLastCalledWith({ forgetIdleDevices: true });
+        dispose();
+    });
+
     it('resumes a failed pairing scan and ignores errors from the previous scan', async () => {
         const { service, manager, powerOn, activity, dispose } = setup();
         await powerOn();

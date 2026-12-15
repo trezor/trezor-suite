@@ -122,7 +122,12 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         if (!wasRunning) return;
 
         state.scanId++;
-        void deps.bluetoothManager.stopDeviceScan();
+        // A scan that is no longer needed while Bluetooth is ready forgets idle devices. A scan
+        // that is only suspended, e.g. in the background, keeps them visible, e.g. on the open
+        // device list.
+        void deps.bluetoothManager.stopDeviceScan({
+            forgetIdleDevices: nextPhase === 'stopped' && canConnect(),
+        });
     };
 
     const syncScan = () => {

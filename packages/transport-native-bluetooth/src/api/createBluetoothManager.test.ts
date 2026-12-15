@@ -19,7 +19,7 @@ const expectRedactedLog = () => {
 
 const setup = () => {
     const native = {
-        onStateChange: jest.fn(() => ({ remove: jest.fn() })),
+        onStateChange: jest.fn((_listener: (state: string) => void) => ({ remove: jest.fn() })),
         onDeviceDisconnected: jest.fn().mockImplementation(() => ({ remove: jest.fn() })),
         devices: jest.fn().mockResolvedValue([]),
         connectedDevices: jest.fn().mockResolvedValue([]),
@@ -110,6 +110,94 @@ describe(createBluetoothManager.name, () => {
         expect(otherListener).not.toHaveBeenCalled();
         await manager.stopDeviceScan();
         expect(jest.getTimerCount()).toBe(0);
+    });
+
+    describe('nearby devices without a running scan', () => {
+        const setupScan = async () => {
+            const context = setup();
+            const nearby: string[][] = [];
+            context.manager.onNearbyDevicesChange(devices =>
+                nearby.push(devices.map(device => device.id)),
+            );
+            const startScan = () =>
+                context.manager.startDeviceScan({ isKnownDevice: () => true, onError: jest.fn() });
+            const advertise = (id: string) =>
+                context.native.startDeviceScan.mock.calls.at(-1)?.[2](null, {
+                    id,
+                    localName: null,
+                });
+            await startScan();
+
+            return { ...context, nearby, startScan, advertise };
+        };
+
+        it('keeps idle devices stale on a suspended scan until a fresh advertisement', async () => {
+            jest.useFakeTimers();
+            const { manager, startScan, advertise } = await setupScan();
+            const published: Array<Array<{ id: string; isStale?: boolean }>> = [];
+            manager.onNearbyDevicesChange(devices => published.push(devices));
+            advertise('known');
+            await manager.stopDeviceScan();
+            expect(published.at(-1)).toEqual([
+                expect.objectContaining({ id: 'known', isStale: true }),
+            ]);
+
+            // A resumed scan gives the stale device the usual time to advertise again.
+            await jest.advanceTimersByTimeAsync(10 * 60_000);
+            await startScan();
+            await jest.advanceTimersByTimeAsync(2_000);
+            expect(published).toHaveLength(2);
+            advertise('known');
+            expect(published.at(-1)).toEqual([expect.objectContaining({ id: 'known' })]);
+            expect(published.at(-1)?.[0]?.isStale).toBeUndefined();
+
+            await manager.stopDeviceScan();
+            await startScan();
+            await jest.advanceTimersByTimeAsync(3_000);
+            expect(published.at(-1)).toEqual([]);
+            await manager.stopDeviceScan();
+        });
+
+        it('forgets idle devices on a scan that is no longer needed', async () => {
+            const { manager, nearby, startScan, advertise } = await setupScan();
+            advertise('known');
+            await manager.stopDeviceScan({ forgetIdleDevices: true });
+            expect(nearby).toEqual([['known'], []]);
+
+            await startScan();
+            advertise('known');
+            expect(nearby.at(-1)).toEqual(['known']);
+            await manager.stopDeviceScan();
+        });
+
+        it('keeps a connected device when the scan stops', async () => {
+            const { manager, native, nearby, advertise } = await setupScan();
+            const { device } = createDevice();
+            native.connectToDevice.mockResolvedValue(device);
+            advertise('idle');
+            advertise(device.id);
+            await manager.connectDevice({ deviceId: device.id });
+            await manager.stopDeviceScan({ forgetIdleDevices: true });
+            expect(nearby.at(-1)).toEqual([device.id]);
+        });
+
+        it('shows an unchanged device again after the adapter was turned off and on', async () => {
+            const { manager, native, nearby, startScan, advertise } = await setupScan();
+            const adapter = jest.fn();
+            manager.onAdapterStatusChange(adapter);
+            const changeState = native.onStateChange.mock.calls[0]![0];
+            advertise('known');
+
+            changeState('PoweredOff');
+            expect(nearby.at(-1)).toEqual([]);
+            expect(adapter).toHaveBeenLastCalledWith(false);
+            await manager.stopDeviceScan();
+            changeState('PoweredOn');
+            await startScan();
+            advertise('known');
+            expect(nearby.at(-1)).toEqual(['known']);
+            await manager.stopDeviceScan();
+        });
     });
 
     it('shares the connection with readers and removes the advertisement before reporting disconnection', async () => {

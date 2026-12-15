@@ -31,6 +31,9 @@ export interface BluetoothDevice {
     manufacturerData: number[];
     lastUpdatedTimestamp: number;
     connectionStatus: DeviceConnectionStatus;
+    // An idle device that has not advertised since its scan stopped, e.g. in the background. It
+    // stays visible, but it must not be connected to automatically until it advertises again.
+    isStale?: boolean;
 }
 
 export type IsKnownDevice = (id: DeviceId) => boolean;

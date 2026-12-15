@@ -50,6 +50,12 @@ type StartDeviceScanParams = {
     onError: (reason: 'location-disabled' | 'scan-failed') => void;
 };
 
+type StopDeviceScanParams = {
+    // Whether idle devices are dropped right away instead of being kept as stale until a scan
+    // starts again, e.g. when the scan is no longer needed rather than only suspended.
+    forgetIdleDevices?: boolean;
+};
+
 type Subscribe<T> = (listener: (event: T) => void) => Subscription;
 
 type Connection = {
@@ -65,7 +71,7 @@ export type BluetoothManager = {
     onDevicePushNotification: Subscribe<DevicePushNotificationEvent>;
     onDeviceBatteryLevelChange: Subscribe<DeviceBatteryLevelChangeEvent>;
     startDeviceScan: (params: StartDeviceScanParams) => Promise<void>;
-    stopDeviceScan: () => Promise<void>;
+    stopDeviceScan: (params?: StopDeviceScanParams) => Promise<void>;
     connectDevice: (params: { deviceId: DeviceId; timeoutMs?: number }) => Promise<void>;
     isDeviceConnected: (deviceId: DeviceId) => boolean;
     getConnectedDeviceIds: () => DeviceId[];
@@ -140,6 +146,8 @@ export const createBluetoothManager = (
     // status again before the previous status is published, e.g. by auto-connecting to the device.
     const statusRevisions = new Map<DeviceId, number>();
     let removalTimer: TimerId | undefined;
+    // Stale devices get the same time to advertise again after a scan starts as any other device.
+    let scanStartedAt = 0;
     let scanQueue = Promise.resolve();
     // Bumped by every scan start and stop. A start still waiting in the queue, or the callback of a
     // scan stopped since, belongs to an outdated generation and must not touch nearby devices.
@@ -202,18 +210,43 @@ export const createBluetoothManager = (
         nearbyDevices = nearbyDevices.map(nearby => (nearby.id === next.id ? next : nearby));
         if (previous.connectionStatus.type === 'connection-error' && !isRetryPending(next.id)) {
             updateConnection({ deviceId: next.id, connectionStatus: { type: 'disconnected' } });
-        } else if (next.manufacturerData[0] !== previous.manufacturerData[0]) {
+        } else if (previous.isStale || next.manufacturerData[0] !== previous.manufacturerData[0]) {
             nearbyChanged.emit(nearbyDevices);
         }
+    };
+
+    // Only an idle device is known from its advertisements alone.
+    const isIdle = ({ connectionStatus: { type } }: BluetoothDevice) =>
+        type === 'disconnected' || type === 'connection-error';
+
+    // Without a running scan, nothing tells whether an idle device is still around. Dropping it
+    // leaves only a fresh advertisement to make it nearby and connectable again, e.g. after a power
+    // cycle, which clears the app's nearby devices.
+    const dropIdleDevices = () => {
+        const remaining = nearbyDevices.filter(device => !isIdle(device));
+        if (remaining.length === nearbyDevices.length) return;
+
+        nearbyDevices = remaining;
+        nearbyChanged.emit(nearbyDevices);
+    };
+
+    // A suspended scan, e.g. in the background or behind a system dialog, keeps idle devices
+    // visible, but only a fresh advertisement makes them connectable again.
+    const markIdleDevicesStale = () => {
+        if (!nearbyDevices.some(device => isIdle(device) && !device.isStale)) return;
+
+        nearbyDevices = nearbyDevices.map(device =>
+            isIdle(device) ? { ...device, isStale: true } : device,
+        );
+        nearbyChanged.emit(nearbyDevices);
     };
 
     const removeStaleDevices = () => {
         removalTimer = setTimeout(removeStaleDevices, 1000);
         const cutoff = Date.now() - 3_000;
         const remaining = nearbyDevices.filter(
-            ({ lastUpdatedTimestamp, connectionStatus: { type } }) =>
-                (type !== 'disconnected' && type !== 'connection-error') ||
-                lastUpdatedTimestamp > cutoff,
+            device =>
+                !isIdle(device) || Math.max(device.lastUpdatedTimestamp, scanStartedAt) > cutoff,
         );
         // A device that is gone once its retry is due starts over when it comes back.
         retryBackoffs.forEach((_, deviceId) => {
@@ -268,14 +301,24 @@ export const createBluetoothManager = (
                     recordAdvertisement(device);
                 }
             });
-            if (isCurrentScan() && removalTimer === undefined) removeStaleDevices();
+            if (isCurrentScan() && removalTimer === undefined) {
+                scanStartedAt = Date.now();
+                removeStaleDevices();
+            }
         }).catch(handleScanError);
     };
 
-    const stopDeviceScan = () => {
+    const stopDeviceScan: BluetoothManager['stopDeviceScan'] = ({
+        forgetIdleDevices = false,
+    } = {}) => {
         scanGeneration++;
         clearTimeout(removalTimer);
         removalTimer = undefined;
+        if (forgetIdleDevices) {
+            dropIdleDevices();
+        } else {
+            markIdleDevicesStale();
+        }
 
         return enqueueScanOperation(() => getBleManager().stopDeviceScan()).catch(() =>
             errorLog('Failed to stop scan'),
@@ -369,7 +412,11 @@ export const createBluetoothManager = (
 
     return {
         onAdapterStatusChange: listener =>
-            getBleManager().onStateChange(state => listener(state === 'PoweredOn'), true),
+            getBleManager().onStateChange(state => {
+                const isEnabled = state === 'PoweredOn';
+                if (!isEnabled) dropIdleDevices();
+                listener(isEnabled);
+            }, true),
         onNearbyDevicesChange: nearbyChanged.subscribe,
         onDeviceConnectionStatusChange: connectionChanged.subscribe,
         onDevicePushNotification: pushNotification.subscribe,

@@ -83,6 +83,11 @@ const knownUserDisconnectedDevice: BluetoothDevice = {
         },
     },
 };
+const knownStaleDevice: BluetoothDevice = {
+    ...knownDevice,
+    id: asBluetoothDeviceId('9b0e4c51-3f7a-4d2e-8c61-5a2f0d8e7b14'),
+    isStale: true,
+};
 
 const pairableDevice: BluetoothDevice = {
     id: asBluetoothDeviceId('653ab4bc-d0b5-47d7-ab5d-ad834e4956f5'),
@@ -185,6 +190,7 @@ describe('selectKnownConnectableBluetoothDevices', () => {
                 knownConnectingDevice,
                 knownPairableDevice,
                 knownUserDisconnectedDevice,
+                knownStaleDevice,
             ],
             [
                 knownDevice,
@@ -192,6 +198,7 @@ describe('selectKnownConnectableBluetoothDevices', () => {
                 knownConnectingDevice,
                 knownPairableDevice,
                 knownUserDisconnectedDevice,
+                knownStaleDevice,
             ],
             [knownDevice, knownUserDisconnectedDevice],
         ],
