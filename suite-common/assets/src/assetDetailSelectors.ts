@@ -1,7 +1,11 @@
 import { shallowEqual } from 'react-redux';
 
 import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
-import { type WalletAssetKey, selectAccounts } from '@suite-common/wallet-core';
+import {
+    type WalletAssetKey,
+    selectAccounts,
+    selectVisibleDeviceAccountsMap,
+} from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { hasAccountOrTokenSpendableBalance, isPositiveBalance } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
@@ -32,30 +36,6 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
-export const selectWalletAssetFundedAccounts = createMemoizedSelector(
-    [
-        selectWalletAssetAccounts,
-        selectDeviceAssetAccounts,
-        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
-    ],
-    (accounts, assetAccounts, assetKey): readonly Account[] => {
-        const fundedAccountKeys = new Set(
-            assetAccounts
-                .filter(
-                    assetAccount =>
-                        assetAccount.assetKey === assetKey &&
-                        isPositiveBalance(assetAccount.cryptoBalance),
-                )
-                .map(assetAccount => assetAccount.accountKey),
-        );
-
-        return returnStableArrayIfEmpty(
-            accounts.filter(account => fundedAccountKeys.has(account.key)),
-        );
-    },
-    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
-);
-
 export const selectWalletAssetHoldingAccountKeys = createMemoizedSelector(
     [selectWalletAssetAccounts],
     (accounts): readonly AccountKey[] =>
@@ -68,6 +48,21 @@ export const selectWalletAssetHasSpendableBalance = createMemoizedSelector(
     (accounts, contractAddress): boolean =>
         accounts.some(account =>
             hasAccountOrTokenSpendableBalance({ account, tokenContract: contractAddress }),
+        ),
+);
+
+export const selectWalletAssetHasImportedBalance = createMemoizedSelector(
+    [
+        selectDeviceAssetAccounts,
+        selectVisibleDeviceAccountsMap,
+        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
+    ],
+    (assetAccounts, accountsByKey, assetKey): boolean =>
+        assetAccounts.some(
+            assetAccount =>
+                assetAccount.assetKey === assetKey &&
+                isPositiveBalance(assetAccount.cryptoBalance) &&
+                accountsByKey.get(assetAccount.accountKey)?.imported === true,
         ),
 );
 

@@ -4,7 +4,7 @@ import {
     selectIsWalletAssetHistoryLimited,
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
-    selectWalletAssetFundedAccounts,
+    selectWalletAssetHasImportedBalance,
 } from '@suite-common/assets';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -33,20 +33,21 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
             networkSymbol !== undefined &&
             selectIsWalletAssetHistoryLimited(state, networkSymbol, contractAddress),
     );
-    const fundedAccounts = useSelector(state => selectWalletAssetFundedAccounts(state, assetKey));
+    const hasImportedBalance = useSelector(state =>
+        selectWalletAssetHasImportedBalance(state, assetKey),
+    );
 
     if (networkSymbol === undefined) {
         return null;
     }
 
-    const importedAccount = fundedAccounts.find(account => account.imported);
     const { networkType } = getNetwork(networkSymbol);
 
     return (
         <>
             <DeviceUnavailable />
             <AccountImported
-                account={importedAccount}
+                isImported={hasImportedBalance}
                 description={
                     <Translation
                         id="TR_ASSET_DETAIL_IMPORTED_ACCOUNT"

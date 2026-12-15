@@ -16,7 +16,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     selectWalletAssetAccounts,
-    selectWalletAssetFundedAccounts,
+    selectWalletAssetHasImportedBalance,
     selectWalletAssetHasSpendableBalance,
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetUnstakedAccounts,
@@ -66,6 +66,7 @@ type MockAccountParams = {
     balance?: string;
     availableBalance?: string;
     tokens?: { contract: TokenAddress; balance: string }[];
+    imported?: boolean;
 };
 
 const mockAccount = ({
@@ -74,6 +75,7 @@ const mockAccount = ({
     balance = '1',
     availableBalance = balance,
     tokens = [],
+    imported,
 }: MockAccountParams): Account =>
     ({
         key: `descriptor${index}-${symbol}-${ALICE}`,
@@ -85,6 +87,7 @@ const mockAccount = ({
         formattedBalance: balance,
         availableBalance,
         visible: true,
+        imported,
         tokens: tokens.map(token => ({ ...token, standard: 'ERC20', symbol: 'tkn' })),
     }) as unknown as Account;
 
@@ -161,42 +164,49 @@ describe('the accounts the asset is on', () => {
     });
 });
 
-describe('the accounts with some of the asset on them', () => {
-    const state = createState({
-        accounts: [
-            mockAccount({ symbol: BTC, index: 0, balance: '0.5' }),
-            mockAccount({ symbol: BTC, index: 1, balance: '0' }),
-            mockAccount({
-                symbol: ETH,
-                index: 2,
-                tokens: [{ contract: USDC_ON_ETH, balance: '5' }],
-            }),
-            mockAccount({ symbol: ETH, index: 3 }),
-        ],
+describe('whether a watch-only account holds some of the asset', () => {
+    it('is false for a watch-only account with none of the coin', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({ symbol: BTC, index: 0, balance: '0.5' }),
+                mockAccount({ symbol: BTC, index: 1, balance: '0', imported: true }),
+            ],
+        });
+
+        expect(selectWalletAssetHasImportedBalance(state, bitcoin)).toBe(false);
     });
 
-    it('leaves out an empty account of the coin', () => {
-        expect(selectWalletAssetFundedAccounts(state, bitcoin).map(({ key }) => key)).toEqual([
-            `descriptor0-btc-${ALICE}`,
-        ]);
+    it('is true for a watch-only account holding the coin', () => {
+        const state = createState({
+            accounts: [mockAccount({ symbol: BTC, index: 0, balance: '0.5', imported: true })],
+        });
+
+        expect(selectWalletAssetHasImportedBalance(state, bitcoin)).toBe(true);
     });
 
-    it('counts ether staked outside the balance of an otherwise empty account', () => {
-        const staking = mockAccount({ symbol: ETH, index: 0, balance: '0' });
-        const stakingState = createState({
-            accounts: [staking, mockAccount({ symbol: ETH, index: 1, balance: '0' })],
+    it('counts ether staked outside the balance of an otherwise empty watch-only account', () => {
+        const staking = mockAccount({ symbol: ETH, index: 0, balance: '0', imported: true });
+        const state = createState({
+            accounts: [staking],
             stakingPositions: { [staking.key]: [mockStakingPosition()] },
         });
 
-        expect(
-            selectWalletAssetFundedAccounts(stakingState, ethereum).map(({ key }) => key),
-        ).toEqual([staking.key]);
+        expect(selectWalletAssetHasImportedBalance(state, ethereum)).toBe(true);
     });
 
-    it('takes only the accounts with the token, not every account with its coin', () => {
-        expect(selectWalletAssetFundedAccounts(state, usdc).map(({ key }) => key)).toEqual([
-            `descriptor2-eth-${ALICE}`,
-        ]);
+    it('is false for a token held only outside the watch-only account', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({
+                    symbol: ETH,
+                    index: 0,
+                    tokens: [{ contract: USDC_ON_ETH, balance: '5' }],
+                }),
+                mockAccount({ symbol: ETH, index: 1, imported: true }),
+            ],
+        });
+
+        expect(selectWalletAssetHasImportedBalance(state, usdc)).toBe(false);
     });
 });
 
