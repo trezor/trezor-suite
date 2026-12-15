@@ -24,7 +24,10 @@ import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@s
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
 import { analytics } from '@suite-native/analytics';
-import { createBluetoothCompositionRoot } from '@suite-native/bluetooth';
+import {
+    type BluetoothFeedbackDeps,
+    createBluetoothCompositionRoot,
+} from '@suite-native/bluetooth';
 import {
     rerunFwAuthenticityChecksThunk,
     selectShouldRetryFirmwareRevisionCheckError,
@@ -80,7 +83,8 @@ const transports = transportsPerDeviceType[deviceType];
 type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch' | 'subscribe'> &
     EnsureEncryptionKeyDep &
     MMKVStorageDep &
-    GetTrezorConnectPrivilegedDep;
+    GetTrezorConnectPrivilegedDep &
+    BluetoothFeedbackDeps;
 
 export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): NativeServices => {
     const platformEncryption = createNativePlatformEncryption({
@@ -170,6 +174,9 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         getState: deps.getState,
         subscribe: deps.subscribe,
         getTrezorConnect: deps.getTrezorConnect,
+        showAlert: deps.showAlert,
+        hideAlert: deps.hideAlert,
+        showToast: deps.showToast,
     });
 
     return {

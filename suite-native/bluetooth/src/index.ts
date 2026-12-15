@@ -2,7 +2,11 @@ export type * from './types';
 export * from './bluetoothSlice';
 export * from './bluetoothThunks';
 export * from './selectors';
-export { type BluetoothAlertsDep, injectBluetoothAlerts } from './createBluetoothAlerts';
+export {
+    type BluetoothAlertsDep,
+    type BluetoothFeedbackDeps,
+    injectBluetoothAlerts,
+} from './createBluetoothAlerts';
 export { openBluetoothSettings } from './bluetoothSettings';
 export * from './components/BluetoothDeviceList';
 export { createBluetoothCompositionRoot } from './createBluetoothCompositionRoot';

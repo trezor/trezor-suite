@@ -1,13 +1,9 @@
 import { AppState, Platform } from 'react-native';
 import { openSettings } from 'react-native-permissions';
 
-import { getDefaultStore } from 'jotai';
-
 import { events } from '@suite-common/analytics';
-import { hideAlertAtom, showAlertAtom } from '@suite-native/alerts';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
-import { addToastAtom } from '@suite-native/toasts';
 import { type GetTrezorConnectDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { type DispatchDep } from '@trezor/redux-utils';
@@ -16,7 +12,11 @@ import { type BluetoothManagerDep } from '@trezor/transport-native-bluetooth';
 import { queryBluetoothPermission } from './bluetoothPermissions';
 import { openBluetoothSettings, openLocationServicesSettings } from './bluetoothSettings';
 import { type NativeBluetoothRootState } from './bluetoothSlice';
-import { type BluetoothAlertsDep, createBluetoothAlerts } from './createBluetoothAlerts';
+import {
+    type BluetoothAlertsDep,
+    type BluetoothFeedbackDeps,
+    createBluetoothAlerts,
+} from './createBluetoothAlerts';
 import { type BluetoothServiceDep, createBluetoothService } from './createBluetoothService';
 import {
     type UnpairBluetoothDeviceDep,
@@ -27,7 +27,8 @@ import { selectBluetoothDiscovery, selectIsKnownBluetoothDeviceById } from './se
 type BluetoothCompositionRootDeps = DispatchDep &
     NativeAnalyticsDep &
     BluetoothManagerDep &
-    GetTrezorConnectDep<'bleUnpair'> & {
+    GetTrezorConnectDep<'bleUnpair'> &
+    BluetoothFeedbackDeps & {
         getState: () => NativeBluetoothRootState;
         subscribe: (listener: () => void) => () => void;
     };
@@ -53,16 +54,15 @@ export const createBluetoothCompositionRoot = (
             return () => subscription.remove();
         },
     });
-    const store = getDefaultStore();
 
     return {
         bluetoothService,
         bluetoothAlerts: createBluetoothAlerts({
             dispatch: deps.dispatch,
             isIos: Platform.OS === 'ios',
-            showAlert: alert => store.set(showAlertAtom, alert),
-            hideAlert: type => store.set(hideAlertAtom, type),
-            showToast: toast => store.set(addToastAtom, toast),
+            showAlert: deps.showAlert,
+            hideAlert: deps.hideAlert,
+            showToast: deps.showToast,
             requestPermission: bluetoothService.requestPermission,
             openSettings,
             openBluetoothSettings,

@@ -18,6 +18,12 @@ export type BluetoothAlertsDeps = DispatchDep & {
     openLocationServicesSettings: () => void;
 };
 
+/** The alert and toast presenters, provided by the app that owns the UI state. */
+export type BluetoothFeedbackDeps = Pick<
+    BluetoothAlertsDeps,
+    'showAlert' | 'hideAlert' | 'showToast'
+>;
+
 export type BluetoothAlerts = {
     showPairingStatus: (status: PairingStatus, onCancel: () => void) => void;
     showConnectionStatus: ConnectionListener;

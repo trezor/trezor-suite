@@ -1,6 +1,10 @@
+import { getDefaultStore } from 'jotai';
+
 import { getSupportedNetworks } from '@suite-common/wallet-config';
+import { hideAlertAtom, showAlertAtom } from '@suite-native/alerts';
 import { launchArguments } from '@suite-native/config';
 import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
+import { addToastAtom } from '@suite-native/toasts';
 import {
     type PreloadedState,
     createHydrateReduxStore,
@@ -35,6 +39,8 @@ export const createSuiteNativeCompositionRoot = (
         extraDependencies,
         preloadedState,
     });
+    // Alerts and toasts are rendered from the default jotai store.
+    const uiStore = getDefaultStore();
     const nativeServices = createNativeServicesCompositionRoot({
         dispatch: store.dispatch,
         getState: store.getState,
@@ -42,6 +48,9 @@ export const createSuiteNativeCompositionRoot = (
         ensureEncryptionKey,
         mmkvStorage,
         getTrezorConnect: () => TrezorConnect,
+        showAlert: alert => uiStore.set(showAlertAtom, alert),
+        hideAlert: type => uiStore.set(hideAlertAtom, type),
+        showToast: toast => uiStore.set(addToastAtom, toast),
     });
     const storePersistor = createStorePersistor({ store });
     const hydrateReduxStore = createHydrateReduxStore({ storePersistor });
