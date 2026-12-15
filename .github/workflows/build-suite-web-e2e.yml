@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_GHACTIONS_TOKEN }}
+      NX_NO_CLOUD: ${{ vars.NX_NO_CLOUD || 'false' }}
     permissions:
       id-token: write # required for aws-actions/configure-aws-credentials
       contents: read

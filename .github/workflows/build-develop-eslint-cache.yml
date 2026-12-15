@@ -22,6 +22,7 @@ on:
 
 env:
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_GHACTIONS_TOKEN }}
+  NX_NO_CLOUD: ${{ vars.NX_NO_CLOUD || 'false' }}
 
 concurrency:
   # Runs queue instead of cancelling each other: a cancelled run saves nothing, and on a busy day
