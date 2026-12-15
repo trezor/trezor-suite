@@ -1,6 +1,7 @@
 import { DiscoveryWarning } from '@suite/discovery';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
+import { isCardanoLegacyAccountWithFunds } from '@suite-common/wallet-utils';
 
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
 import { AccountBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/BackendDisconnected';
@@ -27,7 +28,7 @@ export const EarnPositionAccountBanners = ({ account }: EarnPositionAccountBanne
             <AccountBackendDisconnected account={account} />
             <DeviceUnavailable />
             <AccountImported isImported={account.imported} />
-            <CardanoLegacyBanner account={account} />
+            {isCardanoLegacyAccountWithFunds(account) && <CardanoLegacyBanner />}
         </>
     );
 };
