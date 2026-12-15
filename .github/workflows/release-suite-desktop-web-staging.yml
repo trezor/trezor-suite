@@ -11,6 +11,8 @@ on:
 
 env:
   IS_CODESIGN_BUILD: "true"
+  # Release builds never use the Nx Cloud remote cache, whatever vars.NX_NO_CLOUD says.
+  NX_NO_CLOUD: "true"
   DESKTOP_APP_NAME: "Trezor-Suite"
   APPLEID: ${{ secrets.APPLEID }}
   APPLEIDPASS: ${{ secrets.APPLEIDPASS }}

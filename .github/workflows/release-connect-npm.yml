@@ -10,6 +10,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Release builds never use the Nx Cloud remote cache, whatever vars.NX_NO_CLOUD says.
+  NX_NO_CLOUD: "true"
+
 jobs:
   extract-version:
     runs-on: ubuntu-latest
