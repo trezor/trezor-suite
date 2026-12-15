@@ -77,6 +77,8 @@ export {
 } from './utils/tradeApiSaltUtils';
 export * from './utils/tradingAccountUtils';
 export * from './utils/buy/buyUtils';
+export * from './utils/buy/buyQuoteShortfallUtils';
+export * from './utils/requestedAmountShortfallUtils';
 export * from './utils/receiveAccountUtils';
 export * from './utils/tradeableAssetBalanceUtils';
 export * from './utils/tradeableAssetGroupUtils';
