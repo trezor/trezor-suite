@@ -24,7 +24,7 @@ export const useBuyFormActions = () => {
         changeAmount: (change: BuyFormAmountChange) =>
             dispatch(buyFormActions.amountChanged(change)),
         changeBaseCurrencyAmount: (amount: string) =>
-            dispatch(buyFormActions.amountChanged({ amount, amountInput: 'baseCurrency' })),
+            dispatch(buyFormActions.amountChanged({ amount, amountInput: 'base-currency' })),
         changeAsset: (cryptoId: CryptoId) => dispatch(changeBuyFormAssetThunk(cryptoId)),
         changeReceiveAccount: (accountKey: AccountKey) =>
             dispatch(buyFormActions.receiveAccountChanged({ accountKey })),

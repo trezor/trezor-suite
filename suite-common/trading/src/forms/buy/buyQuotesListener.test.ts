@@ -173,7 +173,7 @@ it('dispatches the received quotes with the amount input of the request', async 
     const store = createStore();
 
     store.dispatch(buyFormActions.opened());
-    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'baseCurrency' }));
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'base-currency' }));
     await jest.advanceTimersByTimeAsync(300);
 
     expect(store.getState().quotesReceived).toEqual({
@@ -249,7 +249,7 @@ it('debounces quotes after a fiat rate update', async () => {
     const store = createStore();
 
     store.dispatch(buyFormActions.opened());
-    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'baseCurrency' }));
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'base-currency' }));
     await jest.advanceTimersByTimeAsync(300);
     store.dispatch({ type: updateFiatRatesThunk.fulfilled.type });
     store.dispatch({ type: updateFiatRatesThunk.fulfilled.type });
