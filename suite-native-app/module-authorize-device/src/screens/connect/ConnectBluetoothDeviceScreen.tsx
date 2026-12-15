@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
 import { injectNativeAnalytics } from '@suite-native/analytics';
@@ -30,6 +30,7 @@ type NavigationProps = StackNavigationProps<
 
 export const ConnectBluetoothDeviceScreen = () => {
     const navigation = useNavigation<NavigationProps>();
+    const isFocused = useIsFocused();
     const { analytics, bluetoothService } = useServices(
         injectNativeAnalytics,
         injectBluetoothService,
@@ -52,11 +53,12 @@ export const ConnectBluetoothDeviceScreen = () => {
         void bluetoothService.connect(device.id);
     };
 
+    // Going back from a screen below e.g. the THP confirmation would close it without canceling.
     useEffect(() => {
-        if (nearbyPairableBluetoothDevices.length === 0) {
+        if (isFocused && nearbyPairableBluetoothDevices.length === 0) {
             navigation.goBack();
         }
-    }, [nearbyPairableBluetoothDevices, navigation]);
+    }, [isFocused, nearbyPairableBluetoothDevices, navigation]);
 
     return (
         <Screen header={<BluetoothDeviceScreenHeader />}>
