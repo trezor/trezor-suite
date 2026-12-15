@@ -20,8 +20,6 @@ export const equalBytes = (a: Uint8Array | null, b: Uint8Array | null): boolean 
     return a.every((byte, i) => byte === b[i]);
 };
 
-export const u16 = (n: number): Uint8Array => Uint8Array.of((n >> 8) & 0xff, n & 0xff);
-
 /**
  * `n` as 4 big-endian bytes. Throws outside 0..0xffffffff, as it goes into signed messages and must
  * never silently sign another number.
