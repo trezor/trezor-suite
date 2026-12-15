@@ -226,8 +226,12 @@ jobs:
           currents-workspace: "@suite-native-app/app"
 
       - name: Extract emulator crash reports
+        id: crash-reports
         if: ${{ !cancelled() }}
         shell: bash
+        env:
+          E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+          E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
         run: |
           set -euo pipefail
           LOG_DIR="suite-native-app/app/crash-reports"
@@ -247,6 +251,11 @@ jobs:
           adb shell ls /data/tombstones/ 2>/dev/null \
             && adb pull /data/tombstones/. "$LOG_DIR/tombstones" \
             || true
+          # The emulator inherits the wallet credentials from the test step; nothing is uploaded unredacted.
+          if ! node ./scripts/ci/redact-crash-dumps.ts "$LOG_DIR"; then
+            echo "::warning::Crash report redaction failed, the crash reports are not uploaded."
+            rm -rf "$LOG_DIR"
+          fi
 
       - name: Summarize performance report
         if: always()
@@ -268,7 +277,7 @@ jobs:
           retention-days: 14
 
       - name: "Store emulator crash reports"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.crash-reports.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-emulator-crashes-${{ matrix.TEST_GROUP }}
