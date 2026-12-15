@@ -3,7 +3,7 @@ import { type CryptoId } from 'invity-api';
 import { type AccountKey } from '@suite-common/wallet-types';
 
 import { buyFormActions as actions, buyFormReducer as reduce } from './buyFormSlice';
-import { tradingActions } from '../../reducers/tradingCommonReducer';
+import { tradingBuyActions } from '../../reducers/buyReducer';
 
 const accountKey = 'test-account' as AccountKey;
 
@@ -75,35 +75,30 @@ it('clears the pending quote request when the form closes', () => {
     });
 });
 
-it('prefills the asset and receive account from the account the trade starts from', () => {
-    const prefill = { key: accountKey, cryptoId: 'ethereum' as CryptoId };
-    expect(reduce(undefined, tradingActions.setTradingFromPrefilledAccount(prefill))).toMatchObject(
-        {
-            cryptoId: 'ethereum',
-            receive: { type: 'account', accountKey },
-        },
-    );
+it.each([
+    { name: 'the quotes and params are cleared', action: tradingBuyActions.clearQuotesAndParams() },
+    {
+        name: 'the buy trading account is unset',
+        action: tradingBuyActions.setTradingAccountKey(undefined),
+    },
+])('resets the form when $name', ({ action }) => {
+    const filled = [
+        actions.opened(),
+        actions.amountChanged({ amount: '100', amountInput: 'crypto' }),
+        actions.assetChanged({ cryptoId: 'ethereum' as CryptoId, cryptoDecimals: 18 }),
+        actions.fiatCurrencyChanged({ fiatCurrency: 'czk' }),
+        actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'CA' }),
+        actions.externalReceiveAddressChanged({ address: 'external', extraField: '123' }),
+        actions.providerChanged({ provider: 'provider' }),
+    ].reduce(reduce, undefined);
+
+    expect(reduce(filled, action)).toEqual(reduce(undefined, actions.opened()));
 });
 
-it('prefills only the receive account when the prefill has no asset', () => {
-    const asset = reduce(
-        undefined,
-        actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
-    );
-    const prefill = { key: accountKey, cryptoId: undefined };
-    expect(reduce(asset, tradingActions.setTradingFromPrefilledAccount(prefill))).toMatchObject({
-        cryptoId: 'bitcoin',
-        receive: { type: 'account', accountKey },
-    });
-});
+it('keeps the form when the buy trading account is set', () => {
+    const typed = reduce(undefined, actions.amountChanged({ amount: '100', amountInput: 'fiat' }));
 
-it('ignores a prefill without an account', () => {
-    const asset = reduce(
-        undefined,
-        actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
-    );
-    const prefill = { key: undefined, cryptoId: 'ethereum' as CryptoId };
-    expect(reduce(asset, tradingActions.setTradingFromPrefilledAccount(prefill))).toBe(asset);
+    expect(reduce(typed, tradingBuyActions.setTradingAccountKey(accountKey))).toBe(typed);
 });
 
 it('clears the subdivision when the country changes', () => {

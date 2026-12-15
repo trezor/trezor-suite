@@ -13,7 +13,7 @@ import {
     selectBuyFormNetworkSymbol,
     selectBuyFormReceive,
 } from './buyFormSelectors';
-import { selectTradingBuyReceiveAccountKey } from '../../selectors/tradingSelectors';
+import { selectTradingFormAccount } from '../../selectors/tradingSelectors';
 import { getReceiveAccountKey, getReceiveAddress } from '../../utils/receiveSelectionUtils';
 
 export type BuyFormReceiveSelectorsDeps<TState extends BuyFormSelectorState> = {
@@ -60,14 +60,14 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
         [
             selectBuyFormReceive,
             selectBuyFormReceiveAccounts,
-            selectTradingBuyReceiveAccountKey,
+            (state: TState) => selectTradingFormAccount(state, 'buy'),
             deps.selectWalletSelectedAccountKey,
         ],
-        (receive, receiveAccounts, persistedAccountKey, walletSelectedAccountKey) =>
+        (receive, receiveAccounts, formAccount, walletSelectedAccountKey) =>
             getReceiveAccountKey({
                 receive,
                 receiveAccounts,
-                persistedAccountKey,
+                formAccountKey: formAccount?.key,
                 walletSelectedAccountKey,
             }),
     );

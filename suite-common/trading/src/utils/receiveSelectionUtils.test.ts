@@ -68,12 +68,12 @@ describe(getReceiveAccountKey.name, () => {
         ).toBe(secondAccount.key);
     });
 
-    it('prefers the account of the last trade over the wallet selection', () => {
+    it('prefers the account the form starts from over the wallet selection', () => {
         expect(
             getReceiveAccountKey({
                 receive: undefined,
                 receiveAccounts,
-                persistedAccountKey: secondAccount.key,
+                formAccountKey: secondAccount.key,
                 walletSelectedAccountKey: firstAccount.key,
             }),
         ).toBe(secondAccount.key);
