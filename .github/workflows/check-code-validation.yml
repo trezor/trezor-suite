@@ -12,8 +12,6 @@ on:
       - release-native/*
 
 env:
-  # Only pushes to the protected branches above may write to the shared remote cache.
-  NX_CLOUD_ACCESS_TOKEN: ${{ github.event_name == 'push' && secrets.NX_CLOUD_GHACTIONS_TOKEN_WRITE || secrets.NX_CLOUD_GHACTIONS_TOKEN }}
   NX_NO_CLOUD: ${{ vars.NX_NO_CLOUD || 'false' }}
 
 concurrency:
@@ -74,6 +72,13 @@ jobs:
         with:
           disable-hardened-mode: "true"
       - name: Type Check
+        env:
+          # Only Nx task steps receive a token, via this anchor reused by every job's Nx steps.
+          # The writer is limited to protected pushes.
+          NX_CLOUD_ACCESS_TOKEN: &nx-cloud-access-token >-
+            ${{ env.NX_NO_CLOUD != 'true' &&
+            (github.event_name == 'push' && github.ref_protected &&
+            secrets.NX_CLOUD_GHACTIONS_TOKEN_WRITE || secrets.NX_CLOUD_GHACTIONS_TOKEN) || '' }}
         run: yarn type-check --output-style=stream
       - name: Check Type Declaration Sizes
         run: yarn requirements:verify --only=type-declaration-size
@@ -113,8 +118,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-eslint-basic-${{ steps.eslint-cache-inputs.outputs.toolchain }}-
       - name: Lint JS
+        env:
+          NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn lint:js --output-style=stream
       - name: Lint Styles
+        env:
+          NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn lint:styles --output-style=stream
       # On develop, build-develop-eslint-cache.yml is the only writer: it lints every project the
       # restored entry misses, while this job lints only the projects affected by the push.
@@ -148,6 +157,7 @@ jobs:
       - name: Lint JS
         env:
           ESLINT_RULE_SET: type-aware
+          NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn lint:js --output-style=stream
 
   rust-checks:
@@ -258,6 +268,8 @@ jobs:
           disable-hardened-mode: "true"
       - name: Unit Tests
         if: needs.changed-scopes.outputs.default == 'true'
+        env:
+          NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn test:unit:${{ matrix.test-task }} --output-style=stream -- --silent
 
   build-libs-for-publishing:
@@ -274,6 +286,8 @@ jobs:
         with:
           disable-hardened-mode: "true"
       - name: Build Libs
+        env:
+          NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn build:libs:verify --output-style=stream
 
   other-checks:
@@ -312,6 +326,8 @@ jobs:
       - name: Verify TS Project References
         run: yarn verify-project-references
       - name: Detect unused dependencies
+        env:
+          NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn depcheck
       - name: Install SafeDep PMG
         uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
