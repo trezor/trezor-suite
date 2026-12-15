@@ -1,53 +1,42 @@
-import type { BankAccount } from 'invity-api';
+import { useSelector } from 'react-redux';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
-import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
 import { selectHasExperimentalFeature } from '@suite/settings';
-import { Feature, selectIsFeatureEnabled } from '@suite-common/message-system';
+import { type DeviceRootState } from '@suite-common/device';
+import {
+    Feature,
+    type MessageSystemRootState,
+    selectIsFeatureEnabled,
+} from '@suite-common/message-system';
 import {
     type TradingSignAndPushSendFormTransactionProps,
     isTradingError,
-    selectTradingComposedTransactionInfo,
     selectTradingIsSlip24SellAllowed,
     selectTradingSellActiveTrade,
-    selectTradingSellQuotesRequest,
     selectTradingSellSelectedQuote,
     sellThunks,
-    useTradingSellCatalogQuery,
 } from '@suite-common/trading';
-import { selectAccountByKey } from '@suite-common/wallet-core';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
-import { requestSellTradeThunk } from '#src/actions/wallet/trading/sell/requestSellTradeThunk';
-import { submitRequestFormThunk } from '#src/actions/wallet/trading/tradingCommonActions';
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingFormAccount } from '#src/hooks/wallet/trading/form/useTradingFormAccount';
-import { buildSellReturnUrl } from '#src/utils/wallet/trading/buildSellReturnUrl';
 
 import { useTradingErrorToast } from './useTradingErrorToast';
 
 export const useTradingSellTradeActions = () => {
-    const { desktopApi, analytics, dispatch } = useServices(
-        injectDesktopApi,
-        injectDesktopAnalytics,
-        injectDispatch,
-    );
+    const { dispatch } = useServices(injectDispatch);
     const { showTradingErrorToast } = useTradingErrorToast();
 
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
     const trade = useSelector(selectTradingSellActiveTrade);
-    const { data: sellCatalog } = useTradingSellCatalogQuery();
-    const quotesRequest = useSelector(selectTradingSellQuotesRequest);
-    const composedInfo = useSelector(selectTradingComposedTransactionInfo);
 
     const { account: formAccount } = useTradingFormAccount('sell');
     const tradeSendAccount = useSelector(
-        state => selectAccountByKey(state, trade?.sendAccountKey) ?? undefined,
+        (state: AccountsRootState) => selectAccountByKey(state, trade?.sendAccountKey) ?? undefined,
     );
     const account = tradeSendAccount ?? formAccount;
 
@@ -57,11 +46,11 @@ export const useTradingSellTradeActions = () => {
     const sellCryptoId = (trade?.data ?? selectedQuote)?.cryptoCurrency;
     const decimals = getAssetDecimals({ accountKey: account?.key, cryptoId: sellCryptoId });
 
-    const isSlip24FeatureEnabled = useSelector(state =>
+    const isSlip24FeatureEnabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureEnabled(state, Feature.trading.slip24, true),
     );
     const isSlip24ExperimentalFeatureEnabled = useSelector(selectHasExperimentalFeature('slip24'));
-    const isSlip24Active = useSelector(state =>
+    const isSlip24Active = useSelector((state: DeviceRootState) =>
         account
             ? selectTradingIsSlip24SellAllowed(
                   state,
@@ -70,47 +59,6 @@ export const useTradingSellTradeActions = () => {
               )
             : false,
     );
-
-    const confirmTrade = async (bankAccount: BankAccount) => {
-        if (!selectedQuote || !account) return;
-
-        const quote = { ...selectedQuote, bankAccount };
-        const returnUrl = await buildSellReturnUrl({
-            desktopApi,
-            quote,
-            account,
-            sellCatalog,
-            quotesRequest,
-            composedInfo,
-        });
-
-        if (!returnUrl) return;
-
-        const triggerAnalyticsTradeConfirmation = () => {
-            analytics.report({
-                type: events.tradeConfirmTradeEvent.name,
-                payload: { action: 'sell' },
-            });
-        };
-
-        return dispatch(
-            sellThunks.confirmTradeThunk({
-                account,
-                bankAccount,
-                returnUrl,
-                triggerAnalyticsTradeConfirmation,
-                processResponseData: response => {
-                    dispatch(submitRequestFormThunk(response.tradeForm?.form));
-                },
-            }),
-        ).unwrap();
-    };
-
-    const addBankAccount = async () => {
-        if (!selectedQuote) return;
-
-        await dispatch(requestSellTradeThunk({ quote: selectedQuote })).unwrap();
-    };
 
     const sendTransaction = async () => {
         if (!account) return false;
@@ -161,8 +109,6 @@ export const useTradingSellTradeActions = () => {
 
     return {
         account,
-        confirmTrade,
-        addBankAccount,
         sendTransaction,
     };
 };

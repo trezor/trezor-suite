@@ -25,7 +25,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { ArrowSquareOutIcon } from '@trezor/icons';
 import { useAsyncClickHandler } from '@trezor/react-utils';
 
-import { useTradingSellBankAccountSelection } from '#src/hooks/wallet/trading/useTradingSellBankAccountSelection';
 import { useTradingSellConfirmFees } from '#src/hooks/wallet/trading/useTradingSellConfirmFees';
 import { useTradingSellTradeActions } from '#src/hooks/wallet/trading/useTradingSellTradeActions';
 import { useTradingWatchTrade } from '#src/hooks/wallet/trading/useTradingWatchTrade';
@@ -38,7 +37,6 @@ import { TradingSelectedOfferInfo } from '#src/views/wallet/trading/common/Tradi
 
 import { TradingOfferSellSendButton } from './TradingOfferSellSendButton';
 import { TradingOfferSellWaitingForProvider } from './TradingOfferSellWaitingForProvider';
-import { TradingSellBankAccountInfoItem } from './TradingSellBankAccountInfoItem';
 import { TradingComposedNetworkFeeInfoItem } from '../TradingInfo/TradingComposedNetworkFeeInfoItem';
 import { getTradingNetworkFeeEdit } from '../TradingInfo/getTradingNetworkFeeEdit';
 
@@ -48,7 +46,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const { analytics } = useServices(injectDesktopAnalytics);
     const { handleClick: handleRequestClick, disabled: isRequesting } = useAsyncClickHandler();
     const { handleClick: handleSendClick, disabled: isSending } = useAsyncClickHandler();
-    const { account, confirmTrade, addBankAccount, sendTransaction } = useTradingSellTradeActions();
+    const { account, sendTransaction } = useTradingSellTradeActions();
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account?.deviceState);
     const formStep = useSelector(selectTradingSellFormStep);
     const selectedQuote = useSelector(selectTradingSellSelectedQuote);
@@ -73,17 +71,12 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
 
     const selectedTrade = trade?.data ?? selectedQuote;
     const providerName = useTradingProviderCompanyName(selectedTrade?.exchange, 'sell');
-    const { selectedBankAccount, selectBankAccount } = useTradingSellBankAccountSelection(
-        selectedTrade?.bankAccounts,
-        trade?.data.bankAccount,
-    );
 
     if (!selectedTrade || !account) {
         return null;
     }
 
     const isPreviewStep = formStep === 'PREVIEW';
-    const isBankAccountStep = formStep === 'BANK_ACCOUNT';
     const isSendStep = formStep === 'SEND_TRANSACTION';
     const isPartnerReadyToReceive = sellUtils.isReadyToSendCrypto(selectedTrade);
     const isProviderLoaded = !!selectedTrade.exchange && !!providers?.[selectedTrade.exchange];
@@ -129,18 +122,6 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
                 step: 'confirm-and-send-transaction',
             },
         });
-    };
-
-    const onConfirmBankAccountClick = async () => {
-        if (!selectedBankAccount) {
-            return;
-        }
-
-        const confirmedTrade = await confirmTrade(selectedBankAccount);
-
-        if (confirmedTrade && sellUtils.isReadyToSendCrypto(confirmedTrade)) {
-            await onConfirmAndSendClick();
-        }
     };
 
     const sendWithDevice = (send: () => Promise<void>) =>
@@ -199,22 +180,6 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
                                 edit={networkFeeEdit}
                             />
                         }
-                        bankAccount={
-                            selectedBankAccount && !isPreviewStep ? (
-                                <TradingSellBankAccountInfoItem
-                                    bankAccount={selectedBankAccount}
-                                    edit={
-                                        isBankAccountStep
-                                            ? {
-                                                  bankAccounts: selectedTrade.bankAccounts ?? [],
-                                                  onSelect: selectBankAccount,
-                                                  onAdd: addBankAccount,
-                                              }
-                                            : undefined
-                                    }
-                                />
-                            ) : undefined
-                        }
                     />
 
                     {isPreviewStep && (
@@ -231,14 +196,6 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
 
                             <TradingKYCWarning />
                         </Column>
-                    )}
-
-                    {isBankAccountStep && (
-                        <TradingOfferSellSendButton
-                            isLoading={isLoading || isSending || !isProviderLoaded}
-                            isDisabled={isSendDisabled || !selectedBankAccount}
-                            onClick={() => sendWithDevice(onConfirmBankAccountClick)}
-                        />
                     )}
 
                     {isSendStep && !isPartnerReadyToReceive && isProviderLoaded && (

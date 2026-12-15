@@ -1,12 +1,11 @@
 import {
-    type BankAccount,
     type SellFiatTrade,
     type SellFiatTradeQuoteRequest,
     type SellProviderInfo,
     type SellTradeStatus,
 } from 'invity-api';
 
-import { type TradingAmountLimitProps, type TradingSellStepType } from '../../types';
+import { type TradingAmountLimitProps } from '../../types';
 
 type GetAmountLimitsProps = {
     request: SellFiatTradeQuoteRequest;
@@ -99,27 +98,13 @@ const needToRegisterOrVerifyBankAccount = ({ provider, quote }: SellQuoteParams)
     return false;
 };
 
-const getStepForQuote = ({ provider, quote }: SellQuoteParams): TradingSellStepType =>
-    provider?.flow === 'BANK_ACCOUNT' && !!quote.quoteId && hasVerifiedBankAccount(quote)
-        ? 'BANK_ACCOUNT'
-        : 'PREVIEW';
-
 const isReadyToSendCrypto = (trade: SellFiatTrade) =>
     trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress;
-
-const findSelectedBankAccount = (
-    bankAccounts: BankAccount[] | undefined,
-    selectedIban: string | undefined,
-) =>
-    bankAccounts?.find(({ bankAccount }) => bankAccount === selectedIban) ??
-    bankAccounts?.find(({ verified }) => verified);
 
 export const sellUtils = {
     getAmountLimits,
     formatIban,
     getStatusMessage,
     needToRegisterOrVerifyBankAccount,
-    getStepForQuote,
     isReadyToSendCrypto,
-    findSelectedBankAccount,
 };
