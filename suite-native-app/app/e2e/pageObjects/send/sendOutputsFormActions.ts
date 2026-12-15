@@ -1,13 +1,14 @@
 import { expect as detoxExpect } from 'detox';
 
-import { inputTextToElement, waitForVisible } from '../../support/utils';
+import { inputTextToElement, platform, waitForVisible } from '../../support/utils';
 
 class SendOutputsFormActions {
+    // The keyboard covers the fields below; iOS has no back key, so tap the heading instead.
     private async dismissKeyboard() {
-        if (device.getPlatform() === 'android') {
+        if (platform === 'android') {
             await device.pressBack();
         } else {
-            await element(by.id('@screen/SendOutputs')).tap({ x: 16, y: 16 });
+            await element(by.id('@send/recipients-title')).tap();
         }
     }
 
@@ -34,6 +35,7 @@ class SendOutputsFormActions {
     async clearForm() {
         await element(by.id(/^outputs\.\d+\.address$/)).clearText();
         await element(by.id(/^outputs\.\d+\.amount$/)).clearText();
+        await this.dismissKeyboard();
     }
 
     async submitForm() {
