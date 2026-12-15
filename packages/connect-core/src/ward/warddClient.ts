@@ -6,10 +6,15 @@ import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js';
 
+import { promiseRaceWithSignal } from '@trezor/utils';
+
 import { type WarddStream, defaultWarddSocket, openWarddSocket } from './warddSocket';
 
 export { defaultWarddSocket } from './warddSocket';
 export const WARDD_RELAY_VERSION = '1.0';
+
+// The contract gives a client this long to complete the handshake.
+const HANDSHAKE_TIMEOUT_MS = 10_000;
 
 // Restated from ward-core's `relayProof`: HMAC-SHA256(utf8(token), utf8(tag) || clientNonce ||
 // warddNonce).
@@ -133,12 +138,18 @@ export class WarddClient {
             );
         }
         const client = new WarddClient(socket);
+        // Only the handshake has a deadline here: a conversation may wait minutes for the user, and
+        // wardd limits that.
+        const deadline = AbortSignal.timeout(HANDSHAKE_TIMEOUT_MS);
         try {
             const clientNonce = randomBytes(32);
-            const { nonce, proof } = await client.call('hello', {
-                version: WARDD_RELAY_VERSION,
-                nonce: bytesToHex(clientNonce),
-            });
+            const { nonce, proof } = await promiseRaceWithSignal(
+                client.call('hello', {
+                    version: WARDD_RELAY_VERSION,
+                    nonce: bytesToHex(clientNonce),
+                }),
+                deadline,
+            );
             if (
                 !isHex32(nonce) ||
                 !isHex32(proof) ||
@@ -149,13 +160,19 @@ export class WarddClient {
             ) {
                 throw new WarddError('unauthorised', 'wardd did not prove the pairing token');
             }
-            await client.call('auth', {
-                proof: bytesToHex(
-                    relayProof(options.token, PROOF_CLIENT, clientNonce, hexToBytes(nonce)),
-                ),
-            });
+            await promiseRaceWithSignal(
+                client.call('auth', {
+                    proof: bytesToHex(
+                        relayProof(options.token, PROOF_CLIENT, clientNonce, hexToBytes(nonce)),
+                    ),
+                }),
+                deadline,
+            );
         } catch (error) {
             client.close();
+            if (error === deadline.reason) {
+                throw new WarddError('timeout', 'wardd did not complete the handshake in time');
+            }
             throw error;
         }
 
