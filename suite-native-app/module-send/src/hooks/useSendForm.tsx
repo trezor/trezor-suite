@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Keyboard } from 'react-native';
 import { useSelector } from 'react-redux';
@@ -365,28 +365,26 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         recipientComposeErrorRef.current = undefined;
     }, [accountKey, dispatch, tokenContract]);
 
+    const prefillValuesFromStoredDraft = useEffectEvent(() => {
+        if (sendFormDraft?.outputs) {
+            form.reset({
+                ...getDefaultValues({
+                    tokenContract,
+                    isDestinationTagEnabled:
+                        network?.networkType === 'ripple' || network?.networkType === 'stellar',
+                }),
+                ...sendFormDraft,
+            });
+
+            // We need to wait for the context to hydrate before validating the form with the draft values.
+            setTimeout(() => {
+                trigger();
+            }, 0);
+        }
+    });
+
     useEffect(() => {
-        const prefillValuesFromStoredDraft = () => {
-            if (sendFormDraft?.outputs) {
-                form.reset({
-                    ...getDefaultValues({
-                        tokenContract,
-                        isDestinationTagEnabled:
-                            network?.networkType === 'ripple' || network?.networkType === 'stellar',
-                    }),
-                    ...sendFormDraft,
-                });
-
-                // We need to wait for the context to hydrate before validating the form with the draft values.
-                setTimeout(() => {
-                    trigger();
-                }, 0);
-            }
-        };
-
         prefillValuesFromStoredDraft();
-        // this effect should be triggered only for the first render to fill the form with the stored draft on entry.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Triggered for every change of watchedFormValues. The id is bumped before debouncing, so a
@@ -612,6 +610,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
 
     if (!account || !networkFeeInfo) return null;
 
+    const watchedAmount = watchedFormValues.outputs?.[0]?.amount ?? '';
     const feeStatusParams = {
         symbol: account.symbol,
         availableBalance: account.availableBalance,
@@ -621,7 +620,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const { isFeeReady, maxAmountForReserve } = getSendFeeStatus({
         ...feeStatusParams,
         feeLevel: feeLevels[sendFormDraft?.selectedFee ?? 'normal'],
-        amount: watchedFormValues.outputs?.[0]?.amount ?? '',
+        amount: watchedAmount,
     });
 
     const handleSubmitSendForm = handleSubmit(async formValues => {
@@ -682,16 +681,18 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     });
 
     const amount = isAmountInSats
-        ? getValues('outputs.0.amount')
-        : convertAmountUnitsToSubunits(getValues('outputs.0.amount'), network?.decimals ?? 0);
+        ? watchedAmount
+        : convertAmountUnitsToSubunits(watchedAmount, network?.decimals ?? 0);
     const maxSpendableAmount = getSendMaxAmount({
         isTokenFlow: !!tokenContract,
         tokenBalance: tokenInfo?.balance,
         normalFeeLevelMaxAmount: maxSendAmountByFeeLevel?.normal,
     });
 
+    const { formState } = form;
     const sendForm: UseFormReturn<SendOutputsFormValues> & typeof amountConversion = {
         ...form,
+        formState,
         ...amountConversion,
     };
 

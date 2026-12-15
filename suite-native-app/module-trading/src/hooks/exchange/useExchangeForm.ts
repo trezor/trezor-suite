@@ -290,5 +290,7 @@ export const useExchangeForm = (): TradingFormWithMetadata<ExchangeFormType> => 
     });
     useProviderMetadataChangeEffect(control, 'exchange');
 
-    return { ...form, metadata: { maxSpendableAmount: context.maxSpendableAmount } };
+    const { formState } = form;
+
+    return { ...form, formState, metadata: { maxSpendableAmount: context.maxSpendableAmount } };
 };

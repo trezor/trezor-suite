@@ -202,5 +202,7 @@ export const useSellForm = (): TradingFormWithMetadata<SellFormType> => {
     useCountryChangeEffect(control);
     useProviderMetadataChangeEffect(control, 'sell');
 
-    return { ...form, metadata: { maxSpendableAmount: context.maxSpendableAmount } };
+    const { formState } = form;
+
+    return { ...form, formState, metadata: { maxSpendableAmount: context.maxSpendableAmount } };
 };

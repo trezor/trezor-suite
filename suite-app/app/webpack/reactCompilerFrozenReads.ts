@@ -3,7 +3,7 @@ import { type Node, type NodePath, types as t, transformSync, traverse } from '@
 import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 
-import { REACT_COMPILER_PATHS, reactCompilerOptions } from './reactCompiler';
+import { REACT_COMPILER_FROZEN_READS_PATHS, reactCompilerOptions } from './reactCompiler';
 
 /**
  * Finds the four failure modes the React Compiler has actually shipped in this repository. Neither the
@@ -1418,7 +1418,7 @@ const parseOptOutSnapshot = (snapshot: string): Map<string, SnapshotLine> => {
     return rows;
 };
 
-const UPDATE_COMMAND = 'yarn workspace @trezor/suite react-compiler:check --update-snapshot';
+const UPDATE_COMMAND = 'yarn workspace @suite-app/app react-compiler:check --update-snapshot';
 
 /**
  * Compares the opt-out inventory against its committed snapshot.
@@ -1433,7 +1433,7 @@ const UPDATE_COMMAND = 'yarn workspace @trezor/suite react-compiler:check --upda
 export const evaluateOptOutSnapshot = (
     committed: string,
     current: string,
-    directories: readonly string[] = REACT_COMPILER_PATHS,
+    directories: readonly string[] = REACT_COMPILER_FROZEN_READS_PATHS,
 ): string[] => {
     const failures: string[] = [];
 
@@ -1500,7 +1500,7 @@ export const evaluateOptOutSnapshot = (
  * skipped on purpose: production never compiles them, so a read in one cannot freeze anything.
  */
 export const scanDirectories = (
-    directories: readonly string[] = REACT_COMPILER_PATHS,
+    directories: readonly string[] = REACT_COMPILER_FROZEN_READS_PATHS,
     root: string = repoRoot,
 ): FrozenReadReport => {
     const report: FrozenReadReport = {
@@ -1618,7 +1618,7 @@ const describeFrozenCapture = ({
  */
 export const evaluateFrozenReadReport = (
     report: FrozenReadReport,
-    directories: readonly string[] = REACT_COMPILER_PATHS,
+    directories: readonly string[] = REACT_COMPILER_FROZEN_READS_PATHS,
 ): string[] => {
     const failures: string[] = [];
 

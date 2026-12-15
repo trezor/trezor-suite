@@ -98,6 +98,81 @@ packages/suite/src/views/wallet/transactions/TransactionList/TransactionListActi
 packages/suite/src/views/wallet/transactions/TransactionList/useFetchTransactions.ts	bail	Expected the first argument to be an inline function expression
 suite-common/trading/src/hooks/useTradingAssets.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `NewExpression` cannot be safely reordered
 suite-common/trading/src/hooks/useTradingRefetchScheduler.ts	bail	Cannot access refs during render
+suite-native-app/module-accounts-import/src/screens/AccountImportLoadingScreen.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native-app/module-accounts/src/components/AccountOverview/InactiveTokensTab.tsx	partial	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native-app/module-check-backup/src/hooks/useCheckBackupOnMount.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native-app/module-connect-popup/src/hooks/useConnectPopupNavigation.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native-app/module-device-onboarding/src/screens/DeviceDisconnectedScreen.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native-app/module-device-onboarding/src/screens/DeviceTutorialScreen.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native-app/module-device-onboarding/src/screens/DeviceVisualCheckScreen.tsx	partial	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native-app/module-device-onboarding/src/screens/WalletCreationScreen.tsx	bail	Cannot access variable before it is declared
+suite-native-app/module-device-onboarding/src/screens/WalletRecoveryScreen.tsx	bail	Cannot access variable before it is declared
+suite-native-app/module-receive/src/hooks/useReceiveAddressVerification.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native-app/module-settings/src/components/ContactSupportAlertAppendix.tsx	bail	Cannot access refs during render
+suite-native-app/module-settings/src/components/ProductionDebug.tsx	bail	(BuildHIR::lowerExpression) Support UpdateExpression where argument is a global
+suite-native-app/module-stellar-token-management/src/hooks/useStartStellarTokenDeactivation.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native-app/module-stellar-token-management/src/hooks/useStellarFeeScreen.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native-app/module-stellar-token-management/src/hooks/useStellarTokenInfo.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native-app/module-stellar-token-management/src/screens/ManualTokenInputScreen.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native-app/module-trading/src/components/buy/BuyTab.tsx	partial	Cannot access refs during render
+suite-native-app/module-trading/src/components/exchange/Confirmation/ConfirmationQuoteDebugView.tsx	bail	Unexpected terminal kind `logical` for logical test block
+suite-native-app/module-trading/src/hooks/exchange/Approval/useApprovalFlow.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native-app/module-trading/src/hooks/exchange/Approval/useEvmApprovalFees.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native-app/module-trading/src/hooks/exchange/useBitcoinExchangeMaxSpendableAmount.ts	bail	Unexpected terminal kind `optional` for ternary test block
+suite-native-app/module-trading/src/hooks/exchange/useExchangeAssetsSwitch.ts	bail	Unexpected terminal kind `optional` for logical test block
+suite-native-app/module-trading/src/hooks/general/useAllTradesReloadTimer.ts	bail	Cannot access refs during render
+suite-native-app/module-trading/src/hooks/general/useComposeTradingTransaction.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native-app/module-trading/src/hooks/general/useMountedRecentlyFlag.ts	bail	Cannot access refs during render
+suite-native-app/module-trading/src/hooks/general/useTradingStellarActivateToken.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native-app/module-trading/src/hooks/general/useTradingTransaction.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native/accounts/src/components/NetworkFilterBottomSheet.tsx	bail	Cannot access refs during render
+suite-native/add-coin-account/src/hooks/useAddCoinAccount.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native/atoms/src/Accordion/AccordionItem.tsx	bail	This value cannot be modified
+suite-native/atoms/src/AnimatedDoubleView/AnimatedDoubleInput.tsx	bail	Cannot access refs during render
+suite-native/atoms/src/BaseAmountInputs.tsx	bail	Cannot access refs during render
+suite-native/atoms/src/Button/TextButton.tsx	bail	This value cannot be modified
+suite-native/atoms/src/DebugView.tsx	partial	Cannot access refs during render
+suite-native/atoms/src/Sheet/useAlertAnimation.ts	bail	This value cannot be modified
+suite-native/atoms/src/SubTabs.tsx	partial	(BuildHIR::node.lowerReorderableExpression) Expression type `ArrowFunctionExpression` cannot be safely reordered
+suite-native/banners/src/components/PromoBannerCarousel.tsx	partial	This value cannot be modified
+suite-native/bip329/src/Bip329ImportButton.tsx	bail	(BuildHIR::lowerExpression) Handle Import expressions
+suite-native/confirm-on-trezor/src/hooks/useConfirmOnTrezorController.ts	bail	Cannot access refs during render
+suite-native/device-authorization/src/hooks/usePinAction.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native/feedback-form/src/components/EmojiRatingButton.tsx	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `TemplateLiteral` cannot be safely reordered
+suite-native/feedback-form/src/components/FeedbackCard.tsx	bail	(BuildHIR::lowerExpression) Handle ??= operators in AssignmentExpression; (BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/firmware/src/components/FirmwareInstallationScreenContent.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native/forms/src/hooks/useField.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `ArrowFunctionExpression` cannot be safely reordered
+suite-native/link/src/components/Link.tsx	bail	This value cannot be modified
+suite-native/link/src/useOpenLink.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native/module-earn/src/components/earn/EarnTransactionList.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/module-earn/src/components/staking/TronResourcesCard.tsx	partial	Cannot access refs during render
+suite-native/module-earn/src/components/yield/YieldSessionTxSimulationSheet.tsx	bail	Cannot access refs during render
+suite-native/module-earn/src/hooks/earn/useComposeEarnFees.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/module-earn/src/hooks/earn/useComposeErrorHandler.ts	bail	Cannot access refs during render
+suite-native/module-earn/src/hooks/earn/useEarnTransactionReview.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native/module-earn/src/hooks/earn/useNavigateBackAnalytics.ts	bail	Cannot access refs during render
+suite-native/module-earn/src/hooks/yield/useStartYieldDepositFlow.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/module-earn/src/hooks/yield/useYieldAllowanceFees.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/module-earn/src/hooks/yield/useYieldClaimRewards.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native/module-earn/src/hooks/yield/useYieldDepositApprovalSubmit.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native/module-earn/src/hooks/yield/useYieldDepositRevokeScreen.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native/module-earn/src/hooks/yield/useYieldPendingTransactionTracking.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/module-earn/src/screens/yield/YieldDepositApprovalScreen.tsx	bail	Cannot access refs during render
+suite-native/module-earn/src/screens/yield/YieldWithdrawScreen.tsx	bail	Cannot access refs during render
+suite-native/navigation/src/hooks/useNavigationRemoveGuard.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native/qr-code/src/components/PickQRFromGalleryButton.tsx	bail	(BuildHIR::lowerStatement) Support ThrowStatement inside of try/catch
+suite-native/react-native-graph/src/AnimatedLineGraph.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
+suite-native/react-native-graph/src/SelectionDot.tsx	bail	This value cannot be modified
+suite-native/sign-verify/src/SignVerifyForm.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
+suite-native/swipeable-walkthrough/src/components/SwipeableWalkthroughScreenHeader.tsx	partial	This value cannot be modified
+suite-native/swipeable-walkthrough/src/components/SwipeableWalkthroughStep.tsx	bail	This value cannot be modified
+suite-native/trading-analytics/src/hooks/useExchangeAnalyticReportCallback.ts	partial	Cannot access refs during render
+suite-native/trading-history/src/components/TradingHistoryExportButton.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
+suite-native/transaction-management/src/components/fees/CustomFee/CustomFeeBottomSheet.tsx	bail	Cannot access refs during render
+suite-native/transaction-management/src/hooks/useMaxSpendableAmount.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+suite-native/transaction-management/src/hooks/useShowStayOnScreenAlert.tsx	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `JSXElement` cannot be safely reordered
+suite-native/transaction-management/src/hooks/useTxValidityTimer.tsx	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `JSXElement` cannot be safely reordered
+suite-native/transaction-review/src/components/TransactionReviewFooter.tsx	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 suite/fees/src/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
 suite/fees/src/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
 suite/fees/src/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled

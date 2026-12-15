@@ -58,14 +58,15 @@ export const useSellQuotes = ({ getValues, control }: SellFormType) => {
     const quotes = useSelector(selectValidTradingSellQuotes);
     const isLoading = useSelector(selectTradingSellIsLoading);
 
-    const errorEntries = Object.entries(errors);
+    const cryptoStringAmountError = errors.cryptoStringAmount;
+    const fiatStringAmountError = errors.fiatStringAmount;
     const hasOnlyNonBlockingErrors =
-        errorEntries.length > 0 &&
-        errorEntries.every(
-            ([fieldName, { type }]) =>
-                isAmountLimitError(type) ||
-                (!amountInCrypto && isQuoteDerivedCryptoError(fieldName, type)),
-        );
+        (cryptoStringAmountError !== undefined || fiatStringAmountError !== undefined) &&
+        (cryptoStringAmountError === undefined ||
+            isAmountLimitError(cryptoStringAmountError.type) ||
+            (!amountInCrypto &&
+                isQuoteDerivedCryptoError('cryptoStringAmount', cryptoStringAmountError.type))) &&
+        (fiatStringAmountError === undefined || isAmountLimitError(fiatStringAmountError.type));
     const isFormValidForQuotes = isValid || hasOnlyNonBlockingErrors;
 
     const amount = amountInCrypto ? cryptoStringAmount : fiatStringAmount;

@@ -74,6 +74,16 @@ export const REACT_COMPILER_PATHS: readonly string[] = [
 ];
 
 /**
+ * Repo-root-relative directories the frozen-read gate analyses. Native sources are compiled by
+ * Expo, but are not part of the Web/Desktop Babel compiler paths.
+ */
+export const REACT_COMPILER_FROZEN_READS_PATHS: readonly string[] = [
+    ...REACT_COMPILER_PATHS,
+    'suite-native',
+    'suite-native-app',
+];
+
+/**
  * Options passed to `babel-plugin-react-compiler`. Empty today, but shared on purpose: the webpack
  * build, the Vite dev server and the frozen-reads gate (`reactCompilerFrozenReads.ts`) all compile
  * with this object, so the gate checks exactly the code the builds ship.
