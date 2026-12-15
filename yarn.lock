@@ -13508,6 +13508,30 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite-common/transaction-review@workspace:*, @suite-common/transaction-review@workspace:suite-common/transaction-review":
+  version: 0.0.0-use.local
+  resolution: "@suite-common/transaction-review@workspace:suite-common/transaction-review"
+  dependencies:
+    "@suite-common/device": "workspace:*"
+    "@suite-common/earn-stablecoin": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
+    "@suite-common/trading": "workspace:*"
+    "@suite-common/wallet-config": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@suite-common/wallet-utils": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/network-ethereum-suite-common": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
+    "@types/invity-api": "npm:^1.1.24"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite-common/transaction-search@workspace:*, @suite-common/transaction-search@workspace:suite-common/transaction-search":
   version: 0.0.0-use.local
   resolution: "@suite-common/transaction-search@workspace:suite-common/transaction-search"
@@ -21334,6 +21358,7 @@ __metadata:
     "@suite-common/token-definitions": "workspace:*"
     "@suite-common/tokens": "workspace:*"
     "@suite-common/trading": "workspace:*"
+    "@suite-common/transaction-review": "workspace:*"
     "@suite-common/transaction-search": "workspace:*"
     "@suite-common/transfer-uri": "workspace:*"
     "@suite-common/tx-simulation": "workspace:^"

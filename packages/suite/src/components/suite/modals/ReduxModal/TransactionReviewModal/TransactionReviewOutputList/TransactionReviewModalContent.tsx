@@ -1,22 +1,11 @@
-import { useMemo } from 'react';
-import { useSelector } from 'react-redux';
-
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
+import { type ButtonRequest } from '@suite-common/suite-types';
+import { type SerializedTx } from '@suite-common/wallet-core';
 import {
-    type SerializedTx,
-    selectSendFormReviewButtonRequestsCount,
-} from '@suite-common/wallet-core';
-import { type Account, type FormState, type YieldClaimReward } from '@suite-common/wallet-types';
-import {
-    constructTransactionReviewOutputsOptional,
-    getDecreaseOutputId,
-    getStakeType,
-    isDeviceReviewOnlyTransaction,
-    isRbfBumpFeeTransaction,
-    isRbfTransaction,
-} from '@suite-common/wallet-utils';
-import { Column } from '@trezor/components';
+    type Account,
+    type FormState,
+    type TransactionReviewOutput,
+} from '@suite-common/wallet-types';
+import { isDeviceReviewOnlyTransaction, isRbfTransaction } from '@suite-common/wallet-utils';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { ReplaceByFeeFailedOriginalTxConfirmed } from '../../UserContextModal/TxDetailModal/ReplaceByFeeFailedOriginalTxConfirmed';
@@ -28,71 +17,34 @@ type TransactionReviewModalContentProps = {
     account: Account;
     precomposedTx: GeneralPrecomposedTransactionFinal;
     precomposedForm: FormState;
-    vaultName?: string;
-    availableRewards?: YieldClaimReward[];
+    outputs: TransactionReviewOutput[];
     isSending: boolean;
     onTryAgain: (cancel: boolean) => void;
     reviewStep: number;
+    isFirstStep: boolean;
+    lastButtonRequestCode: ButtonRequest['code'] | null;
     serializedTx?: SerializedTx;
     areDetailsVisible: boolean;
-    hasTxReviewExpired: boolean;
     deadline: number;
     isRbfConfirmedError?: boolean;
 };
 
+/** What the review shows in place of its rows, when it has something else to say. */
 export const TransactionReviewModalContent = ({
     account,
     precomposedTx,
     areDetailsVisible,
     serializedTx,
     reviewStep,
+    isFirstStep,
+    lastButtonRequestCode,
     precomposedForm,
-    vaultName,
-    availableRewards,
+    outputs,
     onTryAgain,
     isSending,
     deadline,
     isRbfConfirmedError,
 }: TransactionReviewModalContentProps) => {
-    const { symbol, networkType } = account;
-    const device = useSelector(selectSelectedDevice);
-    const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
-
-    const isBumpFeeRbfAction =
-        precomposedTx !== undefined && isRbfBumpFeeTransaction(precomposedTx);
-
-    const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
-
-    const buttonRequestsCount = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewButtonRequestsCount(state, device?.path, symbol, decreaseOutputId),
-    );
-
-    const outputs = useMemo(
-        () =>
-            constructTransactionReviewOutputsOptional({
-                account,
-                availableRewards,
-                decreaseOutputId,
-                device,
-                precomposedForm,
-                precomposedTx,
-                vaultName,
-                swapSlippage,
-            }),
-        [
-            account,
-            availableRewards,
-            decreaseOutputId,
-            device,
-            precomposedForm,
-            precomposedTx,
-            vaultName,
-            swapSlippage,
-        ],
-    );
-
-    const stakeType = getStakeType(precomposedForm);
-
     if (areDetailsVisible) {
         return <TransactionReviewDetails tx={precomposedTx} txHash={serializedTx?.tx} />;
     }
@@ -105,27 +57,24 @@ export const TransactionReviewModalContent = ({
         return (
             <ReplaceByFeeFailedOriginalTxConfirmed
                 type={precomposedTx.rbfType}
-                networkType={networkType}
+                networkType={account.networkType}
             />
         );
     }
 
     return (
-        <Column gap={16}>
-            <TransactionReviewOutputList
-                account={account}
-                precomposedTx={precomposedTx}
-                precomposedForm={precomposedForm}
-                signedTx={serializedTx}
-                outputs={outputs}
-                buttonRequestsCount={buttonRequestsCount}
-                isRbfAction={isBumpFeeRbfAction}
-                reviewStep={reviewStep}
-                isSending={isSending}
-                stakeType={stakeType || undefined}
-                deadline={deadline}
-                onTryAgain={onTryAgain}
-            />
-        </Column>
+        <TransactionReviewOutputList
+            account={account}
+            precomposedTx={precomposedTx}
+            precomposedForm={precomposedForm}
+            signedTx={serializedTx}
+            outputs={outputs}
+            reviewStep={reviewStep}
+            isFirstStep={isFirstStep}
+            lastButtonRequestCode={lastButtonRequestCode}
+            isSending={isSending}
+            deadline={deadline}
+            onTryAgain={onTryAgain}
+        />
     );
 };

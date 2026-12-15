@@ -1,22 +1,20 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { gotoThunk } from '@suite/router';
+import { selectTransactionReview } from '@suite-common/transaction-review';
 import {
     cancelSignSendFormTransactionThunk,
     selectPrecomposedSendForm,
-    selectSend,
     selectSendPrecomposedTx,
     selectStake,
     selectStakeAccount,
     selectStakePrecomposedForm,
-    selectTronStakeTxReview,
-    selectYieldTxReview,
     sendFormActions,
     stakeActions,
 } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
+import { exhaustive } from '@trezor/type-utils';
 
 import {
     removeSendFormDraftThunk,
@@ -34,15 +32,12 @@ import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { TransactionReviewModalExchange } from './TransactionReviewModalExchange';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
 import { TransactionReviewModalSell } from './TransactionReviewModalSell';
-import { type TransactionReview } from './utils';
 
 // This modal is opened either in Device (button request) or User (push tx) context
 // contexts are distinguished by `type` prop
 export const TransactionReviewModal = ({ type, decision }: TransactionReviewModalProps) => {
-    const send = useSelector(selectSend);
+    const review = useSelector(selectTransactionReview);
     const stake = useSelector(selectStake);
-    const yieldTxReview = useSelector(selectYieldTxReview);
-    const tronStakeTxReview = useSelector(selectTronStakeTxReview);
     const sendPrecomposedForm = useSelector(selectPrecomposedSendForm);
     const sendPrecomposedTx = useSelector(selectSendPrecomposedTx);
     const stakePrecomposedForm = useSelector(selectStakePrecomposedForm);
@@ -50,41 +45,22 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const { dispatch } = useServices(injectDispatch);
 
-    const getReviewSource = (): {
-        review: TransactionReview;
-        precomposedForm: FormState | undefined;
-        cancelSignTx: () => void;
-    } => {
-        if (tronStakeTxReview.precomposedTx) {
-            return {
-                review: { source: 'tronStake', txInfoState: tronStakeTxReview },
-                precomposedForm: tronStakeTxReview.precomposedForm,
-                cancelSignTx: () => dispatch(cancelSignTronFreezeTxThunk()),
-            };
-        }
-        if (yieldTxReview.precomposedTx) {
-            return {
-                review: { source: 'yield', txInfoState: yieldTxReview },
-                precomposedForm: yieldTxReview.precomposedForm,
-                cancelSignTx: () => dispatch(cancelSignYieldTxThunk()),
-            };
-        }
-        if (sendPrecomposedTx) {
-            return {
-                review: { source: 'send', txInfoState: send },
-                precomposedForm: sendPrecomposedForm,
-                cancelSignTx: () => dispatch(cancelSignSendFormTransactionThunk()),
-            };
-        }
+    const { precomposedForm } = review.txInfoState;
 
-        return {
-            review: { source: 'stake', txInfoState: stake },
-            precomposedForm: stakePrecomposedForm,
-            cancelSignTx: () => dispatch(cancelSignStakingTx()),
-        };
+    const cancelSignTx = () => {
+        switch (review.source) {
+            case 'tronStake':
+                return dispatch(cancelSignTronFreezeTxThunk());
+            case 'yield':
+                return dispatch(cancelSignYieldTxThunk());
+            case 'send':
+                return dispatch(cancelSignSendFormTransactionThunk());
+            case 'stake':
+                return dispatch(cancelSignStakingTx());
+            default:
+                return exhaustive(review);
+        }
     };
-
-    const { review, precomposedForm, cancelSignTx } = getReviewSource();
 
     const isRbfConfirmedError = type === 'review-transaction-rbf-previous-transaction-mined-error';
     const isExchange = precomposedForm?.trading?.activeSection === 'exchange';
@@ -139,7 +115,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
                 review={review}
                 cancelSignTx={cancelSignTx}
                 isRbfConfirmedError={isRbfConfirmedError}
-                precomposedForm={precomposedForm}
             />
         );
     }
@@ -151,7 +126,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
                 review={review}
                 cancelSignTx={cancelSignTx}
                 isRbfConfirmedError={isRbfConfirmedError}
-                precomposedForm={precomposedForm}
             />
         );
     }
@@ -163,7 +137,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
             tryAgainSignTx={handleTryAgainSignTx}
             cancelSignTx={cancelSignTx}
             isRbfConfirmedError={isRbfConfirmedError}
-            precomposedForm={precomposedForm}
         />
     );
 };

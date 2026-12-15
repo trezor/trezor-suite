@@ -5,6 +5,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type TransactionReview } from '@suite-common/transaction-review';
 import { type FormState, type TransactionReviewOutput } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -20,7 +21,6 @@ import {
     type MockSuiteState,
     mockInitialAppState,
 } from '../../../../../../../mocks/mockInitialAppState';
-import { type TransactionReview } from '../utils';
 
 type RenderReviewParams = {
     txType?: 'yield';

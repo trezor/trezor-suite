@@ -1,31 +1,49 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectAccountIncludingChosenInTrading } from '@suite/account';
-import { events, injectDesktopAnalytics, redactRouterUrl } from '@suite/analytics';
-import { closeModal, preserveModalOnTxTimeout } from '@suite/modal';
-import { selectRouterUrl } from '@suite/router';
+import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { Translation } from '@suite/intl';
+import { closeModal } from '@suite/modal';
+import { selectRouteName } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
-import { useYieldVaultName } from '@suite-common/earn-stablecoin';
 import {
     TokenMetadataProvider,
     transactionReviewOutputsToTokenMetadataSources,
 } from '@suite-common/token';
-import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
-import { selectYieldTxReview } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
 import {
-    constructTransactionReviewOutputsOptional,
-    getDecreaseOutputId,
+    type TransactionReview,
+    getIsTransactionReviewSummaryShown,
+    getIsTronStakeFreeze,
+    getIsTxValidityTimerShown,
+    useTransactionReviewDeadline,
+    useTransactionReviewOutputs,
+    useTransactionReviewProgress,
+} from '@suite-common/transaction-review';
+import {
+    type WalletCoreCompoundRootState,
+    selectIsTxOutputInternal,
+} from '@suite-common/wallet-core';
+import {
+    getStakeType,
+    isDeviceReviewOnlyTransaction,
+    isRbfBumpFeeTransaction,
+    isRbfCancelTransaction,
 } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { Modal, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
-import { TransactionReviewModalBodyInner } from './TransactionReviewModalBodyInner';
-import { useTransactionReviewDeadline } from './useTransactionReviewDeadline';
-import { type TransactionReview } from './utils';
+import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
+import { getTransactionReviewModalActionTranslation } from '#src/utils/suite/transactionReview';
+
+import { TransactionReviewModalBottomContent } from './TransactionReviewOutputList/TransactionReviewModalBottomContent';
+import { TransactionReviewModalConfirmOnDevice } from './TransactionReviewOutputList/TransactionReviewModalConfirmOnDevice';
+import { TransactionReviewModalContent } from './TransactionReviewOutputList/TransactionReviewModalContent';
+import { TransactionReviewOutputTimer } from './TransactionReviewOutputList/TransactionReviewOutputTimer';
+import { TransactionReviewSummary } from './TransactionReviewSummary';
+import { useTransactionReviewExpiry } from './useTransactionReviewExpiry';
 import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
 import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/ExpiredTxValidityModal';
 
@@ -35,7 +53,6 @@ export type TransactionReviewModalBodyProps = {
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
     isRbfConfirmedError?: boolean;
-    precomposedForm?: FormState;
 };
 
 export const TransactionReviewModalBody = ({
@@ -43,93 +60,42 @@ export const TransactionReviewModalBody = ({
     review,
     tryAgainSignTx,
     cancelSignTx,
-    precomposedForm,
     isRbfConfirmedError,
 }: TransactionReviewModalBodyProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { precomposedTx, precomposedForm, serializedTx } = review.txInfoState;
+
     const account = useSelector(selectAccountIncludingChosenInTrading);
     const device = useSelector(selectSelectedDevice);
-    const yieldTxReview = useSelector(selectYieldTxReview);
-    const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
+    const routeName = useSelector(selectRouteName);
 
-    const isYield = Boolean(yieldTxReview);
-    const vaultName = useYieldVaultName({ enabled: isYield, account, precomposedForm });
-    const availableRewards = isYield ? yieldTxReview.availableRewards : undefined;
     const [isSending, setIsSending] = useState(false);
-    const { precomposedTx, serializedTx } = review.txInfoState;
-    const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
-    const prevSerializedTxRef = useRef(serializedTx);
+    const [areDetailsVisible, setAreDetailsVisible] = useState(false);
 
-    const url = useSelector(selectRouterUrl);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
-    // If the push fails (e.g. ExpiredTxValidity), clearSignedTransactionData clears serializedTx
-    // while isSending remains true, blocking the expired-state "Try again" button.
-    // Reset isSending so the expired UI can appear.
-    useEffect(() => {
-        if (prevSerializedTxRef.current && !serializedTx && isSending) {
-            setIsSending(false);
-        }
-        prevSerializedTxRef.current = serializedTx;
-    }, [isSending, serializedTx]);
-
-    const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
-        account,
-        txInfoState: review.txInfoState,
-        precomposedForm,
-    });
-
-    useEffect(() => {
-        if (!shouldCheckTxTimeValidity) {
-            return;
-        }
-
-        const now = Date.now();
-        const timeLeft = Math.max(deadline - now, 0);
-        let mounted = true;
-
-        const timeoutId = setTimeout(() => {
-            if (mounted && !isSending) {
-                setHasTxReviewExpired(true);
-                dispatch(preserveModalOnTxTimeout());
-                TrezorConnect.cancel({ reason: 'tx-timeout' });
-            }
-        }, timeLeft);
-
-        return () => {
-            mounted = false;
-            clearTimeout(timeoutId);
-        };
-    }, [deadline, dispatch, isSending, shouldCheckTxTimeValidity]);
-
-    const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
-
-    const outputs = constructTransactionReviewOutputsOptional({
-        account,
-        decreaseOutputId,
-        device,
-        availableRewards,
-        precomposedForm,
+    const outputs = useTransactionReviewOutputs({ account, precomposedTx, precomposedForm });
+    const { reviewStep, isFirstStep, lastButtonRequestCode } = useTransactionReviewProgress({
+        networkSymbol: account?.symbol,
+        networkType: account?.networkType,
+        outputs,
         precomposedTx,
-        vaultName,
-        swapSlippage,
+        precomposedForm,
     });
-
-    const handleTryAgain = useCallback(
-        (cancel: boolean) => {
-            if (cancel && !serializedTx && !isSending) {
-                dispatch(preserveModalOnTxTimeout());
-                TrezorConnect.cancel({ reason: 'tx-timeout' });
-            }
-
-            setHasTxReviewExpired(false);
-            tryAgainSignTx();
-
-            analytics.report({
-                type: events.transactionTimeoutRetryEvent.name,
-                payload: { url: redactRouterUrl(url) },
-            });
-        },
-        [dispatch, isSending, serializedTx, tryAgainSignTx, url, analytics],
+    const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
+        networkType: account?.networkType,
+        precomposedTx,
+        precomposedForm,
+    });
+    const { hasTxReviewExpired, handleTryAgain } = useTransactionReviewExpiry({
+        deadline,
+        shouldCheckTxTimeValidity,
+        serializedTx,
+        isSending,
+        setIsSending,
+        tryAgainSignTx,
+    });
+    const isInternalTransfer = useSelector((state: WalletCoreCompoundRootState) =>
+        selectIsTxOutputInternal(state, account?.symbol, outputs[0]),
     );
 
     const onCancel = () => {
@@ -154,35 +120,145 @@ export const TransactionReviewModalBody = ({
         return <ExpiredTxValidityModal onTryAgain={handleTryAgain} onCancel={onCancel} />;
     }
 
-    const tokenMetadataSources = transactionReviewOutputsToTokenMetadataSources(
-        account.symbol,
-        outputs,
-        precomposedTx.token,
-    );
+    const { symbol, networkType } = account;
+    const stakeType = getStakeType(precomposedForm);
+    const isBumpFeeRbfAction = isRbfBumpFeeTransaction(precomposedTx);
+    const isDeviceOnlyReview = isDeviceReviewOnlyTransaction(precomposedTx);
+    const isSummaryShown = getIsTransactionReviewSummaryShown({
+        networkType,
+        isBumpFeeRbfAction,
+        isTronStakeFreeze: getIsTronStakeFreeze(networkType, precomposedForm.tronStaking),
+    });
+    const isTxValidityTimerShown = getIsTxValidityTimerShown({
+        deadline,
+        shouldCheckTxTimeValidity,
+        isFirstStep,
+        hasSignedTx: !!serializedTx,
+        isInternalTransfer,
+        isTrading: !!precomposedForm.trading?.activeSection,
+        stakeType,
+    });
+
+    const getActionTranslation = (source: 'heading' | 'button') =>
+        getTransactionReviewModalActionTranslation({
+            symbol,
+            stakeType,
+            precomposedForm,
+            approvalToken: precomposedTx.token,
+            routeName,
+            isBumpFeeRbfAction,
+            isCancelRbfAction: isRbfCancelTransaction(precomposedTx),
+            isSending,
+            source,
+        });
+
+    const handleDetailsClick = () => {
+        if (!areDetailsVisible) {
+            analytics.report({
+                type: events.sendDetailOpenedEvent.name,
+                payload: { assetSymbol: symbol },
+            });
+        }
+
+        setAreDetailsVisible(!areDetailsVisible);
+    };
 
     // The review must label the tokens the signed transaction carries even when no
     // account holds them yet or their contract is cased differently from the stored one.
     return (
-        <TokenMetadataProvider sources={tokenMetadataSources}>
-            <TransactionReviewModalBodyInner
-                account={account}
-                outputs={outputs}
-                decision={decision}
-                review={review}
-                tryAgainSignTx={tryAgainSignTx}
-                cancelSignTx={cancelSignTx}
-                precomposedForm={precomposedForm}
-                vaultName={vaultName}
-                availableRewards={availableRewards}
-                precomposedTx={precomposedTx}
-                isSending={isSending}
-                setIsSending={setIsSending}
-                handleTryAgain={handleTryAgain}
-                hasTxReviewExpired={hasTxReviewExpired}
-                deadline={deadline}
-                shouldCheckTxTimeValidity={shouldCheckTxTimeValidity}
-                isRbfConfirmedError={isRbfConfirmedError}
-            />
+        <TokenMetadataProvider
+            sources={transactionReviewOutputsToTokenMetadataSources(
+                symbol,
+                outputs,
+                precomposedTx.token,
+            )}
+        >
+            <ConnectModalBackdrop canSwitchDevice>
+                {!isRbfConfirmedError && (
+                    <TransactionReviewModalConfirmOnDevice
+                        totalSteps={
+                            isDeviceOnlyReview
+                                ? undefined
+                                : outputs.length + (isSummaryShown ? 1 : 0)
+                        }
+                        serializedTx={serializedTx}
+                        isSending={isSending}
+                        reviewStep={reviewStep}
+                        onCancel={onCancel}
+                    />
+                )}
+                <Modal.ModalBase
+                    heading={
+                        <Translation
+                            {...(areDetailsVisible
+                                ? { id: 'TR_DETAIL' }
+                                : getActionTranslation('heading'))}
+                        />
+                    }
+                    onBackClick={areDetailsVisible ? () => setAreDetailsVisible(false) : undefined}
+                    description={
+                        areDetailsVisible ? null : (
+                            <TransactionReviewSummary
+                                tx={precomposedTx}
+                                account={account}
+                                broadcast={precomposedForm.options.includes('broadcast')}
+                                onDetailsClick={handleDetailsClick}
+                                stakeType={stakeType}
+                                formFeeLimit={precomposedForm.feeLimit}
+                                timer={
+                                    isTxValidityTimerShown ? (
+                                        <Row gap={8} flex="none">
+                                            <TransactionReviewOutputTimer
+                                                deadline={deadline}
+                                                onTryAgain={handleTryAgain}
+                                                isMinimal
+                                                isSending={isSending}
+                                            />
+                                        </Row>
+                                    ) : undefined
+                                }
+                            />
+                        )
+                    }
+                    bottomContent={
+                        areDetailsVisible || (isDeviceOnlyReview && !serializedTx) ? null : (
+                            <TransactionReviewModalBottomContent
+                                decision={decision}
+                                isSending={isSending}
+                                onSend={setIsSending}
+                                onCancel={onCancel}
+                                handleTryAgain={handleTryAgain}
+                                review={review}
+                                actionTranslation={getActionTranslation('button')}
+                                hasTxReviewExpired={hasTxReviewExpired}
+                                deadline={deadline}
+                                shouldCheckTxTimeValidity={shouldCheckTxTimeValidity}
+                                isRbfConfirmedError={isRbfConfirmedError}
+                                account={account}
+                                precomposedForm={precomposedForm}
+                                outputs={outputs}
+                            />
+                        )
+                    }
+                    width={isDeviceOnlyReview ? 480 : 600}
+                >
+                    <TransactionReviewModalContent
+                        account={account}
+                        precomposedTx={precomposedTx}
+                        precomposedForm={precomposedForm}
+                        outputs={outputs}
+                        serializedTx={serializedTx}
+                        reviewStep={reviewStep}
+                        isFirstStep={isFirstStep}
+                        lastButtonRequestCode={lastButtonRequestCode}
+                        isSending={isSending}
+                        isRbfConfirmedError={isRbfConfirmedError}
+                        onTryAgain={handleTryAgain}
+                        areDetailsVisible={areDetailsVisible}
+                        deadline={deadline}
+                    />
+                </Modal.ModalBase>
+            </ConnectModalBackdrop>
         </TokenMetadataProvider>
     );
 };

@@ -1,8 +1,8 @@
-import { getTransactionReviewState } from './getTransactionReviewState';
+import { getTransactionReviewRowState } from './transactionReviewStep';
 
-describe(getTransactionReviewState.name, () => {
+describe(getTransactionReviewRowState.name, () => {
     it('returns "confirmed" state for signed transactions', () => {
-        const state = getTransactionReviewState({
+        const state = getTransactionReviewRowState({
             index: 1,
             currentStep: 0,
             hasSignedTx: true,
@@ -12,7 +12,7 @@ describe(getTransactionReviewState.name, () => {
     });
 
     it('returns "unconfirmed" state for unsigned transactions', () => {
-        const state = getTransactionReviewState({
+        const state = getTransactionReviewRowState({
             index: 1,
             currentStep: 0,
             hasSignedTx: false,
@@ -21,7 +21,7 @@ describe(getTransactionReviewState.name, () => {
     });
 
     it('returns "active" state for the current step', () => {
-        const state = getTransactionReviewState({
+        const state = getTransactionReviewRowState({
             index: 1,
             currentStep: 1,
             hasSignedTx: false,
@@ -30,7 +30,7 @@ describe(getTransactionReviewState.name, () => {
     });
 
     it('returns "unconfirmed" state for steps beyond the current step', () => {
-        const state = getTransactionReviewState({
+        const state = getTransactionReviewRowState({
             index: 4,
             currentStep: 2,
             hasSignedTx: false,
@@ -39,21 +39,21 @@ describe(getTransactionReviewState.name, () => {
     });
 
     it('correctly determines output states based on review step', () => {
-        const outputState = getTransactionReviewState({
+        const outputState = getTransactionReviewRowState({
             index: 0,
             currentStep: 1,
             hasSignedTx: false,
         });
         expect(outputState).toBe('confirmed');
 
-        const outputState2 = getTransactionReviewState({
+        const outputState2 = getTransactionReviewRowState({
             index: 1,
             currentStep: 1,
             hasSignedTx: false,
         });
         expect(outputState2).toBe('active');
 
-        const outputState3 = getTransactionReviewState({
+        const outputState3 = getTransactionReviewRowState({
             index: 2,
             currentStep: 1,
             hasSignedTx: false,

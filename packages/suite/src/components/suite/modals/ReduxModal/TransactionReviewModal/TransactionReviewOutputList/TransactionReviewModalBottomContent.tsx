@@ -9,6 +9,11 @@ import { type ExtendedMessageDescriptor, Translation } from '@suite/intl';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { notificationsActions } from '@suite-common/toast-notifications';
+import {
+    type TransactionReview,
+    hasTxValidityExpired,
+    selectTransactionReviewTxType,
+} from '@suite-common/transaction-review';
 import { type YieldRootState } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -22,8 +27,6 @@ import { copyToClipboard, download } from '@trezor/dom-utils';
 import { type RbfTransactionType } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
-
-import { type TransactionReview, hasTxValidityExpired, selectTxType } from '../utils';
 
 const mapRbfTypeToReporting: Record<RbfTransactionType, TransactionCreatedEventAction> = {
     'bump-fee': 'replaced',
@@ -72,7 +75,7 @@ export const TransactionReviewModalBottomContent = ({
 
     const isBroadcastEnabled = options.includes('broadcast');
     const txType = useSelector((state: YieldRootState) =>
-        selectTxType(state, review.source, precomposedForm),
+        selectTransactionReviewTxType(state, review.source, precomposedForm),
     );
 
     const isCancelRbfAction = precomposedTx ? isRbfCancelTransaction(precomposedTx) : false;
