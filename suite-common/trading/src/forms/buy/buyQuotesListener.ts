@@ -7,14 +7,16 @@ import {
 
 import { type QueryClientDep } from '@suite-common/react-query';
 import { getNetwork } from '@suite-common/wallet-config';
-import { updateFiatRatesThunk } from '@suite-common/wallet-core';
+import { setBitcoinAmountUnits, updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
     selectBuyFormAmountInput,
+    selectBuyFormIsAmountInSats,
     selectBuyFormIsOpen,
+    selectBuyFormNetworkSymbol,
     selectBuyFormQuotesDraft,
     selectBuyFormQuotesRequestKey,
 } from './buyFormSelectors';
@@ -27,6 +29,7 @@ import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelect
 import { buyThunks } from '../../thunks/buy';
 import { tradingThunks } from '../../thunks/common';
 import { type HandleBuyRequestThunkProps } from '../../types';
+import { getNetworkDecimalsWithFallback } from '../../utils';
 import { quotesReceived } from '../tradingFormsActions';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
@@ -82,8 +85,7 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
         return {
             formValues: { ...draft, cryptoSelect: asset },
             network: getNetwork(asset.networkSymbol),
-            // TODO(#36170): follow the sats unit
-            shouldSendInSats: false,
+            shouldSendInSats: selectBuyFormIsAmountInSats(state),
         };
     };
 
@@ -96,6 +98,26 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
         ),
         effect: (_action, api) => {
             api.dispatch(tradingBuyActions.setAmountLimits(undefined));
+        },
+    });
+
+    buyQuotesListenerMiddleware.startListening({
+        actionCreator: setBitcoinAmountUnits,
+        effect: (_action, api) => {
+            const isAmountInSats = selectBuyFormIsAmountInSats(api.getState());
+
+            if (isAmountInSats === selectBuyFormIsAmountInSats(api.getOriginalState())) {
+                return;
+            }
+
+            api.dispatch(
+                buyFormActions.cryptoAmountUnitChanged({
+                    isAmountInSats,
+                    networkDecimals: getNetworkDecimalsWithFallback(
+                        selectBuyFormNetworkSymbol(api.getState()),
+                    ),
+                }),
+            );
         },
     });
 

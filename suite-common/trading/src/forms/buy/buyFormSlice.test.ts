@@ -57,6 +57,50 @@ it.each(['fiat', 'base-currency'] as const)(
     },
 );
 
+it('converts a units amount to whole sats when the asset changes to bitcoin', () => {
+    const units = reduce(
+        undefined,
+        actions.amountChanged({ amount: '0.001500009', amountInput: 'crypto' }),
+    );
+    expect(
+        reduce(
+            units,
+            actions.assetChanged({
+                cryptoId: 'bitcoin' as CryptoId,
+                cryptoDecimals: 0,
+                amountUnitChange: { isAmountInSats: true, networkDecimals: 8 },
+            }),
+        ).amount,
+    ).toBe('150000');
+});
+
+it.each([
+    { isAmountInSats: true, amount: '0.0015', converted: '150000' },
+    { isAmountInSats: false, amount: '150000', converted: '0.0015' },
+])(
+    'converts the crypto amount $amount when the bitcoin unit changes',
+    ({ isAmountInSats, amount, converted }) => {
+        const typed = reduce(undefined, actions.amountChanged({ amount, amountInput: 'crypto' }));
+        expect(
+            reduce(typed, actions.cryptoAmountUnitChanged({ isAmountInSats, networkDecimals: 8 }))
+                .amount,
+        ).toBe(converted);
+    },
+);
+
+it.each(['fiat', 'base-currency'] as const)(
+    'keeps the %s amount when the bitcoin unit changes',
+    amountInput => {
+        const typed = reduce(undefined, actions.amountChanged({ amount: '100', amountInput }));
+        expect(
+            reduce(
+                typed,
+                actions.cryptoAmountUnitChanged({ isAmountInSats: true, networkDecimals: 8 }),
+            ).amount,
+        ).toBe('100');
+    },
+);
+
 it('keeps an empty crypto amount when the asset changes', () => {
     const amount = reduce(undefined, actions.amountChanged({ amount: '', amountInput: 'crypto' }));
     expect(

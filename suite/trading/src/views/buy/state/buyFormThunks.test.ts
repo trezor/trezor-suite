@@ -33,6 +33,7 @@ const VALIDATION_CONTEXT: ValidationContext = {
     fiatDecimals: 2,
     fiatCurrencyLabel: 'EUR',
     cryptoDecimals: 8,
+    isAmountInSats: false,
 };
 
 const initStore = (report: jest.Mock) =>
@@ -77,6 +78,21 @@ describe('fillBuyFormAmountLimitThunk', () => {
             );
         },
     );
+
+    it('fills the crypto limit in sats when the amount is in sats', async () => {
+        mockAmountError('minCrypto');
+        jest.mocked(selectBuyFormValidationContext).mockReturnValue({
+            ...VALIDATION_CONTEXT,
+            isAmountInSats: true,
+        });
+        const store = initStore(jest.fn());
+
+        await store.dispatch(fillBuyFormAmountLimitThunk());
+
+        expect(store.getActions()).toContainEqual(
+            buyFormActions.amountChanged({ amount: '12346', amountInput: 'crypto' }),
+        );
+    });
 
     it('ignores an amount error that is not a limit', async () => {
         mockAmountError('decimals');

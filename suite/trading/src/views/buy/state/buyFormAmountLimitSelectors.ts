@@ -28,7 +28,7 @@ export const selectBuyFormAmountLimit = (
 ): BuyFormAmountLimit | undefined => {
     const error = selectBuyFormAmountError(state);
     const limitError = error && AMOUNT_LIMIT_ERRORS[error.type];
-    const { amountLimits, cryptoDecimals } = selectBuyFormValidationContext(state);
+    const { amountLimits, cryptoDecimals, isAmountInSats } = selectBuyFormValidationContext(state);
 
     if (!limitError || !amountLimits) {
         return undefined;
@@ -38,8 +38,12 @@ export const selectBuyFormAmountLimit = (
     const amount =
         amountType === 'fiat'
             ? getTradingFiatLimitAmount({ limit, amountLimits })
-            : // TODO(#36170): follow the sats unit
-              getTradingCryptoLimitAmount({ limit, amountLimits, isInSats: false, cryptoDecimals });
+            : getTradingCryptoLimitAmount({
+                  limit,
+                  amountLimits,
+                  isInSats: isAmountInSats,
+                  cryptoDecimals,
+              });
 
     return amount === undefined ? undefined : { limit, amountType, amount };
 };

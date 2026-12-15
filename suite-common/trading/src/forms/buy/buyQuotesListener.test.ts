@@ -1,8 +1,9 @@
 import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/toolkit';
 
 import { getNetwork } from '@suite-common/wallet-config';
-import { updateFiatRatesThunk } from '@suite-common/wallet-core';
+import { setBitcoinAmountUnits, updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { PROTO } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getCachedBuyFormAsset } from './buyFormCatalogs';
@@ -26,7 +27,7 @@ import { type TradingAssetOption } from '../../types';
 import { type QuotesReceivedPayload, quotesReceived } from '../tradingFormsActions';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
-type ListenerTestState = BuyFormSelectorState & { rate: number };
+type ListenerTestState = BuyFormSelectorState & { rate: number; areSatsSelected: boolean };
 
 jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: ListenerTestState) => state.tradingForms.buy.isOpen;
@@ -41,7 +42,9 @@ jest.mock('./buyFormSelectors', () => {
 
     return {
         selectBuyFormAmountInput: (state: ListenerTestState) => state.tradingForms.buy.amountInput,
+        selectBuyFormIsAmountInSats: (state: ListenerTestState) => state.areSatsSelected,
         selectBuyFormIsOpen,
+        selectBuyFormNetworkSymbol: () => 'btc',
         selectBuyFormQuotesDraft,
         selectBuyFormQuotesRequestKey: (
             state: ListenerTestState,
@@ -132,6 +135,10 @@ const createStore = (queryClient = mockTradingQueryClient()) => {
                 payload: QuotesReceivedPayload | null = null,
                 action: UnknownAction,
             ) => (quotesReceived.match(action) ? action.payload : payload),
+            areSatsSelected: (areSatsSelected: boolean = false, action: UnknownAction) =>
+                setBitcoinAmountUnits.match(action)
+                    ? action.payload === PROTO.AmountUnit.SATOSHI
+                    : areSatsSelected,
         },
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({ serializableCheck: false }).prepend(quotesListenerMiddleware),
@@ -212,6 +219,32 @@ it('does not dispatch received quotes for a failed request', async () => {
     await jest.advanceTimersByTimeAsync(300);
 
     expect(store.getState().quotesReceived).toBeNull();
+});
+
+it('requests quotes for an amount in sats after the bitcoin unit changes', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '0.0015', amountInput: 'crypto' }));
+    store.dispatch(setBitcoinAmountUnits(PROTO.AmountUnit.SATOSHI));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(store.getState().tradingForms.buy.amount).toBe('150000');
+    expect(buyThunks.handleRequestThunk).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            formValues: expect.objectContaining({ amount: '150000' }),
+            shouldSendInSats: true,
+        }),
+    );
+});
+
+it('keeps the amount when the bitcoin unit is set to the one already selected', () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.amountChanged({ amount: '0.0015', amountInput: 'crypto' }));
+    store.dispatch(setBitcoinAmountUnits(PROTO.AmountUnit.BITCOIN));
+
+    expect(store.getState().tradingForms.buy.amount).toBe('0.0015');
 });
 
 it('does not fetch quotes for a closed form', async () => {
