@@ -63,6 +63,11 @@ const deviceType = Device.isDevice ? 'device' : 'emulator';
 
 type NativeTransport = 'BridgeTransport' | 'NativeUsbTransport' | 'NativeBluetoothTransport';
 
+type NativeTransportLaunchArguments = {
+    disableBridge?: boolean;
+    bridgePort?: number;
+};
+
 const transportsPerDeviceType = {
     device: Platform.select<NativeTransport[]>({
         ios: ['NativeBluetoothTransport'],
@@ -77,9 +82,12 @@ const transports = transportsPerDeviceType[deviceType];
 type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch'> &
     EnsureEncryptionKeyDep &
     MMKVStorageDep &
-    GetTrezorConnectPrivilegedDep;
+    GetTrezorConnectPrivilegedDep & {
+        transportLaunchArguments?: NativeTransportLaunchArguments;
+    };
 
 export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): NativeServices => {
+    const { disableBridge, bridgePort } = deps.transportLaunchArguments ?? {};
     const platformEncryption = createNativePlatformEncryption({
         ensureEncryptionKey: deps.ensureEncryptionKey,
     });
@@ -193,16 +201,22 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         // Native constructs its per-device-type transports directly (single platform, no
         // web/desktop split) and returns the enabled ones as ready-made instances.
         createTransports: () =>
-            (transports ?? []).map(name => {
-                switch (name) {
-                    case 'BridgeTransport':
-                        return new BridgeTransport({ port: 21328, id: 'bridge', logger });
-                    case 'NativeUsbTransport':
-                        return new NativeUsbTransport({ id: 'native-usb', logger });
-                    case 'NativeBluetoothTransport':
-                        return new NativeBluetoothTransport({ id: 'native-bluetooth', logger });
-                }
-            }),
+            (transports ?? [])
+                .filter(name => name !== 'BridgeTransport' || !disableBridge)
+                .map(name => {
+                    switch (name) {
+                        case 'BridgeTransport':
+                            return new BridgeTransport({
+                                port: bridgePort ?? 21328,
+                                id: 'bridge',
+                                logger,
+                            });
+                        case 'NativeUsbTransport':
+                            return new NativeUsbTransport({ id: 'native-usb', logger });
+                        case 'NativeBluetoothTransport':
+                            return new NativeBluetoothTransport({ id: 'native-bluetooth', logger });
+                    }
+                }),
         getLanguage: toGetter(deps.getState, selectSupportedLanguageLocale),
         getTokenDefinitionsEnabledNetworks: toGetter(
             deps.getState,

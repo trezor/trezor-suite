@@ -47,8 +47,9 @@ const MODEL_NAMES: Record<Model, string> = {
 const getTrezorE2eDeviceLabel = (model: Model) => `${MODEL_NAMES[model]} - Tester`;
 
 const getExpoDeepLinkUrl = () => {
+    const expoMetroPort = process.env.EXPO_METRO_PORT || '8081';
     const expoLauncherUrl = encodeURIComponent(
-        `http://localhost:8081?platform=${platform}&dev=true&minify=false&disableOnboarding=1`,
+        `http://localhost:${expoMetroPort}?platform=${platform}&dev=true&minify=false&disableOnboarding=1`,
     );
 
     return `exp+trezor-suite-debug://expo-development-client/?url=${expoLauncherUrl}`;
@@ -130,9 +131,11 @@ export const openApp = async ({
     waitForAppLoaded?: boolean;
     args?: LaunchArguments;
 }) => {
+    const isNoDeviceTest = jestExpect.getState().currentTestName?.includes('@noDevice') ?? false;
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
         preloadedState: JSON.stringify({ messageSystem: localMessageSystemState }),
+        ...(isNoDeviceTest ? { disableBridge: true } : {}),
         ...args,
     };
 
@@ -195,27 +198,23 @@ export const prepareTrezorEmulator = async ({
     passphrase_protection = false,
     model = getModelFromEnv(),
 }: PrepareTrezorEmulatorProps = {}) => {
-    if (platform === 'android') {
-        const { currentTestName, testPath } = jestExpect.getState();
-        await TrezorUserEnvLink.logTestDetails(
-            ` - - - STARTING TEST ${currentTestName} (${testPath})`,
-        );
-        await TrezorUserEnvLink.connect();
-        const fwVersion = getFwVersion(model, version);
-        // start with latest officially released firmware (necessary to pass the firmware checks)
-        await TrezorUserEnvLink.startEmu({ model, version: fwVersion, wipe: true });
+    const { currentTestName, testPath } = jestExpect.getState();
+    await TrezorUserEnvLink.logTestDetails(` - - - STARTING TEST ${currentTestName} (${testPath})`);
+    await TrezorUserEnvLink.connect();
+    const fwVersion = getFwVersion(model, version);
+    // start with latest officially released firmware (necessary to pass the firmware checks)
+    await TrezorUserEnvLink.startEmu({ model, version: fwVersion, wipe: true });
 
-        if (seed) {
-            await TrezorUserEnvLink.setupEmu({
-                label: getTrezorE2eDeviceLabel(model),
-                mnemonic: seed,
-                passphrase_protection,
-            });
-        }
-        await TrezorUserEnvLink.startBridge('node-bridge');
-        await waitForBridgeReady();
-        await waitForDeviceEnumerated();
+    if (seed) {
+        await TrezorUserEnvLink.setupEmu({
+            label: getTrezorE2eDeviceLabel(model),
+            mnemonic: seed,
+            passphrase_protection,
+        });
     }
+    await TrezorUserEnvLink.startBridge('node-bridge');
+    await waitForBridgeReady();
+    await waitForDeviceEnumerated();
 };
 
 /**
