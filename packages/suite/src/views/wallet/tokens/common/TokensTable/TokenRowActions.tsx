@@ -10,7 +10,6 @@ import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
-import { events as sharedEvents } from '@suite-common/analytics';
 import { selectSelectedDevice } from '@suite-common/device';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
@@ -76,6 +75,7 @@ import { setSendFormPrefill, setTransactionHistoryPrefill } from '#src/actions/s
 import { getEarnRouteParams } from '#src/components/earn/utils/getEarnRouteParams';
 import { WrappedNativeFirmwareUpgradeModal } from '#src/components/earn/yield/common/WrappedNativeFirmwareUpgradeModal';
 import { useStartWrappedNativeFlow } from '#src/components/earn/yield/common/useStartWrappedNativeFlow';
+import { useReportYieldNavigation } from '#src/components/earn/yield/hooks/useReportYieldNavigation';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -107,6 +107,7 @@ const TokenRowBasicActions = ({
     onDeactivateToken,
 }: TokenRowBasicActionsProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
     const device = useSelector(selectSelectedDevice);
     const { isLocked } = useDevice();
     const { isBelowTablet } = useLayoutSize();
@@ -187,15 +188,12 @@ const TokenRowBasicActions = ({
     const navigateToYieldDeposit = () => {
         if (!availableVault || !availableVaultAddress) return;
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: analyticsFrom,
-                to: 'deposit-in-a-nutshell-modal',
-                networkSymbol: account.symbol,
-                vaultId: availableVault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: analyticsFrom,
+            to: 'deposit-in-a-nutshell-modal',
+            networkSymbol: account.symbol,
+            vaultId: availableVault.id,
         });
 
         dispatch(
@@ -217,15 +215,12 @@ const TokenRowBasicActions = ({
     const navigateToYieldWithdraw = () => {
         if (!availableVault || !availableVaultAddress) return;
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: analyticsFrom,
-                to: 'withdraw-form',
-                networkSymbol: account.symbol,
-                vaultId: availableVault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: analyticsFrom,
+            to: 'withdraw-form',
+            networkSymbol: account.symbol,
+            vaultId: availableVault.id,
         });
 
         dispatch(

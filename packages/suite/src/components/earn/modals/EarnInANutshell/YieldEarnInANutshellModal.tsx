@@ -25,6 +25,7 @@ import { YieldDepositingInfo } from './components/YieldDepositingInfo';
 import { YieldEarnInANutshellHighlights } from './components/YieldEarnInANutshellHighlights';
 import { YieldWithdrawingInfo } from './components/YieldWithdrawingInfo';
 import { useEarnInANutshell } from './hooks/useEarnInANutshell';
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 interface YieldEarnInANutshellModalProps {
     account: Account;
@@ -42,6 +43,7 @@ export const YieldEarnInANutshellModal = ({
     yieldContext,
 }: YieldEarnInANutshellModalProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
+    const reportYieldNavigation = useReportYieldNavigation();
 
     const { handleAction, onCancelClick } = useEarnInANutshell({
         flow: EarnFlow.Yield,
@@ -137,15 +139,12 @@ export const YieldEarnInANutshellModal = ({
 
     const handleOnAction = () => {
         if (actionType !== 'close') {
-            analytics.report({
-                type: events.yieldNavigateEvent.name,
-                payload: {
-                    action: 'continue',
-                    from: 'deposit-in-a-nutshell-modal',
-                    to: 'deposit-legal-modal',
-                    networkSymbol: account.symbol,
-                    vaultId: vault?.id,
-                },
+            reportYieldNavigation({
+                action: 'continue',
+                from: 'deposit-in-a-nutshell-modal',
+                to: 'deposit-legal-modal',
+                networkSymbol: account.symbol,
+                vaultId: vault?.id,
             });
         }
 
@@ -154,15 +153,12 @@ export const YieldEarnInANutshellModal = ({
 
     const handleOnCancel = () => {
         if (actionType !== 'close') {
-            analytics.report({
-                type: events.yieldNavigateEvent.name,
-                payload: {
-                    action: 'cancel',
-                    from: 'deposit-in-a-nutshell-modal',
-                    to: 'deposit-in-a-nutshell-modal',
-                    networkSymbol: account.symbol,
-                    vaultId: vault?.id,
-                },
+            reportYieldNavigation({
+                action: 'cancel',
+                from: 'deposit-in-a-nutshell-modal',
+                to: 'deposit-in-a-nutshell-modal',
+                networkSymbol: account.symbol,
+                vaultId: vault?.id,
             });
         }
 

@@ -15,6 +15,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
+import { useReportStakingNavigation } from '#src/components/earn/staking/useReportStakingNavigation';
 import { useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
 import {
     type NavigationItem,
@@ -28,6 +29,7 @@ type AccountNavigationProps = {
 
 export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const isAssetFirstHome = useIsAssetFirstHome();
@@ -86,14 +88,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                     type: events.accountsActionsEvent.name,
                     payload: { symbol: account.symbol, action: 'wallet-staking' },
                 });
-                analytics.report({
-                    type: events.stakingNavigateEvent.name,
-                    payload: {
-                        action: 'navigate',
-                        from: 'account/navigation',
-                        networkSymbol: account.symbol,
-                    },
-                });
+                reportStakingNavigation('account/navigation', account.symbol);
                 dispatch(goToStakingPositionThunk({ accountKey: account.key }));
             },
             title: <Translation id="TR_EARN_STAKING" />,
