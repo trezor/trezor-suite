@@ -88,6 +88,31 @@ describe('ExchangeRateAndProviderPicker', () => {
         expect(getByText('Mercuryo')).toBeOnTheScreen();
     });
 
+    it('should show a shortfall note for a provider that sends less than requested', async () => {
+        await act(() => {
+            exchangeForm.setValue('quote', mercuryoFixedWorstQuote);
+        });
+
+        const { getByText, getAllByText } = await renderExchangeRateAndProviderPicker({
+            wallet: {
+                trading: {
+                    exchange: {
+                        quotes: exchangeQuotes,
+                        quotesRequest: {
+                            send: mercuryoFixedWorstQuote.send,
+                            receive: mercuryoFixedWorstQuote.receive,
+                            sendStringAmount: '1000000',
+                        },
+                    },
+                },
+            },
+        });
+
+        await userEvent.press(getByText(getTranslation('moduleTrading.tradingScreen.provider')));
+
+        expect(getAllByText(/less to receive than requested/).length).toBeGreaterThan(0);
+    });
+
     describe('analytics', () => {
         const withQuotes: PreloadedStatePartial<TradingTestPreloadedState> = {
             wallet: { trading: { exchange: { quotes: exchangeQuotes } } },

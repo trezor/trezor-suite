@@ -2,7 +2,12 @@ import { useSelector } from 'react-redux';
 
 import type { ExchangeTrade } from 'invity-api';
 
-import { selectTradingExchangeIsLoading, useGroupedExchangeQuotes } from '@suite-common/trading';
+import {
+    getExchangeQuoteShortfall,
+    selectTradingExchangeIsLoading,
+    selectTradingExchangeQuotesRequest,
+    useGroupedExchangeQuotes,
+} from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
 
@@ -13,6 +18,7 @@ import { ProviderSheet } from '../general/ProviderSheet/ProviderSheet';
 
 export const ExchangeRateAndProviderPicker = () => {
     const isLoading = useSelector(selectTradingExchangeIsLoading);
+    const quotesRequest = useSelector(selectTradingExchangeQuotesRequest);
     const quotes = useGroupedExchangeQuotes();
     const { analytics } = useServices(injectNativeAnalytics);
     const form = useExchangeFormContext();
@@ -66,6 +72,7 @@ export const ExchangeRateAndProviderPicker = () => {
                 isVisible={isSheetVisible}
                 onClose={hideSheet}
                 onQuoteSelect={handleQuoteSelect}
+                getQuoteShortfall={quote => getExchangeQuoteShortfall(quote, quotesRequest)}
                 selectedQuote={selectedValue}
                 tradingType="exchange"
             />

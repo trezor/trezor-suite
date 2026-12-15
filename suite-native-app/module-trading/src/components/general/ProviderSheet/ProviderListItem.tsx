@@ -1,6 +1,7 @@
 import { Pressable } from 'react-native';
 
 import {
+    type RequestedAmountShortfall,
     type TradingProviderInfo,
     type TradingTradeType,
     type TradingType,
@@ -18,6 +19,7 @@ export type ProviderListItemProps<T extends TradingTradeType> = {
     isSelected: boolean;
     onPress: (quote: T) => void;
     quote: T;
+    shortfall: RequestedAmountShortfall | null;
     shouldShowExchangeType: boolean;
     tradingType: TradingType;
 };
@@ -33,6 +35,7 @@ const companyNameStyle = prepareNativeStyle(() => ({
 export const ProviderListItem = <T extends TradingTradeType>({
     onPress,
     quote,
+    shortfall,
     shouldShowExchangeType,
     tradingType,
 }: ProviderListItemProps<T>) => {
@@ -85,7 +88,7 @@ export const ProviderListItem = <T extends TradingTradeType>({
                         </HStack>
                         <ProviderListItemAmount quote={quote} />
                     </HStack>
-                    <ProviderListItemInfo provider={provider} quote={quote} />
+                    <ProviderListItemInfo provider={provider} quote={quote} shortfall={shortfall} />
                 </VStack>
             </Card>
         </Pressable>

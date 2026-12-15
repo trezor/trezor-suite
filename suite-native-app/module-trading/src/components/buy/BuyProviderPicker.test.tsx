@@ -94,6 +94,31 @@ describe('BuyProviderPicker', () => {
             ).toHaveTextContent('Mercuryo');
         });
 
+        it('should show a shortfall note for a provider that buys less than requested', async () => {
+            const { getByText, getAllByText } = await renderTradingProviderPicker(
+                mergeDeepObject(withQuotes, {
+                    wallet: {
+                        trading: {
+                            buy: {
+                                quotesRequest: {
+                                    wantCrypto: false,
+                                    receiveCurrency: cexdirectCreditCardBuyQuote.receiveCurrency,
+                                    fiatCurrency: 'EUR',
+                                    fiatStringAmount: '1000000',
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+
+            await fireEvent.press(
+                getByText(getTranslation('moduleTrading.tradingScreen.provider')),
+            );
+
+            expect(getAllByText(/less to receive than requested/).length).toBeGreaterThan(0);
+        });
+
         it('should display loader while quotes are re-fetched', async () => {
             const { getByLabelText } = await renderTradingProviderPicker(
                 mergeDeepObject(withQuotes, {

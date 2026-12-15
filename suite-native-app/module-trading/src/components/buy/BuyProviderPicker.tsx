@@ -5,7 +5,9 @@ import type { BuyTrade } from 'invity-api';
 
 import { invariant } from '@suite-common/suite-utils';
 import {
+    getBuyQuoteShortfall,
     selectTradingBuyIsLoading,
+    selectTradingBuyQuotesRequest,
     useTradingProviderByNameAndTradeType,
     useTradingProvidersByTradeType,
 } from '@suite-common/trading';
@@ -58,6 +60,7 @@ export const BuyProviderPicker = () => {
     const form = useBuyFormContext();
     const providers = useTradingProvidersByTradeType('buy');
     const isLoading = useSelector(selectTradingBuyIsLoading);
+    const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const { analytics } = useServices(injectNativeAnalytics);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =
         useSheetControls(form, 'quote');
@@ -116,6 +119,7 @@ export const BuyProviderPicker = () => {
                 isVisible={isSheetVisible}
                 onClose={hideSheet}
                 onQuoteSelect={handleQuoteSelect}
+                getQuoteShortfall={quote => getBuyQuoteShortfall(quote, quotesRequest)}
                 selectedQuote={selectedValue}
                 tradingType="buy"
             />

@@ -150,6 +150,31 @@ describe('BuyPaymentMethodPicker', () => {
             ).toBeTruthy();
         });
 
+        it('should show a shortfall note for a payment method that buys less than requested', async () => {
+            const { getByText, getAllByText } = await renderPaymentMethodPicker(
+                mergeDeepObject(withQuotes, {
+                    wallet: {
+                        trading: {
+                            buy: {
+                                quotesRequest: {
+                                    wantCrypto: false,
+                                    receiveCurrency: cexdirectCreditCardBuyQuote.receiveCurrency,
+                                    fiatCurrency: 'EUR',
+                                    fiatStringAmount: '1000000',
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+
+            await fireEvent.press(
+                getByText(getTranslation('moduleTrading.tradingScreen.paymentMethod')),
+            );
+
+            expect(getAllByText(/less to receive than requested/).length).toBeGreaterThan(0);
+        });
+
         it('should display loader while quotes are fetched', async () => {
             const { getByLabelText } = await renderPaymentMethodPicker(
                 mergeDeepObject(withQuotes, {

@@ -1,4 +1,8 @@
-import { type TradingProviderInfo, type TradingTradeType } from '@suite-common/trading';
+import {
+    type RequestedAmountShortfall,
+    type TradingProviderInfo,
+    type TradingTradeType,
+} from '@suite-common/trading';
 import {
     getInitializedTradingStateWithQuotes,
     mercuryoApplePayBuyQuote,
@@ -20,44 +24,24 @@ const overridesWithQuotes: PreloadedStatePartial<TradingTestPreloadedState> = {
 describe('ProviderListItemInfo', () => {
     const renderProviderListItemInfo = (
         quote: TradingTradeType,
-        overrides: PreloadedStatePartial<TradingTestPreloadedState> = overridesWithQuotes,
+        shortfall: RequestedAmountShortfall | null,
     ) =>
-        renderWithTradingProvider(<ProviderListItemInfo quote={quote} provider={provider} />, {
-            overrides,
-        });
+        renderWithTradingProvider(
+            <ProviderListItemInfo quote={quote} provider={provider} shortfall={shortfall} />,
+            { overrides: overridesWithQuotes },
+        );
 
     it('should render shortfall note for a shortfall quote', async () => {
-        const shortfallQuote = {
-            ...mercuryoApplePayBuyQuote,
-            fiatStringAmount: '8',
-            orderId: 'order-id-shortfall-note',
-        };
+        const { getByText } = await renderProviderListItemInfo(mercuryoApplePayBuyQuote, {
+            shortfallRatio: 0.2,
+            fiatShortfall: { amount: 2, currency: 'eur' },
+        });
 
-        const shortfallOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
-            wallet: {
-                trading: {
-                    ...getInitializedTradingStateWithQuotes(),
-                    buy: {
-                        ...getInitializedTradingStateWithQuotes().buy,
-                        quotesRequest: {
-                            wantCrypto: false,
-                            receiveCurrency: shortfallQuote.receiveCurrency,
-                            fiatCurrency: 'EUR',
-                            fiatStringAmount: '10',
-                        },
-                    },
-                },
-            },
-        };
-
-        const { getByText } = await renderProviderListItemInfo(shortfallQuote, shortfallOverrides);
-
-        // The note is shown in the fiat currency the user is trading in (EUR from the quote).
         expect(getByText('20% less to receive than requested (€2.00)')).toBeOnTheScreen();
     });
 
     it('should not render shortfall note when quote does not have shortfall', async () => {
-        const { queryByText } = await renderProviderListItemInfo(mercuryoApplePayBuyQuote);
+        const { queryByText } = await renderProviderListItemInfo(mercuryoApplePayBuyQuote, null);
 
         expect(queryByText(/less to receive/)).toBeNull();
     });

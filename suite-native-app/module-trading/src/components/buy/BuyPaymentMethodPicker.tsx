@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import type { BuyTrade } from 'invity-api';
 
-import { selectTradingBuyIsLoading } from '@suite-common/trading';
+import {
+    getBuyQuoteShortfall,
+    selectTradingBuyIsLoading,
+    selectTradingBuyQuotesRequest,
+} from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Text } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
@@ -63,6 +67,7 @@ export const BuyPaymentMethodPicker = () => {
     const form = useBuyFormContext();
     const quotes = useSelector(selectBuyBestQuotesForAvailablePaymentMethods);
     const isLoading = useSelector(selectTradingBuyIsLoading);
+    const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =
         useSheetControls(form, 'quote');
 
@@ -107,6 +112,7 @@ export const BuyPaymentMethodPicker = () => {
                 isVisible={isSheetVisible}
                 onClose={hideSheet}
                 onQuoteSelect={handleQuoteSelect}
+                getQuoteShortfall={quote => getBuyQuoteShortfall(quote, quotesRequest)}
                 selectedQuote={selectedValue}
                 title={<Translation id="moduleTrading.tradingScreen.paymentMethod" />}
             />

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import {
+    type RequestedAmountShortfall,
     type TradingProviderInfo,
     type TradingTradeType,
     isBuyTrade,
@@ -15,11 +16,13 @@ import { InfoLineItem } from './InfoLineItem';
 export type ProviderListItemInfoProps<T extends TradingTradeType> = {
     quote: T;
     provider: TradingProviderInfo;
+    shortfall: RequestedAmountShortfall | null;
 };
 
 export const ProviderListItemInfo = <T extends TradingTradeType>({
     quote,
     provider,
+    shortfall,
 }: ProviderListItemInfoProps<T>) => {
     let isAnonymous = false;
     let kycWarning: ReactNode = null;
@@ -37,7 +40,7 @@ export const ProviderListItemInfo = <T extends TradingTradeType>({
 
     return (
         <>
-            <RequestedAmountShortfallNote quote={quote} />
+            {shortfall && <RequestedAmountShortfallNote shortfall={shortfall} />}
             {isAnonymous && (
                 <InfoLineItem
                     iconName="detective"

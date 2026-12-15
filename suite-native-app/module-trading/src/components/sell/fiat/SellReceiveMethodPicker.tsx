@@ -4,8 +4,10 @@ import { useSelector } from 'react-redux';
 import type { SellFiatTrade } from 'invity-api';
 
 import {
+    getSellQuoteShortfall,
     selectTradingSellIsLoading,
     selectTradingSellQuotesPerPaymentMethod,
+    selectTradingSellQuotesRequest,
 } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox, Text } from '@suite-native/atoms';
@@ -67,6 +69,7 @@ export const SellReceiveMethodPicker = () => {
     const form = useSellFormContext();
     const quotes = useSelector(selectTradingSellQuotesPerPaymentMethod);
     const isLoading = useSelector(selectTradingSellIsLoading);
+    const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =
         useSheetControls(form, 'quote');
 
@@ -116,6 +119,7 @@ export const SellReceiveMethodPicker = () => {
                 isVisible={isSheetVisible}
                 onClose={hideSheet}
                 onQuoteSelect={handleQuoteSelect}
+                getQuoteShortfall={quote => getSellQuoteShortfall(quote, quotesRequest)}
                 selectedQuote={selectedValue}
                 title={<Translation id="moduleTrading.tradingScreen.receiveMethod" />}
             />

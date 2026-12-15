@@ -2,7 +2,11 @@ import { Pressable } from 'react-native';
 
 import type { BuyTrade, SellFiatTrade } from 'invity-api';
 
-import { useChangeStringsExtractor, useTradingRequestedSide } from '@suite-common/trading';
+import {
+    type RequestedAmountShortfall,
+    useChangeStringsExtractor,
+    useTradingRequestedSide,
+} from '@suite-common/trading';
 import { HStack, Text, VStack } from '@suite-native/atoms';
 import { PaymentMethodDisplay } from '@suite-native/trading-atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -11,6 +15,7 @@ import { RequestedAmountShortfallNote } from '../RequestedAmountShortfallNote';
 
 export type PaymentMethodListItemProps<T extends BuyTrade | SellFiatTrade> = {
     quote: T;
+    shortfall: RequestedAmountShortfall | null;
     onPress: () => void;
     isFirst?: boolean;
     isLast?: boolean;
@@ -57,6 +62,7 @@ const itemStyle = prepareNativeStyle<{ isFirst: boolean; isLast: boolean }>(
 export const PaymentMethodListItem = <T extends BuyTrade | SellFiatTrade>({
     onPress,
     quote,
+    shortfall,
     isFirst = false,
     isLast = false,
 }: PaymentMethodListItemProps<T>) => {
@@ -84,7 +90,7 @@ export const PaymentMethodListItem = <T extends BuyTrade | SellFiatTrade>({
                     )}
                 </HStack>
 
-                <RequestedAmountShortfallNote quote={quote} />
+                {shortfall && <RequestedAmountShortfallNote shortfall={shortfall} />}
             </VStack>
         </Pressable>
     );

@@ -34,6 +34,7 @@ describe('ProviderListItem', () => {
                 isSelected={false}
                 onPress={jest.fn()}
                 quote={quote}
+                shortfall={null}
                 shouldShowExchangeType={false}
                 tradingType="buy"
                 {...props}

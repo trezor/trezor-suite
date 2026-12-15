@@ -5,7 +5,9 @@ import type { SellFiatTrade } from 'invity-api';
 
 import { invariant } from '@suite-common/suite-utils';
 import {
+    getSellQuoteShortfall,
     selectTradingSellIsLoading,
+    selectTradingSellQuotesRequest,
     useTradingProviderByNameAndTradeType,
     useTradingSellProviders,
 } from '@suite-common/trading';
@@ -59,6 +61,7 @@ export const SellProviderPicker = () => {
     const form = useSellFormContext();
     const providers = useTradingSellProviders();
     const isLoading = useSelector(selectTradingSellIsLoading);
+    const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =
         useSheetControls(form, 'quote');
 
@@ -117,6 +120,7 @@ export const SellProviderPicker = () => {
                 isVisible={isSheetVisible}
                 onClose={hideSheet}
                 onQuoteSelect={handleQuoteSelect}
+                getQuoteShortfall={quote => getSellQuoteShortfall(quote, quotesRequest)}
                 selectedQuote={selectedValue}
                 tradingType="sell"
             />

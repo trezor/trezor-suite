@@ -21,6 +21,7 @@ describe('ProviderSheet', () => {
                 onClose={jest.fn()}
                 isVisible={true}
                 onQuoteSelect={jest.fn()}
+                getQuoteShortfall={() => null}
                 quotes={{ fixed: [] }}
                 tradingType="buy"
                 {...props}

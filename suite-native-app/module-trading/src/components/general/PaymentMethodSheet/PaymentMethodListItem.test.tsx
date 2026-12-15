@@ -21,29 +21,6 @@ describe('PaymentMethodListItem', () => {
         },
     };
 
-    const shortfallQuote = {
-        ...mercuryoApplePayBuyQuote,
-        fiatStringAmount: '8',
-        orderId: 'order-id-payment-method-shortfall',
-    };
-
-    const shortfallOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
-        wallet: {
-            trading: {
-                ...getInitializedTradingStateWithQuotes(),
-                buy: {
-                    ...getInitializedTradingStateWithQuotes().buy,
-                    quotesRequest: {
-                        wantCrypto: false,
-                        receiveCurrency: shortfallQuote.receiveCurrency,
-                        fiatCurrency: 'USD',
-                        fiatStringAmount: '10',
-                    },
-                },
-            },
-        },
-    };
-
     const wantCryptoOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
         wallet: {
             trading: {
@@ -61,23 +38,6 @@ describe('PaymentMethodListItem', () => {
         },
     };
 
-    const cryptoShortfallOverrides: PreloadedStatePartial<TradingTestPreloadedState> = {
-        wallet: {
-            trading: {
-                ...getInitializedTradingStateWithQuotes(),
-                buy: {
-                    ...getInitializedTradingStateWithQuotes().buy,
-                    quotesRequest: {
-                        wantCrypto: true,
-                        receiveCurrency: mercuryoApplePayBuyQuote.receiveCurrency,
-                        fiatCurrency: 'EUR',
-                        cryptoStringAmount: '0.002',
-                    },
-                },
-            },
-        },
-    };
-
     const renderPaymentMethodListItem = (
         props: Partial<PaymentMethodListItemProps<any>>,
         overrides: PreloadedStatePartial<TradingTestPreloadedState> = defaultOverrides,
@@ -85,6 +45,7 @@ describe('PaymentMethodListItem', () => {
         renderWithTradingProvider(
             <PaymentMethodListItem
                 quote={mercuryoApplePayBuyQuote}
+                shortfall={null}
                 onPress={jest.fn()}
                 {...props}
             />,
@@ -109,26 +70,10 @@ describe('PaymentMethodListItem', () => {
         expect(queryByText('0.00100016 BTC')).toBeNull();
     });
 
-    it('should display crypto amount difference in shortfall note when user requested a crypto amount', async () => {
-        const cryptoShortfallQuote = {
-            ...mercuryoApplePayBuyQuote,
-            receiveStringAmount: '0.001',
-            orderId: 'order-id-crypto-shortfall',
-        };
-
-        const { getByText } = await renderPaymentMethodListItem(
-            { quote: cryptoShortfallQuote },
-            cryptoShortfallOverrides,
-        );
-
-        expect(getByText('50% less to receive than requested (0.001 BTC)')).toBeOnTheScreen();
-    });
-
-    it('should render shortfall note for a shortfall quote', async () => {
-        const { getByText } = await renderPaymentMethodListItem(
-            { quote: shortfallQuote },
-            shortfallOverrides,
-        );
+    it('should render the shortfall note when the quote has a shortfall', async () => {
+        const { getByText } = await renderPaymentMethodListItem({
+            shortfall: { shortfallRatio: 0.2, fiatShortfall: { amount: 2, currency: 'eur' } },
+        });
 
         expect(getByText('20% less to receive than requested (€2.00)')).toBeOnTheScreen();
     });
@@ -236,27 +181,6 @@ describe('PaymentMethodListItem', () => {
 
             expect(getByText('$100.00')).toBeOnTheScreen();
             expect(queryByText('1 ETH')).toBeNull();
-        });
-
-        it('should render shortfall note when sell quote receives less fiat than requested', async () => {
-            const shortfallSellQuote = {
-                ...sellQuote,
-                fiatStringAmount: '70',
-                orderId: 'order-id-sell-shortfall',
-            };
-
-            const { getByText } = await renderPaymentMethodListItem(
-                { quote: shortfallSellQuote },
-                sellFiatRequestOverrides,
-            );
-
-            expect(getByText('30% less to receive than requested ($30.00)')).toBeOnTheScreen();
-        });
-
-        it('should not render shortfall note for a sell quote when there is no shortfall', async () => {
-            const { queryByText } = await renderPaymentMethodListItem({ quote: sellQuote });
-
-            expect(queryByText(/less to receive/)).toBeNull();
         });
     });
 });

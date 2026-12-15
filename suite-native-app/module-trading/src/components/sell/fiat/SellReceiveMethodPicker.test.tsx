@@ -127,6 +127,31 @@ describe('SellReceiveMethodPicker', () => {
             ).toHaveTextContent(creditCardPaymentMethodTranslation);
         });
 
+        it('should show a shortfall note for a receive method that pays out less than requested', async () => {
+            const { getByText, getAllByText } = await renderSellReceiveMethodPicker({
+                wallet: {
+                    trading: {
+                        sell: {
+                            quotes: sellQuotes,
+                            quotesRequest: {
+                                amountInCrypto: false,
+                                country: 'CZ',
+                                cryptoCurrency: banxaBankTransferSellQuote.cryptoCurrency,
+                                fiatCurrency: 'USD',
+                                fiatStringAmount: '1000000',
+                            },
+                        },
+                    },
+                },
+            });
+
+            await fireEvent.press(
+                getByText(getTranslation('moduleTrading.tradingScreen.receiveMethod')),
+            );
+
+            expect(getAllByText(/less to receive than requested/).length).toBeGreaterThan(0);
+        });
+
         describe('analytics', () => {
             beforeEach(() => {
                 reportMock.mockClear();

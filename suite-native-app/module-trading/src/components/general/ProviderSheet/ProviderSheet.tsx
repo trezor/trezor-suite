@@ -1,4 +1,5 @@
 import {
+    type RequestedAmountShortfall,
     type TradingTradeMapProps,
     type TradingTradeType,
     type TradingType,
@@ -20,6 +21,7 @@ export type ProviderSheetProps<K extends TradingType, T extends TradingTradeType
     isVisible: boolean;
     onClose: () => void;
     onQuoteSelect: (quote: T) => void;
+    getQuoteShortfall: (quote: T) => RequestedAmountShortfall | null;
     selectedQuote?: T;
     tradingType: K;
 };
@@ -36,6 +38,7 @@ export const ProviderSheet = <
     isVisible,
     onClose,
     onQuoteSelect,
+    getQuoteShortfall,
     selectedQuote,
     tradingType,
 }: ProviderSheetProps<K, T>) => {
@@ -61,6 +64,7 @@ export const ProviderSheet = <
                     }}
                     isSelected={item.orderId === selectedQuote?.orderId}
                     quote={item}
+                    shortfall={getQuoteShortfall(item)}
                     shouldShowExchangeType={shouldShowExchangeType}
                     tradingType={tradingType}
                 />

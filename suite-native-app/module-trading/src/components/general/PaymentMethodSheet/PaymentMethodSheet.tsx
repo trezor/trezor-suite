@@ -2,6 +2,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { BuyTrade, SellFiatTrade } from 'invity-api';
 
+import { type RequestedAmountShortfall } from '@suite-common/trading';
 import { BottomSheetFlashList, type BottomSheetFlashListHandleProps } from '@suite-native/atoms';
 
 import {
@@ -16,6 +17,7 @@ export type PaymentMethodsSheetProps<T extends BuyTrade | SellFiatTrade> = {
     isVisible: boolean;
     onClose: () => void;
     onQuoteSelect: (quote: T) => void;
+    getQuoteShortfall: (quote: T) => RequestedAmountShortfall | null;
     selectedQuote?: T;
     title: SimpleSheetHeaderProps['title'];
 };
@@ -34,6 +36,7 @@ export const PaymentMethodSheet = <T extends BuyTrade | SellFiatTrade>({
     isVisible,
     onClose,
     onQuoteSelect,
+    getQuoteShortfall,
     selectedQuote,
     title,
 }: PaymentMethodsSheetProps<T>) => {
@@ -46,6 +49,7 @@ export const PaymentMethodSheet = <T extends BuyTrade | SellFiatTrade>({
             renderItem={({ item, index }, { closeSheet }) => (
                 <PaymentMethodListItem
                     quote={item}
+                    shortfall={getQuoteShortfall(item)}
                     onPress={() => {
                         onQuoteSelect(item);
                         closeSheet();

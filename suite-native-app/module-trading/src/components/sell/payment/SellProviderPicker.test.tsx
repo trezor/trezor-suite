@@ -113,6 +113,31 @@ describe('SellProviderPicker', () => {
             ).toHaveTextContent('MoonPay');
         });
 
+        it('should show a shortfall note for a provider that pays out less than requested', async () => {
+            const { getByText, getAllByText } = await renderSellProviderPicker({
+                wallet: {
+                    trading: {
+                        sell: {
+                            quotes: sellQuotes,
+                            quotesRequest: {
+                                amountInCrypto: false,
+                                country: 'CZ',
+                                cryptoCurrency: banxaCreditCardSellQuote.cryptoCurrency,
+                                fiatCurrency: 'USD',
+                                fiatStringAmount: '1000000',
+                            },
+                        },
+                    },
+                },
+            });
+
+            await fireEvent.press(
+                getByText(getTranslation('moduleTrading.tradingScreen.provider')),
+            );
+
+            expect(getAllByText(/less to receive than requested/).length).toBeGreaterThan(0);
+        });
+
         describe('analytics', () => {
             beforeEach(() => {
                 reportMock.mockClear();

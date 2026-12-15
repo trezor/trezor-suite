@@ -1,90 +1,34 @@
-import { mercuryoApplePayBuyQuote } from '@suite-native/trading-fixtures';
+import { type CryptoId } from 'invity-api';
+
+import { type RequestedAmountShortfall } from '@suite-common/trading';
 
 import { RequestedAmountShortfallNote } from './RequestedAmountShortfallNote';
-import {
-    type PreloadedStatePartial,
-    type TradingTestPreloadedState,
-    renderWithTradingProvider,
-} from '../../test-utils/tradingTestUtils';
+import { renderWithTradingProvider } from '../../test-utils/tradingTestUtils';
 
 describe('RequestedAmountShortfallNote', () => {
-    const renderNote = (
-        quote: typeof mercuryoApplePayBuyQuote,
-        overrides: PreloadedStatePartial<TradingTestPreloadedState>,
-    ) =>
-        renderWithTradingProvider(<RequestedAmountShortfallNote quote={quote} />, {
-            overrides,
-        });
+    const renderNote = (shortfall: RequestedAmountShortfall) =>
+        renderWithTradingProvider(<RequestedAmountShortfallNote shortfall={shortfall} />);
 
-    it('renders a fiat shortfall formatted in the quote fiat currency', async () => {
-        const quote = { ...mercuryoApplePayBuyQuote, fiatStringAmount: '8' };
-
-        const { getByText } = await renderNote(quote, {
-            wallet: {
-                trading: {
-                    buy: {
-                        quotesRequest: {
-                            wantCrypto: false,
-                            receiveCurrency: quote.receiveCurrency,
-                            fiatCurrency: 'USD',
-                            fiatStringAmount: '10',
-                        },
-                    },
-                },
-            },
+    it('renders a fiat shortfall formatted in its currency', async () => {
+        const { getByText } = await renderNote({
+            shortfallRatio: 0.2,
+            fiatShortfall: { amount: 2, currency: 'eur' },
         });
 
         expect(getByText('20% less to receive than requested (€2.00)')).toBeOnTheScreen();
     });
 
-    it('renders nothing when there is a fiat shortfall but the quote has no fiat currency', async () => {
-        const quote = {
-            ...mercuryoApplePayBuyQuote,
-            fiatCurrency: undefined,
-            fiatStringAmount: '8',
-        };
-
-        const { toJSON } = await renderNote(quote, {
-            wallet: {
-                trading: {
-                    buy: {
-                        quotesRequest: {
-                            wantCrypto: false,
-                            receiveCurrency: quote.receiveCurrency,
-                            fiatCurrency: 'USD',
-                            fiatStringAmount: '10',
-                        },
-                    },
-                },
-            },
-        });
-
-        expect(toJSON()).toBeNull();
-    });
-
-    it('renders a crypto shortfall amount when the user requested a fixed crypto amount', async () => {
-        const quote = { ...mercuryoApplePayBuyQuote, receiveStringAmount: '0.001' };
-
-        const { getByText } = await renderNote(quote, {
-            wallet: {
-                trading: {
-                    buy: {
-                        quotesRequest: {
-                            wantCrypto: true,
-                            receiveCurrency: quote.receiveCurrency,
-                            fiatCurrency: 'EUR',
-                            cryptoStringAmount: '0.002',
-                        },
-                    },
-                },
-            },
+    it('renders a crypto shortfall formatted in its coin', async () => {
+        const { getByText } = await renderNote({
+            shortfallRatio: 0.5,
+            cryptoShortfall: { amount: '0.001', cryptoId: 'bitcoin' as CryptoId },
         });
 
         expect(getByText('50% less to receive than requested (0.001 BTC)')).toBeOnTheScreen();
     });
 
-    it('renders nothing when there is no requested amount shortfall', async () => {
-        const { toJSON } = await renderNote(mercuryoApplePayBuyQuote, {});
+    it('renders nothing when the shortfall has no amount', async () => {
+        const { toJSON } = await renderNote({ shortfallRatio: 0.2 });
 
         expect(toJSON()).toBeNull();
     });
