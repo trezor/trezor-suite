@@ -6,10 +6,13 @@ import { type FormatterProps } from '../types';
 import { AmountText } from './AmountText';
 import { BaseCurrencyAmount, type FormattedBaseCurrencyAmount } from './BaseCurrencyAmount';
 import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
+import { UnavailableAmountIcon } from './UnavailableAmountIcon';
 
 type BaseCurrencyAmountHeaderFormatterProps = FormatterProps<BaseCurrencyAmountValue | null> & {
     variant?: NativeTypographyStyle;
     isExact?: boolean;
+    isLoading?: boolean;
+    isUnavailable?: boolean;
 };
 
 type BaseCurrencyAmountContentProps = FormattedBaseCurrencyAmount & {
@@ -56,7 +59,17 @@ export const BaseCurrencyAmountHeaderFormatter = ({
     value,
     variant = 'headline-md',
     isExact,
+    isLoading = false,
+    isUnavailable = false,
 }: BaseCurrencyAmountHeaderFormatterProps) => {
+    if (isLoading) {
+        return <EmptyAmountSkeleton variant={variant} />;
+    }
+
+    if (isUnavailable) {
+        return <UnavailableAmountIcon variant={variant} />;
+    }
+
     if (value === null) {
         return <EmptyAmountSkeleton variant={variant} />;
     }

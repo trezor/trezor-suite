@@ -5,9 +5,13 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type FormatterProps } from '../types';
 import { AmountText } from './AmountText';
 import { BaseCurrencyAmount, type FormattedBaseCurrencyAmount } from './BaseCurrencyAmount';
+import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
+import { UnavailableAmountIcon } from './UnavailableAmountIcon';
 
 type BalanceFormatterProps = FormatterProps<BaseCurrencyAmountValue | null> & {
     testID?: string;
+    isLoading?: boolean;
+    isUnavailable?: boolean;
 };
 
 const wholeNumberStyle = prepareNativeStyle(utils => ({
@@ -63,8 +67,25 @@ const BaseCurrencyAmountLargeContent = ({
     );
 };
 
-export const BaseCurrencyAmountLargeFormatter = ({ value, testID }: BalanceFormatterProps) => (
-    <BaseCurrencyAmount value={value}>
-        {formattedAmount => <BaseCurrencyAmountLargeContent {...formattedAmount} testID={testID} />}
-    </BaseCurrencyAmount>
-);
+export const BaseCurrencyAmountLargeFormatter = ({
+    value,
+    testID,
+    isLoading = false,
+    isUnavailable = false,
+}: BalanceFormatterProps) => {
+    if (isLoading) {
+        return <EmptyAmountSkeleton variant="headline-lg" />;
+    }
+
+    if (isUnavailable) {
+        return <UnavailableAmountIcon variant="headline-lg" testID={testID} />;
+    }
+
+    return (
+        <BaseCurrencyAmount value={value}>
+            {formattedAmount => (
+                <BaseCurrencyAmountLargeContent {...formattedAmount} testID={testID} />
+            )}
+        </BaseCurrencyAmount>
+    );
+};

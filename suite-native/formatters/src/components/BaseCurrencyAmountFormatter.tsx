@@ -10,12 +10,14 @@ import { type DiscreetMode, type FormatterProps } from '../types';
 import { DiscreetAmountText } from './DiscreetAmountText';
 import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
 import { EmptyAmountText } from './EmptyAmountText';
+import { UnavailableAmountIcon } from './UnavailableAmountIcon';
 
 type FiatAmountFormatterProps = FormatterProps<BaseCurrencyAmount | null> &
     TextProps & {
         symbol?: NetworkSymbol;
         discreetMode?: DiscreetMode;
         isLoading?: boolean;
+        isUnavailable?: boolean;
         maximumFractionDigits?: number;
     };
 
@@ -26,6 +28,7 @@ export const BaseCurrencyAmountFormatter = React.memo(
         variant,
         discreetMode = 'auto',
         isLoading = false,
+        isUnavailable = false,
         maximumFractionDigits,
         ...otherProps
     }: FiatAmountFormatterProps) => {
@@ -34,7 +37,13 @@ export const BaseCurrencyAmountFormatter = React.memo(
         if (!!symbol && isTestnet(symbol)) {
             return <EmptyAmountText variant={variant} />;
         }
-        if (isLoading || value === null) {
+        if (isLoading) {
+            return <EmptyAmountSkeleton variant={variant} />;
+        }
+        if (isUnavailable) {
+            return <UnavailableAmountIcon variant={variant} testID={otherProps.testID} />;
+        }
+        if (value === null) {
             return <EmptyAmountSkeleton variant={variant} />;
         }
 
