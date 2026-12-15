@@ -10,6 +10,7 @@ import { selectIsLegacyLabelingVisible, selectSelectedProviderForLabels } from '
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
 import { selectIsMevProtectionSettingsVisible } from '@suite-common/mev';
+import { selectDeviceHasTradingTrades } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     selectEnabledNetworks,
@@ -18,6 +19,7 @@ import {
 import { isDesktop, isLinux, isWeb } from '@trezor/env-utils';
 import {
     AppWindowIcon,
+    ArrowsLeftRightIcon,
     AtomIcon,
     FlagIcon,
     LockIcon,
@@ -60,6 +62,7 @@ import { ShowOnTray } from './ShowOnTray';
 import { TestnetNetworks } from './TestnetNetworks';
 import { Theme } from './Theme';
 import { TorOnionLinks } from './TorOnionLinks';
+import { TradeHistory } from './TradeHistory';
 import { VersionWithUpdate } from './VersionWithUpdate';
 
 type SettingsGeneralProps = {
@@ -89,6 +92,7 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
     const isProviderConnected = useSelector(selectSelectedProviderForLabels);
     const isMevProtectionSettingsVisible = useSelector(selectIsMevProtectionSettingsVisible);
     const isNetworkReserveSettingsVisible = useSelector(selectIsNetworkReserveSettingsVisible);
+    const hasTradingTrades = useSelector(selectDeviceHasTradingTrades);
 
     if (isRestricted) {
         return <OnboardingSettingsGeneral torSettings={torSettings} />;
@@ -161,6 +165,16 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
                 {isMevProtectionSettingsVisible && <MevProtection />}
                 <DustPhishing />
             </SettingsSection>
+
+            {hasTradingTrades && (
+                <SettingsSection
+                    hasVerticalLayout={hasContentBelowTabletWidth}
+                    title={<Translation id="TR_SETTINGS_TRADING" />}
+                    icon={ArrowsLeftRightIcon}
+                >
+                    <TradeHistory />
+                </SettingsSection>
+            )}
 
             <SettingsSection
                 hasVerticalLayout={hasContentBelowTabletWidth}
