@@ -544,6 +544,67 @@ describe(createBluetoothManager.name, () => {
         });
     });
 
+    describe('manufacturer data', () => {
+        const pairingMode = 'KQ8BAAYAAAA=';
+
+        const setupScan = async () => {
+            const context = setup();
+            const published: number[][] = [];
+            context.manager.onNearbyDevicesChange(([device]) => {
+                if (device) published.push(device.manufacturerData);
+            });
+            await context.manager.startDeviceScan({
+                isKnownDevice: () => true,
+                onError: jest.fn(),
+            });
+            const advertise = (manufacturerData: string | null) =>
+                context.native.startDeviceScan.mock.calls[0][2](null, {
+                    id: 'known',
+                    localName: null,
+                    manufacturerData,
+                });
+
+            return { ...context, published, advertise };
+        };
+
+        it('keeps pairing mode of a device whose advertisement lacks manufacturer data', async () => {
+            const { manager, published, advertise } = await setupScan();
+            advertise(pairingMode);
+            advertise(null);
+            advertise('KQ8B');
+            expect(published).toEqual([[1, 0, 6, 0, 0, 0]]);
+            await manager.stopDeviceScan();
+        });
+
+        it('publishes complete manufacturer data that follows a short one', async () => {
+            const { manager, published, advertise } = await setupScan();
+            advertise('KQ8B');
+            advertise(pairingMode);
+            expect(published).toEqual([[1], [1, 0, 6, 0, 0, 0]]);
+            await manager.stopDeviceScan();
+        });
+
+        it('stops keeping pairing mode once the device lacks complete data for a while', async () => {
+            jest.useFakeTimers();
+            const { manager, published, advertise } = await setupScan();
+            advertise(pairingMode);
+            for (let second = 1; second <= 10; second++) {
+                await jest.advanceTimersByTimeAsync(1_000);
+                advertise(null);
+            }
+            expect(published).toEqual([[1, 0, 6, 0, 0, 0], []]);
+            await manager.stopDeviceScan();
+        });
+
+        it('keeps a device that never advertises manufacturer data', async () => {
+            const { manager, published, advertise } = await setupScan();
+            advertise(null);
+            advertise(null);
+            expect(published).toEqual([[]]);
+            await manager.stopDeviceScan();
+        });
+    });
+
     it('reports the first advertisement of each scan as a working scan', async () => {
         const { manager, native } = setup();
         const onScanSucceeded = jest.fn();

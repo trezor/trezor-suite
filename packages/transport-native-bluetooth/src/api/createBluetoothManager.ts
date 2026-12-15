@@ -106,6 +106,21 @@ const EXPECTED_MONITOR_ERROR_CODES: BleErrorCode[] = [
     BleErrorCode.DeviceDisconnected,
 ];
 
+// The filter policy, device color and device model, as parsed by @suite-common/bluetooth.
+const MANUFACTURER_DATA_LENGTH = 3;
+// A device keeps advertising complete manufacturer data while in pairing mode. Without it for this
+// long, the device may have left pairing mode, so its last complete data is no longer kept.
+const MANUFACTURER_DATA_RETENTION_MS = 10_000;
+
+const hasCompleteManufacturerData = ({ manufacturerData }: BluetoothDevice) =>
+    manufacturerData.length >= MANUFACTURER_DATA_LENGTH;
+
+// Whether the parsed manufacturer data differ, i.e. whether it is complete and its filter policy,
+// which includes pairing mode. Device color and model do not change.
+const hasManufacturerDataChanged = (previous: BluetoothDevice, next: BluetoothDevice) =>
+    hasCompleteManufacturerData(previous) !== hasCompleteManufacturerData(next) ||
+    previous.manufacturerData[0] !== next.manufacturerData[0];
+
 // CBError.Code.peerRemovedPairingInformation is missing from ble-plx's iOS enum.
 const PEER_REMOVED_PAIRING_INFORMATION: number = 14;
 
@@ -155,6 +170,7 @@ export const createBluetoothManager = (
     let nearbyDevices: BluetoothDevice[] = [];
     // Kept apart from nearby devices, which drop a device on a pairing failure.
     const retryBackoffs = new Map<DeviceId, { failureCount: number; retryAt: number }>();
+    const completeManufacturerDataTimestamps = new Map<DeviceId, number>();
     // Bumped by every status change of a device. A subscriber to nearby devices can change the
     // status again before the previous status is published, e.g. by auto-connecting to the device.
     const statusRevisions = new Map<DeviceId, number>();
@@ -208,8 +224,10 @@ export const createBluetoothManager = (
 
     const recordAdvertisement = (device: Device) => {
         const next = toBluetoothDevice(device);
-        const index = nearbyDevices.findIndex(previous => previous.id === next.id);
-        const previous = nearbyDevices[index];
+        const previous = nearbyDevices.find(nearby => nearby.id === next.id);
+        if (hasCompleteManufacturerData(next)) {
+            completeManufacturerDataTimestamps.set(next.id, next.lastUpdatedTimestamp);
+        }
         if (!previous) {
             // A device dropped after a failed pairing returns in error until its retry is due.
             if (isRetryPending(next.id)) next.connectionStatus = PENDING_RETRY_STATUS;
@@ -220,10 +238,21 @@ export const createBluetoothManager = (
         }
 
         next.connectionStatus = previous.connectionStatus;
+        // An advertisement without complete manufacturer data says nothing about pairing mode, so it
+        // must not make a device in pairing mode look connectable.
+        const completeDataAge =
+            next.lastUpdatedTimestamp - (completeManufacturerDataTimestamps.get(next.id) ?? 0);
+        if (
+            !hasCompleteManufacturerData(next) &&
+            hasCompleteManufacturerData(previous) &&
+            completeDataAge < MANUFACTURER_DATA_RETENTION_MS
+        ) {
+            next.manufacturerData = previous.manufacturerData;
+        }
         nearbyDevices = nearbyDevices.map(nearby => (nearby.id === next.id ? next : nearby));
         if (previous.connectionStatus.type === 'connection-error' && !isRetryPending(next.id)) {
             updateConnection({ deviceId: next.id, connectionStatus: { type: 'disconnected' } });
-        } else if (previous.isStale || next.manufacturerData[0] !== previous.manufacturerData[0]) {
+        } else if (previous.isStale || hasManufacturerDataChanged(previous, next)) {
             nearbyChanged.emit(nearbyDevices);
         }
     };
