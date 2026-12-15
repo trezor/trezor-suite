@@ -12,7 +12,7 @@ import { ETH_MOCKED_ACCOUNT, fixtures as ethFixtures } from './eth-endpoints';
 import { fixtures as ltcFixtures } from './ltc-mw-endpoints';
 import { TRX_MOCKED_ACCOUNT, deriveTrxTxid, fixtures as trxFixtures } from './trx-endpoints';
 
-type SupportedSymbols = 'ltc' | 'doge' | 'eth' | 'ada' | 'trx';
+export type SupportedSymbols = 'ltc' | 'doge' | 'eth' | 'ada' | 'trx';
 
 type SendNewBlockNotificationParams = { height: number; hash: string };
 
