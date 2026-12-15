@@ -7,6 +7,7 @@ module.exports = {
     setupFilesAfterEnv: [require('path').resolve(__dirname, '../../packages/suite/jest.setup.js')],
     moduleNameMapper: {
         ...baseConfig.moduleNameMapper,
+        '\\.(svg|webp)$': '<rootDir>/../../packages/suite/__mocks__/import-svg.js',
     },
     coverageThreshold: {
         global: {

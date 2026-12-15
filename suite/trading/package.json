@@ -64,7 +64,10 @@
         "yup": "1.7.1"
     },
     "devDependencies": {
+        "@suite-common/react-query": "workspace:*",
         "@suite-common/test-utils": "workspace:*",
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/react": "^16.3.3",
         "@types/invity-api": "^1.1.24"
     }
 }

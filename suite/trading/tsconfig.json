@@ -78,6 +78,9 @@
         { "path": "../../packages/theme" },
         { "path": "../../packages/utils" },
         {
+            "path": "../../suite-common/react-query"
+        },
+        {
             "path": "../../suite-common/test-utils"
         }
     ]
