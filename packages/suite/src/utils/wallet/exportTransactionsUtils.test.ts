@@ -33,7 +33,9 @@ const makeTokenTransfer = (
     value,
 });
 
-const makeTransaction = (overrides: Partial<BlockbookTransaction> = {}) => {
+const makeTransaction = (
+    overrides: Partial<BlockbookTransaction> = {},
+): WalletAccountTransaction => {
     const transaction = blockbookUtils.transformTransaction(
         {
             txid: '1'.repeat(64),
@@ -77,6 +79,10 @@ const exportRows = async (transaction: WalletAccountTransaction) => {
         {},
         [transaction.txid],
     );
+
+    if (!blob) {
+        throw new Error('Expected a CSV export');
+    }
 
     return (await readText(blob))
         .split('\n')
@@ -130,6 +136,48 @@ describe(formatData.name, () => {
             ]);
         },
     );
+
+    it('puts the fee on the debit without reordering a redemption reported credit-first', async () => {
+        const transaction = makeTransaction({
+            tokenTransfers: [
+                makeTokenTransfer('USDC', '3', vault, account, '10000000'),
+                makeTokenTransfer('SHARE', '4', account, vault, '8000000'),
+            ],
+        });
+
+        expect(await exportRows(transaction)).toEqual([
+            {
+                type: 'RECV',
+                address: account,
+                amount: '10',
+                symbol: 'USDC',
+                fee: '',
+                feeSymbol: '',
+            },
+            { type: 'SENT', address: vault, amount: '8', symbol: 'SHARE', fee, feeSymbol: 'ETH' },
+        ]);
+    });
+
+    it('keeps the fee on the first row when the account initiates an all-credit export', async () => {
+        const transaction = makeTransaction({
+            tokenTransfers: [
+                makeTokenTransfer('USDC', '3', vault, account, '10000000'),
+                makeTokenTransfer('SHARE', '4', vault, account, '8000000'),
+            ],
+        });
+
+        expect(await exportRows(transaction)).toEqual([
+            { type: 'RECV', address: account, amount: '10', symbol: 'USDC', fee, feeSymbol: 'ETH' },
+            {
+                type: 'RECV',
+                address: account,
+                amount: '8',
+                symbol: 'SHARE',
+                fee: '',
+                feeSymbol: '',
+            },
+        ]);
+    });
 
     it('omits the pool-to-treasury trace and reports a wallet payout as received', async () => {
         const transaction = makeTransaction({

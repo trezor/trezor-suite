@@ -175,6 +175,8 @@ const prepareContent = (
                 timestamp: t.blockTime?.toString() || '',
                 type: t.type.toUpperCase(),
                 txid: t.txid,
+                fee: '',
+                feeSymbol: '',
             };
             const symbol = getNetworkDisplaySymbol(data.symbol);
             const fiatRateKey = getFiatRateKey(t.symbol, baseCurrencyCode);
@@ -182,8 +184,6 @@ const prepareContent = (
             const historicRate = historicFiatRates?.[fiatRateKey]?.[roundedTimestamp];
 
             const hasOwnedInput = isEvm && t.details.vin.some(input => input.isAccountOwned);
-            // An outgoing token transfer can be initiated (and paid for) by someone else.
-            let hasFeeBeenAlreadyUsed = isEvm ? !hasOwnedInput : t.type === 'recv';
             const getLegType = (type: TransferType) =>
                 isEvm && t.type !== 'failed' && type !== 'unknown'
                     ? type.toUpperCase()
@@ -208,14 +208,13 @@ const prepareContent = (
                     if (!target?.addresses?.length || !target?.amount) {
                         return null;
                     }
-                    const targetData = {
+
+                    return {
                         ...sharedData,
                         type:
                             !hasOwnedInput && target.isAccountTarget
                                 ? getLegType('recv')
                                 : sharedData.type,
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: target.isAddress ? (target.addresses[0] ?? '') : '', // SENT - it is destination address, RECV - it is MY address
                         label: target.isAddress && target.outputLabel ? target.outputLabel : '',
                         amount: target.isAddress ? target.amount : '',
@@ -223,9 +222,6 @@ const prepareContent = (
                         fiat: target.isAddress ? getFiatAmount(target.amount, historicRate) : '',
                         other: !target.isAddress ? (target.addresses[0] ?? '') : '', // e.g. OP_RETURN
                     };
-                    hasFeeBeenAlreadyUsed = true;
-
-                    return targetData;
                 });
             }
 
@@ -243,11 +239,9 @@ const prepareContent = (
                     const historicTokenRate =
                         historicFiatRates?.[tokenFiatRateKey]?.[roundedTimestamp];
 
-                    const tokenData = {
+                    return {
                         ...sharedData,
                         type: getLegType(token.type),
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: token.to || '', // SENT - it is destination address, RECV - it is MY address
                         label: '', // token transactions do not have labels
                         amount: token.amount, // TODO: what to show if token.decimals missing so amount is not formatted correctly?
@@ -255,9 +249,6 @@ const prepareContent = (
                         fiat: getFiatAmount(token.amount, historicTokenRate),
                         other: '',
                     };
-                    hasFeeBeenAlreadyUsed = true;
-
-                    return tokenData;
                 });
             }
 
@@ -269,11 +260,9 @@ const prepareContent = (
                         return null;
                     }
 
-                    const internalTransferData = {
+                    return {
                         ...sharedData,
                         type: getLegType(internal.type === 'external' ? 'unknown' : internal.type),
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: internal.to || '', // SENT - it is destination address, RECV - it is MY address
                         label: '', // internal transactions do not have labels
                         amount: internal.amount,
@@ -281,9 +270,6 @@ const prepareContent = (
                         fiat: getFiatAmount(internal.amount, historicRate),
                         other: '',
                     };
-                    hasFeeBeenAlreadyUsed = true;
-
-                    return internalTransferData;
                 });
             }
 
@@ -312,21 +298,30 @@ const prepareContent = (
                         ...sharedData,
                         symbol,
                         amount,
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '',
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: stakeTypeLabel,
                         label: '',
                         fiat: getFiatAmount(amount, historicRate),
                         other: '',
                     },
                 ];
-
-                hasFeeBeenAlreadyUsed = true;
             }
 
-            return [...targets, ...tokens, ...internalTransfers, ...cardanoStaking];
-        })
-        .filter(isNotNull);
+            const rows = [...targets, ...tokens, ...internalTransfers, ...cardanoStaking].filter(
+                isNotNull,
+            );
+            // Another account can initiate and pay for an outgoing EVM token transfer.
+            if (isEvm ? hasOwnedInput : t.type !== 'recv') {
+                // Preserve row order, but prefer a non-receive row for the single fee.
+                const feeRow =
+                    (isEvm ? rows.find(row => row.type !== 'RECV') : undefined) ?? rows[0];
+                if (feeRow) {
+                    feeRow.fee = t.fee;
+                    feeRow.feeSymbol = symbol;
+                }
+            }
+
+            return rows;
+        });
 };
 
 const prepareCsv = (
