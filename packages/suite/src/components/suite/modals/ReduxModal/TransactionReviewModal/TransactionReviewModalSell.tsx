@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { type TransactionReview } from '@suite-common/transaction-review';
 import { sendFormActions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
@@ -10,15 +12,15 @@ import { type TransactionReviewModalProps } from './TransactionReviewModalProps'
 
 type TransactionReviewModalSellProps = {
     review: TransactionReview;
-    isRbfConfirmedError: boolean;
     cancelSignTx: () => void;
+    children: ReactNode;
 } & Pick<TransactionReviewModalProps, 'decision'>;
 
 export const TransactionReviewModalSell = ({
     decision,
     review,
     cancelSignTx,
-    isRbfConfirmedError,
+    children,
 }: TransactionReviewModalSellProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { sendTransaction } = useTradingSellTradeActions();
@@ -34,7 +36,8 @@ export const TransactionReviewModalSell = ({
             review={review}
             tryAgainSignTx={handleTryAgainSignTx}
             cancelSignTx={cancelSignTx}
-            isRbfConfirmedError={isRbfConfirmedError}
-        />
+        >
+            {children}
+        </TransactionReviewModalBody>
     );
 };

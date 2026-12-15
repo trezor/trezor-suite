@@ -27,7 +27,6 @@ export type TransactionReviewContextValue = {
     shouldCheckTxTimeValidity: boolean;
     hasTxReviewExpired: boolean;
     isSending: boolean;
-    isRbfConfirmedError: boolean;
     decision: Deferred<boolean, string | number | undefined> | undefined;
     setIsSending: (isSending: boolean) => void;
     onTryAgain: (shouldCancel: boolean) => void;

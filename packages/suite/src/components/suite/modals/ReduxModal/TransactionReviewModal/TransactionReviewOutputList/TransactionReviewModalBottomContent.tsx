@@ -44,7 +44,6 @@ export const TransactionReviewModalBottomContent = () => {
         shouldCheckTxTimeValidity,
         hasTxReviewExpired,
         isSending,
-        isRbfConfirmedError,
         setIsSending,
         onTryAgain,
         onCancel,
@@ -115,14 +114,6 @@ export const TransactionReviewModalBottomContent = () => {
         download(serializedTx.tx, 'signed-transaction.txt');
         reportTransactionCreatedEvent('downloaded');
     };
-
-    if (isRbfConfirmedError) {
-        return (
-            <Modal.Button intent="neutral" priority="secondary" onClick={onCancel}>
-                <Translation id="TR_CLOSE" />
-            </Modal.Button>
-        );
-    }
 
     if (shouldCheckTxTimeValidity && hasTxReviewExpired && !isSending) {
         return (

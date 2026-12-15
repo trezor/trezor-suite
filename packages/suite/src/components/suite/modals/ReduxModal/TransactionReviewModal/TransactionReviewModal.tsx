@@ -30,8 +30,10 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { TransactionReviewModalExchange } from './TransactionReviewModalExchange';
+import { TransactionReviewModalLayout } from './TransactionReviewModalLayout';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
 import { TransactionReviewModalSell } from './TransactionReviewModalSell';
+import { TransactionReviewReplaceByFeeFailed } from './TransactionReviewReplaceByFeeFailed';
 
 // This modal is opened either in Device (button request) or User (push tx) context
 // contexts are distinguished by `type` prop
@@ -62,7 +64,12 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         }
     };
 
-    const isRbfConfirmedError = type === 'review-transaction-rbf-previous-transaction-mined-error';
+    const content =
+        type === 'review-transaction-rbf-previous-transaction-mined-error' ? (
+            <TransactionReviewReplaceByFeeFailed />
+        ) : (
+            <TransactionReviewModalLayout />
+        );
     const isExchange = precomposedForm?.trading?.activeSection === 'exchange';
     const isSell = precomposedForm?.trading?.activeSection === 'sell';
 
@@ -114,8 +121,9 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
                 decision={decision}
                 review={review}
                 cancelSignTx={cancelSignTx}
-                isRbfConfirmedError={isRbfConfirmedError}
-            />
+            >
+                {content}
+            </TransactionReviewModalExchange>
         );
     }
 
@@ -125,8 +133,9 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
                 decision={decision}
                 review={review}
                 cancelSignTx={cancelSignTx}
-                isRbfConfirmedError={isRbfConfirmedError}
-            />
+            >
+                {content}
+            </TransactionReviewModalSell>
         );
     }
 
@@ -136,7 +145,8 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
             review={review}
             tryAgainSignTx={handleTryAgainSignTx}
             cancelSignTx={cancelSignTx}
-            isRbfConfirmedError={isRbfConfirmedError}
-        />
+        >
+            {content}
+        </TransactionReviewModalBody>
     );
 };

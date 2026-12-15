@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { closeModal } from '@suite/modal';
@@ -20,15 +20,15 @@ import { TransactionReviewModalRefreshedQuoteGate } from './TransactionReviewMod
 
 type TransactionReviewModalExchangeProps = {
     review: TransactionReview;
-    isRbfConfirmedError: boolean;
     cancelSignTx: () => void;
+    children: ReactNode;
 } & Pick<TransactionReviewModalProps, 'decision'>;
 
 export const TransactionReviewModalExchange = ({
     decision,
     review,
     cancelSignTx,
-    isRbfConfirmedError,
+    children,
 }: TransactionReviewModalExchangeProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { account, refreshSelectedQuote, sendTransaction } = useTradingExchangeTradeActions();
@@ -100,8 +100,9 @@ export const TransactionReviewModalExchange = ({
                 review={review}
                 tryAgainSignTx={handleTryAgainSignTx}
                 cancelSignTx={cancelSignTx}
-                isRbfConfirmedError={isRbfConfirmedError}
-            />
+            >
+                {children}
+            </TransactionReviewModalBody>
         </>
     );
 };

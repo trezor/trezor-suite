@@ -42,7 +42,6 @@ export const mockTransactionReviewContext = (
         shouldCheckTxTimeValidity: false,
         hasTxReviewExpired: false,
         isSending: false,
-        isRbfConfirmedError: false,
         decision: undefined,
         setIsSending: () => undefined,
         onTryAgain: () => undefined,

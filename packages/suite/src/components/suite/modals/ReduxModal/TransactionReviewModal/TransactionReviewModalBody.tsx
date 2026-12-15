@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectAccountIncludingChosenInTrading } from '@suite/account';
@@ -19,7 +19,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
 import { TransactionReviewContext } from './TransactionReviewContext/TransactionReviewContext';
-import { TransactionReviewModalLayout } from './TransactionReviewModalLayout';
 import { useTransactionReviewExpiry } from './useTransactionReviewExpiry';
 import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
 import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/ExpiredTxValidityModal';
@@ -29,16 +28,17 @@ export type TransactionReviewModalBodyProps = {
     review: TransactionReview;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
-    isRbfConfirmedError?: boolean;
+    /** What the modal shows of the review. */
+    children: ReactNode;
 };
 
-/** Gathers the state of the review and provides it to everything the modal renders. */
+/** Gathers the state of the review and provides it to what the modal renders. */
 export const TransactionReviewModalBody = ({
     decision,
     review,
     tryAgainSignTx,
     cancelSignTx,
-    isRbfConfirmedError = false,
+    children,
 }: TransactionReviewModalBodyProps) => {
     const { precomposedTx, precomposedForm, serializedTx } = review.txInfoState;
 
@@ -115,14 +115,13 @@ export const TransactionReviewModalBody = ({
                     shouldCheckTxTimeValidity,
                     hasTxReviewExpired,
                     isSending,
-                    isRbfConfirmedError,
                     decision,
                     setIsSending,
                     onTryAgain: handleTryAgain,
                     onCancel,
                 }}
             >
-                <TransactionReviewModalLayout />
+                {children}
             </TransactionReviewContext.Provider>
         </TokenMetadataProvider>
     );
