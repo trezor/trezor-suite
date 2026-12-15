@@ -6,9 +6,9 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 import {
     type StellarTokenInput,
     StellarTokenInputModal,

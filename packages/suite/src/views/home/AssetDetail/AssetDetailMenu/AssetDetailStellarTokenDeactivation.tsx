@@ -7,9 +7,9 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey, selectAccountByKey } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { AssetDetailAccountPickerModal } from '#src/views/home/AssetDetail/AssetDetailModals/AssetDetailAccountPickerModal';
 

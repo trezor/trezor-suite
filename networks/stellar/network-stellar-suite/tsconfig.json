@@ -3,11 +3,49 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../suite-common/toast-notifications"
+        },
+        {
+            "path": "../../../suite-common/token-definitions"
+        },
+        {
+            "path": "../../../suite-common/wallet-config"
+        },
+        {
+            "path": "../../../suite-common/wallet-core"
+        },
+        {
+            "path": "../../../suite-common/wallet-types"
+        },
+        {
+            "path": "../../../suite-common/wallet-utils"
+        },
+        { "path": "../../../suite/account" },
+        { "path": "../../../suite/analytics" },
+        { "path": "../../../suite/fees" },
+        { "path": "../../../suite/form" },
+        { "path": "../../../suite/intl" },
+        {
+            "path": "../../../packages/components"
+        },
+        {
+            "path": "../../../packages/dependency-injection"
+        },
+        { "path": "../../../packages/icons" },
+        {
             "path": "../../network-module/suite/suite-types"
         },
         {
+            "path": "../../network-module/network-module-types"
+        },
+        { "path": "../network-stellar" },
+        {
             "path": "../network-stellar-suite-common"
         },
-        { "path": "../network-stellar-types" }
+        { "path": "../network-stellar-types" },
+        {
+            "path": "../../../packages/redux-utils"
+        },
+        { "path": "../../../packages/utils" }
     ]
 }

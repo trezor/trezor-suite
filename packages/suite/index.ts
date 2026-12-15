@@ -305,7 +305,6 @@ export { TokensNavigation } from './src/views/wallet/tokens/TokensNavigation';
 export { ConfirmEvmExplanationModal } from './src/components/suite/modals/ConfirmEvmExplanationModal';
 export { ConnectDeviceGenericPromo } from './src/views/wallet/receive/components/ConnectDevicePromo';
 export { AccountExceptionLayout } from './src/components/wallet/AccountExceptionLayout';
-export { StellarManageTokenModal } from './src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 export { type StellarTokenInput } from './src/components/suite/modals/ReduxModal/UserContextModal/StellarTokenInputModal';
 export { StellarTokenInputModal } from './src/components/suite/modals/ReduxModal/UserContextModal/StellarTokenInputModal';
 export { CoinsTable } from './src/views/wallet/tokens/coins/CoinsTable';

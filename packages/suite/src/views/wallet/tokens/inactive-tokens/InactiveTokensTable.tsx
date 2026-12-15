@@ -9,11 +9,11 @@ import { type SelectedAccountLoaded, type StellarTokenInfo } from '@suite-common
 import { getStellarInactiveTokens } from '@suite-common/wallet-utils';
 import { Button, Card, Row, Table, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { Loading } from '#src/components/suite/Loading';
-import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 
 import { NoTokens } from '../common/NoTokens';
 import { NoSearchResultsWrapped } from '../common/TokensTable/TokensTable';
