@@ -20,7 +20,7 @@ import {
     selectNetworkBlockchainInfo,
     updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
-import { type Timestamp } from '@suite-common/wallet-types';
+import { type Account, type Timestamp } from '@suite-common/wallet-types';
 import {
     getAccountIdentity,
     getBackendFromSettings,
@@ -65,6 +65,9 @@ const getImportedAccountBackendType = (state: BlockchainRootState, symbol: Netwo
     return type === 'coinjoin' ? undefined : type;
 };
 
+export const getNextImportedAccountIndex = (accounts: readonly Account[]) =>
+    Math.max(-1, ...accounts.map(account => account.index)) + 1;
+
 export type ImportAccountThunkState = AccountsRootState &
     BlockchainRootState &
     TokenDefinitionsRootState &
@@ -103,11 +106,13 @@ export const importAccountThunk = createThunk<
         } else {
             const accountType = getAccountTypeFromDescriptor(accountInfo.descriptor, symbol);
             const imported = true;
+            const nextIndex = getNextImportedAccountIndex(deviceNetworkAccounts);
+
             dispatch(
                 accountsActions.createAccount(
                     {
                         deviceState,
-                        index: deviceNetworkAccounts.length, // indexed from 0
+                        index: nextIndex,
                         path: (accountInfo?.path ?? '') as Bip43Path,
                         accountType,
                         symbol,
