@@ -291,6 +291,7 @@
 !/suite-native-app/storybook
 !/suite-native-app/suite-sync
 /networks/bitcoin/*
+!/networks/bitcoin/network-bitcoin
 !/networks/bitcoin/network-bitcoin-assets
 !/networks/bitcoin/network-bitcoin-suite-common
 !/networks/bitcoin/network-bitcoin-suite-native

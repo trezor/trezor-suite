@@ -12,6 +12,7 @@ on:
   pull_request:
     # `yarn requirements:verify` fails when a package of the connect publish closure is missing here.
     paths:
+      - "networks/bitcoin/network-bitcoin/**"
       - "networks/cardano/network-cardano/**"
       - "networks/cardano/network-cardano-coin-selection/**"
       - "networks/ripple/network-ripple/**"

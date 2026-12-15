@@ -2,6 +2,7 @@
 
 import type { BitcoinNetworkInfo, DeviceButtonRequestCode } from '@trezor/connect-common';
 import { SignMessage as SignMessageSchema } from '@trezor/connect-common';
+import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
@@ -11,7 +12,7 @@ import { validateCoinPath } from './common/paramsValidator';
 import { getBitcoinNetwork, getBitcoinNetworkOrThrow } from '../data/coinInfo';
 import { validateModelOneMessageSize } from '../device/validateMessageSize';
 import { hexToText, messageToHex } from '../utils/formatUtils';
-import { getScriptType, getSerializedPath, validatePath } from '../utils/pathUtils';
+import { getSerializedPath, validatePath } from '../utils/pathUtils';
 
 type Params = { proto: PROTO.SignMessage; readableMessage: string };
 

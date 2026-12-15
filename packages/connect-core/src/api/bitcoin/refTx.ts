@@ -7,6 +7,7 @@ import type {
     RefTransaction,
 } from '@trezor/connect-common';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert, Type } from '@trezor/schema-utils';
 import { arrayPartition, bufferUtils, throwError } from '@trezor/utils';
@@ -18,7 +19,7 @@ import {
 } from '@trezor/utxo-lib';
 
 import { parseOutputScript } from './outputs';
-import { getHDPath, getOutputScriptType, getScriptType } from '../../utils/pathUtils';
+import { getHDPath } from '../../utils/pathUtils';
 
 const parseTransactionHex = (network?: Network) => (hex: string) =>
     BitcoinJsTransaction.fromHex(hex, { network });

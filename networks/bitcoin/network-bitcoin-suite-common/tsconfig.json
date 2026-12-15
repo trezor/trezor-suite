@@ -13,6 +13,7 @@
         {
             "path": "../../network-module/network-module-types"
         },
+        { "path": "../../../packages/protobuf" },
         {
             "path": "../../../packages/type-utils"
         },
