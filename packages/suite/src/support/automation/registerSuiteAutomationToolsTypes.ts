@@ -1,4 +1,4 @@
-import { type UnknownAction } from 'redux';
+import { type Middleware, type UnknownAction } from 'redux';
 import { type ThunkDispatch } from 'redux-thunk';
 
 import { type AutomationToolsState } from '@suite/automation-tools';
@@ -7,6 +7,8 @@ import { type DeviceRootState } from '@suite-common/device';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 
 type SuiteAutomationToolsStoreState = AccountsRootState & DeviceRootState & AutomationToolsState;
+
+export type AddAutomationMiddleware = (middleware: Middleware) => void;
 
 /**
  * The part of the app store the automation tools use.
@@ -26,4 +28,9 @@ export type SuiteAutomationToolsDeps = HistoryDep & {
      * The app's own TrezorConnect (web or Electron); also only handed out.
      */
     connect: unknown;
+    /**
+     * The store's dynamic middleware slot, which the action log joins once the tools load.
+     * Codesigned builds have no slot, and they never load the tools either.
+     */
+    addAutomationMiddleware?: AddAutomationMiddleware;
 };

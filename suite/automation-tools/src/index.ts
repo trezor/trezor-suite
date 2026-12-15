@@ -13,6 +13,18 @@ export {
     type SeedStorageResult,
     createAutomationTools,
 } from './createAutomationTools';
+export {
+    ACTION_LOG_CAPACITY,
+    type ActionLog,
+    type ActionLogCountResult,
+    type ActionLogDeps,
+    type ActionLogEntry,
+    type ActionLogFilter,
+    type ActionLogReadParams,
+    type ActionLogReadResult,
+    type ActionLogSummary,
+    createActionLog,
+} from './createActionLog';
 export { isAutomationToolsEnabled } from './gate';
 export { type SuiteAutomationPerfHook, readPerfHook } from './perfHook';
 export { TOOL_DISCOVERY_EVENT, registerToolDiscovery } from './registerToolDiscovery';

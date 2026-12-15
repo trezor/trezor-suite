@@ -33,11 +33,12 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         UdpTransport: () => 'UdpTransport' as const,
     });
 
-    const { store, injectServicesIntoReduxExtra, reduxLoggerControl } = createReduxStore({
-        reducer: rootReducer,
-        extraDependencies,
-        reduxLoggerStorage: window.localStorage,
-    });
+    const { store, injectServicesIntoReduxExtra, reduxLoggerControl, addAutomationMiddleware } =
+        createReduxStore({
+            reducer: rootReducer,
+            extraDependencies,
+            reduxLoggerStorage: window.localStorage,
+        });
     if (reduxLoggerControl) {
         window.reduxLogger = reduxLoggerControl;
     }
@@ -74,6 +75,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
         history,
         desktopApi: suiteServices.desktopApi,
         connect: TrezorConnect,
+        addAutomationMiddleware,
     });
 
     return { app: createDesktopApp({ desktopApi, services }) };

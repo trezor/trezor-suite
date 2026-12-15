@@ -15,6 +15,12 @@ import { getCommitHash, getEnvironment, getSuiteVersion, isCodesignBuild } from 
 import { getRegisteredThunk, getRegisteredThunkTypePrefixes } from '@trezor/redux-utils';
 import { z } from '@trezor/zod';
 
+import {
+    type ActionLog,
+    type ActionLogCountResult,
+    type ActionLogReadResult,
+    type ActionLogSummary,
+} from './createActionLog';
 import { readPerfHook } from './perfHook';
 import { defineTool, toDiscoveredTool } from './toDiscoveredTool';
 import { type ToolGroup } from './types';
@@ -22,11 +28,12 @@ import { type ToolGroup } from './types';
 /**
  * Bump when a tool's contract changes; consumers compare it across builds.
  */
-export const AUTOMATION_TOOLS_VERSION = 1;
+export const AUTOMATION_TOOLS_VERSION = 2;
 export const AUTOMATION_TOOL_GROUP_NAME = 'suite';
 
 const DEFAULT_STATE_MAX_CHARS = 65_536;
 const DEFAULT_TEST_IDS_LIMIT = 200;
+const DEFAULT_ACTIONS_LIMIT = 500;
 const THUNK_HINT_LIMIT = 20;
 
 export const AUTOMATION_SERVICE_NAMES = ['store', 'connect', 'desktopApi', 'history'] as const;
@@ -85,6 +92,10 @@ export type AutomationToolsDeps = {
      */
     getStorageDefaults: () => Record<string, unknown>;
     seedStorage: SeedStorage;
+    /**
+     * The types and times of the actions the store dispatched since the tools loaded.
+     */
+    actionLog: Pick<ActionLog, 'read' | 'count' | 'reset'>;
     document: Document;
 };
 
@@ -241,6 +252,43 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
         },
     });
 
+    const actions = defineTool({
+        name: 'suite.actions',
+        description:
+            'Types and times (performance.now ms) of the Redux actions dispatched since the tools loaded, never their payloads; read lists them oldest first (the newest limit, default 500), count tallies them by type, reset empties the log.',
+        inputSchema: z.strictObject({
+            action: z.enum(['read', 'count', 'reset']),
+            prefix: z
+                .string()
+                .optional()
+                .describe('Only action types that start with it, e.g. @common/wallet-core/.'),
+            since: z
+                .number()
+                .optional()
+                .describe('Only actions recorded at or after this performance.now() ms.'),
+            limit: z
+                .int()
+                .nonnegative()
+                .optional()
+                .describe('read: at most this many entries, the newest. Default 500.'),
+        }),
+        execute: ({
+            action,
+            prefix,
+            since,
+            limit = DEFAULT_ACTIONS_LIMIT,
+        }): ActionLogReadResult | ActionLogCountResult | ActionLogSummary => {
+            switch (action) {
+                case 'read':
+                    return deps.actionLog.read({ prefix, since, limit });
+                case 'count':
+                    return deps.actionLog.count({ prefix, since });
+                case 'reset':
+                    return deps.actionLog.reset();
+            }
+        },
+    });
+
     const services = defineTool({
         name: 'suite.services',
         description:
@@ -361,6 +409,7 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
             toDiscoveredTool(thunk),
             toDiscoveredTool(dispatch),
             toDiscoveredTool(state),
+            toDiscoveredTool(actions),
             toDiscoveredTool(services),
             toDiscoveredTool(storageDefaults),
             toDiscoveredTool(seed),
