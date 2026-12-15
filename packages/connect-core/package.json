@@ -40,6 +40,7 @@
         },
         "browser": {
             "./lib/utils/assets.js": "./lib/utils/assets.browser.js",
+            "./lib/ward/warddSocket.js": "./lib/ward/warddSocket.browser.js",
             "./lib/data/*": "./lib/data/*",
             "./lib/exports.js": "./lib/exports.js",
             "./lib/impl/*": "./lib/impl/*",
@@ -47,6 +48,7 @@
         },
         "react-native": {
             "./lib/utils/assets.js": "./lib/utils/assets.native.js",
+            "./lib/ward/warddSocket.js": "./lib/ward/warddSocket.native.js",
             "./lib/data/*": "./lib/data/*",
             "./lib/exports.js": "./lib/exports.js",
             "./lib/impl/*": "./lib/impl/*",
