@@ -92,6 +92,23 @@ export type GetBlockUrlParams = {
     blockHash?: string;
 };
 
+// Counted by hand rather than with a regular expression: an explorer URL can be user input (a
+// custom explorer), and a pattern of repeated slashes backtracks polynomially on a long run of them.
+const trimSlashes = (value: string, side: 'end' | 'both') => {
+    let start = 0;
+    let end = value.length;
+
+    while (side === 'both' && start < end && value[start] === '/') {
+        start += 1;
+    }
+
+    while (end > start && value[end - 1] === '/') {
+        end -= 1;
+    }
+
+    return value.slice(start, end);
+};
+
 /**
  * The explorer page of the block (ledger, slot) a transaction is in. Undefined when the explorer
  * has no block page, the transaction is not in a block yet, or the explorer needs a block hash and
@@ -113,8 +130,8 @@ export const getBlockUrl = ({
         return undefined;
     }
 
-    const base = explorer.base.replace(/\/+$/, '');
-    const block = explorer.block.replace(/^\/+|\/+$/g, '');
+    const base = trimSlashes(explorer.base, 'end');
+    const block = trimSlashes(explorer.block, 'both');
 
     return `${base}/${block}/${encodeURIComponent(blockId)}${explorer.queryString ?? ''}`;
 };
