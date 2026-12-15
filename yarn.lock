@@ -11440,6 +11440,7 @@ __metadata:
     "@suite-common/bip329": "workspace:*"
     "@suite-common/connect-init": "workspace:*"
     "@suite-common/connect-popup": "workspace:*"
+    "@suite-common/contacts": "workspace:*"
     "@suite-common/delegated-identity-key": "workspace:*"
     "@suite-common/device": "workspace:*"
     "@suite-common/discreet-mode": "workspace:*"
@@ -11481,6 +11482,7 @@ __metadata:
     "@suite/backup": "workspace:*"
     "@suite/bluetooth": "workspace:*"
     "@suite/coinjoin": "workspace:*"
+    "@suite/contacts": "workspace:*"
     "@suite/debug": "workspace:*"
     "@suite/desktop-app-api": "workspace:*"
     "@suite/desktop-update": "workspace:*"
@@ -11504,6 +11506,7 @@ __metadata:
     "@suite/suite-sync": "workspace:*"
     "@suite/tor": "workspace:*"
     "@suite/trading": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:^16.3.3"
     "@trezor/blockchain-core": "workspace:*"
@@ -11629,6 +11632,8 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
+    "@trezor/ward-core": "workspace:*"
+    "@trezor/wardd": "workspace:*"
     "@types/electron-localshortcut": "npm:^3.1.3"
     chalk: "npm:^6.0.1"
     electron: "npm:45.4.1"
@@ -11659,6 +11664,7 @@ __metadata:
     "@suite-app/module-assets": "workspace:*"
     "@suite-app/module-coinjoin": "workspace:*"
     "@suite-app/module-connect-popup": "workspace:*"
+    "@suite-app/module-contacts": "workspace:*"
     "@suite-app/module-earn": "workspace:*"
     "@suite-app/module-home": "workspace:*"
     "@suite-app/module-password-manager": "workspace:*"
@@ -11683,7 +11689,9 @@ __metadata:
     "@suite/platform-encryption-electron": "workspace:*"
     "@suite/router": "workspace:*"
     "@suite/sentry": "workspace:*"
+    "@suite/suite-lifecycle": "workspace:*"
     "@suite/tor-desktop": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/connect-electron": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
@@ -11691,6 +11699,7 @@ __metadata:
     "@trezor/redux-utils": "workspace:*"
     "@trezor/suite": "workspace:*"
     "@trezor/theme": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@types/react": "npm:19.3.0"
@@ -11807,6 +11816,19 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-app/module-connect-popup@workspace:suite-app/module-connect-popup"
   dependencies:
+    "@trezor/components": "workspace:*"
+    "@trezor/requirements": "workspace:*"
+    "@trezor/suite": "workspace:*"
+    react: "npm:19.3.0"
+  languageName: unknown
+  linkType: soft
+
+"@suite-app/module-contacts@workspace:*, @suite-app/module-contacts@workspace:suite-app/module-contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite-app/module-contacts@workspace:suite-app/module-contacts"
+  dependencies:
+    "@suite/contacts": "workspace:*"
+    "@suite/intl": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/suite": "workspace:*"
@@ -11939,6 +11961,7 @@ __metadata:
     "@suite/analytics": "workspace:*"
     "@suite/backup": "workspace:*"
     "@suite/coinjoin": "workspace:*"
+    "@suite/contacts": "workspace:*"
     "@suite/device": "workspace:*"
     "@suite/flags": "workspace:*"
     "@suite/intl": "workspace:*"
@@ -12084,11 +12107,13 @@ __metadata:
     "@suite/analytics": "workspace:*"
     "@suite/suite-sync": "workspace:*"
     "@suite/tor": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/lazy-loading": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
+    "@trezor/ward-core": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -12106,6 +12131,7 @@ __metadata:
     "@suite-app/module-assets": "workspace:*"
     "@suite-app/module-coinjoin": "workspace:*"
     "@suite-app/module-connect-popup": "workspace:*"
+    "@suite-app/module-contacts": "workspace:*"
     "@suite-app/module-earn": "workspace:*"
     "@suite-app/module-home": "workspace:*"
     "@suite-app/module-password-manager": "workspace:*"
@@ -12366,6 +12392,25 @@ __metadata:
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
+"@suite-common/contacts@workspace:*, @suite-common/contacts@workspace:suite-common/contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite-common/contacts@workspace:suite-common/contacts"
+  dependencies:
+    "@reduxjs/toolkit": "npm:2.13.0"
+    "@scure/base": "npm:^2.0.0"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/platform-encryption": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-sync-storage": "workspace:*"
+    "@suite-common/suite-sync-types": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/device-utils": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -17877,6 +17922,30 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/contacts@workspace:*, @suite/contacts@workspace:suite/contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite/contacts@workspace:suite/contacts"
+  dependencies:
+    "@suite-common/contacts": "workspace:*"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite/debug": "workspace:*"
+    "@suite/intl": "workspace:*"
+    "@suite/settings": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/device-utils": "workspace:*"
+    "@trezor/dom-utils": "workspace:*"
+    "@trezor/env-utils": "workspace:*"
+    "@trezor/product-components": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite/debug@workspace:*, @suite/debug@workspace:suite/debug":
   version: 0.0.0-use.local
   resolution: "@suite/debug@workspace:suite/debug"
@@ -18946,6 +19015,25 @@ __metadata:
     "@trezor/redux-utils": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
+"@suite/ward-storage@workspace:*, @suite/ward-storage@workspace:suite/ward-storage":
+  version: 0.0.0-use.local
+  resolution: "@suite/ward-storage@workspace:suite/ward-storage"
+  dependencies:
+    "@noble/hashes": "npm:^2.0.1"
+    "@reduxjs/toolkit": "npm:2.13.0"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/platform-encryption": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-sync-quota-manager": "workspace:*"
+    "@suite-common/suite-sync-types": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -21379,6 +21467,7 @@ __metadata:
     "@suite/tx-simulation": "workspace:^"
     "@suite/ui-animations": "workspace:*"
     "@suite/wallet": "workspace:*"
+    "@suite/ward-storage": "workspace:*"
     "@tanstack/react-query": "npm:5.105.0"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:^16.3.3"
@@ -21677,7 +21766,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@trezor/wardd@workspace:packages/wardd":
+"@trezor/wardd@workspace:*, @trezor/wardd@workspace:packages/wardd":
   version: 0.0.0-use.local
   resolution: "@trezor/wardd@workspace:packages/wardd"
   dependencies:

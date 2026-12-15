@@ -91,6 +91,14 @@ export const PageName = () => {
         );
     }
 
+    if (currentRoute === 'contacts-index') {
+        return (
+            <BasicName>
+                <Translation id="TR_CONTACTS" />
+            </BasicName>
+        );
+    }
+
     if (selectedAccount && isAccountTabPage) {
         return (
             <AccountName

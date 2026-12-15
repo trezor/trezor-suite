@@ -12,6 +12,11 @@ import { createMetadataMigrationCompositionRoot } from '@suite/metadata-migratio
 import { type HistoryDep, createSuiteRouterHistory } from '@suite/router';
 import { selectDebugSettings, selectLanguage, selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
+import {
+    createGetWardRelayUrl,
+    createResolveWardOwner,
+    createWardStorage,
+} from '@suite/ward-storage';
 import { createGetSignVerify, createSuiteNetworkModuleRepository } from '@suite-app/networks';
 import { createSuiteSyncDesktopCompositionRoot } from '@suite-app/suite-sync';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
@@ -140,7 +145,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             ...writeLabels,
         });
 
-    const suiteSync = createSuiteSyncDesktopCompositionRoot({
+    const { suiteSync, wardEvoluHost } = createSuiteSyncDesktopCompositionRoot({
         dispatch: deps.dispatch,
         getState: deps.getState,
         platformEncryption: deps.platformEncryption,
@@ -149,6 +154,19 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         analytics,
         fetch: globalThis.fetch.bind(globalThis),
         onStorageEnsured: migrateLabelsIfAvailable,
+    });
+
+    // Serves the requests of the wardd Suite desktop runs. Built on web too, where nothing asks it
+    // to open a store.
+    const wardStorage = createWardStorage({
+        wardEvoluHost,
+        resolveWardOwner: createResolveWardOwner({
+            getState: deps.getState,
+            dispatch: deps.dispatch,
+            platformEncryption: deps.platformEncryption,
+        }),
+        getWardRelayUrl: createGetWardRelayUrl({ getState: deps.getState }),
+        getIsTorEnabled: toGetter(deps.getState, selectIsTorEnabled),
     });
 
     const { bip329 } = createBip329CompositionRoot({
@@ -227,6 +245,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         staking,
         queryClient,
         suiteSync,
+        wardStorage,
         bip329,
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,

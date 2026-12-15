@@ -3,8 +3,12 @@
  *
  * We shall NOT leak Evolu implementation details.
  */
-export { createEvoluStorageFactory } from './evoluStorage';
-export { createEvoluInstanceFactory } from './createEvoluInstance';
+export { createEvoluStorageFactory, toRelayWebSocketUrl } from './evoluStorage';
+export {
+    createEvoluInstanceFactory,
+    isSuiteSyncDatabaseName,
+    SUITE_SYNC_APP_NAME,
+} from './createEvoluInstance';
 export { evoluCreateSuiteSyncOwner } from './evoluCreateSuiteSyncOwner';
 export { createEvoluAppOwnerFromTrezorData } from './createEvoluAppOwnerFromTrezorData';
 export { Schema } from './schema';

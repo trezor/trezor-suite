@@ -6,6 +6,11 @@ import { type Result, ok } from '@trezor/type-utils';
 import { type EvoluInstanceFactoryDep } from './createEvoluInstance';
 import { type AccountTableSchema, EvoluAccountTable } from './data/accountTable';
 import { AddressEvoluTable, type AddressTableSchema } from './data/addressTable';
+import {
+    ContactAddressEvoluTable,
+    type ContactAddressTableSchema,
+} from './data/contactAddressTable';
+import { ContactEvoluTable, type ContactTableSchema } from './data/contactTable';
 import { OutputEvoluTable, type OutputTableSchema } from './data/outputTable';
 import { EvoluWalletTable, type WalletTableSchema } from './data/walletTable';
 
@@ -20,9 +25,13 @@ export type CreateEvoluStorageFactoryDeps = EvoluInstanceFactoryDep &
 
 export type EvoluStorageFactory = CreateSuiteStorage;
 
-// Suite keeps relay URLs as http(s), the scheme the relay also serves; Evolu connects to them over ws(s).
-const toRelayUrl = (url: string) =>
-    RelayUrlFromString.fromUnknown(url.trim().replace(/^http(s?):/i, 'ws$1:'));
+/**
+ * The ws(s) URL a client connects to a relay at. Suite keeps relay URLs as http(s), the scheme the
+ * relay also serves.
+ */
+export const toRelayWebSocketUrl = (url: string) => url.trim().replace(/^http(s?):/i, 'ws$1:');
+
+const toRelayUrl = (url: string) => RelayUrlFromString.fromUnknown(toRelayWebSocketUrl(url));
 
 /**
  * This is intended as Wrapper around Evolu. In case we need to change Evolu for
@@ -89,6 +98,12 @@ export const createEvoluStorageFactory =
                 outputs: new OutputEvoluTable(evolu as unknown as Evolu<typeof OutputTableSchema>),
                 addresses: new AddressEvoluTable(
                     evolu as unknown as Evolu<typeof AddressTableSchema>,
+                ),
+                contacts: new ContactEvoluTable(
+                    evolu as unknown as Evolu<typeof ContactTableSchema>,
+                ),
+                contactAddresses: new ContactAddressEvoluTable(
+                    evolu as unknown as Evolu<typeof ContactAddressTableSchema>,
                 ),
             },
 

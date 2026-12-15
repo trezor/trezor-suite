@@ -1,3 +1,4 @@
+import { type WardEvoluHost } from '@suite/ward-storage';
 import {
     type CreateSuiteStorage,
     type CreateSuiteSyncOwner,
@@ -7,6 +8,7 @@ import {
     type SuiteSyncInternalErrorHandler,
 } from '@suite-common/suite-sync-types';
 import { loadModule } from '@trezor/lazy-loading';
+import { err } from '@trezor/type-utils';
 
 import { type EvoluDeps, type EvoluDepsFactoryDeps } from './createEvoluDeps';
 
@@ -14,6 +16,7 @@ export type LazyEvoluDeps = {
     createSuiteStorage: CreateSuiteStorage;
     createSuiteSyncOwner: CreateSuiteSyncOwner;
     subscribeError: SubscribeSuiteSyncInternalErrorHandler;
+    wardEvoluHost: WardEvoluHost;
 };
 
 /**
@@ -70,6 +73,17 @@ export const createLazyEvoluDeps = (deps: EvoluDepsFactoryDeps): LazyEvoluDeps =
         subscribeError: errorHandler => {
             errorHandlers.push(errorHandler);
             evoluDeps?.subscribeError(errorHandler);
+        },
+        wardEvoluHost: {
+            open: async params => {
+                const evoluDepsResult = await loadEvoluDeps();
+
+                if (!evoluDepsResult.success) {
+                    return err('storage_unavailable');
+                }
+
+                return evoluDepsResult.payload.wardEvoluHost.open(params);
+            },
         },
     };
 };

@@ -19,6 +19,7 @@ export {
     selectSuiteSyncCustomRelayUrl,
     selectSuiteSyncRelayUrl,
 } from './relay/relayUrl';
+export { isUsingTrezorServer } from './relay/isUsingTrezorServer';
 export type { WithSuiteSyncAndDeviceState } from './suiteSyncSelectors';
 export type { SuiteSyncInteraction } from './suiteSyncTypes';
 export { createSuiteSyncCompositionRoot } from './createSuiteSyncCompositionRoot';
@@ -80,6 +81,10 @@ export {
     selectSuiteSyncAddressLabels,
 } from './data/address/suiteSyncAddressSelectors';
 export {
+    selectSuiteSyncContactAddresses,
+    selectSuiteSyncContacts,
+} from './data/contact/suiteSyncContactSelectors';
+export {
     selectSuiteSyncOutputLabelsByAccount,
     selectSuiteSyncOutputLabel,
     selectSuiteSyncOutputLabels,
@@ -108,3 +113,4 @@ export type {
     SuiteSyncUncontrolledError,
     SuiteSyncUncontrolledErrorHandlerDep,
 } from './suiteSyncUncontrolledErrorHandler';
+export { createLoadSuiteSyncOwnerFromState } from './owner/createLoadSuiteSyncOwnerFromState';

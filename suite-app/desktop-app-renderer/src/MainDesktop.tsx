@@ -20,11 +20,13 @@ import {
 import { GlobalStyle } from './GlobalStyle';
 import { DesktopUpdater } from './support/DesktopUpdater';
 import { desktopComponents } from './support/desktopComponents';
+import { useWardStorageDesktop } from './support/useWardStorageDesktop';
 
 export const MainDesktop = () => {
     useTor();
     useDebugLanguageShortcut();
     useConnectPopupDesktop();
+    useWardStorageDesktop();
 
     return (
         <Main trafficLightOffset={<TrafficLightDraggableWindowHeader />}>

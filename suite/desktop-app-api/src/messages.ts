@@ -177,6 +177,102 @@ export type ConnectPopupResponse = {
       }
 );
 
+const wardStorageTable = z.enum(['wardLink', 'wardAttestation']);
+
+export type WardStorageTable = z.infer<typeof wardStorageTable>;
+
+// The shapes wardd's process sends: an id it makes with `crypto.randomUUID()`, the owner key
+// (the SHA-256 wardd keys a wallet's store by, never the WARD owner secret), a ward id as wardd
+// normalizes it, and wardd's `linkId` or `attestationId` as the row key.
+const wardStoreId = z
+    .string()
+    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+const wardOwnerKey = z.string().regex(/^[0-9a-f]{64}$/);
+const wardId = z.string().regex(/^(?:[0-9a-f]{2})+$/);
+const wardRowKey = z.string().regex(/^[0-9a-f]{32}$/);
+const wardToCounter = z.number().int().min(0).max(0xffffffff);
+
+/**
+ * What wardd's process, run by Suite desktop, asks of its store of a wallet, which the renderer
+ * keeps. The main process relays it and checks it on the way.
+ */
+export const wardStorageOp = z.discriminatedUnion('op', [
+    z.strictObject({ op: z.literal('open'), storeId: wardStoreId, ownerKey: wardOwnerKey, wardId }),
+    z.strictObject({ op: z.literal('rows'), storeId: wardStoreId, table: wardStorageTable }),
+    z.strictObject({
+        op: z.literal('upsert'),
+        storeId: wardStoreId,
+        table: wardStorageTable,
+        rowKey: wardRowKey,
+        toCounter: wardToCounter,
+        body: z.string(),
+    }),
+    z.strictObject({ op: z.literal('close'), storeId: wardStoreId }),
+]);
+
+export type WardStorageOp = z.infer<typeof wardStorageOp>;
+
+const wardStoragePersistence = z.enum(['Unknown', 'NotPersisted', 'Persisted']);
+
+export type WardStoragePersistence = z.infer<typeof wardStoragePersistence>;
+
+/** Codes only: an answer never carries an owner key, a ward id, a row or an error text. */
+const wardStorageErrorCode = z.enum([
+    // The main process (`bad_request` also from the renderer).
+    'bad_request',
+    'renderer_unavailable',
+    'timeout',
+    // The renderer.
+    'unknown_owner',
+    'unknown_store',
+    'storage_unavailable',
+    // The renderer, for an upsert.
+    'not_persisted',
+    'append_failed',
+]);
+
+export type WardStorageErrorCode = z.infer<typeof wardStorageErrorCode>;
+
+/**
+ * One value written to a row's `body` or `wardId`, from the history of the owner's database: the
+ * row's id (Evolu's 16 id bytes as hex), the column and a string value.
+ */
+const wardStorageHistoryEntry = z.strictObject({
+    id: z.string().regex(/^[0-9a-f]{32}$/),
+    column: z.enum(['body', 'wardId']),
+    value: z.string(),
+});
+
+export type WardStorageHistoryEntry = z.infer<typeof wardStorageHistoryEntry>;
+
+const wardStorageSuccess = z.strictObject({
+    ok: z.literal(true),
+    // For `open`.
+    persistence: wardStoragePersistence.optional(),
+    // For `rows`: every value ever written to the body and ward id of the table's rows, oldest
+    // first. wardd reads a ward from it, as its own Evolu store does, since any holder of the
+    // owner key can rewrite, delete or move a row.
+    history: z.array(wardStorageHistoryEntry).optional(),
+});
+
+const wardStorageFailure = z.strictObject({
+    ok: z.literal(false),
+    error: wardStorageErrorCode,
+});
+
+export type WardStorageResult =
+    z.infer<typeof wardStorageSuccess> | z.infer<typeof wardStorageFailure>;
+
+/** Main to renderer; the id is `${generation}-${seq}`, made by the main process. */
+export type WardStorageRequest = WardStorageOp & { id: string };
+
+export const wardStorageResponse = z.discriminatedUnion('ok', [
+    wardStorageSuccess.extend({ id: z.string() }),
+    wardStorageFailure.extend({ id: z.string() }),
+]);
+
+export type WardStorageResponse = z.infer<typeof wardStorageResponse>;
+
 export const inAppBrowserBounds = z.strictObject({
     x: z.number(),
     y: z.number(),

@@ -4,13 +4,22 @@ import path from 'path';
 
 import { type Deferred, createDeferred, promiseAllSequence } from '@trezor/utils';
 
-import { type ThreadRequestType, isValidThreadEvent, isValidThreadResponse } from './thread';
+import {
+    type ThreadRequestType,
+    type ThreadUpcall,
+    type ThreadUpcallReply,
+    isValidThreadEvent,
+    isValidThreadResponse,
+    isValidThreadUpcall,
+} from './thread';
 
 const THREADS_DIR_PATH = path.join(__dirname, 'threads');
 
 type ThreadProxySettings = {
     name: string;
     keepAlive?: boolean;
+    /** Answers the utility process's `requestMain`; a rejection is sent back as its message. */
+    onUpcall?: (method: string, params: unknown) => Promise<unknown>;
 };
 
 type LifecycleEvent = 'started' | 'exited' | 'disposed';
@@ -27,6 +36,11 @@ export class ThreadProxy<_Target extends object> {
 
     get running() {
         return !!this.utility;
+    }
+
+    /** The process's id while it runs. */
+    get pid() {
+        return this.utility?.pid;
     }
 
     /**
@@ -57,7 +71,7 @@ export class ThreadProxy<_Target extends object> {
             utility.once('exit', reject);
         });
         utility.once('exit', this.onExit.bind(this));
-        utility.on('message', this.onMessage.bind(this));
+        utility.on('message', message => this.onMessage(message, utility));
         // Process is considered running as long as `this.utility` is set, so `exit` event
         // should always trigger `clean()` which will unset it
         this.utility = utility;
@@ -104,6 +118,28 @@ export class ThreadProxy<_Target extends object> {
         return utility?.kill() ?? false;
     }
 
+    /**
+     * `dispose()`, then waits up to `timeoutMs` for the process to exit, for a caller that must
+     * not start another process while this one still holds something, such as a lock file.
+     */
+    async disposeAndWait(timeoutMs: number) {
+        const { utility } = this;
+        this.dispose();
+
+        // `pid` is undefined once the process has exited.
+        if (utility?.pid === undefined) return;
+
+        await new Promise<void>(resolve => {
+            const timer = setTimeout(resolve, timeoutMs);
+
+            // Listening only now, because `dispose()` removes every listener of the process.
+            utility.once('exit', () => {
+                clearTimeout(timer);
+                resolve();
+            });
+        });
+    }
+
     /** Call `method` on proxied object with given `params` and return its return value */
     request(method: string, params: any[]) {
         return this.sendMessage('call', { method, params });
@@ -134,8 +170,10 @@ export class ThreadProxy<_Target extends object> {
         return dfd.promise;
     }
 
-    private onMessage(message: any) {
-        if (isValidThreadResponse(message)) {
+    private onMessage(message: any, utility: UtilityProcess) {
+        if (isValidThreadUpcall(message)) {
+            this.answerUpcall(message, utility);
+        } else if (isValidThreadResponse(message)) {
             const promise = this.promises.get(message.id);
             if (promise) {
                 this.promises.delete(message.id);
@@ -147,6 +185,34 @@ export class ThreadProxy<_Target extends object> {
             }
         } else if (isValidThreadEvent(message)) {
             this.subscriptions.emit(message.event, message.payload);
+        }
+    }
+
+    private async answerUpcall(upcall: ThreadUpcall, utility: UtilityProcess) {
+        const reply = await this.getUpcallReply(upcall);
+
+        // A process that exited or was replaced meanwhile gets no answer, so a respawned
+        // process never receives the reply to its predecessor's upcall.
+        if (this.utility !== utility) return;
+
+        utility.postMessage(reply);
+    }
+
+    private async getUpcallReply({
+        upcall,
+        method,
+        params,
+    }: ThreadUpcall): Promise<ThreadUpcallReply> {
+        const { onUpcall } = this.settings;
+
+        if (!onUpcall) {
+            return { upcallReply: upcall, success: false, error: `'${method}' has no handler` };
+        }
+
+        try {
+            return { upcallReply: upcall, success: true, payload: await onUpcall(method, params) };
+        } catch (e) {
+            return { upcallReply: upcall, success: false, error: e.message };
         }
     }
 

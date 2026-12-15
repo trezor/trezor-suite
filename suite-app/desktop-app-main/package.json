@@ -49,6 +49,8 @@
         "@trezor/transport-common": "workspace:*",
         "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
+        "@trezor/ward-core": "workspace:*",
+        "@trezor/wardd": "workspace:*",
         "chalk": "^6.0.1",
         "electron-localshortcut": "^3.2.1",
         "electron-store": "12.0.0",
