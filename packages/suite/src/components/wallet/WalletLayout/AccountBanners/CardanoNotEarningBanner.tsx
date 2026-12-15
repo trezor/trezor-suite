@@ -1,4 +1,3 @@
-import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectRouteName } from '@suite/router';
@@ -14,6 +13,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
+import { useReportStakingNavigation } from '#src/components/earn/staking/useReportStakingNavigation';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type CardanoNotEarningBannerProps = {
@@ -23,7 +23,8 @@ type CardanoNotEarningBannerProps = {
 // A Cardano delegation that earns nothing says so on the account overview, and leads to the
 // staking position page, which offers the change of the provider.
 export const CardanoNotEarningBanner = ({ account }: CardanoNotEarningBannerProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { dispatch } = useServices(injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
     const routeName = useSelector(selectRouteName);
     const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
     const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
@@ -44,10 +45,7 @@ export const CardanoNotEarningBanner = ({ account }: CardanoNotEarningBannerProp
     }
 
     const openStakingPosition = () => {
-        analytics.report({
-            type: events.stakingNavigateEvent.name,
-            payload: { action: 'navigate', from: 'account/banner', networkSymbol: account.symbol },
-        });
+        reportStakingNavigation('account/banner', account.symbol);
         dispatch(goToStakingPositionThunk({ accountKey: account.key }));
     };
 

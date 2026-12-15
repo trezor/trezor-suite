@@ -1,13 +1,10 @@
 import styled from 'styled-components';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Banner, Row, Skeleton, Text, Tooltip } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { HandCoinsIcon, InfoIcon } from '@trezor/icons';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -16,6 +13,7 @@ import { EarnYieldClaimRewardsBannerAccountsTooltip } from './EarnYieldClaimRewa
 import { EarnYieldClaimRewardsBannerTokensTooltip } from './EarnYieldClaimRewardsBannerTokensTooltip';
 import { useYieldClaimRewardsData } from './hooks/useYieldClaimRewardsData';
 import { type useMerklRewards } from '../../yield/claim/hooks/useMerklRewards';
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 const Summary = styled.span`
     color: ${({ theme }) => theme.contentSecondary};
@@ -43,7 +41,7 @@ export const EarnYieldClaimRewardsBanner = ({
     claimDisabledTooltip,
     onClaim,
 }: EarnYieldClaimRewardsBannerProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const reportYieldNavigation = useReportYieldNavigation();
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
@@ -68,13 +66,10 @@ export const EarnYieldClaimRewardsBanner = ({
     );
 
     const handleOnClaim = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'earn-dashboard',
-                to: 'claim-select-account-modal',
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'earn-dashboard',
+            to: 'claim-select-account-modal',
         });
 
         onClaim?.();

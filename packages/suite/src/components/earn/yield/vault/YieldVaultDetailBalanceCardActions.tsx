@@ -27,6 +27,7 @@ import { useFirmwareUpgradeModal } from '#src/hooks/suite/useFirmwareUpgradeModa
 import { useYieldVaultDetail } from './useYieldVaultDetail';
 import { EarnPositionBalanceCardActions } from '../../common/position/EarnPositionBalanceCardActions';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
+import { useReportYieldNavigation } from '../hooks/useReportYieldNavigation';
 
 // Wide enough for the longer deposit label with its icon; a narrower row wraps the actions instead.
 const ACTION_MIN_WIDTH = 180;
@@ -35,6 +36,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
 
     const { translationString } = useTranslation();
 
@@ -120,15 +122,12 @@ export const YieldVaultDetailBalanceCardActions = () => {
             return;
         }
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'vault-detail',
-                to: 'deposit-in-a-nutshell-modal',
-                networkSymbol: account.symbol,
-                vaultId: vault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'vault-detail',
+            to: 'deposit-in-a-nutshell-modal',
+            networkSymbol: account.symbol,
+            vaultId: vault.id,
         });
 
         dispatch(
@@ -166,15 +165,12 @@ export const YieldVaultDetailBalanceCardActions = () => {
             return;
         }
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'vault-detail',
-                to: 'withdraw-form',
-                networkSymbol: account.symbol,
-                vaultId: vault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'vault-detail',
+            to: 'withdraw-form',
+            networkSymbol: account.symbol,
+            vaultId: vault.id,
         });
 
         dispatch(

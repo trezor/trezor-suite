@@ -32,6 +32,7 @@ import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useReportStakingNavigation } from '#src/components/earn/staking/useReportStakingNavigation';
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
 import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
@@ -100,6 +101,7 @@ export const AssetCard = ({
 }: AssetCardProps) => {
     const { symbol } = network;
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
 
     const handleCardClick = () => {
@@ -144,14 +146,7 @@ export const AssetCard = ({
     );
 
     const onStakeButtonClick = () => {
-        analytics.report({
-            type: events.stakingNavigateEvent.name,
-            payload: {
-                action: 'navigate',
-                from: 'dashboard/assets',
-                networkSymbol: symbol,
-            },
-        });
+        reportStakingNavigation('dashboard/assets', symbol);
     };
 
     const onBuyButtonClick = () => {

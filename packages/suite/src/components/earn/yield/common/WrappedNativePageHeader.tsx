@@ -1,14 +1,12 @@
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { events } from '@suite-common/analytics';
 import { type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { useServices } from '@trezor/dependency-injection';
 import { TokenIcon } from '@trezor/product-components';
 
 import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
 
 import { useNavigateToAccountTokens } from './useNavigateToAccountTokens';
+import { useReportYieldNavigation } from '../hooks/useReportYieldNavigation';
 
 type WrappedNativePageHeaderProps = {
     titleId: TranslationKey;
@@ -26,18 +24,15 @@ export const WrappedNativePageHeader = ({
     contractAddress,
     isFlowComplete = false,
 }: WrappedNativePageHeaderProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const reportYieldNavigation = useReportYieldNavigation();
     const navigateToTokenOverview = useNavigateToAccountTokens(account);
 
     const handleBack = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: isFlowComplete ? 'continue' : 'cancel',
-                from: flow === 'wrap' ? 'wrap-form' : 'unwrap-form',
-                to: 'account-detail',
-                networkSymbol: account?.symbol,
-            },
+        reportYieldNavigation({
+            action: isFlowComplete ? 'continue' : 'cancel',
+            from: flow === 'wrap' ? 'wrap-form' : 'unwrap-form',
+            to: 'account-detail',
+            networkSymbol: account?.symbol,
         });
         navigateToTokenOverview();
     };

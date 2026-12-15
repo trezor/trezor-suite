@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { type Route, goBackThunk, selectRouteName } from '@suite/router';
-import { type EventInstance, events } from '@suite-common/analytics';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { getResolvedYieldFlowData, selectYieldSessionByFlowKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -11,9 +9,11 @@ import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-type ExitPayload = EventInstance<typeof events.yieldNavigateEvent>['payload'];
+import { type YieldNavigationPayload, useReportYieldNavigation } from './useReportYieldNavigation';
 
-const getExitDestination = (routeName: Route['name'] | undefined): ExitPayload['to'] | null => {
+const getExitDestination = (
+    routeName: Route['name'] | undefined,
+): YieldNavigationPayload['to'] | null => {
     switch (routeName) {
         case 'suite-earn':
             return 'earn-dashboard';
@@ -35,11 +35,8 @@ export const useYieldBackNavigation = ({
     account,
     vault,
 }: UseYieldBackNavigationParams) => {
-    const { analytics, dispatch, getState } = useServices(
-        injectDesktopAnalytics,
-        injectDispatch,
-        injectGetState,
-    );
+    const { dispatch, getState } = useServices(injectDispatch, injectGetState);
+    const reportYieldNavigation = useReportYieldNavigation();
     const networkSymbol = account?.symbol;
     const vaultId = vault?.id;
     const resolvedFlowKey = getResolvedYieldFlowData({ account, vault }).flowKey;
@@ -50,7 +47,7 @@ export const useYieldBackNavigation = ({
             !!flowKey &&
             selectYieldSessionByFlowKey(state, flowType, flowKey)?.step === 'complete',
     );
-    const exitPayloadRef = useRef<Omit<ExitPayload, 'to'> | null>(null);
+    const exitPayloadRef = useRef<Omit<YieldNavigationPayload, 'to'> | null>(null);
 
     // Keep the last resolved flow before navigation can dispose its session or header context.
     useEffect(() => {
@@ -73,18 +70,15 @@ export const useYieldBackNavigation = ({
 
             if (!to || !exitPayload) return;
 
-            analytics.report({
-                type: events.yieldNavigateEvent.name,
-                payload: {
-                    action: exitPayload.action,
-                    from: exitPayload.from,
-                    to,
-                    networkSymbol: exitPayload.networkSymbol,
-                    ...(exitPayload.vaultId && { vaultId: exitPayload.vaultId }),
-                },
+            reportYieldNavigation({
+                action: exitPayload.action,
+                from: exitPayload.from,
+                to,
+                networkSymbol: exitPayload.networkSymbol,
+                ...(exitPayload.vaultId && { vaultId: exitPayload.vaultId }),
             });
         },
-        [analytics, getState],
+        [reportYieldNavigation, getState],
     );
 
     return useCallback(

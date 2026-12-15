@@ -35,6 +35,7 @@ import { EarnYieldYearlyRewards } from './EarnYieldYearlyRewards';
 import { type YieldAccountOpportunity } from './types';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
 import { useOpenYieldVault } from '../../yield/hooks/useOpenYieldVault';
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 import { EarnAccountCell } from '../common/EarnAccountCell';
 import { useYieldAccountOpportunityAnchor } from './hooks/useYieldAccountOpportunityAnchor';
 
@@ -48,6 +49,7 @@ export const EarnYieldAccountOpportunity = ({
     isCardLayout,
 }: EarnYieldAccountOpportunityProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
     const { CryptoAmountFormatter } = useFormatters();
     const { translationString } = useTranslation();
     const { isBelowMobile } = useLayoutSize();
@@ -186,15 +188,12 @@ export const EarnYieldAccountOpportunity = ({
             return;
         }
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'earn-dashboard',
-                to: 'deposit-in-a-nutshell-modal',
-                networkSymbol: opportunity.account.symbol,
-                vaultId: opportunity.vault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'earn-dashboard',
+            to: 'deposit-in-a-nutshell-modal',
+            networkSymbol: opportunity.account.symbol,
+            vaultId: opportunity.vault.id,
         });
 
         dispatch(
@@ -231,15 +230,12 @@ export const EarnYieldAccountOpportunity = ({
             return;
         }
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'earn-dashboard',
-                to: 'withdraw-form',
-                networkSymbol: opportunity.account.symbol,
-                vaultId: opportunity.vault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'earn-dashboard',
+            to: 'withdraw-form',
+            networkSymbol: opportunity.account.symbol,
+            vaultId: opportunity.vault.id,
         });
 
         dispatch(

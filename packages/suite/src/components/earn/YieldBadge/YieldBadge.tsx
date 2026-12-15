@@ -1,9 +1,7 @@
 import styled from 'styled-components';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { EarnAnchor, gotoThunk } from '@suite/router';
-import { events as sharedEvents } from '@suite-common/analytics';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
 import { Badge, type BadgeProps, commonFocusStyles } from '@trezor/components';
@@ -14,6 +12,8 @@ import { getBorderRadiusCssValue } from '@trezor/theme';
 
 import { getYieldOpportunityAnchor } from '#src/components/earn/utils/getYieldOpportunityAnchor';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+
+import { useReportYieldNavigation } from '../yield/hooks/useReportYieldNavigation';
 
 // The badge itself is not interactive, so a button carries the click and the focus ring.
 const BadgeButton = styled.button`
@@ -101,7 +101,8 @@ export const YieldBadge = ({
     vaultId,
     analyticsFrom,
 }: YieldBadgeProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { dispatch } = useServices(injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
     const formatApyValue = useFormatApy();
 
     const { translationId, iconLeft, priority, shouldAnchorAtVaultRow } = getVariantConfig({
@@ -138,15 +139,12 @@ export const YieldBadge = ({
 
         dispatch(gotoThunk({ routeName: 'suite-earn', anchor }));
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: analyticsFrom,
-                to: 'earn-dashboard',
-                networkSymbol: account.symbol,
-                vaultId,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: analyticsFrom,
+            to: 'earn-dashboard',
+            networkSymbol: account.symbol,
+            vaultId,
         });
     };
 

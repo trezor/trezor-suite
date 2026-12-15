@@ -2,13 +2,14 @@ import { type ReactNode } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { type Route, gotoThunk } from '@suite/router';
-import { events as sharedEvents } from '@suite-common/analytics';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
+
+import { useReportYieldNavigation } from '#src/components/earn/yield/hooks/useReportYieldNavigation';
 
 // All action buttons share a fixed minimum so the row reads as a uniform group.
 const ACTION_BUTTON_MIN_WIDTH = 76;
@@ -30,6 +31,7 @@ export const TradeBoxActionButton = ({
     isDisabled = false,
 }: TradeBoxActionButtonProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
 
     const dataTestId =
         type === 'earn' ? '@account/tradebox/earn' : `@trading/menu/wallet-trading-${type}`;
@@ -64,14 +66,11 @@ export const TradeBoxActionButton = ({
             case 'earn': {
                 dispatch(gotoThunk({ routeName: 'suite-earn' }));
 
-                analytics.report({
-                    type: sharedEvents.yieldNavigateEvent.name,
-                    payload: {
-                        action: 'continue',
-                        from: 'account-tradebox',
-                        to: 'earn-dashboard',
-                        networkSymbol: account.symbol,
-                    },
+                reportYieldNavigation({
+                    action: 'continue',
+                    from: 'account-tradebox',
+                    to: 'earn-dashboard',
+                    networkSymbol: account.symbol,
                 });
 
                 break;

@@ -1,16 +1,14 @@
 import { type ReactNode } from 'react';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
-import { events } from '@suite-common/analytics';
 import { type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { useServices } from '@trezor/dependency-injection';
 
 import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
 import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
 import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
 import { useNavigateToAccountTokens } from './useNavigateToAccountTokens';
+import { useReportYieldNavigation } from '../hooks/useReportYieldNavigation';
 
 type WrappedNativeFlowCompleteProps = {
     account: Account;
@@ -29,18 +27,15 @@ export const WrappedNativeFlowComplete = ({
     description,
     children,
 }: WrappedNativeFlowCompleteProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const reportYieldNavigation = useReportYieldNavigation();
     const navigateToOverview = useNavigateToAccountTokens(account);
 
     const handleBackToOverview = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: flow === 'wrap' ? 'wrap-form' : 'unwrap-form',
-                to: 'account-detail',
-                networkSymbol: account.symbol,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: flow === 'wrap' ? 'wrap-form' : 'unwrap-form',
+            to: 'account-detail',
+            networkSymbol: account.symbol,
         });
         navigateToOverview();
     };

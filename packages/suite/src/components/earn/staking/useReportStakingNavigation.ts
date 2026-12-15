@@ -6,9 +6,13 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 export const useReportStakingNavigation = () => {
     const { analytics } = useServices(injectDesktopAnalytics);
 
-    return (from: StakingNavigateFrom, networkSymbol: NetworkSymbol) =>
+    return (
+        from: StakingNavigateFrom,
+        networkSymbol: NetworkSymbol,
+        action: 'navigate' | 'cancel' = 'navigate',
+    ) =>
         analytics.report({
             type: events.stakingNavigateEvent.name,
-            payload: { action: 'navigate', from, networkSymbol },
+            payload: { action, from, networkSymbol },
         });
 };
