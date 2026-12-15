@@ -30,6 +30,7 @@ import {
 } from '@suite-native/device';
 import { selectTokenDefinitionsEnabledNetworks } from '@suite-native/discovery';
 import { selectSupportedLanguageLocale } from '@suite-native/intl';
+import { createNativeReadDevicePresenceSignals } from '@suite-native/regions';
 import { reportSecurityCheck } from '@suite-native/sentry';
 import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/storage';
 import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
@@ -168,6 +169,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         bip329,
         ensureDelegatedIdentityKey,
         platformEncryption,
+        readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
         analytics,
         getMMKVStorage: () => deps.mmkvStorage.getMMKV(),

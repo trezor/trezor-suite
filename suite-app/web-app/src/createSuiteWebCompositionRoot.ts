@@ -1,6 +1,7 @@
 import { createBrowserHistory } from 'history';
 
 import { createWebauthnPlatformEncryption } from '@suite/platform-encryption-webauthn';
+import { createWebReadDevicePresenceSignals } from '@suite/regions';
 import {
     createConnectLoggerFactory,
     createHydrateReduxStore,
@@ -64,6 +65,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         getState: store.getState,
         history,
         platformEncryption,
+        readDevicePresenceSignals: createWebReadDevicePresenceSignals(),
         createLogger: createConnectLoggerFactory({ getState: store.getState }),
         getBinFilesBaseUrl: asGetter(() => resolveConnectPath('data')),
         reloadApp,

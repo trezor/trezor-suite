@@ -31,6 +31,7 @@ import {
     stakingProviders,
 } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
+import { type ReadDevicePresenceSignalsDep } from '@suite-common/geolocation';
 import {
     createNetworkModuleRepository,
     createNetworksCompositionRoot,
@@ -98,6 +99,7 @@ export type SuiteAppDeps = StoreAPIDep &
     DesktopApiDep &
     HistoryDep &
     PlatformEncryptionDep &
+    ReadDevicePresenceSignalsDep &
     CreateLoggerDep &
     GetBinFilesBaseUrlDep &
     ReloadAppDep &
@@ -232,6 +234,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,
         platformEncryption: deps.platformEncryption,
+        readDevicePresenceSignals: deps.readDevicePresenceSignals,
         referAFriend,
         analytics,
         bluetooth,

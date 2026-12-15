@@ -30,6 +30,9 @@ const SPOOFED_WEB_TIME_ZONE = 'Atlantic/Reykjavik';
 
 const normalizeTimeZone = (timeZone: string | null) => timeZone || null;
 
+export const getIntlTimeZone = () =>
+    normalizeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
 const normalizeRegion = (region: string | null | undefined) => {
     const normalized = region?.toUpperCase();
 
