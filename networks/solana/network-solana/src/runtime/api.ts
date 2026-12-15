@@ -1,5 +1,6 @@
 import {
     DEFAULT_RPC_CONFIG,
+    SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
     createDefaultRpcTransport,
     createRpc,
     createSolanaRpcApi,
@@ -203,6 +204,27 @@ export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST
 export const getMevRelayUrl = (clusterUrl: string) =>
     `${removeTrailingSlashes(clusterUrl)}${MEV_RELAY_PATH}`;
 
+// The relay reports a failed preflight simulation without its `data`, which kit destructures
+// unconditionally, so the real failure would surface as a TypeError instead.
+const addMissingPreflightFailureData = <TResponse>(response: TResponse): TResponse => {
+    if (typeof response !== 'object' || response === null || !('error' in response)) {
+        return response;
+    }
+    const { error } = response;
+    if (
+        typeof error !== 'object' ||
+        error === null ||
+        !('code' in error) ||
+        Number(error.code) !==
+            SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE ||
+        'data' in error
+    ) {
+        return response;
+    }
+
+    return { ...response, error: { ...error, data: {} } };
+};
+
 // `sendAndConfirmTransaction` also polls `getEpochInfo` and `getSignatureStatuses` through this
 // RPC, so only the broadcast is routed to the relay and everything else stays on the backend.
 export const getMevRelayApi = (
@@ -211,7 +233,9 @@ export const getMevRelayApi = (
     timeout = DEFAULT_REQUEST_TIMEOUT,
 ): SolanaAPI => {
     const backendTransport = createTransport(api.clusterUrl, userAgent);
-    const relayTransport = createTransport(getMevRelayUrl(api.clusterUrl), userAgent);
+    const relayUrlTransport = createTransport(getMevRelayUrl(api.clusterUrl), userAgent);
+    const relayTransport = async <TResponse>(config: Parameters<RpcTransport>[0]) =>
+        addMissingPreflightFailureData(await relayUrlTransport<TResponse>(config));
     const routedTransport = (<TResponse>(config: Parameters<RpcTransport>[0]) =>
         isJsonRpcPayload(config.payload) && config.payload.method === 'sendTransaction'
             ? relayTransport<TResponse>(config)
