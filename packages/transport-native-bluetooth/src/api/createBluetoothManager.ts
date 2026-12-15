@@ -115,7 +115,10 @@ const errorLog = (message: string, error?: unknown) => {
 
 const createBleManager = () => {
     const manager = new BleManager();
-    manager.setLogLevel(LogLevel.Verbose);
+    // Verbose native logs include device identifiers and payloads, so they are opt-in for development.
+    if (process.env.EXPO_PUBLIC_IS_NATIVE_BLUETOOTH_LOGGER_ENABLED === 'true') {
+        manager.setLogLevel(LogLevel.Verbose);
+    }
 
     return manager;
 };
