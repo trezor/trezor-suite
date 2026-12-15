@@ -26,6 +26,8 @@ export type ConnectionListener = (status: 'pairing-canceled' | 'pairing-error') 
 export type BluetoothServiceDeps = DispatchDep & {
     getDiscovery: () => ReturnType<typeof selectBluetoothDiscovery>;
     isKnownDevice: IsKnownDevice;
+    // A stale device has not advertised since its scan stopped, so it may be gone already.
+    isStaleDevice: (id: BluetoothDeviceId) => boolean;
     subscribe: (listener: () => void) => Unsubscribe;
     observeAppActivity: (listener: (isActive: boolean) => Promise<void>) => Unsubscribe;
     queryPermission: (mode: 'check' | 'request') => Promise<BluetoothPermissionStatus>;
@@ -126,7 +128,13 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     const canConnect = () => isBluetoothReady(getReadiness());
 
     const connect = async (deviceId: BluetoothDeviceId) => {
-        if (!canConnect() || state.connectingDeviceIds.has(deviceId)) return;
+        if (
+            !canConnect() ||
+            deps.isStaleDevice(deviceId) ||
+            state.connectingDeviceIds.has(deviceId)
+        ) {
+            return;
+        }
 
         // The manager emits "connecting" synchronously, which can re-enter the store listener.
         state.connectingDeviceIds.add(deviceId);

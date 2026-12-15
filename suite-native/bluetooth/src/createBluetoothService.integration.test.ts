@@ -7,7 +7,11 @@ import { createBluetoothManager } from '@trezor/transport-native-bluetooth';
 
 import { prepareBluetoothReducer } from './bluetoothSlice';
 import { type BluetoothServiceDeps, createBluetoothService } from './createBluetoothService';
-import { selectBluetoothDiscovery, selectIsKnownBluetoothDeviceById } from './selectors';
+import {
+    selectBluetoothDiscovery,
+    selectIsKnownBluetoothDeviceById,
+    selectIsStaleNearbyBluetoothDevice,
+} from './selectors';
 import { type BluetoothDevice } from './types';
 
 jest.mock('react-native-ble-plx', () => ({
@@ -65,6 +69,7 @@ const setup = () => {
         dispatch: store.dispatch,
         getDiscovery: () => selectBluetoothDiscovery(store.getState()),
         isKnownDevice: id => selectIsKnownBluetoothDeviceById(store.getState(), id),
+        isStaleDevice: id => selectIsStaleNearbyBluetoothDevice(store.getState(), id),
         subscribe: store.subscribe,
         observeAppActivity,
         queryPermission: () => Promise.resolve('granted'),
@@ -221,6 +226,23 @@ describe('Bluetooth service with the manager', () => {
 
         leave();
         expect(getNearbyIds()).toEqual([]);
+        dispose();
+    });
+
+    it('refuses to connect to a stale device until it advertises again', async () => {
+        const { service, powerOn, setAppActive, advertise, getConnectionAttempts, dispose } =
+            setup();
+        await powerOn();
+        service.startPairing(() => {});
+        await advertise(PAIRING_MODE);
+        await setAppActive(false);
+        await setAppActive(true);
+        await service.connect(known.id);
+        expect(getConnectionAttempts()).toBe(0);
+
+        await advertise(PAIRING_MODE);
+        await service.connect(known.id);
+        expect(getConnectionAttempts()).toBe(1);
         dispose();
     });
 

@@ -7,7 +7,11 @@ import { type BluetoothDevice as TransportBluetoothDevice } from '@trezor/transp
 
 import { prepareBluetoothReducer } from './bluetoothSlice';
 import { type BluetoothServiceDeps, createBluetoothService } from './createBluetoothService';
-import { selectBluetoothDiscovery, selectIsKnownBluetoothDeviceById } from './selectors';
+import {
+    selectBluetoothDiscovery,
+    selectIsKnownBluetoothDeviceById,
+    selectIsStaleNearbyBluetoothDevice,
+} from './selectors';
 import { type BluetoothDevice, type BluetoothPermissionStatus } from './types';
 
 const nearby: TransportBluetoothDevice = {
@@ -37,6 +41,7 @@ const setup = (permission: BluetoothPermissionStatus = 'granted') => {
         dispatch: store.dispatch,
         getDiscovery: () => selectBluetoothDiscovery(store.getState()),
         isKnownDevice: id => selectIsKnownBluetoothDeviceById(store.getState(), id),
+        isStaleDevice: id => selectIsStaleNearbyBluetoothDevice(store.getState(), id),
         subscribe: store.subscribe,
         observeAppActivity: () => remove,
         queryPermission: () => Promise.resolve(permission),

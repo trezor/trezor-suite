@@ -24,7 +24,11 @@ import {
     type UnpairBluetoothDeviceDep,
     createUnpairBluetoothDevice,
 } from './createUnpairBluetoothDevice';
-import { selectBluetoothDiscovery, selectIsKnownBluetoothDeviceById } from './selectors';
+import {
+    selectBluetoothDiscovery,
+    selectIsKnownBluetoothDeviceById,
+    selectIsStaleNearbyBluetoothDevice,
+} from './selectors';
 
 type BluetoothCompositionRootDeps = DispatchDep &
     NativeAnalyticsDep &
@@ -42,6 +46,7 @@ export const createBluetoothCompositionRoot = (
         dispatch: deps.dispatch,
         getDiscovery: toGetter(deps.getState, selectBluetoothDiscovery),
         isKnownDevice: id => selectIsKnownBluetoothDeviceById(deps.getState(), id),
+        isStaleDevice: id => selectIsStaleNearbyBluetoothDevice(deps.getState(), id),
         subscribe: deps.subscribe,
         bluetoothManager: deps.bluetoothManager,
         queryPermission: queryBluetoothPermission,

@@ -38,6 +38,9 @@ export const selectIsKnownBluetoothDeviceById = createMemoizedSelector(
 export const selectNearbyBluetoothDevices = (state: NativeBluetoothRootState) =>
     selectNearbyDevices(state);
 
+export const selectIsStaleNearbyBluetoothDevice = (state: NativeBluetoothRootState, id: DeviceId) =>
+    selectNearbyBluetoothDevices(state).some(device => device.id === id && device.isStale === true);
+
 export const selectNearbyPairableBluetoothDevices = createMemoizedSelector(
     [
         selectNearbyBluetoothDevices,

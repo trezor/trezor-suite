@@ -81,7 +81,8 @@ export const BluetoothDeviceCard = ({
             </Box>
             <Button
                 isLoading={isConnecting}
-                isDisabled={isConnecting}
+                // A stale device may be gone, it becomes connectable once it advertises again.
+                isDisabled={isConnecting || (variant === 'connect' && device.isStale === true)}
                 onPress={() => onButtonPress(device)}
                 style={applyStyle(buttonStyle)}
             >
