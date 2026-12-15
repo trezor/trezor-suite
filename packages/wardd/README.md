@@ -67,3 +67,12 @@ later head. WARD's messages are experimental: the Trezor needs experimental feat
 wardd never does on its own.
 
 See the [operations guide](OPERATIONS.md) for configuration.
+
+## Embedding
+
+An application can run wardd in its own process instead of the CLI: `Wardd.create` with an
+`openBackend` that opens each wallet's store where the application keeps it, then `startServer`.
+It stops in the CLI's order: the server, then `wardd.close()`, which closes every store
+`openBackend` opened, then the data directory's lock. `prepareDataDir` and `lockDataDir` guard the
+data directory as the CLI does. The package index loads neither Evolu nor SQLite nor `ws`; the
+CLI's Evolu stores come from `src/evoluBackend.ts` (`evoluStores`).

@@ -72,6 +72,11 @@ export type WarddClientOptions = {
     token: string;
     /** Opens the socket where Node's `net` must not be used. */
     open?: (socketPath: string) => Promise<WarddStream>;
+    /**
+     * Ends a `connect` that has not finished. A wardd that accepts the socket and never completes
+     * the handshake would otherwise keep the caller waiting, and the socket open, for good.
+     */
+    signal?: AbortSignal;
 };
 
 type Pending = {
@@ -104,6 +109,37 @@ export const stripAbsent = (value: unknown): any => {
     return strip(value, false);
 };
 
+/**
+ * Opens the socket unless the signal aborts first, in which case it rejects with the signal's
+ * reason. A socket that opens after the abort has no caller left to close it, so it is closed here.
+ */
+type OpenUnlessAbortedParams = {
+    open: (socketPath: string) => Promise<WarddStream>;
+    socketPath: string;
+    signal?: AbortSignal;
+};
+
+const openUnlessAborted = ({
+    open,
+    socketPath,
+    signal,
+}: OpenUnlessAbortedParams): Promise<WarddStream> => {
+    const opening = open(socketPath);
+    if (!signal) return opening;
+
+    return new Promise((resolve, reject) => {
+        const abort = () => {
+            opening.then(
+                lateSocket => lateSocket.close(),
+                () => {},
+            );
+            reject(signal.reason);
+        };
+        signal.addEventListener('abort', abort, { once: true });
+        opening.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+    });
+};
+
 export class WarddClient {
     private nextId = 1;
     private readonly pending = new Map<number, Pending>();
@@ -120,11 +156,18 @@ export class WarddClient {
      * access.
      */
     static async connect(options: WarddClientOptions): Promise<WarddClient> {
+        const { signal } = options;
+        signal?.throwIfAborted();
         const socketPath = options.socket ?? defaultWarddSocket();
         let socket: WarddStream;
         try {
-            socket = await (options.open ?? openWarddSocket)(socketPath);
+            socket = await openUnlessAborted({
+                open: options.open ?? openWarddSocket,
+                socketPath,
+                signal,
+            });
         } catch (error) {
+            if (signal?.aborted) throw signal.reason;
             throw new WarddError(
                 'unreachable',
                 `wardd is not reachable at ${socketPath || 'its socket'}: ${
@@ -133,7 +176,13 @@ export class WarddClient {
             );
         }
         const client = new WarddClient(socket);
+        // Closing the client rejects the pending hello or auth, and the catch below reports the
+        // abort instead of the `closed` error that follows from it.
+        const abortHandshake = () => client.close();
+        signal?.addEventListener('abort', abortHandshake, { once: true });
         try {
+            // An abort that came while the socket was opening has already fired its event.
+            signal?.throwIfAborted();
             const clientNonce = randomBytes(32);
             const { nonce, proof } = await client.call('hello', {
                 version: WARDD_RELAY_VERSION,
@@ -156,7 +205,9 @@ export class WarddClient {
             });
         } catch (error) {
             client.close();
-            throw error;
+            throw signal?.aborted ? signal.reason : error;
+        } finally {
+            signal?.removeEventListener('abort', abortHandshake);
         }
 
         return client;

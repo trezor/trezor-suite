@@ -30,6 +30,9 @@ export const connectPrivilegedMethods = [
     'wardRelayFlush',
     'wardRelayCatchUp',
     'wardRelayStatus',
+    // These take a wardd session, so they hand wardd the same secret.
+    'wardDisplayAddress',
+    'wardDeleteEntry',
     // Suite's own firmware update, discovery and coinjoin authorization.
     'firmwareUpdate',
     'discoverAccounts',

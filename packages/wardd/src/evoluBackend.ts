@@ -54,9 +54,10 @@ import { createNodeJsSqliteDriver } from '@evolu/nodejs';
 import path from 'path';
 import { WebSocket } from 'ws';
 
-import { askOwnerStorage, toBytes, toHex } from '@trezor/ward-core';
+import { type WardStoreSchemaShape, askOwnerStorage, toBytes, toHex } from '@trezor/ward-core';
 
 import {
+    type OpenWardBackend,
     type StoredAttestation,
     type StoredLink,
     type WardBackend,
@@ -66,6 +67,10 @@ import {
 } from './backend';
 import { httpFetch } from './http';
 import { RelayLink, type ReplicationStatus } from './replication';
+import { bodiesFromHistory } from './storeHistory';
+
+// Kept without Evolu in storeHistory.ts, so that a store kept as rows reads a ward the same way.
+export { type HistoryEntry, bodiesFromHistory } from './storeHistory';
 
 /** The Evolu owner for a WARD secret, derived the way Suite derives its own from a Trezor node. */
 export const wardOwner = (secretBytes: Uint8Array): AppOwner => {
@@ -104,39 +109,9 @@ export const WardSchema = {
         toCounter: NonNegativeInt,
         body: EvoluString,
     },
-};
+} satisfies WardStoreSchemaShape;
 
 const createQuery = createQueryBuilder(WardSchema);
-
-/** A value Evolu's history holds for one column of one record: `table`, `id`, `column`, `value`. */
-export type HistoryEntry = Readonly<Record<string, unknown>>;
-
-/**
- * The distinct bodies ever written to records of `table` that were ever assigned to `wardId`, in
- * the order of `entries`. A later write moving a record to another wallet does not drop it.
- */
-export const bodiesFromHistory = (
-    entries: readonly HistoryEntry[],
-    table: string,
-    wardId: string,
-): string[] => {
-    const records = new Map<string, { isOurs: boolean; bodies: Set<string> }>();
-    for (const entry of entries) {
-        if (entry.table !== table) continue;
-        const key = entry.id instanceof Uint8Array ? toHex(entry.id) : String(entry.id);
-        let record = records.get(key);
-        if (!record) {
-            record = { isOurs: false, bodies: new Set() };
-            records.set(key, record);
-        }
-        if (entry.column === 'wardId' && entry.value === wardId) record.isOurs = true;
-        if (entry.column === 'body' && typeof entry.value === 'string') {
-            record.bodies.add(entry.value);
-        }
-    }
-
-    return [...records.values()].filter(record => record.isOurs).flatMap(r => [...r.bodies]);
-};
 
 // Evolu's Node platform deps, with the SQLite files under `dataDir` (null: in memory).
 const createNodeRun = (dataDir: string | null) => {
@@ -666,6 +641,14 @@ export class RecoveringWardBackend implements WardBackend {
         await (await this.current).close();
     }
 }
+
+/** Each wallet's store in Evolu, recovering from failed writes: the CLI's `openBackend`. */
+export const evoluStores =
+    (
+        opts: Pick<EvoluBackendOptions, 'dataDir' | 'relayUrl' | 'quotaManagerUrl'>,
+    ): OpenWardBackend =>
+    ({ wardId, wardOwnerSecret }) =>
+        RecoveringWardBackend.openEvolu({ ...opts, wardId, wardOwnerSecret });
 
 /**
  * Whether `error` is SQLite failing under Evolu, e.g. a locked or full disk. Evolu's database

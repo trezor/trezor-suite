@@ -48,9 +48,12 @@ wardd answers it with the next `deviceCall`.
   reading its replies is disconnected.
 - The service serves at most 64 connections at once.
 
-Connect lets the caller select the endpoint that receives the store credential. It can also
-forward device requests beyond the selected WARD operation. The integration therefore trusts that
-endpoint with both store access and device requests.
+Connect lets the caller select the endpoint that receives the store credential, so it trusts that
+endpoint with store access. It does not trust it with the device: during each call the device
+session puts on the device only the messages that call's conversation sends
+(`RELAY_DEVICE_CALLS` in `packages/connect-core/src/device/DeviceCurrentSession.ts`), and a
+rejoin, a `WardVerifyChain` with `fork_counter`, only during a sync the caller asked to rejoin.
+Any other request is answered with a `Failure` that never reaches the device.
 
 ## Operations
 

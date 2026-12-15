@@ -1,3 +1,5 @@
+import type { wardDeleteEntry } from './wardDeleteEntry';
+import type { wardDisplayAddress } from './wardDisplayAddress';
 import type { wardFlushQueue } from './wardFlushQueue';
 import type { wardGetEntry } from './wardGetEntry';
 import type { wardQueueDeleteEntry } from './wardQueueDeleteEntry';
@@ -27,9 +29,12 @@ export type TrezorConnectWard = {
 
 // The relay lends the device to wardd and hands it the WARD owner secret, derived from the
 // wallet's Evolu node: Suite's alone, like the Evolu identity methods (TrezorConnectPrivileged).
+// So is a method that takes a wardd session, which does the same for its own call.
 export type TrezorConnectWardRelay = {
     wardRelaySync: typeof wardRelaySync;
     wardRelayFlush: typeof wardRelayFlush;
     wardRelayCatchUp: typeof wardRelayCatchUp;
     wardRelayStatus: typeof wardRelayStatus;
+    wardDisplayAddress: typeof wardDisplayAddress;
+    wardDeleteEntry: typeof wardDeleteEntry;
 };

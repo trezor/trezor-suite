@@ -11,8 +11,9 @@ import type { Logger } from '@trezor/logger';
  * replaces -- nothing else in connect needs to change when it does.
  */
 export const createWardProviderStub = (logger: Logger): WardProvider => ({
-    serveEntry: request => {
-        logger.debug('ward provider stub: WardEntryRequest', request);
+    serveEntry: () => {
+        // The request's entry_key is a keyed WARD path, which the device-call log redacts too.
+        logger.debug('ward provider stub: WardEntryRequest');
 
         throw ERRORS.TypedError('Runtime', 'wardProvider.serveEntry is not implemented');
     },

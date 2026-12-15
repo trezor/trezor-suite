@@ -5,20 +5,25 @@ import path from 'path';
 
 import { DevWm, type DevWmSnapshot, type WmClient, toBytes, toHex } from '@trezor/ward-core';
 
-import { InMemoryWardBackend, type WardBackend, loggingBackend } from './backend';
+import {
+    InMemoryWardBackend,
+    type OpenWardBackend,
+    type WardBackend,
+    loggingBackend,
+} from './backend';
 import { DurableWm, snapshotFileSaver } from './durableWm';
-import { RecoveringWardBackend } from './evoluBackend';
 import { WardHost } from './host';
 
 export interface WarddOptions {
-    /** where SQLite files and the dev WM's state live; null keeps everything in memory */
+    /** where the in-process dev WM keeps `dev-wm.json`; null keeps it in memory */
     dataDir: string | null;
-    /** an Evolu relay to replicate through */
-    relayUrl?: string;
-    /** the Quota Manager holding WARD owners' storage on that relay (Suite Sync) */
-    quotaManagerUrl?: string;
-    /** in-memory backends instead of Evolu (tests, and `--memory`) */
+    /** in-memory backends (tests, and `--memory`); excludes `openBackend` */
     memory?: boolean;
+    /**
+     * Opens each wallet's store: Evolu for the CLI (`evoluStores`), or whatever the host wardd
+     * runs in keeps. Excludes `memory`.
+     */
+    openBackend?: OpenWardBackend;
     /** the WM; the persisted in-process dev WM if omitted */
     wm?: WmClient;
     /**
@@ -45,6 +50,11 @@ export class Wardd {
     ) {}
 
     static async create(opts: WarddOptions): Promise<Wardd> {
+        // Stores come from exactly one place: a host that forgets its factory must not get
+        // in-memory stores, whose writes a restart loses, in their place.
+        if (!opts.memory === !opts.openBackend) {
+            throw new Error('wardd stores either in memory or through openBackend');
+        }
         if (opts.withoutWm) {
             if (opts.wm) throw new Error('a wardd without a WM cannot also be given one');
 
@@ -102,13 +112,12 @@ export class Wardd {
         if (!params.wardOwnerSecret) {
             return Promise.reject(new Error('openStore needs the WARD owner secret'));
         }
+        const { openBackend } = this.opts;
+        if (!openBackend) return Promise.reject(new Error('this wardd has no store to open'));
 
-        return RecoveringWardBackend.openEvolu({
+        return openBackend({
             wardId: toBytes(params.wardId),
             wardOwnerSecret: params.wardOwnerSecret,
-            dataDir: this.opts.dataDir,
-            relayUrl: this.opts.relayUrl,
-            quotaManagerUrl: this.opts.quotaManagerUrl,
         });
     }
 
