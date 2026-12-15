@@ -10,6 +10,7 @@ import {
     selectDeviceKeyByStaticSessionId,
     selectDevicePath,
 } from '@suite-common/device';
+import { type DeviceKey } from '@suite-common/suite-types';
 import {
     type SerializedTx,
     type WalletCoreCompoundRootState,
@@ -80,6 +81,7 @@ const shouldShowTxValidityTimer = ({
 };
 
 export type TransactionReviewModalBodyInnerProps = {
+    deviceKey: DeviceKey | undefined;
     outputs: TransactionReviewOutput[];
     account: Account;
     decision: Deferred<boolean, string | number | undefined> | undefined;
@@ -100,6 +102,7 @@ export type TransactionReviewModalBodyInnerProps = {
 };
 
 export const TransactionReviewModalBodyInner = ({
+    deviceKey,
     account,
     outputs,
     decision,
@@ -138,12 +141,15 @@ export const TransactionReviewModalBodyInner = ({
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
-    // The device that signs is the device of `account`, and the button requests come from it.
+    // The device that signs is the device of `account`, and the button requests come from it. The
+    // placeholder account of a Connect popup call belongs to no wallet in Suite, so the modal's
+    // device signs it.
     const accountDeviceKey = useSelector((state: DeviceRootState) =>
         selectDeviceKeyByStaticSessionId(state, account.deviceState),
     );
+    const signingDeviceKey = accountDeviceKey ?? deviceKey;
     const devicePath = useSelector((state: DeviceRootState) =>
-        selectDevicePath(state, accountDeviceKey),
+        selectDevicePath(state, signingDeviceKey),
     );
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
         selectSendFormReviewButtonRequestsCount(
@@ -193,7 +199,7 @@ export const TransactionReviewModalBodyInner = ({
     ]);
 
     const isInternalTransfer = useSelector((state: WalletCoreCompoundRootState) =>
-        selectIsTxOutputInternal(state, account?.symbol, outputs[0], accountDeviceKey),
+        selectIsTxOutputInternal(state, account?.symbol, outputs[0], signingDeviceKey),
     );
 
     const stakeType = getStakeType(precomposedForm);
@@ -261,7 +267,7 @@ export const TransactionReviewModalBodyInner = ({
         <ConnectModalBackdrop canSwitchDevice>
             {!isRbfConfirmedError && (
                 <TransactionReviewModalConfirmOnDevice
-                    deviceKey={accountDeviceKey}
+                    deviceKey={signingDeviceKey}
                     totalSteps={
                         isDeviceOnlyReview ? undefined : outputs.length + (showSummary ? 1 : 0)
                     }
@@ -327,7 +333,7 @@ export const TransactionReviewModalBodyInner = ({
                 width={isDeviceOnlyReview ? 480 : 600}
             >
                 <TransactionReviewModalContent
-                    deviceKey={accountDeviceKey}
+                    deviceKey={signingDeviceKey}
                     account={account}
                     precomposedTx={precomposedTx}
                     precomposedForm={precomposedForm}

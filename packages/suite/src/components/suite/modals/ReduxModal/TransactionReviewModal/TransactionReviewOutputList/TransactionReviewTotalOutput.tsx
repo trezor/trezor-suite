@@ -3,9 +3,8 @@ import {
     type DeviceRootState,
     isApprovalFlowSupported,
     selectDeviceByKey,
-    selectDeviceKeyByStaticSessionId,
 } from '@suite-common/device';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { type NetworkType } from '@suite-common/wallet-config';
 import {
     type Account,
@@ -192,6 +191,7 @@ const getLines = ({
 };
 
 export type TransactionReviewTotalOutputProps = {
+    deviceKey: DeviceKey | undefined;
     state: TransactionReviewOutputElementProps['state'];
     precomposedTx: GeneralPrecomposedTransactionFinal;
     precomposedForm: FormState | StakeFormState;
@@ -201,6 +201,7 @@ export type TransactionReviewTotalOutputProps = {
 };
 
 export const TransactionReviewTotalOutput = ({
+    deviceKey,
     account,
     state,
     precomposedTx,
@@ -208,12 +209,7 @@ export const TransactionReviewTotalOutput = ({
     stakeType,
     isRbf,
 }: TransactionReviewTotalOutputProps) => {
-    const accountDeviceKey = useSelector(state =>
-        selectDeviceKeyByStaticSessionId(state, account.deviceState),
-    );
-    const device = useSelector((state: DeviceRootState) =>
-        selectDeviceByKey(state, accountDeviceKey),
-    );
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const { translationString } = useTranslation();
 
     if (!device) {
@@ -275,7 +271,7 @@ export const TransactionReviewTotalOutput = ({
         <TransactionReviewOutputElement
             title={<Translation id={titleId} />}
             account={account}
-            deviceKey={accountDeviceKey}
+            deviceKey={deviceKey}
             lines={lines}
             state={state}
             fiatVisible={isFiatVisible}

@@ -116,6 +116,7 @@ export const TransactionReviewModalContent = ({
     return (
         <Column gap={16}>
             <TransactionReviewOutputList
+                deviceKey={deviceKey}
                 account={account}
                 precomposedTx={precomposedTx}
                 precomposedForm={precomposedForm}

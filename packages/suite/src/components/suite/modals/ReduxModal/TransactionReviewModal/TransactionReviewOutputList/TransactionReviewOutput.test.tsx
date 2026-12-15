@@ -79,6 +79,7 @@ const renderOutput = ({
         services,
         <TransactionReviewOutput
             {...output}
+            deviceKey={device.key}
             state={state}
             account={account}
             isRbf={false}

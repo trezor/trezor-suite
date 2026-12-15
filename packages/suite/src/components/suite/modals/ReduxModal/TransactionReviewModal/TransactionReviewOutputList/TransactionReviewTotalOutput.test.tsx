@@ -60,7 +60,7 @@ const buildFormState = (trading?: FormStateTrading): FormState => ({
 
 const renderTotalOutput = (symbol: NetworkSymbol, trading?: FormStateTrading) => {
     const account = mockWalletAccount({ symbol });
-    // The total reads the device of its account.
+    // The total reads the device that signs, the device of its account.
     const device = mockSuiteDevice(
         { state: { staticSessionId: account.deviceState } },
         deviceFeatures,
@@ -75,6 +75,7 @@ const renderTotalOutput = (symbol: NetworkSymbol, trading?: FormStateTrading) =>
     renderWithProviders(
         services,
         <TransactionReviewTotalOutput
+            deviceKey={device.key}
             account={account}
             state="active"
             precomposedTx={precomposedTx}

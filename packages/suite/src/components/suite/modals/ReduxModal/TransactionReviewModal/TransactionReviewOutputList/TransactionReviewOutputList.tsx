@@ -3,12 +3,9 @@ import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import {
-    type DeviceRootState,
-    selectDeviceKeyByStaticSessionId,
-    selectDevicePath,
-} from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath } from '@suite-common/device';
 import { injectGetNamedAddressSupport } from '@suite-common/networks';
+import { type DeviceKey } from '@suite-common/suite-types';
 import { selectAccounts, selectSendFormReviewLastButtonCode } from '@suite-common/wallet-core';
 import type {
     Account,
@@ -35,6 +32,7 @@ import { TransactionReviewVerifyAddress } from './TransactionReviewVerifyAddress
 import { getTransactionReviewState } from './getTransactionReviewState';
 
 export type TransactionReviewOutputListProps = {
+    deviceKey: DeviceKey | undefined;
     account: Account;
     precomposedTx: GeneralPrecomposedTransactionFinal;
     precomposedForm: FormState | StakeFormState;
@@ -74,6 +72,7 @@ const SectionHeading = ({ output, index }: SectionHeadingProps) => (
 );
 
 export const TransactionReviewOutputList = ({
+    deviceKey,
     account,
     precomposedTx,
     precomposedForm,
@@ -97,10 +96,8 @@ export const TransactionReviewOutputList = ({
         outputs.filter(({ type }) => ['address', 'opreturn'].includes(type)).length > 1;
     const isFirstOutputAddress = outputs[0]?.type === 'address';
 
-    // The button requests come from the device that signs, which is the device of `account`.
-    const devicePath = useSelector((state: DeviceRootState) =>
-        selectDevicePath(state, selectDeviceKeyByStaticSessionId(state, account.deviceState)),
-    );
+    // The button requests come from the device that signs.
+    const devicePath = useSelector((state: DeviceRootState) => selectDevicePath(state, deviceKey));
     const lastButtonRequestCode = useSelector((state: DeviceRootState) =>
         selectSendFormReviewLastButtonCode(state, devicePath, symbol),
     );
@@ -225,6 +222,7 @@ export const TransactionReviewOutputList = ({
                                     currentStep: reviewStep,
                                     hasSignedTx: !!signedTx,
                                 })}
+                                deviceKey={deviceKey}
                                 account={account}
                                 isRbf={isRbfAction}
                                 isTrading={!!isTrading}
@@ -248,6 +246,7 @@ export const TransactionReviewOutputList = ({
                                 </H4>
                             )}
                             <TransactionReviewTotalOutput
+                                deviceKey={deviceKey}
                                 account={account}
                                 state={reviewState}
                                 precomposedTx={precomposedTx}

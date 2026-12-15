@@ -168,6 +168,7 @@ export const TransactionReviewModalBody = ({
     return (
         <TokenMetadataProvider sources={tokenMetadataSources}>
             <TransactionReviewModalBodyInner
+                deviceKey={deviceKey}
                 account={account}
                 outputs={outputs}
                 decision={decision}

@@ -11,10 +11,9 @@ import {
     type DeviceRootState,
     isApprovalFlowSupported,
     selectDeviceByKey,
-    selectDeviceKeyByStaticSessionId,
 } from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
-import { type TrezorDevice } from '@suite-common/suite-types';
+import { type DeviceKey, type TrezorDevice } from '@suite-common/suite-types';
 import { type NetworkType, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { BTC_LOCKTIME_VALUE } from '@suite-common/wallet-constants';
 import { selectAccounts } from '@suite-common/wallet-core';
@@ -665,6 +664,7 @@ const getOutputLines = ({
 };
 
 export type TransactionReviewOutputProps = {
+    deviceKey: DeviceKey | undefined;
     state: TransactionReviewOutputElementProps['state'];
     account: Account;
     isRbf: boolean;
@@ -677,6 +677,7 @@ export type TransactionReviewOutputProps = {
 
 export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => {
     const {
+        deviceKey,
         type,
         state,
         label,
@@ -697,12 +698,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
     const receiveAddress = type === 'traded_assets' ? props.receiveAddress : undefined;
     const { networkType, symbol } = account;
     const accounts = useSelector(selectAccounts);
-    const accountDeviceKey = useSelector(state =>
-        selectDeviceKeyByStaticSessionId(state, account.deviceState),
-    );
-    const device = useSelector((state: DeviceRootState) =>
-        selectDeviceByKey(state, accountDeviceKey),
-    );
+    const device = useSelector((state: DeviceRootState) => selectDeviceByKey(state, deviceKey));
     const locale = useSelector(selectLanguage);
 
     const { translationString } = useTranslation();
@@ -788,7 +784,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
                 send={send}
                 receive={receive}
                 receiveAddress={receiveAddress}
-                deviceKey={accountDeviceKey}
+                deviceKey={deviceKey}
             />
         );
     }
@@ -797,7 +793,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
         <TransactionReviewOutputElement
             title={outputTitle}
             account={account}
-            deviceKey={accountDeviceKey}
+            deviceKey={deviceKey}
             lines={outputLines}
             state={state}
             fiatVisible={isFiatVisible}
