@@ -72,6 +72,9 @@
             "path": "../../networks/network-module/network-module-types"
         },
         {
+            "path": "../../networks/stellar/network-stellar-suite"
+        },
+        {
             "path": "../../packages/product-components"
         },
         { "path": "../../packages/redux-utils" },

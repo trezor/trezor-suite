@@ -11,9 +11,11 @@ import {
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 
+import { BuyActivateTokenButton } from './BuyActivateTokenButton';
 import { useReceiveContext } from '../../../components/ReceiveContext/receiveContext';
 import { useStartTradingFlow } from '../../../tradingFlow/useStartTradingFlow';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormTokenActivation } from '../hooks/useBuyFormTokenActivation';
 import {
     type BuyFormReceiveSelectorState,
     selectBuyFormReceiveAddress,
@@ -33,9 +35,20 @@ export const BuyContinueButton = () => {
     const receiveContext = useReceiveContext();
     const startTradingFlow = useStartTradingFlow();
     const { submit } = useBuyFormActions();
+    const tokenActivation = useBuyFormTokenActivation(hasQuote && hasReceiveAddress);
 
     if (!hasQuote) {
         return null;
+    }
+
+    if (tokenActivation) {
+        return (
+            <BuyActivateTokenButton
+                account={tokenActivation.account}
+                token={tokenActivation.token}
+                onModalClose={tokenActivation.refetch}
+            />
+        );
     }
 
     const handleClick = () => {

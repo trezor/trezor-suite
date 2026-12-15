@@ -18921,6 +18921,7 @@ __metadata:
     "@trezor/icons": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/network-stellar-suite": "workspace:*"
     "@trezor/product-components": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/theme": "workspace:*"
@@ -20880,6 +20881,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@trezor/network-stellar-suite@workspace:networks/stellar/network-stellar-suite"
   dependencies:
+    "@suite-common/react-query": "workspace:*"
     "@suite-common/toast-notifications": "workspace:*"
     "@suite-common/token-definitions": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
