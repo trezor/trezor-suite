@@ -14,7 +14,7 @@ import {
     OwnerSecret,
     OwnerWriteKey,
     type ReadonlyStore,
-    RelayUrl,
+    RelayUrlFromString,
     createBroadcastChannel,
     createConsole,
     createConsoleStoreOutput,
@@ -304,6 +304,11 @@ export class EvoluWardBackend implements WardBackend {
 
     static async open(opts: EvoluBackendOptions): Promise<EvoluWardBackend> {
         const owner = wardOwner(toBytes(opts.wardOwnerSecret));
+        // Evolu takes the relay as a WebSocket URL; Suite names it by http(s). Parsed before the
+        // database opens, so a wrong URL leaves nothing open.
+        const relayUrl =
+            opts.relayUrl &&
+            RelayUrlFromString.orThrow(opts.relayUrl.trim().replace(/^http(s?):/i, 'ws$1:'));
         // Set once Evolu is open; the link calls them only after that.
         let storedBytes = () => 0;
         let startSync = () => {};
@@ -311,7 +316,7 @@ export class EvoluWardBackend implements WardBackend {
         const { quotaManagerUrl } = opts;
         const link = new RelayLink({
             ownerId: owner.id,
-            hasRelay: !!opts.relayUrl,
+            hasRelay: !!relayUrl,
             askLimit: quotaManagerUrl
                 ? () => askOwnerStorage({ quotaManagerUrl, fetch: httpFetch }, owner.id)
                 : undefined,
@@ -363,13 +368,8 @@ export class EvoluWardBackend implements WardBackend {
                     0,
                 );
         let stopSync = () => {};
-        if (opts.relayUrl) {
-            const transport = createOwnerWebSocketTransport({
-                // Evolu takes the relay as a WebSocket URL; Suite names it by http(s).
-                // Evolu takes only the canonical form, as `new URL` writes it.
-                url: RelayUrl.orThrow(new URL(opts.relayUrl.replace(/^http/, 'ws')).href),
-                ownerId: owner.id,
-            });
+        if (relayUrl) {
+            const transport = createOwnerWebSocketTransport({ url: relayUrl, ownerId: owner.id });
             startSync = () => {
                 stopSync = evolu.useOwner(owner, { transports: [transport] });
             };
