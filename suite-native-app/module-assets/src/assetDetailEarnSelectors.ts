@@ -3,20 +3,17 @@ import {
     selectWalletAssetAmount,
     selectWalletAssetContractAddress,
     selectWalletAssetNetworkSymbol,
-    selectWalletAssetUnstakedAccounts,
 } from '@suite-common/assets';
 import {
+    selectDeviceActiveStakingPositionEntriesBySymbol,
     selectIsStakingSupportedSymbol,
     selectStakeableStakingProductDescriptorBySymbol,
 } from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { type BannerFlagsSliceRootState, selectIsEarnBannerClosed } from '@suite-native/banners';
 
 export type AssetDetailStakingBannerState = AssetTableState & BannerFlagsSliceRootState;
-
-const NO_ACCOUNTS: readonly Account[] = [];
 
 const selectIsWalletAssetStakingSupported = (
     state: AssetTableState,
@@ -44,21 +41,17 @@ export const selectShouldShowWalletAssetEarnSection = (
     );
 };
 
-// The banner promotes a product the platform shows.
-export const selectWalletAssetStakingBannerAccounts = (
+export const selectShouldShowAssetDetailStakingBanner = (
     state: AssetDetailStakingBannerState,
     assetKey: WalletAssetKey | undefined,
-): readonly Account[] => {
+): boolean => {
     const networkSymbol = selectWalletAssetNetworkSymbol(state, assetKey);
 
-    if (
-        networkSymbol === undefined ||
-        !selectIsWalletAssetStakingSupported(state, assetKey) ||
-        selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) === null ||
-        selectIsEarnBannerClosed(state, networkSymbol)
-    ) {
-        return NO_ACCOUNTS;
-    }
-
-    return selectWalletAssetUnstakedAccounts(state, assetKey);
+    return (
+        networkSymbol !== undefined &&
+        selectIsWalletAssetStakingSupported(state, assetKey) &&
+        selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null &&
+        !selectIsEarnBannerClosed(state, networkSymbol) &&
+        selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol).length === 0
+    );
 };
