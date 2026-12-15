@@ -10,6 +10,8 @@ import { DropdownMenu, DropdownMenuItem, Host, Icon, Text } from '@expo/ui/jetpa
 import { fillMaxSize } from '@expo/ui/jetpack-compose/modifiers';
 import * as Haptics from 'expo-haptics';
 
+import { useNativeStyles } from '@trezor/styles-native';
+
 import type { ContextMenuIcon, ContextMenuProps } from './ContextMenu.types';
 
 const iconSourceByIcon: Record<ContextMenuIcon, ImageSourcePropType> = {
@@ -21,9 +23,18 @@ const iconSourceByIcon: Record<ContextMenuIcon, ImageSourcePropType> = {
 
 export const ContextMenu = ({ actions, children, style }: ContextMenuProps) => {
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+    // Rows mount the native host on the first long-press, so long lists (e.g. transaction inputs)
+    // do not hold native views for menus nobody opens. It stays mounted to keep the close animation.
+    const [isHostMounted, setIsHostMounted] = useState(false);
+    const {
+        utils: { colors, isDarkColor },
+    } = useNativeStyles();
+    // Without an explicit scheme, the host follows the system scheme, not the in-app theme.
+    const colorScheme = isDarkColor(colors.surfaceFillPage) ? 'dark' : 'light';
 
     const handleLongPress = () => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        setIsHostMounted(true);
         setIsMenuExpanded(true);
     };
 
@@ -36,32 +47,38 @@ export const ContextMenu = ({ actions, children, style }: ContextMenuProps) => {
             {children}
             {/* The children stay in the React Native tree so Yoga keeps constraining them (text
             truncation, flex shrinking). The host only overlays them as the menu anchor. */}
-            <Host pointerEvents="none" style={StyleSheet.absoluteFill}>
-                <DropdownMenu
-                    expanded={isMenuExpanded}
-                    onDismissRequest={handleDismissMenu}
-                    modifiers={[fillMaxSize()]}
+            {isHostMounted && (
+                <Host
+                    colorScheme={colorScheme}
+                    pointerEvents="none"
+                    style={StyleSheet.absoluteFill}
                 >
-                    <DropdownMenu.Items>
-                        {actions.map(({ label, icon, onPress }) => (
-                            <DropdownMenuItem
-                                key={label}
-                                onClick={() => {
-                                    handleDismissMenu();
-                                    void onPress();
-                                }}
-                            >
-                                <DropdownMenuItem.LeadingIcon>
-                                    <Icon source={iconSourceByIcon[icon]} />
-                                </DropdownMenuItem.LeadingIcon>
-                                <DropdownMenuItem.Text>
-                                    <Text>{label}</Text>
-                                </DropdownMenuItem.Text>
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenu.Items>
-                </DropdownMenu>
-            </Host>
+                    <DropdownMenu
+                        expanded={isMenuExpanded}
+                        onDismissRequest={handleDismissMenu}
+                        modifiers={[fillMaxSize()]}
+                    >
+                        <DropdownMenu.Items>
+                            {actions.map(({ label, icon, onPress }) => (
+                                <DropdownMenuItem
+                                    key={label}
+                                    onClick={() => {
+                                        handleDismissMenu();
+                                        void onPress();
+                                    }}
+                                >
+                                    <DropdownMenuItem.LeadingIcon>
+                                        <Icon source={iconSourceByIcon[icon]} />
+                                    </DropdownMenuItem.LeadingIcon>
+                                    <DropdownMenuItem.Text>
+                                        <Text>{label}</Text>
+                                    </DropdownMenuItem.Text>
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenu.Items>
+                    </DropdownMenu>
+                </Host>
+            )}
         </Pressable>
     );
 };

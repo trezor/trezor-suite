@@ -1,6 +1,6 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
-import { type ViewShotRef, captureRef } from 'react-native-view-shot';
+import { type ViewShotRef, captureRef, releaseCapture } from 'react-native-view-shot';
 
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
@@ -18,15 +18,6 @@ import { saveQRCodeImageToPhotos } from '../utils/saveQRCodeImageToPhotos';
 const getShareableFileURI = (uri: string): string =>
     uri.startsWith('file://') ? uri : `file://${uri}`;
 
-const captureQRCodeImageURI = async (qrCodeView: ViewShotRef): Promise<string> =>
-    getShareableFileURI(
-        await captureRef(qrCodeView, {
-            fileName: 'trezor-receive-address-qr',
-            format: 'png',
-            result: 'tmpfile',
-        }),
-    );
-
 const captureQRCodeImageBase64 = (qrCodeView: ViewShotRef): Promise<string> =>
     captureRef(qrCodeView, {
         format: 'png',
@@ -35,10 +26,29 @@ const captureQRCodeImageBase64 = (qrCodeView: ViewShotRef): Promise<string> =>
 
 export const useReceiveQRCodeActions = () => {
     const qrCodeViewRef = useRef<ViewShotRef>(null);
+    // The receive address is confidential, so captured image files are deleted instead of being left
+    // in the cache: after a save and when the screen unmounts. Not right after a share, because the
+    // target app may read the file after the share sheet closes.
+    const qrCodeImagePathsRef = useRef<string[]>([]);
     const { analytics } = useServices(injectNativeAnalytics);
     const { translate } = useTranslate();
     const { showToast } = useToast();
     const { showAlert } = useAlert();
+
+    const captureQRCodeImageURI = useCallback(async (qrCodeView: ViewShotRef) => {
+        // No custom `fileName`: view-shot's own cleanup only removes files with its default prefix.
+        const qrCodeImagePath = await captureRef(qrCodeView, { format: 'png', result: 'tmpfile' });
+        qrCodeImagePathsRef.current.push(qrCodeImagePath);
+
+        return getShareableFileURI(qrCodeImagePath);
+    }, []);
+
+    const releaseQRCodeImages = useCallback(() => {
+        qrCodeImagePathsRef.current.forEach(qrCodeImagePath => releaseCapture(qrCodeImagePath));
+        qrCodeImagePathsRef.current = [];
+    }, []);
+
+    useEffect(() => releaseQRCodeImages, [releaseQRCodeImages]);
 
     const showGenericErrorAlert = useCallback(() => {
         showAlert({
@@ -70,7 +80,7 @@ export const useReceiveQRCodeActions = () => {
         } catch {
             showGenericErrorAlert();
         }
-    }, [analytics, showGenericErrorAlert, translate]);
+    }, [analytics, captureQRCodeImageURI, showGenericErrorAlert, translate]);
 
     const handleCopyQRCode = useCallback(async () => {
         if (qrCodeViewRef.current === null) {
@@ -143,8 +153,18 @@ export const useReceiveQRCodeActions = () => {
             }
         } catch {
             showGenericErrorAlert();
+        } finally {
+            releaseQRCodeImages();
         }
-    }, [analytics, showAlert, showGenericErrorAlert, showToast, translate]);
+    }, [
+        analytics,
+        captureQRCodeImageURI,
+        releaseQRCodeImages,
+        showAlert,
+        showGenericErrorAlert,
+        showToast,
+        translate,
+    ]);
 
     return {
         qrCodeViewRef,
