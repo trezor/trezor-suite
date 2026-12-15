@@ -64,9 +64,12 @@ type PopupFlowConstructor<M extends HostMethodKeys> = new (
     thunkApi: PopupFlowThunkApi,
 ) => PopupFlow;
 
+// WARD's methods belong to the WARD application, so the popup lets no host call them.
+type PopupMethodKeys = Exclude<HostMethodKeys, `ward${string}`>;
+
 // The flow of every method a host can call, so a new one is described before the popup lets it
 // through.
-const POPUP_FLOWS: { [M in HostMethodKeys]: PopupFlowConstructor<M> } = {
+const POPUP_FLOWS: { [M in PopupMethodKeys]: PopupFlowConstructor<M> } = {
     // device
     getFeatures: GetFeatures,
     getDeviceState: GetDeviceState,
@@ -144,7 +147,7 @@ class UnsupportedFlow extends CommonPopupFlow<HostMethodKeys> {
 }
 
 // Host apps can send any method name, even a non-string one or one of an inherited property.
-export const isHostMethod = (method: unknown): method is HostMethodKeys =>
+export const isHostMethod = (method: unknown): method is PopupMethodKeys =>
     typeof method === 'string' && Object.hasOwn(POPUP_FLOWS, method);
 
 export const createPopupFlow = (
