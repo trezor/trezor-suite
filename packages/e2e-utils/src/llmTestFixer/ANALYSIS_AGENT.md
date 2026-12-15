@@ -185,6 +185,11 @@ Route each cluster by the **first** rule that applies:
 3. **Needs a product-logic change** → **skipped**, `reason: "PRODUCT_BUG"`.
 4. **Needs an infra/environment change** → **skipped**, `reason: "INFRASTRUCTURE"`.
 
+A spec that uses `mnemonic_secret` needs wallet credentials, which the fix agent does not have, so
+it never goes into a fix task's `validations`. When rule 2 would apply to it, skip it with
+`reason: "INFRASTRUCTURE"`. When a cluster mixes such specs with others, give them a separate
+skipped entry and route the rest of the cluster as usual.
+
 ## Step 8 — Return the structured report
 
 Do **not** write `report.json` to disk — the harness captures your final answer and writes it.
