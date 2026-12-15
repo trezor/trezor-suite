@@ -10,7 +10,7 @@ import {
 
 import { updatePermissionStatus } from './bluetoothSlice';
 import { type selectBluetoothDiscovery } from './selectors';
-import { shouldScan } from './shouldScan';
+import { type BluetoothReadiness, isBluetoothReady, shouldScan } from './shouldScan';
 import { type BluetoothPermissionStatus } from './types';
 
 type Unsubscribe = () => void;
@@ -91,16 +91,18 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         connectingDeviceIds: new Set(),
     };
 
-    const canConnect = () => {
+    const getReadiness = (): BluetoothReadiness => {
         const { permission, adapter } = deps.getDiscovery();
 
-        return (
-            state.isAppActive &&
-            state.permissionQueryPhase === 'idle' &&
-            permission === 'granted' &&
-            adapter === 'enabled'
-        );
+        return {
+            isAppActive: state.isAppActive,
+            isPermissionPending: state.permissionQueryPhase !== 'idle',
+            hasPermission: permission === 'granted',
+            isAdapterEnabled: adapter === 'enabled',
+        };
     };
+
+    const canConnect = () => isBluetoothReady(getReadiness());
 
     const connect = async (deviceId: BluetoothDeviceId) => {
         if (!canConnect() || state.connectingDeviceIds.has(deviceId)) return;
@@ -131,15 +133,11 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     };
 
     const syncScan = () => {
-        const { permission, adapter, hasKnownDevices } = deps.getDiscovery();
         const isScanNeeded = shouldScan({
-            isAppActive: state.isAppActive,
-            isPermissionPending: state.permissionQueryPhase !== 'idle',
-            hasPermission: permission === 'granted',
-            isAdapterEnabled: adapter === 'enabled',
+            ...getReadiness(),
             hasScanFailed: state.scanPhase === 'failed',
             isPairingActive: state.pairingSession !== undefined,
-            hasKnownDevices,
+            hasKnownDevices: deps.getDiscovery().hasKnownDevices,
         });
         if (!isScanNeeded) {
             if (state.scanPhase === 'running') stopScan();

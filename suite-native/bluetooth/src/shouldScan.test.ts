@@ -1,4 +1,4 @@
-import { type ScanConditions, shouldScan } from './shouldScan';
+import { type ScanConditions, isBluetoothReady, shouldScan } from './shouldScan';
 
 const scanningForKnownDevices: ScanConditions = {
     isAppActive: true,
@@ -27,5 +27,16 @@ describe(shouldScan.name, () => {
         ['does not retry a failed scan', { hasScanFailed: true, isPairingActive: true }, false],
     ])('%s', (_, conditions, expected) => {
         expect(shouldScan({ ...scanningForKnownDevices, ...conditions })).toBe(expected);
+    });
+});
+
+describe(isBluetoothReady.name, () => {
+    it('ignores the conditions that only decide about scanning', () => {
+        const conditions: ScanConditions = {
+            ...scanningForKnownDevices,
+            hasScanFailed: true,
+            hasKnownDevices: false,
+        };
+        expect(isBluetoothReady(conditions)).toBe(true);
     });
 });
