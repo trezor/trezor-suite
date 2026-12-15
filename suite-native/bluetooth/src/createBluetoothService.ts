@@ -52,70 +52,104 @@ const toBluetoothDevice = (device: TransportBluetoothDevice) => ({
     manufacturerData: parseManufacturerData(device.manufacturerData),
 });
 
-export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothService => {
-    let onPairingStatus: PairingListener | undefined;
-    const connecting = new Set<BluetoothDeviceId>();
-    let onConnection: ConnectionListener | undefined;
-    let unsubscribeAdapter: Unsubscribe | undefined;
-    let stopScan: Unsubscribe | undefined;
-    let isActive = false;
-    let hasScanFailed = false;
-    let pendingPermission: { mode: 'check' | 'request' } | undefined;
-    let hasRequestedPermission = false;
+type PermissionQueryPhase = 'idle' | 'checking' | 'requesting';
+type ScanPhase = 'stopped' | 'running' | 'failed';
 
-    const canConnect = () =>
-        isActive &&
-        !pendingPermission &&
-        deps.getDiscovery().permission === 'granted' &&
-        deps.getDiscovery().adapter === 'enabled';
+type BluetoothServiceState = {
+    isAppActive: boolean;
+    permissionQueryPhase: PermissionQueryPhase;
+    // Bumped by every permission query and by disposal; a result of an older query is stale.
+    permissionQueryId: number;
+    // The system dialog is shown automatically at most once per pairing visit.
+    hasRequestedPermission: boolean;
+    scanPhase: ScanPhase;
+    // Bumped by every scan start and stop; an error from an older scan is stale.
+    scanId: number;
+    connectingDeviceIds: Set<BluetoothDeviceId>;
+    onConnection?: ConnectionListener;
+    onPairingStatus?: PairingListener;
+    unsubscribeAdapter?: Unsubscribe;
+};
+
+export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothService => {
+    const state: BluetoothServiceState = {
+        isAppActive: false,
+        permissionQueryPhase: 'idle',
+        permissionQueryId: 0,
+        hasRequestedPermission: false,
+        scanPhase: 'stopped',
+        scanId: 0,
+        connectingDeviceIds: new Set(),
+    };
+
+    const canConnect = () => {
+        const { permission, adapter } = deps.getDiscovery();
+
+        return (
+            state.isAppActive &&
+            state.permissionQueryPhase === 'idle' &&
+            permission === 'granted' &&
+            adapter === 'enabled'
+        );
+    };
 
     const connect = async (deviceId: BluetoothDeviceId) => {
-        if (!canConnect() || connecting.has(deviceId)) return;
+        if (!canConnect() || state.connectingDeviceIds.has(deviceId)) return;
 
         // The manager emits "connecting" synchronously, which can re-enter the store listener.
-        connecting.add(deviceId);
+        state.connectingDeviceIds.add(deviceId);
         try {
             await deps.bluetoothManager.connectDevice({ deviceId });
         } catch {
             // The transport reports errors and pairing cancellation through connection events.
         } finally {
-            connecting.delete(deviceId);
+            state.connectingDeviceIds.delete(deviceId);
         }
+    };
+
+    const stopScan = (nextPhase: Exclude<ScanPhase, 'running'> = 'stopped') => {
+        const wasRunning = state.scanPhase === 'running';
+        state.scanPhase = nextPhase;
+        if (!wasRunning) return;
+
+        state.scanId++;
+        void deps.bluetoothManager.stopDeviceScan();
     };
 
     const syncScan = () => {
         const { permission, adapter, hasKnownDevices } = deps.getDiscovery();
         const isScanNeeded = shouldScan({
-            isAppActive: isActive,
-            isPermissionPending: pendingPermission !== undefined,
+            isAppActive: state.isAppActive,
+            isPermissionPending: state.permissionQueryPhase !== 'idle',
             hasPermission: permission === 'granted',
             isAdapterEnabled: adapter === 'enabled',
-            hasScanFailed,
-            isPairingActive: onPairingStatus !== undefined,
+            hasScanFailed: state.scanPhase === 'failed',
+            isPairingActive: state.onPairingStatus !== undefined,
             hasKnownDevices,
         });
         if (!isScanNeeded) {
-            stopScan?.();
+            if (state.scanPhase === 'running') stopScan();
 
             return;
         }
-        if (stopScan) return;
+        if (state.scanPhase === 'running') return;
 
-        const stop = () => {
-            stopScan = undefined;
-            void deps.bluetoothManager.stopDeviceScan();
-        };
-        stopScan = stop;
+        state.scanPhase = 'running';
+        const scanId = ++state.scanId;
         void deps.bluetoothManager.startDeviceScan({
             isKnownDevice: deps.isKnownDevice,
             onError: reason => {
-                if (stopScan !== stop) return;
+                const isStaleScan = scanId !== state.scanId;
+                if (isStaleScan) return;
 
-                hasScanFailed = true;
-                stop();
-                if (reason === 'location-disabled') onPairingStatus?.(reason);
+                stopScan('failed');
+                if (reason === 'location-disabled') state.onPairingStatus?.(reason);
             },
         });
+    };
+
+    const resetFailedScan = () => {
+        if (state.scanPhase === 'failed') state.scanPhase = 'stopped';
     };
 
     const syncDiscovery = () => {
@@ -128,7 +162,8 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
     };
 
     const updatePairingScreen = () => {
-        if (!onPairingStatus || !isActive || pendingPermission) return;
+        const { onPairingStatus } = state;
+        if (!onPairingStatus || !state.isAppActive || state.permissionQueryPhase !== 'idle') return;
 
         const { permission, adapter } = deps.getDiscovery();
         if (permission === 'denied' || permission === 'blocked') {
@@ -152,7 +187,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         if (type === 'connected' || type === 'paired') {
             deps.reportDevicePaired();
         } else if (type === 'pairing-canceled' || type === 'pairing-error') {
-            onConnection?.(type);
+            state.onConnection?.(type);
         }
     };
 
@@ -167,7 +202,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             }),
             deps.bluetoothManager.onDeviceConnectionStatusChange(handleConnection),
             deps.bluetoothManager.onAdapterStatusChange(enabled => {
-                hasScanFailed = false;
+                resetFailedScan();
                 deps.dispatch(
                     bluetoothActions.adapterEventAction({
                         status: enabled ? 'enabled' : 'disabled',
@@ -183,45 +218,67 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         };
     };
 
-    const shouldRequestPermission = () =>
-        isActive &&
-        !pendingPermission &&
-        onPairingStatus !== undefined &&
-        !hasRequestedPermission &&
-        deps.getDiscovery().permission === 'denied';
+    const detachAdapter = () => {
+        state.unsubscribeAdapter?.();
+        state.unsubscribeAdapter = undefined;
+    };
 
-    const refreshPermission = async (mode: 'check' | 'request'): Promise<void> => {
+    /** Resolves with the permission, or with undefined when a newer query or disposal superseded it. */
+    const queryPermission = async (
+        mode: 'check' | 'request',
+    ): Promise<BluetoothPermissionStatus | undefined> => {
         // The system dialog itself can cause a foreground event before the request resolves.
-        if (pendingPermission?.mode === 'request') return;
+        if (state.permissionQueryPhase === 'requesting') return undefined;
 
-        const query = { mode };
-        pendingPermission = query;
+        const queryId = ++state.permissionQueryId;
+        state.permissionQueryPhase = mode === 'request' ? 'requesting' : 'checking';
         if (mode === 'request') {
-            hasRequestedPermission = true;
+            state.hasRequestedPermission = true;
             deps.dispatch(updatePermissionStatus('requested'));
         }
 
         const permission = await deps.queryPermission(mode).catch(() => 'unavailable' as const);
-        if (query !== pendingPermission) return;
+        const isStaleQuery = queryId !== state.permissionQueryId;
+        if (isStaleQuery) return undefined;
 
-        pendingPermission = undefined;
+        state.permissionQueryPhase = 'idle';
         deps.dispatch(updatePermissionStatus(permission));
         if (permission === 'granted') {
-            unsubscribeAdapter ??= subscribeAdapter();
+            state.unsubscribeAdapter ??= subscribeAdapter();
         } else {
-            unsubscribeAdapter?.();
-            unsubscribeAdapter = undefined;
+            detachAdapter();
         }
-        if (shouldRequestPermission()) return refreshPermission('request');
+
+        return permission;
+    };
+
+    const shouldRequestPermission = () =>
+        state.isAppActive &&
+        state.permissionQueryPhase === 'idle' &&
+        state.onPairingStatus !== undefined &&
+        !state.hasRequestedPermission &&
+        deps.getDiscovery().permission === 'denied';
+
+    const requestPermission = async () => {
+        const permission = await queryPermission('request');
+        if (permission === undefined) return;
 
         updatePairingScreen();
         syncDiscovery();
     };
 
-    const requestPermission = () => refreshPermission('request');
+    const checkPermission = async () => {
+        const permission = await queryPermission('check');
+        if (permission === undefined) return;
+
+        if (shouldRequestPermission()) return requestPermission();
+
+        updatePairingScreen();
+        syncDiscovery();
+    };
 
     const start: BluetoothService['start'] = listener => {
-        onConnection = listener;
+        state.onConnection = listener;
         let previous = deps.getDiscovery();
         const unsubscribe = deps.subscribe(() => {
             const current = deps.getDiscovery();
@@ -230,33 +287,34 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             previous = current;
             syncDiscovery();
         });
-        const unsubscribeActivity = deps.observeAppActivity(async active => {
-            if (isActive === active) return;
+        const unsubscribeActivity = deps.observeAppActivity(async isAppActive => {
+            if (state.isAppActive === isAppActive) return;
 
-            isActive = active;
-            if (active) {
-                hasScanFailed = false;
-                await refreshPermission('check');
+            state.isAppActive = isAppActive;
+            if (isAppActive) {
+                resetFailedScan();
+                await checkPermission();
             } else {
-                stopScan?.();
+                stopScan();
             }
         });
 
         return () => {
             unsubscribeActivity();
             unsubscribe();
-            isActive = false;
-            pendingPermission = undefined;
-            onConnection = undefined;
-            stopScan?.();
-            unsubscribeAdapter?.();
-            unsubscribeAdapter = undefined;
+            state.isAppActive = false;
+            // Makes a permission query still in flight stale.
+            state.permissionQueryId++;
+            state.permissionQueryPhase = 'idle';
+            state.onConnection = undefined;
+            stopScan();
+            detachAdapter();
         };
     };
 
     const startPairing: BluetoothService['startPairing'] = listener => {
-        onPairingStatus = listener;
-        hasScanFailed = false;
+        state.onPairingStatus = listener;
+        resetFailedScan();
         if (shouldRequestPermission()) {
             void requestPermission();
         } else {
@@ -265,10 +323,10 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         }
 
         return () => {
-            if (onPairingStatus !== listener) return;
+            if (state.onPairingStatus !== listener) return;
 
-            onPairingStatus = undefined;
-            hasRequestedPermission = false;
+            state.onPairingStatus = undefined;
+            state.hasRequestedPermission = false;
             syncScan();
         };
     };
