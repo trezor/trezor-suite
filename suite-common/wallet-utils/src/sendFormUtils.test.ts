@@ -28,7 +28,6 @@ import {
     isCustomFeeBelowLowestLevel,
     isMaxFeePerGasBelowBaseFee,
     prepareEthereumTransaction,
-    restoreOrigOutputsOrder,
 } from './sendFormUtils';
 
 const btcSymbol = asNetworkSymbol('btc');
@@ -38,14 +37,6 @@ describe('sendForm utils', () => {
     fixtures.prepareEthereumTransaction.forEach(f => {
         it(`prepareEthereumTransaction: ${f.description}`, () => {
             expect(prepareEthereumTransaction(f.txInfo)).toEqual(f.result);
-        });
-    });
-
-    fixtures.restoreOrigOutputsOrder.forEach(f => {
-        it(`restoreOrigOutputsOrder: ${f.description}`, () => {
-            // @ts-expect-error: params are only partial
-            const result = restoreOrigOutputsOrder(f.outputs, f.origOutputs, 'txid');
-            expect(result).toEqual(f.result);
         });
     });
 

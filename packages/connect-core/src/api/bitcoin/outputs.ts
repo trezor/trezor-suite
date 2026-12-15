@@ -8,12 +8,13 @@ import type {
     ProtoWithDerivationPath,
 } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
+import { getOutputScriptType } from '@trezor/network-bitcoin/constants';
 import type { ComposeOutput as ComposeOutputBase, Network } from '@trezor/utxo-lib';
 import { address as BitcoinJsAddress, payments as BitcoinJsPayments } from '@trezor/utxo-lib';
 
 import { isValidAddress } from '../../utils/addressUtils';
 import { convertMultisigPubKey } from '../../utils/hdnodeUtils';
-import { fixPath, getHDPath, getOutputScriptType } from '../../utils/pathUtils';
+import { fixPath, getHDPath } from '../../utils/pathUtils';
 import { validateParams } from '../common/paramsValidator';
 
 /** *****

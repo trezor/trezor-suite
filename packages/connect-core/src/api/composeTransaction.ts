@@ -6,6 +6,7 @@ import {
     type PrecomposeParams,
     type PrecomposedResult,
 } from '@trezor/connect-common';
+import { getAccountType } from '@trezor/network-bitcoin/constants';
 import type { ComposeOutput } from '@trezor/utxo-lib';
 
 import type { MethodMessage } from '../core/AbstractMethod';
@@ -75,7 +76,7 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
         const address_n = pathUtils.validatePath(path);
 
         const compose = createComposer({
-            txType: pathUtils.getAccountType(address_n),
+            txType: getAccountType(address_n),
             changeAddress,
             utxos: utxo,
             coinInfo,
