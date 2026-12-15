@@ -1,6 +1,5 @@
 import {
     type CryptoId,
-    type SellFiatFlowType,
     type SellFiatTrade,
     type SellFiatTradeQuoteRequest,
     type SellProviderInfo,
@@ -17,11 +16,7 @@ import {
     initialState as tradingInitialState,
     tradingSellActions,
 } from '@suite-common/trading';
-import {
-    mockBankAccount,
-    mockTradingInfoCatalog,
-    mockTradingQueryClient,
-} from '@suite-common/trading/mocks';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
@@ -59,13 +54,11 @@ const DEFAULT_QUOTES_REQUEST: SellFiatTradeQuoteRequest = {
 
 type BuildStoreParams = {
     quotesRequest?: SellFiatTradeQuoteRequest;
-    flow?: SellFiatFlowType;
     report?: jest.MockedFunction<DesktopAnalytics['report']>;
 };
 
 const buildStore = (params: BuildStoreParams = {}) => {
     const quotesRequest = 'quotesRequest' in params ? params.quotesRequest : DEFAULT_QUOTES_REQUEST;
-    const flow = params.flow ?? 'PAYMENT_GATE';
 
     return createTestCompositionRoot<SelectSellQuoteThunkDeps, SelectSellQuoteThunkState>({
         preloadedState: {
@@ -99,7 +92,7 @@ const buildStore = (params: BuildStoreParams = {}) => {
                     },
                 }),
                 sellCatalog: {
-                    providerInfos: { testExchange: { flow } as SellProviderInfo },
+                    providerInfos: { testExchange: { flow: 'PAYMENT_GATE' } as SellProviderInfo },
                     supportedCryptoCurrencies: new Set(),
                     supportedFiatCurrencies: new Set(),
                     country: 'CZ',
@@ -133,33 +126,10 @@ describe('selectSellQuoteThunk', () => {
         );
     });
 
-    it('opens the preview step for a payment gate provider', async () => {
-        const store = buildStore({ flow: 'PAYMENT_GATE' });
+    it('opens the preview step', async () => {
+        const store = buildStore();
 
         await store.dispatch(selectSellQuoteThunk({ quote: QUOTE }));
-
-        expect(store.getActions()).toContainEqual(tradingSellActions.setFormStep('PREVIEW'));
-    });
-
-    it('opens the bank account step when the bank account provider knows a verified account', async () => {
-        const store = buildStore({ flow: 'BANK_ACCOUNT' });
-
-        await store.dispatch(
-            selectSellQuoteThunk({
-                quote: {
-                    ...QUOTE,
-                    bankAccounts: [mockBankAccount()],
-                },
-            }),
-        );
-
-        expect(store.getActions()).toContainEqual(tradingSellActions.setFormStep('BANK_ACCOUNT'));
-    });
-
-    it('opens the preview step when the bank account provider requests a login first', async () => {
-        const store = buildStore({ flow: 'BANK_ACCOUNT' });
-
-        await store.dispatch(selectSellQuoteThunk({ quote: { ...QUOTE, quoteId: undefined } }));
 
         expect(store.getActions()).toContainEqual(tradingSellActions.setFormStep('PREVIEW'));
     });

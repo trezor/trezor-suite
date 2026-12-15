@@ -1092,29 +1092,9 @@ export const messages = defineMessages({
         id: 'TR_SELL_MODAL_SECURITY_HEADER',
         dynamic: true,
     },
-    TR_SELL_BANK_ACCOUNT_STEP: {
-        defaultMessage: 'Bank account',
-        id: 'TR_SELL_BANK_ACCOUNT_STEP',
-    },
     TR_SELL_CONFIRM_ON_TREZOR_SEND: {
         defaultMessage: 'Confirm on Trezor & send',
         id: 'TR_SELL_CONFIRM_ON_TREZOR_SEND',
-    },
-    TR_SELL_BANK_ACCOUNT_TOOLTIP: {
-        defaultMessage: 'Bank accounts that you registered with your provider',
-        id: 'TR_SELL_BANK_ACCOUNT_TOOLTIP',
-    },
-    TR_SELL_BANK_ACCOUNT_VERIFIED: {
-        defaultMessage: 'Verified',
-        id: 'TR_SELL_BANK_ACCOUNT_VERIFIED',
-    },
-    TR_SELL_BANK_ACCOUNT_NOT_VERIFIED: {
-        defaultMessage: 'Not verified',
-        id: 'TR_SELL_BANK_ACCOUNT_NOT_VERIFIED',
-    },
-    TR_SELL_ADD_BANK_ACCOUNT: {
-        defaultMessage: 'Add bank account',
-        id: 'TR_SELL_ADD_BANK_ACCOUNT',
     },
     TR_SELL_DETAIL_COMPLETE_TITLE: {
         defaultMessage: 'Sell complete',

@@ -10,7 +10,6 @@ import {
     getCachedTradingSymbolAndContractAddress,
     selectTradingSellQuotesRequest,
     sellThunks,
-    sellUtils,
     tradingSellActions,
 } from '@suite-common/trading';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -37,7 +36,7 @@ export const selectSellQuoteThunk = createThunk<
             return;
         }
 
-        dispatch(tradingSellActions.setFormStep(sellUtils.getStepForQuote({ provider, quote })));
+        dispatch(tradingSellActions.setFormStep('PREVIEW'));
 
         const { coinSymbol: cryptoLabel, contractAddress: cryptoContractAddress } =
             getCachedTradingSymbolAndContractAddress(
