@@ -1,9 +1,11 @@
 import { type ReactNode } from 'react';
 
 import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
+import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
-import { Column, Table } from '@trezor/components';
+import { Column, Icon, Row, Table, Text } from '@trezor/components';
+import { WarningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
@@ -16,6 +18,7 @@ type AssetTableRowViewProps = {
     badge?: ReactNode;
     identity?: ReactNode;
     balance: AssetBalance | null;
+    hasFailedAccount?: boolean;
     onOpen: () => void;
     hasBorderTop?: boolean;
     assetNameTestId?: string;
@@ -29,6 +32,7 @@ export const AssetTableRowView = ({
     badge,
     identity,
     balance,
+    hasFailedAccount = false,
     onOpen,
     hasBorderTop,
     assetNameTestId,
@@ -50,7 +54,27 @@ export const AssetTableRowView = ({
             {!isStaking && (
                 <Column alignItems="flex-end">
                     <PriceTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                    <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
+                    {hasFailedAccount ? (
+                        <Text
+                            intent="neutral"
+                            priority="secondary"
+                            typographyStyle="body-sm"
+                            textWrap="nowrap"
+                            data-testid="@asset-table/failed-to-load"
+                        >
+                            <Row gap={4}>
+                                <Icon
+                                    as={WarningIcon}
+                                    size={14}
+                                    intent="neutral"
+                                    priority="secondary"
+                                />
+                                <Translation id="TR_ASSET_FAILED_TO_LOAD" />
+                            </Row>
+                        </Text>
+                    ) : (
+                        <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
+                    )}
                 </Column>
             )}
         </Table.Cell>

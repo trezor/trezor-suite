@@ -6,7 +6,10 @@ import {
     selectWalletAssetTokenDecimals,
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
-import { type WalletAssetKey } from '@suite-common/wallet-core';
+import {
+    type WalletAssetKey,
+    selectHasDeviceAnyFailedAccountForNetworkSymbol,
+} from '@suite-common/wallet-core';
 
 import { AssetApyBadge } from '#src/components/wallet/assets/AssetApyBadge';
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
@@ -32,6 +35,12 @@ export const HomeAssetRowContainer = ({
     const amount = useSelector(state => selectWalletAssetAmount(state, assetKey));
 
     const fiatAmount = useSelector(state => selectWalletAssetFiatValue(state, assetKey));
+    const hasFailedAccount = useSelector(
+        state =>
+            networkSymbol !== undefined &&
+            contractAddress === undefined &&
+            selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
+    );
 
     if (networkSymbol === undefined) {
         return null;
@@ -54,6 +63,7 @@ export const HomeAssetRowContainer = ({
                     ? null
                     : { cryptoAmount: amount, fiatAmount: fiatAmount ?? null }
             }
+            hasFailedAccount={hasFailedAccount}
             onOpen={() => openAsset({ networkSymbol, contractAddress })}
             hasBorderTop={hasBorderTop}
             assetNameTestId={assetNameTestId}
