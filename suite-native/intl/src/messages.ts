@@ -1471,6 +1471,8 @@ export const messages = {
             mevProtection: {
                 title: 'MEV protection',
                 subtitle: 'Stay safe and secure fair prices by blocking transaction interference.',
+                unavailableOnCustomBackend:
+                    "Because you set a custom backend for {networks}, MEV protection doesn't apply to {count, plural, one {this network} other {these networks}}. Their transactions are broadcast publicly through your backend instead of the private relay.",
             },
             dustPhishing: {
                 title: 'Dust phishing protection',

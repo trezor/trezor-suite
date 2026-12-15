@@ -111,6 +111,7 @@
         { "path": "../../packages/theme" },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
+        { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-common/wallet-utils"
         },
