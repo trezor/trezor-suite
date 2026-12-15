@@ -194,6 +194,66 @@ describe(createBluetoothManager.name, () => {
             await manager.stopDeviceScan();
         });
 
+        describe('a connection that fails after the scan stopped', () => {
+            const setupFailingConnection = async () => {
+                const context = await setupScan();
+                const published: Array<Array<{ id: string; isStale?: boolean }>> = [];
+                context.manager.onNearbyDevicesChange(devices => published.push(devices));
+                let failConnection = () => {};
+                context.native.devices.mockReturnValueOnce(
+                    new Promise((_, reject) => {
+                        failConnection = () => reject(new Error('Unavailable'));
+                    }),
+                );
+                context.advertise('known');
+                const connection = context.manager.connectDevice({ deviceId: 'known' });
+                const finishConnection = async () => {
+                    failConnection();
+                    await connection;
+                };
+
+                return { ...context, published, finishConnection };
+            };
+
+            it('leaves the device stale on a suspended scan', async () => {
+                const { manager, statuses, published, finishConnection } =
+                    await setupFailingConnection();
+                await manager.stopDeviceScan();
+                await finishConnection();
+                expect(statuses).toEqual(['connecting', 'connection-error']);
+                expect(published.at(-1)).toEqual([
+                    expect.objectContaining({ id: 'known', isStale: true }),
+                ]);
+            });
+
+            it('forgets the device once idle devices were forgotten', async () => {
+                const { manager, statuses, nearby, finishConnection } =
+                    await setupFailingConnection();
+                manager.forgetIdleDevices();
+                await manager.stopDeviceScan();
+                await finishConnection();
+                expect(statuses).toEqual(['connecting', 'connection-error']);
+                expect(nearby.at(-1)).toEqual([]);
+            });
+
+            it('keeps the device connectable once the scan runs again', async () => {
+                const { manager, startScan, published, finishConnection } =
+                    await setupFailingConnection();
+                manager.forgetIdleDevices();
+                await manager.stopDeviceScan();
+                await startScan();
+                await finishConnection();
+                expect(published.at(-1)).toEqual([
+                    expect.objectContaining({
+                        id: 'known',
+                        connectionStatus: expect.objectContaining({ type: 'connection-error' }),
+                    }),
+                ]);
+                expect(published.at(-1)?.[0]?.isStale).toBeUndefined();
+                await manager.stopDeviceScan();
+            });
+        });
+
         it('keeps a connected device when the scan stops', async () => {
             const { manager, native, nearby, advertise } = await setupScan();
             const { device } = createDevice();

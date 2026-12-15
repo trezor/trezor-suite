@@ -16,6 +16,7 @@ export type NearbyDevices = {
     recordAdvertisement: (device: BluetoothDevice) => void;
     dropIdleDevices: () => void;
     markIdleDevicesStale: () => void;
+    keepIdleDevices: () => void;
     removeStaleDevices: (scanStartedAt: number) => void;
     removeDevice: (deviceId: DeviceId) => void;
 };
@@ -44,7 +45,7 @@ const isConnectionFailure = ({ type }: DeviceConnectionStatus) =>
     type === 'connection-error' || type === 'pairing-canceled' || type === 'pairing-error';
 
 // Only an idle device is known from its advertisements alone.
-const isIdle = ({ connectionStatus: { type } }: BluetoothDevice) =>
+const isIdle = ({ connectionStatus: { type } }: Pick<BluetoothDevice, 'connectionStatus'>) =>
     type === 'disconnected' || type === 'connection-error';
 
 const hasCompleteManufacturerData = ({ manufacturerData }: BluetoothDevice) =>
@@ -68,6 +69,10 @@ export const createNearbyDevices = (deps: NearbyDevicesDeps): NearbyDevices => {
     // Bumped by every status change of a device. A subscriber to nearby devices can change the
     // status again before the previous status is published, e.g. by auto-connecting to the device.
     const statusRevisions = new Map<DeviceId, number>();
+    // How a device that becomes idle is treated, set by the latest scan change: a running scan keeps
+    // it, a suspended scan keeps it as stale and without a scan it is dropped, as for devices that
+    // were idle when the scan changed, e.g. after a connection that was in flight fails.
+    let idleDevicePolicy: 'keep' | 'markStale' | 'drop' = 'keep';
 
     const setDevices = (nextDevices: BluetoothDevice[]) => {
         devices = nextDevices;
@@ -100,11 +105,19 @@ export const createNearbyDevices = (deps: NearbyDevicesDeps): NearbyDevices => {
             connectionStatus.type === 'pairing-error'
         ) {
             setDevices(devices.filter(device => device.id !== deviceId));
+        } else if (isIdle({ connectionStatus }) && idleDevicePolicy === 'drop') {
+            setDevices(devices.filter(device => device.id !== deviceId));
         } else {
+            const isStale = isIdle({ connectionStatus }) && idleDevicePolicy === 'markStale';
             setDevices(
                 devices.map(device =>
                     device.id === deviceId
-                        ? { ...device, lastUpdatedTimestamp: Date.now(), connectionStatus }
+                        ? {
+                              ...device,
+                              lastUpdatedTimestamp: Date.now(),
+                              connectionStatus,
+                              ...(isStale && { isStale }),
+                          }
                         : device,
                 ),
             );
@@ -155,6 +168,7 @@ export const createNearbyDevices = (deps: NearbyDevicesDeps): NearbyDevices => {
     // leaves only a fresh advertisement to make it nearby and connectable again, e.g. after a power
     // cycle, which clears the app's nearby devices.
     const dropIdleDevices = () => {
+        idleDevicePolicy = 'drop';
         const remaining = devices.filter(device => !isIdle(device));
         if (remaining.length !== devices.length) setDevices(remaining);
     };
@@ -162,9 +176,16 @@ export const createNearbyDevices = (deps: NearbyDevicesDeps): NearbyDevices => {
     // A suspended scan, e.g. in the background or behind a system dialog, keeps idle devices
     // visible, but only a fresh advertisement makes them connectable again.
     const markIdleDevicesStale = () => {
+        // Devices forgotten before the scan stopped stay forgotten.
+        if (idleDevicePolicy === 'keep') idleDevicePolicy = 'markStale';
         if (!devices.some(device => isIdle(device) && !device.isStale)) return;
 
         setDevices(devices.map(device => (isIdle(device) ? { ...device, isStale: true } : device)));
+    };
+
+    // A running scan tells whether an idle device is still around.
+    const keepIdleDevices = () => {
+        idleDevicePolicy = 'keep';
     };
 
     // Stale devices get the same time to advertise again after a scan starts as any other device.
@@ -193,6 +214,7 @@ export const createNearbyDevices = (deps: NearbyDevicesDeps): NearbyDevices => {
         recordAdvertisement,
         dropIdleDevices,
         markIdleDevicesStale,
+        keepIdleDevices,
         removeStaleDevices,
         removeDevice,
     };

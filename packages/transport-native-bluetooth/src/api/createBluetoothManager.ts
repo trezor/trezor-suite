@@ -188,7 +188,10 @@ export const createBluetoothManager = (
                     nearbyDevices.recordAdvertisement(toBluetoothDevice(device));
                 }
             });
-            if (isCurrentScan() && removalTimer === undefined) {
+            if (!isCurrentScan()) return;
+
+            nearbyDevices.keepIdleDevices();
+            if (removalTimer === undefined) {
                 scanStartedAt = Date.now();
                 removeStaleDevices();
             }
