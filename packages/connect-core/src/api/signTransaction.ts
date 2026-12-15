@@ -11,6 +11,8 @@ import {
 } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
+import { WarddSession } from '@trezor/connect-common/src/types/api/ward/warddSession';
+import { Assert } from '@trezor/schema-utils';
 import { BigNumber } from '@trezor/utils/src/bigNumber';
 import { promiseAllSequence } from '@trezor/utils/src/promiseAllSequence';
 
@@ -30,6 +32,13 @@ import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetworkOrThrow } from '../data/coinInfo';
 import { PAYMENT_REQUEST_AMOUNT_BYTES, encodePaymentRequestAmount } from '../utils/paymentRequest';
 import { validateParams } from './common/paramsValidator';
+import { SIGNING_SYNC_MESSAGES } from '../ward/relayDevice';
+import { withWarddSession } from '../ward/warddSession';
+
+// Contact outputs ask the device to look the contact up in WARD; any other signing leaves wardd
+// alone, so it does not take one of the device's WARD sessions.
+const hasContactOutputs = (outputs: PROTO.TxOutputType[]) =>
+    outputs.some(output => output.contact_pubkey !== undefined);
 
 type Params = {
     inputs: PROTO.TxInputType[];
@@ -41,6 +50,7 @@ type Params = {
     coinInfo: BitcoinNetworkInfo;
     push: boolean;
     unlockPath?: PROTO.UnlockPath;
+    wardd?: WarddSession;
 };
 
 export default class SignTransaction extends AbstractMethod<'signTransaction', Params> {
@@ -69,7 +79,12 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
             { name: 'unlockPath', type: 'object' },
             { name: 'serialize', type: 'boolean' },
             { name: 'chunkify', type: 'boolean' },
+            { name: 'wardd', type: 'object' },
         ]);
+
+        if (payload.wardd) {
+            Assert(WarddSession, payload.wardd);
+        }
 
         if (payload.account) {
             validateParams(payload.account, [
@@ -186,6 +201,7 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
             coinInfo,
             push: typeof payload.push === 'boolean' ? payload.push : false,
             unlockPath: payload.unlockPath,
+            wardd: payload.wardd,
         };
 
         super(message, params);
@@ -220,19 +236,34 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
             );
         }
 
-        if (this.preauthorized) {
-            await device.getCommands().preauthorize(true);
-        } else if (params.unlockPath) {
-            await device.getCommands().unlockPath(params.unlockPath);
-        }
+        const sign = async () => {
+            if (this.preauthorized) {
+                await device.getCommands().preauthorize(true);
+            } else if (params.unlockPath) {
+                await device.getCommands().unlockPath(params.unlockPath);
+            }
 
-        device.startPiggybackAck();
-        const response = await signTx({
-            ...params,
-            refTxs,
-            typedCall: device.getCommands().typedCall,
-        });
-        await device.stopPiggybackAck();
+            device.startPiggybackAck();
+            const signed = await signTx({
+                ...params,
+                refTxs,
+                typedCall: device.getCommands().typedCall,
+            });
+            await device.stopPiggybackAck();
+
+            return signed;
+        };
+
+        // The sync runs before preauthorize/unlockPath, because the firmware chains those straight
+        // into SignTx. With contact outputs the device's pulls are always answered, from wardd or
+        // with the empty ack, so a missing wardd never ends the signing.
+        const response = hasContactOutputs(outputs)
+            ? await withWarddSession(
+                  device.getCommands(),
+                  { wardd: params.wardd, failOpen: true, syncAllow: SIGNING_SYNC_MESSAGES },
+                  sign,
+              )
+            : await sign();
 
         // return only signatures, using option `serialize: false`
         if (!response.serializedTx) {
