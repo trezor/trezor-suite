@@ -32,7 +32,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { importAccountThunk } from '../accountsImportThunks';
+import { getNextImportedAccountIndex, importAccountThunk } from '../accountsImportThunks';
 import { useShowImportError } from '../useShowImportError';
 import { AccountImportOverview } from './AccountImportOverview';
 import { AccountImportSummaryScreen } from './AccountImportSummaryScreen';
@@ -67,7 +67,8 @@ export const AccountImportConfirmFormScreen = ({
     );
 
     const nonEmptyTokens = knownTokens.filter(info => parseFloat(info.balance ?? '0') > 0);
-    const defaultAccountLabel = `${getNetwork(symbol).name} #${deviceNetworkAccounts.length + 1}`;
+    const nextAccountIndex = getNextImportedAccountIndex(deviceNetworkAccounts);
+    const defaultAccountLabel = `${getNetwork(symbol).name} #${nextAccountIndex + 1}`;
 
     const form = useAccountLabelForm(defaultAccountLabel);
     const {

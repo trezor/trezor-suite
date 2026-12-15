@@ -88,4 +88,48 @@ describe('importAccountThunk', () => {
 
         expect(updateAction?.payload.account.backendType).toBe('evm-rpc');
     });
+
+    it('assigns an index greater than existing accounts after an earlier imported account is removed', async () => {
+        const symbol = asNetworkSymbol('btc');
+        const accountB = mockWalletAccount({
+            symbol,
+            accountType: 'normal',
+            index: 1,
+            descriptor: asAccountDescriptor(
+                'zpub6qSSRL9wLd6LNee7qjDEuULWccP5Vbm5nuX4geBu8zMCQBWsF5Jo5UswLVxFzcbCMr2yQPG27ZhDs1cUGKVH1RmqkG1PFHkEXyHG7EV3ogY',
+            ),
+            deviceState: PORTFOLIO_TRACKER_DEVICE_STATE,
+            imported: true,
+        });
+        const accountC = mockWalletAccount({
+            symbol,
+            accountType: 'normal',
+            index: 2,
+            descriptor: asAccountDescriptor(
+                'zpub6rszzdAK6RuafeRwyN8z1cgWcXCuKbLmjjfnrW4fWKtcoXQ8787214pNJjnBG5UATyghuNzjn6Lfp5k5xymrLFJnCy46bMYJPyZsbpFGagT',
+            ),
+            deviceState: PORTFOLIO_TRACKER_DEVICE_STATE,
+            imported: true,
+        });
+        const state = buildState(symbol, [accountB, accountC]);
+        const getState = () => state;
+        const extra = createMockDeps<ImportAccountThunkDeps>({
+            services: { getTokenDefinitionsEnabledNetworks: asGetter(() => []) },
+        });
+        const { actions, dispatch } = createMockDispatch({ getState, extra });
+
+        await importAccountThunk({
+            accountInfo: {
+                ...accountInfo,
+                descriptor:
+                    'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs',
+            },
+            accountLabel: 'Account D',
+            symbol,
+        })(dispatch, getState, extra);
+
+        const createAction = actions.find(accountsActions.createAccount.match);
+
+        expect(createAction?.payload.account.index).toBe(3);
+    });
 });
