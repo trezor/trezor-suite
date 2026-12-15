@@ -2,20 +2,22 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { routerLocationChange } from '@suite/router';
+import { type TorRootState, selectIsTorEnabled } from '@suite/tor';
 import {
     type GeolocationRootState,
     fetchCountryCodeThunk,
     selectCountryCode,
 } from '@suite-common/geolocation';
+import { type QueryClientDep, tradingQueryKeys } from '@suite-common/react-query';
 import { tradingQuotesReceived } from '@suite-common/trading';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
 import { shouldFetchCountryCode } from './geolocation';
 
-type TradingMiddlewareState = GeolocationRootState;
+type TradingMiddlewareState = GeolocationRootState & TorRootState;
 
 export const tradingMiddleware = createMiddlewareWithExtraDeps<
-    WithServices<DesktopAnalyticsDep>,
+    WithServices<DesktopAnalyticsDep & QueryClientDep>,
     UnknownAction,
     TradingMiddlewareState
 >((action, { dispatch, next, getState, extra }) => {
@@ -34,5 +36,12 @@ export const tradingMiddleware = createMiddlewareWithExtraDeps<
         });
     }
 
-    return next(action);
+    const wasTorEnabled = selectIsTorEnabled(getState());
+    const result = next(action);
+
+    if (selectIsTorEnabled(getState()) !== wasTorEnabled) {
+        extra.services.queryClient.resetQueries({ queryKey: tradingQueryKeys.catalogs() });
+    }
+
+    return result;
 });
