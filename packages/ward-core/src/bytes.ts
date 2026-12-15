@@ -1,5 +1,7 @@
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 
+export { concatBytes } from '@noble/hashes/utils.js';
+
 /** Bytes as the wire JSON carries them (hex), or already decoded. */
 export type BytesLike = Uint8Array | string;
 
@@ -10,17 +12,6 @@ export const toBytes = (value: BytesLike | null | undefined): Uint8Array => {
 };
 
 export const toHex = (value: Uint8Array): string => bytesToHex(value);
-
-export const concatBytes = (...parts: Uint8Array[]): Uint8Array => {
-    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-    let offset = 0;
-    for (const part of parts) {
-        out.set(part, offset);
-        offset += part.length;
-    }
-
-    return out;
-};
 
 export const equalBytes = (a: Uint8Array | null, b: Uint8Array | null): boolean => {
     if (a === null || b === null) return a === b;

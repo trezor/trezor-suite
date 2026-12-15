@@ -81,7 +81,3 @@ export interface RelayError {
 
 export type ClientFrame = RelayCall | RelayDeviceReply;
 export type WarddFrame = RelayDeviceCall | RelayResult | RelayError;
-
-export const isDeviceCall = (f: WarddFrame): f is RelayDeviceCall => 'deviceCall' in f;
-export const isResult = (f: WarddFrame): f is RelayResult => 'result' in f;
-export const isError = (f: WarddFrame): f is RelayError => 'error' in f;
