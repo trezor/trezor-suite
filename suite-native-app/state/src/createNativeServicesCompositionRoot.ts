@@ -77,9 +77,15 @@ const transports = transportsPerDeviceType[deviceType];
 type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch'> &
     EnsureEncryptionKeyDep &
     MMKVStorageDep &
-    GetTrezorConnectPrivilegedDep;
+    GetTrezorConnectPrivilegedDep & {
+        // Set by Detox for @noDevice tests so the app does not see the test bridge.
+        disableBridge?: boolean;
+    };
 
 export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): NativeServices => {
+    const enabledTransports = deps.disableBridge
+        ? transports.filter(name => name !== 'BridgeTransport')
+        : transports;
     const platformEncryption = createNativePlatformEncryption({
         ensureEncryptionKey: deps.ensureEncryptionKey,
     });
@@ -193,7 +199,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         // Native constructs its per-device-type transports directly (single platform, no
         // web/desktop split) and returns the enabled ones as ready-made instances.
         createTransports: () =>
-            (transports ?? []).map(name => {
+            enabledTransports.map(name => {
                 switch (name) {
                     case 'BridgeTransport':
                         return new BridgeTransport({ port: 21328, id: 'bridge', logger });
@@ -208,7 +214,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             deps.getState,
             selectTokenDefinitionsEnabledNetworks,
         ),
-        getDebugSettings: toGetter(deps.getState, () => ({ transports })),
+        getDebugSettings: toGetter(deps.getState, () => ({ transports: enabledTransports })),
         getTradedAccountKeys: toGetter(deps.getState, selectTradedAccountKeys),
         getThpSettings: toGetter(deps.getState, state => ({
             // On iOS 16 and newer, deviceName is set to "iPhone" without the correct entitlement.

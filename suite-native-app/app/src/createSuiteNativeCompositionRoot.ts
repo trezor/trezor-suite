@@ -41,6 +41,7 @@ export const createSuiteNativeCompositionRoot = (
         ensureEncryptionKey,
         mmkvStorage,
         getTrezorConnect: () => TrezorConnect,
+        disableBridge: launchArguments.disableBridge,
     });
     const storePersistor = createStorePersistor({ store });
     const hydrateReduxStore = createHydrateReduxStore({ storePersistor });
