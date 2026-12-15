@@ -4327,10 +4327,6 @@ export const messages = {
             youGet: 'You get',
             fromAccount: 'From',
             toFiat: 'To',
-            bankAccount: 'Bank account',
-            verified: 'Verified',
-            notVerified: 'Not verified',
-            bankAccountSheetTitle: 'Select an account',
             providerStatus: {
                 confirming: 'Provider confirming your sale',
                 waitingForAddress: "Waiting for the provider's receive address",

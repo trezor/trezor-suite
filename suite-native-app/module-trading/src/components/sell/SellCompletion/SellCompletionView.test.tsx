@@ -1,5 +1,4 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { type TradingSellStepType } from '@suite-common/trading';
 import { getTranslation } from '@suite-native/intl';
 import {
     banxaBankTransferSellQuote,
@@ -10,7 +9,6 @@ import {
 import type { ProviderConfirmationStatus } from '@suite-native/trading-types';
 import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
 
-import { BANK_ACCOUNT_ITEM_TEST_ID } from './BankAccount/SellBankAccountItem';
 import { SellCompletionView, type SellCompletionViewProps } from './SellCompletionView';
 import {
     type PreloadedStatePartial,
@@ -19,17 +17,7 @@ import {
 } from '../../../test-utils/tradingTestUtils';
 
 describe('SellCompletionView', () => {
-    const getSellTradeWithBankAccounts = () => ({
-        ...getSellTrade({ status: undefined }),
-        data: {
-            ...getSellTrade({ status: undefined }).data,
-            orderId: banxaBankTransferSellQuote.orderId,
-            bankAccounts: banxaBankTransferSellQuote.bankAccounts,
-        },
-    });
-
     const getOverrides = (
-        formStep?: TradingSellStepType,
         providerConfirmationStatus: ProviderConfirmationStatus = 'confirmation_success',
     ): PreloadedStatePartial<TradingTestPreloadedState> => ({
         wallet: {
@@ -45,9 +33,8 @@ describe('SellCompletionView', () => {
                 sell: {
                     tradingAccountKey: eth1NormalAccount.key,
                     selectedQuote: banxaBankTransferSellQuote,
-                    ...(formStep !== undefined && { formStep }),
                 },
-                trades: [getSellTradeWithBankAccounts()],
+                trades: [getSellTrade({ status: undefined })],
                 providerConfirmationStatus,
             },
         },
@@ -55,7 +42,6 @@ describe('SellCompletionView', () => {
 
     const renderSellCompletionView = (
         props: Partial<SellCompletionViewProps> = {},
-        formStep?: TradingSellStepType,
         providerConfirmationStatus?: ProviderConfirmationStatus,
     ) =>
         renderWithTradingProvider(
@@ -67,7 +53,7 @@ describe('SellCompletionView', () => {
             />,
             {
                 tradeType: 'sell',
-                overrides: getOverrides(formStep, providerConfirmationStatus),
+                overrides: getOverrides(providerConfirmationStatus),
                 services: { networks: mockNetworksServices() },
             },
         );
@@ -119,18 +105,11 @@ describe('SellCompletionView', () => {
     it('renders the transaction error but no fee selector until the provider confirms the trade', async () => {
         const { getByText, queryByTestId } = await renderSellCompletionView(
             { txnErrorString: 'Transaction error occurred', shouldShowFee: true },
-            undefined,
             'window_closed_with_success',
         );
 
         expect(getByText('Transaction error occurred')).toBeOnTheScreen();
         expect(queryByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeNull();
-    });
-
-    it('renders bank accounts during the bank account step', async () => {
-        const { getAllByTestId } = await renderSellCompletionView({}, 'BANK_ACCOUNT');
-
-        expect(getAllByTestId(BANK_ACCOUNT_ITEM_TEST_ID).length).toBeGreaterThan(0);
     });
 
     it('renders the quote passed to the view', async () => {

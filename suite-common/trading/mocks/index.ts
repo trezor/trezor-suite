@@ -1,4 +1,3 @@
-export { mockBankAccount } from './mockBankAccount';
 export { mockSellFiatTrade } from './mockSellFiatTrade';
 export { mockSellFormValues } from './mockSellFormValues';
 export { mockTradingInfoCatalog } from './mockTradingInfoCatalog';

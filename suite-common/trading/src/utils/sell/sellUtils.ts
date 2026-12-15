@@ -1,7 +1,6 @@
 import {
     type SellFiatTrade,
     type SellFiatTradeQuoteRequest,
-    type SellProviderInfo,
     type SellTradeStatus,
 } from 'invity-api';
 
@@ -59,12 +58,6 @@ const getAmountLimits = ({
     }
 };
 
-const formatIban = (iban: string) =>
-    iban
-        .replace(/ /g, '')
-        .replace(/(.{4})/g, '$1 ')
-        .trimEnd();
-
 const getStatusMessage = (status: SellTradeStatus) => {
     switch (status) {
         case 'BLOCKED':
@@ -81,30 +74,12 @@ const getStatusMessage = (status: SellTradeStatus) => {
             return 'TR_SELL_STATUS_PENDING';
     }
 };
-type SellQuoteParams = {
-    provider: SellProviderInfo | undefined;
-    quote: SellFiatTrade;
-};
-
-const hasVerifiedBankAccount = (quote: SellFiatTrade) =>
-    !!quote.bankAccounts?.some(bankAccount => bankAccount.verified);
-
-const needToRegisterOrVerifyBankAccount = ({ provider, quote }: SellQuoteParams) => {
-    // for BANK_ACCOUNT flow a message is shown if bank account is not verified
-    if (provider?.flow === 'BANK_ACCOUNT') {
-        return !!quote.quoteId && !hasVerifiedBankAccount(quote);
-    }
-
-    return false;
-};
 
 const isReadyToSendCrypto = (trade: SellFiatTrade) =>
     trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress;
 
 export const sellUtils = {
     getAmountLimits,
-    formatIban,
     getStatusMessage,
-    needToRegisterOrVerifyBankAccount,
     isReadyToSendCrypto,
 };

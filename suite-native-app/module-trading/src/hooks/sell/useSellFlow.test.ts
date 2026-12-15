@@ -1,5 +1,5 @@
 import { type Store } from '@reduxjs/toolkit';
-import type { SellFiatTrade, SellFiatTradeResponse } from 'invity-api';
+import type { SellFiatTrade, SellFiatTradeResponse, SellProviderInfo } from 'invity-api';
 
 import { tradingSellActions } from '@suite-common/trading';
 import type { sellThunks } from '@suite-common/trading';
@@ -7,11 +7,7 @@ import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
-import {
-    banxaCreditCardSellQuote,
-    getBtcAccount,
-    verifiedBankAccount,
-} from '@suite-native/trading-fixtures';
+import { banxaCreditCardSellQuote, getBtcAccount } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
@@ -23,8 +19,11 @@ type State = TradingRootState & AccountsRootState;
 // Store<State> captured arguments for testing side effects (processResponseData callback)
 let capturedHandleTradeArgs: Parameters<typeof sellThunks.handleTradeThunk>[0] | null = null;
 
+let mockSellProviders: Record<string, Pick<SellProviderInfo, 'flow'>> | undefined;
+
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
+    useTradingSellProviders: () => mockSellProviders,
     sellThunks: {
         handleTradeThunk: (args: unknown) => {
             capturedHandleTradeArgs = args as typeof capturedHandleTradeArgs;
@@ -34,17 +33,6 @@ jest.mock('@suite-common/trading', () => ({
                 payload: args,
             };
         },
-        confirmTradeThunk: (args: unknown) => ({
-            type: 'confirmTradeThunkMock',
-            payload: args,
-        }),
-    },
-    sellUtils: {
-        needToRegisterOrVerifyBankAccount: jest.fn(
-            ({ quote }) =>
-                // Mock logic: return true if exchange is 'banxa-sell' and quote has no quoteId
-                quote?.exchange === 'banxa-sell' && !quote?.quoteId,
-        ),
     },
 }));
 
@@ -88,6 +76,7 @@ describe('useSellFlow', () => {
         store = createTradingTestStore({ tradeType: 'sell' });
 
         capturedHandleTradeArgs = null;
+        mockSellProviders = undefined;
         jest.clearAllMocks();
 
         jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -175,115 +164,7 @@ describe('useSellFlow', () => {
         });
     });
 
-    describe('confirmTrade', () => {
-        it('should dispatch confirmTradeThunk with bank account and correct parameters', async () => {
-            const dispatchSpy = jest.spyOn(store, 'dispatch');
-            const trade = banxaCreditCardSellQuote;
-            const bankAccount = verifiedBankAccount;
-
-            // Set up required state
-            await act(() => {
-                store.dispatch(tradingSellActions.setTradingAccountKey(btc1AccountKey));
-                store.dispatch(tradingSellActions.saveSelectedQuote(trade));
-            });
-
-            const { result } = await renderUseSellFlow();
-
-            await act(async () => {
-                await result.current.confirmTrade(bankAccount);
-            });
-
-            // Verify dispatch was called
-            expect(dispatchSpy).toHaveBeenCalledWith({
-                type: 'confirmTradeThunkMock',
-                payload: expect.objectContaining({
-                    bankAccount,
-                    account: expect.objectContaining({
-                        key: btc1AccountKey,
-                    }),
-                    returnUrl: expect.stringContaining('trezorsuite://trading'),
-                    triggerAnalyticsTradeConfirmation: expect.any(Function),
-                    processResponseData: expect.any(Function),
-                }),
-            });
-        });
-
-        it('should not dispatch thunk if selectedQuote is missing', async () => {
-            const dispatchSpy = jest.spyOn(store, 'dispatch');
-            const bankAccount = verifiedBankAccount;
-
-            // Set up account but not quote
-            await act(() => {
-                store.dispatch(tradingSellActions.setTradingAccountKey(btc1AccountKey));
-                store.dispatch(tradingSellActions.saveSelectedQuote(undefined));
-            });
-
-            const { result } = await renderUseSellFlow();
-
-            await act(async () => {
-                await result.current.confirmTrade(bankAccount);
-            });
-
-            expect(dispatchSpy).not.toHaveBeenCalledWith(
-                expect.objectContaining({
-                    type: 'confirmTradeThunkMock',
-                }),
-            );
-        });
-
-        it('should not dispatch thunk if sendAccount is missing', async () => {
-            const dispatchSpy = jest.spyOn(store, 'dispatch');
-            const trade = banxaCreditCardSellQuote;
-            const bankAccount = verifiedBankAccount;
-
-            // Set up quote but not account
-            await act(() => {
-                store.dispatch(tradingSellActions.saveSelectedQuote(trade));
-                store.dispatch(tradingSellActions.setTradingAccountKey(undefined));
-            });
-
-            const { result } = await renderUseSellFlow();
-
-            await act(async () => {
-                await result.current.confirmTrade(bankAccount);
-            });
-
-            expect(dispatchSpy).not.toHaveBeenCalledWith(
-                expect.objectContaining({
-                    type: 'confirmTradeThunkMock',
-                }),
-            );
-        });
-    });
-
-    describe('doBankAccountVerificationCheck', () => {
-        it('should call doSellTrade when needToRegisterOrVerifyBankAccount returns true', async () => {
-            const dispatchSpy = jest.spyOn(store, 'dispatch');
-            const trade = {
-                ...banxaCreditCardSellQuote,
-                exchange: 'banxa-sell',
-                quoteId: undefined,
-            };
-
-            await act(() => {
-                store.dispatch(tradingSellActions.setTradingAccountKey(btc1AccountKey));
-                store.dispatch(tradingSellActions.saveSelectedQuote(trade));
-            });
-
-            const { result } = await renderUseSellFlow();
-
-            await act(async () => {
-                await result.current.doBankAccountVerificationCheck();
-            });
-
-            expect(dispatchSpy).toHaveBeenCalledWith({
-                type: 'handleTradeThunkMock',
-                payload: expect.objectContaining({
-                    trade,
-                }),
-            });
-        });
-
+    describe('requestTradeWhenRequired', () => {
         it('should call doSellTrade when quoteId is empty', async () => {
             const dispatchSpy = jest.spyOn(store, 'dispatch');
             const trade = { ...banxaCreditCardSellQuote, quoteId: '' };
@@ -296,7 +177,7 @@ describe('useSellFlow', () => {
             const { result } = await renderUseSellFlow();
 
             await act(async () => {
-                await result.current.doBankAccountVerificationCheck();
+                await result.current.requestTradeWhenRequired();
             });
 
             expect(dispatchSpy).toHaveBeenCalledWith({
@@ -307,10 +188,11 @@ describe('useSellFlow', () => {
             });
         });
 
-        it('should not call doSellTrade when verification is not needed', async () => {
+        it('should call doSellTrade for a bank account provider even when the quote has a quoteId', async () => {
             const dispatchSpy = jest.spyOn(store, 'dispatch');
-            // Use a trade with a quoteId to avoid triggering doSellTrade
             const trade = { ...banxaCreditCardSellQuote, quoteId: 'test-quote-id' };
+
+            mockSellProviders = { [trade.exchange]: { flow: 'BANK_ACCOUNT' } };
 
             await act(() => {
                 store.dispatch(tradingSellActions.setTradingAccountKey(btc1AccountKey));
@@ -320,7 +202,32 @@ describe('useSellFlow', () => {
             const { result } = await renderUseSellFlow();
 
             await act(async () => {
-                await result.current.doBankAccountVerificationCheck();
+                await result.current.requestTradeWhenRequired();
+            });
+
+            expect(dispatchSpy).toHaveBeenCalledWith({
+                type: 'handleTradeThunkMock',
+                payload: expect.objectContaining({
+                    trade,
+                }),
+            });
+        });
+
+        it('should not call doSellTrade when the quote of a payment gate provider has a quoteId', async () => {
+            const dispatchSpy = jest.spyOn(store, 'dispatch');
+            const trade = { ...banxaCreditCardSellQuote, quoteId: 'test-quote-id' };
+
+            mockSellProviders = { [trade.exchange]: { flow: 'PAYMENT_GATE' } };
+
+            await act(() => {
+                store.dispatch(tradingSellActions.setTradingAccountKey(btc1AccountKey));
+                store.dispatch(tradingSellActions.saveSelectedQuote(trade));
+            });
+
+            const { result } = await renderUseSellFlow();
+
+            await act(async () => {
+                await result.current.requestTradeWhenRequired();
             });
 
             expect(dispatchSpy).not.toHaveBeenCalledWith(
@@ -341,7 +248,7 @@ describe('useSellFlow', () => {
             const { result } = await renderUseSellFlow();
 
             await act(async () => {
-                await result.current.doBankAccountVerificationCheck();
+                await result.current.requestTradeWhenRequired();
             });
 
             expect(dispatchSpy).not.toHaveBeenCalledWith(

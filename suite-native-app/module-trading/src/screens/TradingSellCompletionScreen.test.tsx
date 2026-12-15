@@ -22,14 +22,14 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ name: 'TradingSellCompletion' }),
 }));
 
-const mockDoBankAccountVerificationCheck = jest.fn();
+const mockRequestTradeWhenRequired = jest.fn();
 const mockComposeTradingTransaction = jest.fn();
 const mockClearTradingStateThunk = jest.fn(() => ({ type: 'trading/clear' }));
 
 jest.mock('../hooks/sell/useSellFlow', () => ({
     useSellFlow: () => ({
         txnErrorString: null,
-        doBankAccountVerificationCheck: mockDoBankAccountVerificationCheck,
+        requestTradeWhenRequired: mockRequestTradeWhenRequired,
         composeTradingTransaction: mockComposeTradingTransaction,
     }),
 }));
@@ -98,10 +98,10 @@ describe('TradingSellCompletionScreen', () => {
         return result;
     };
 
-    it('starts provider verification and displays completion copy', async () => {
+    it('requests the trade and displays completion copy', async () => {
         const { getByText } = await renderScreen();
 
-        await waitFor(() => expect(mockDoBankAccountVerificationCheck).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(mockRequestTradeWhenRequired).toHaveBeenCalledTimes(1));
         expect(
             getByText(
                 getTranslation('moduleTrading.tradingSellCompletionScreen.finishingTitle', {
