@@ -1,7 +1,20 @@
+import { type NetworksRootState } from '@suite-common/networks';
 import { type BackendType, getNetwork } from '@suite-common/wallet-config';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { createWeakMapSelector } from '@trezor/redux-utils';
 
-import { type BlockchainRootState, selectNetworkBlockchainInfo } from './blockchainReducer';
+import {
+    type BlockchainRootState,
+    selectCustomBackends,
+    selectNetworkBlockchainInfo,
+} from './blockchainReducer';
+import {
+    type WalletSettingsRootState,
+    selectEnabledNetworks,
+} from '../settings/walletSettingsReducer';
+
+const isMevRelayAvailableOnBackend = (customBackendType: BackendType | undefined) =>
+    customBackendType !== 'evm-rpc' && customBackendType !== 'solana';
 
 export const selectActiveBackendType = (
     state: BlockchainRootState,
@@ -35,3 +48,21 @@ export const selectBlockchainIdentityConnections = (
 
 export const selectBlockchainSyncTimeout = (state: BlockchainRootState, symbol: NetworkSymbol) =>
     selectNetworkBlockchainInfo(state, symbol).syncTimeout;
+
+export const selectIsMevRelayAvailable = (
+    state: BlockchainRootState,
+    symbol: NetworkSymbol,
+): boolean => isMevRelayAvailableOnBackend(selectActiveBackendType(state, symbol));
+
+export const selectNetworksWithoutMevRelay = createWeakMapSelector.withTypes<
+    BlockchainRootState & NetworksRootState & WalletSettingsRootState
+>()([selectCustomBackends, selectEnabledNetworks], (customBackends, enabledNetworks) =>
+    customBackends
+        .filter(
+            ({ symbol, type }) =>
+                enabledNetworks.includes(symbol) &&
+                !isMevRelayAvailableOnBackend(type) &&
+                getNetwork(symbol).features.includes('mev-protection'),
+        )
+        .map(({ symbol }) => symbol),
+);
