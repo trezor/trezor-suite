@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { useFeesContextValue } from '@suite/fees';
+import { useFees, useFeesContextValue } from '@suite/fees';
 import {
     TRADING_FEE_LEVEL_PRIORITY,
     type TradingComposedTransactionInfo,
@@ -11,7 +11,6 @@ import { type Account, type FeeInfo, type FormState } from '@suite-common/wallet
 import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useCompose } from '#src/hooks/wallet/form/useCompose';
-import { useFees } from '#src/hooks/wallet/form/useFees';
 
 import { TradingExchangeNetworkFeeModalLayout } from './TradingExchangeNetworkFeeModalLayout';
 import { TradingExchangeTronFeeLimit } from './TradingExchangeTronFeeLimit';
