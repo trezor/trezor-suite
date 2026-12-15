@@ -13,6 +13,7 @@ import { type WithServices } from '@trezor/redux-utils';
 import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
     type BuyFormSelectorState,
+    selectBuyFormAmountInput,
     selectBuyFormIsOpen,
     selectBuyFormQuotesDraft,
     selectBuyFormQuotesRequestKey,
@@ -26,6 +27,7 @@ import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelect
 import { buyThunks } from '../../thunks/buy';
 import { tradingThunks } from '../../thunks/common';
 import { type HandleBuyRequestThunkProps } from '../../types';
+import { quotesReceived } from '../tradingFormsActions';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
 
@@ -129,12 +131,20 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
                             undefined,
                     }),
                 );
+                const amountInput = selectBuyFormAmountInput(api.getState());
+                const input = amountInput === 'baseCurrency' ? 'base-currency' : amountInput;
                 const quotesRequest = api.dispatch(buyThunks.handleRequestThunk(request));
                 const abortQuotesRequest = () => quotesRequest.abort();
                 api.signal.addEventListener('abort', abortQuotesRequest, { once: true });
-                await api.pause(quotesRequest);
+                const result = await api.pause(quotesRequest);
                 api.signal.removeEventListener('abort', abortQuotesRequest);
                 api.dispatch(buyFormActions.quotesFetchFinished());
+
+                if (buyThunks.handleRequestThunk.fulfilled.match(result)) {
+                    api.dispatch(
+                        quotesReceived({ type: 'buy', count: result.payload.length, input }),
+                    );
+                }
             };
 
             await fetchQuotes();

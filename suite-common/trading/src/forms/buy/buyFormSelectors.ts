@@ -71,7 +71,8 @@ export const selectBuyFormIsFetchingQuotes = (state: BuyFormRootState) =>
 
 const selectBuyFormTypedAmount = (state: BuyFormRootState) => selectBuyForm(state).amount;
 
-const selectBuyFormAmountInput = (state: BuyFormRootState) => selectBuyForm(state).amountInput;
+export const selectBuyFormAmountInput = (state: BuyFormRootState) =>
+    selectBuyForm(state).amountInput;
 
 export const selectBuyFormAmountInCrypto = (state: BuyFormRootState) =>
     selectBuyFormAmountInput(state) !== 'fiat';

@@ -20,6 +20,7 @@ import { selectTradingQuoteRefetchingState } from '../../selectors/tradingSelect
 import { buyThunks } from '../../thunks/buy';
 import { tradingThunks } from '../../thunks/common';
 import { type TradingAssetOption } from '../../types';
+import { type QuotesReceivedPayload, quotesReceived } from '../tradingFormsActions';
 import { tradingFormsReducer } from '../tradingFormsReducer';
 
 type ListenerTestState = BuyFormSelectorState & { rate: number };
@@ -36,6 +37,7 @@ jest.mock('./buyFormSelectors', () => {
             : undefined;
 
     return {
+        selectBuyFormAmountInput: (state: ListenerTestState) => state.tradingForms.buy.amountInput,
         selectBuyFormIsOpen,
         selectBuyFormQuotesDraft,
         selectBuyFormQuotesRequestKey: (
@@ -56,10 +58,19 @@ jest.mock('../../selectors/tradingSelectors', () => ({
     selectTradingQuoteRefetchingState: jest.fn(),
 }));
 
+let mockQuotesResult: UnknownAction | undefined;
+
 jest.mock('../../thunks/buy', () => ({
     buyThunks: {
-        handleRequestThunk: jest.fn(
-            () => () => Object.assign(Promise.resolve(), { abort: jest.fn() }),
+        handleRequestThunk: Object.assign(
+            jest.fn(
+                () => () => Object.assign(Promise.resolve(mockQuotesResult), { abort: jest.fn() }),
+            ),
+            {
+                fulfilled: jest
+                    .requireActual('@reduxjs/toolkit')
+                    .createAction('@test/handle-request/fulfilled'),
+            },
         ),
     },
 }));
@@ -114,6 +125,10 @@ const createStore = (queryClient = mockTradingQueryClient()) => {
             tradingForms: tradingFormsReducer,
             rate: (rate: number = 1, action: UnknownAction) =>
                 updateFiatRatesThunk.fulfilled.match(action) ? rate + 1 : rate,
+            quotesReceived: (
+                payload: QuotesReceivedPayload | null = null,
+                action: UnknownAction,
+            ) => (quotesReceived.match(action) ? action.payload : payload),
         },
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({ serializableCheck: false }).prepend(quotesListenerMiddleware),
@@ -127,6 +142,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    mockQuotesResult = undefined;
     jest.useRealTimers();
     jest.clearAllMocks();
 });
@@ -150,6 +166,49 @@ it('fetches quotes with the draft of the open form and its asset', async () => {
         shouldSendInSats: false,
     });
     expect(store.getState().tradingForms.buy.isFetchingQuotes).toBe(false);
+});
+
+it('dispatches the received quotes with the amount input of the request', async () => {
+    mockQuotesResult = { type: buyThunks.handleRequestThunk.fulfilled.type, payload: [{}, {}] };
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'baseCurrency' }));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(store.getState().quotesReceived).toEqual({
+        type: 'buy',
+        count: 2,
+        input: 'base-currency',
+    });
+});
+
+it('dispatches the refetched quotes with the amount input at the time of the refetch', async () => {
+    mockQuotesResult = { type: buyThunks.handleRequestThunk.fulfilled.type, payload: [{}] };
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    jest.mocked(selectTradingQuoteRefetchingState).mockReturnValue(runningRefetching);
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'crypto' }));
+    await jest.advanceTimersByTimeAsync(300);
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'base-currency' }));
+    await jest.advanceTimersByTimeAsync(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000);
+
+    expect(store.getState().quotesReceived).toEqual({
+        type: 'buy',
+        count: 1,
+        input: 'base-currency',
+    });
+});
+
+it('does not dispatch received quotes for a failed request', async () => {
+    const store = createStore();
+
+    store.dispatch(buyFormActions.opened());
+    store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(store.getState().quotesReceived).toBeNull();
 });
 
 it('does not fetch quotes for a closed form', async () => {
