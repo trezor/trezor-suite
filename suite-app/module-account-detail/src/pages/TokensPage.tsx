@@ -6,6 +6,7 @@ import { addStellarContractTokenThunk } from '@suite-common/wallet-core';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
     CoinsTable,
@@ -13,7 +14,6 @@ import {
     HiddenTokensTable,
     InactiveTokensTable,
     Route,
-    StellarManageTokenModal,
     type StellarTokenInput,
     StellarTokenInputModal,
     TokensNavigation,

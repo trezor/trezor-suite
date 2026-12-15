@@ -191,6 +191,7 @@
         "@trezor/network-ripple": "workspace:*",
         "@trezor/network-solana": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
+        "@trezor/network-stellar-suite": "workspace:*",
         "@trezor/network-tron": "workspace:*",
         "@trezor/network-tron-suite-common": "workspace:*",
         "@trezor/product-components": "workspace:*",

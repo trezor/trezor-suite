@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import { selectSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
@@ -14,6 +15,7 @@ import {
 } from '@suite-common/token-definitions';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
+    type FeesRootState,
     activateStellarTokenThunk,
     deactivateStellarTokenThunk,
     fetchAndUpdateAccountThunk,
@@ -28,8 +30,6 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 type StellarManageTokenModalProps =
     | {
@@ -56,7 +56,9 @@ export const StellarManageTokenModal = (props: StellarManageTokenModalProps) => 
     const onSuccess = mode === 'deactivate' ? props.onSuccess : undefined;
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = props.account ?? selectedAccount;
-    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, symbol));
+    const rawFeeInfo = useSelector((state: FeesRootState) =>
+        selectRawNetworkFeeInfo(state, symbol),
+    );
     const { translationString } = useTranslation();
     const [isProcessing, setIsProcessing] = useState(false);
 
