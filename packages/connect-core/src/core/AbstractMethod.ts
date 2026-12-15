@@ -12,7 +12,7 @@ import type {
     StaticSessionId,
     UiRequestButtonData,
 } from '@trezor/connect-common';
-import { DeviceModelInternal, isStaticSessionId, models } from '@trezor/device-utils';
+import { isStaticSessionId, models } from '@trezor/device-utils';
 import type { Capability } from '@trezor/protobuf/src/definitions';
 import { isNotUndefined, isUUID, versionUtils } from '@trezor/utils';
 
@@ -248,11 +248,21 @@ export abstract class AbstractMethod<Name extends CoreMethodKeys, Params = undef
             .map(capability => COIN_CAPABILITY_NAMES[capability])
             .find(isNotUndefined);
 
-        if (coin && device.features.internal_model === DeviceModelInternal.T1B1) {
-            throw ERRORS.TypedError(
-                'Device_MissingCapability',
-                `${coin} is not supported on ${models[DeviceModelInternal.T1B1].name}.`,
+        if (coin) {
+            const firmwareRange = getFirmwareRange(
+                [this.name, ...this.requiredFirmwareCapabilities],
+                this.requiredFirmwareCoins.filter(isNotUndefined),
+                DEFAULT_FIRMWARE_RANGE,
+                isDebugFirmware(device.features),
             );
+            const range = firmwareRange[device.features.internal_model];
+
+            if (range?.min === '0') {
+                throw ERRORS.TypedError(
+                    'Device_MissingCapability',
+                    `${coin} is not supported on ${models[device.features.internal_model].name}.`,
+                );
+            }
         }
 
         throw ERRORS.TypedError(

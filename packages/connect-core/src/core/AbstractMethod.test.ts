@@ -1,15 +1,23 @@
+import type { CoinInfo } from '@trezor/connect-common';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import type { Capability } from '@trezor/protobuf/src/definitions';
 
 import { AbstractMethod, type MethodContext, type MethodReturnType } from './AbstractMethod';
+import { getMiscNetwork } from '../data/coinInfo';
 import * as enabledNetworksStore from '../data/enabledNetworksStore';
 import type { Device } from '../device/Device';
 
 // Minimal concrete subclass used to exercise resolveCardanoCapability()'s derivation behavior.
 class TestMethod extends AbstractMethod<any> {
-    constructor(message: any, params: any, capabilities: Capability[] = []) {
+    constructor(
+        message: any,
+        params: any,
+        capabilities: Capability[] = [],
+        coins: (CoinInfo | undefined)[] = [],
+    ) {
         super(message, params);
         this.requiredDeviceCapabilities = capabilities;
+        this.requiredFirmwareCoins = coins;
     }
 
     run(_context: MethodContext): Promise<MethodReturnType<any>> {
@@ -22,11 +30,13 @@ const withDevice = (
     deviceCapabilities: Capability[],
     model = DeviceModelInternal.T1B1,
     firmwareType?: 'bitcoin-only',
+    coins: (CoinInfo | undefined)[] = [getMiscNetwork('trx')],
 ) => {
     const method = new TestMethod(
         { payload: { method: 'tronGetAddress' } } as any,
         undefined,
         required,
+        coins,
     );
     method.setDevice({
         features: { capabilities: deviceCapabilities, internal_model: model },
