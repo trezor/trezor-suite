@@ -328,7 +328,7 @@ describe('the home-asset table', () => {
 
         const failedIn = (row: string) =>
             within(screen.getByTestId(`@dashboard/home-asset-item/${row}`)).queryByTestId(
-                '@asset-table/failed',
+                '@asset-table/failed-to-load',
             );
 
         expect(failedIn('eth/coin')).toBeInTheDocument();

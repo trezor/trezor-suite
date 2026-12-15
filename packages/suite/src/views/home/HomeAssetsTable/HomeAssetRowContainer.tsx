@@ -35,9 +35,6 @@ export const HomeAssetRowContainer = ({
     const amount = useSelector(state => selectWalletAssetAmount(state, assetKey));
 
     const fiatAmount = useSelector(state => selectWalletAssetFiatValue(state, assetKey));
-    // As on the dashboard this Home replaces, the coin of a network with a failed account is
-    // marked: what that account holds is missing from the total. A token cannot tell, as the
-    // failed account's tokens are unknown.
     const hasFailedAccount = useSelector(
         state =>
             networkSymbol !== undefined &&

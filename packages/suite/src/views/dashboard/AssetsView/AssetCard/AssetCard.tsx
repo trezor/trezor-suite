@@ -25,10 +25,10 @@ import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
 import { type AmountUnit, isPositiveBalance } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import { Card, Column, Icon, InfoItem, Row, Skeleton, Text } from '@trezor/components';
+import { Card, Column, Icon, InfoItem, Note, Row, Skeleton, Text } from '@trezor/components';
 import { type TokenInfo } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
-import { ArrowRightIcon } from '@trezor/icons';
+import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -37,7 +37,6 @@ import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
 import { FiatHeader } from '#src/components/wallet/FiatHeader';
-import { AssetFailedToLoad } from '#src/components/wallet/assets/AssetFailedToLoad';
 
 import { AssetActionButton } from '../AssetActionButton';
 import { selectDashboardAssetStakingAmount } from '../assetsViewSelectors';
@@ -71,7 +70,9 @@ const AmountComponent = ({ failed, cryptoValue, symbol, localCurrency }: AmountC
             </Text>
         </Column>
     ) : (
-        <AssetFailedToLoad />
+        <Note intent="critical" icon={WarningIcon}>
+            <Translation id="TR_DASHBOARD_ASSET_FAILED" />
+        </Note>
     );
 
 type AssetCardProps = {

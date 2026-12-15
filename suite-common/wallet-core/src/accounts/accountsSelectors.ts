@@ -180,7 +180,6 @@ export const selectVisibleDeviceAccountsByNetworkSymbol = createMemoizedSelector
         ),
 );
 
-/** What a failed account holds is unknown, so the network's balances may be short of what is held. */
 export const selectHasDeviceAnyFailedAccountForNetworkSymbol = (
     state: AccountsRootState & DeviceRootState,
     networkSymbol: NetworkSymbol,
