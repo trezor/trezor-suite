@@ -108,7 +108,7 @@
         "legacy": true
     },
     "$schema": "./node_modules/nx/schemas/nx-schema.json",
-    // Read-only token: it can download from the remote cache, but not upload to it.
+    // Read-only token: it reads the shared remote cache and writes only to an isolated one.
     "nxCloudAccessToken": "OTk1ZGM5YzItZDJmZi00MzQ3LTkxMmMtODUxMzViNWExNjdifHJlYWQ=",
     "analytics": false,
     "parallel": 3
