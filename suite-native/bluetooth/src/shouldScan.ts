@@ -24,3 +24,12 @@ export const shouldScan = (conditions: ScanConditions) =>
     isBluetoothReady(conditions) &&
     !conditions.hasScanFailed &&
     (conditions.isPairingActive || conditions.hasKnownDevices);
+
+/**
+ * Whether idle nearby devices are forgotten, so that only a fresh advertisement shows them again.
+ * Without saved devices or pairing, nobody looks at them anymore, even if the last scan failed.
+ * A scan that is only suspended, e.g. in the background, keeps them as stale, e.g. for the open
+ * device list.
+ */
+export const shouldForgetIdleDevices = (conditions: Omit<ScanConditions, 'hasScanFailed'>) =>
+    isBluetoothReady(conditions) && !conditions.isPairingActive && !conditions.hasKnownDevices;

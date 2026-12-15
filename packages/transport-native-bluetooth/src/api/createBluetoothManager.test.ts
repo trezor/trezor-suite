@@ -184,7 +184,8 @@ describe(createBluetoothManager.name, () => {
         it('forgets idle devices on a scan that is no longer needed', async () => {
             const { manager, nearby, startScan, advertise } = await setupScan();
             advertise('known');
-            await manager.stopDeviceScan({ forgetIdleDevices: true });
+            manager.forgetIdleDevices();
+            await manager.stopDeviceScan();
             expect(nearby).toEqual([['known'], []]);
 
             await startScan();
@@ -200,7 +201,8 @@ describe(createBluetoothManager.name, () => {
             advertise('idle');
             advertise(device.id);
             await manager.connectDevice({ deviceId: device.id });
-            await manager.stopDeviceScan({ forgetIdleDevices: true });
+            manager.forgetIdleDevices();
+            await manager.stopDeviceScan();
             expect(nearby.at(-1)).toEqual([device.id]);
         });
 
@@ -540,6 +542,25 @@ describe(createBluetoothManager.name, () => {
             expect(statuses).toEqual(['connecting', 'connection-error', 'connecting']);
             await manager.stopDeviceScan();
         });
+    });
+
+    it('reports the first advertisement of each scan as a working scan', async () => {
+        const { manager, native } = setup();
+        const onScanSucceeded = jest.fn();
+        const params = { isKnownDevice: () => false, onError: jest.fn(), onScanSucceeded };
+        await manager.startDeviceScan(params);
+        const scan = native.startDeviceScan.mock.calls[0][2];
+        scan(new Error(nativeDetail), null);
+        expect(onScanSucceeded).not.toHaveBeenCalled();
+        // Any advertisement proves the scan works, also one of an unrelated device.
+        scan(null, { id: 'other', localName: 'Other' });
+        scan(null, { id: 'other', localName: 'Other' });
+        expect(onScanSucceeded).toHaveBeenCalledTimes(1);
+
+        await manager.startDeviceScan(params);
+        native.startDeviceScan.mock.calls[1][2](null, { id: 'other', localName: 'Other' });
+        expect(onScanSucceeded).toHaveBeenCalledTimes(2);
+        await manager.stopDeviceScan();
     });
 
     describe('characteristic monitor errors', () => {

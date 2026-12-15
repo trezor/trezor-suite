@@ -1,4 +1,9 @@
-import { type ScanConditions, isBluetoothReady, shouldScan } from './shouldScan';
+import {
+    type ScanConditions,
+    isBluetoothReady,
+    shouldForgetIdleDevices,
+    shouldScan,
+} from './shouldScan';
 
 const scanningForKnownDevices: ScanConditions = {
     isAppActive: true,
@@ -38,5 +43,27 @@ describe(isBluetoothReady.name, () => {
             hasKnownDevices: false,
         };
         expect(isBluetoothReady(conditions)).toBe(true);
+    });
+});
+
+describe(shouldForgetIdleDevices.name, () => {
+    it.each<[string, Partial<ScanConditions>, boolean]>([
+        ['keeps devices while scanning for saved devices', {}, false],
+        ['keeps devices while pairing', { hasKnownDevices: false, isPairingActive: true }, false],
+        ['forgets devices nobody looks for', { hasKnownDevices: false }, true],
+        [
+            'forgets devices nobody looks for after a failed scan',
+            { hasKnownDevices: false, hasScanFailed: true },
+            true,
+        ],
+        [
+            'keeps devices of a suspended scan',
+            { hasKnownDevices: false, isAppActive: false },
+            false,
+        ],
+    ])('%s', (_, conditions, expected) => {
+        expect(shouldForgetIdleDevices({ ...scanningForKnownDevices, ...conditions })).toBe(
+            expected,
+        );
     });
 });

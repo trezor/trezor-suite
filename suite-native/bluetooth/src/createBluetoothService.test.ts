@@ -47,6 +47,7 @@ const setup = (permission: BluetoothPermissionStatus = 'granted') => {
             onDeviceConnectionStatusChange: subscribe,
             startDeviceScan: () => Promise.resolve(),
             stopDeviceScan: () => Promise.resolve(),
+            forgetIdleDevices: () => undefined,
             connectDevice: () => Promise.resolve(),
         },
     });
@@ -77,6 +78,10 @@ const setup = (permission: BluetoothPermissionStatus = 'granted') => {
 };
 
 describe(createBluetoothService.name, () => {
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     it('keeps scanning for known devices after leaving pairing without restarting', async () => {
         const { service, manager, powerOn, setKnownDevices, dispose } = setup();
         await powerOn();
@@ -223,16 +228,85 @@ describe(createBluetoothService.name, () => {
         dispose();
     });
 
-    it('forgets idle devices only when the scan is no longer needed', async () => {
+    it('retries a failed scan with a growing delay and alerts only on the first failure', async () => {
+        jest.useFakeTimers();
+        const { service, manager, powerOn, setKnownDevices, activity, dispose } = setup();
+        setKnownDevices([known]);
+        await powerOn();
+        const status = mock<() => void>();
+        const leave = service.startPairing(status);
+        status.mockClear();
+        const failLatestScan = () =>
+            manager.startDeviceScan.mock.calls.at(-1)![0].onError('location-disabled');
+
+        const retryDelays: number[] = [];
+        for (let attempt = 0; attempt < 6; attempt++) {
+            failLatestScan();
+            const scanCount = manager.startDeviceScan.mock.calls.length;
+            let seconds = 0;
+            while (manager.startDeviceScan.mock.calls.length === scanCount) {
+                jest.advanceTimersByTime(1_000);
+                seconds++;
+            }
+            retryDelays.push(seconds);
+        }
+        expect(retryDelays).toEqual([5, 10, 20, 40, 60, 60]);
+        expect(status.mock.calls).toEqual([['location-disabled']]);
+
+        failLatestScan();
+        await activity(false);
+        jest.advanceTimersByTime(60_000);
+        expect(jest.getTimerCount()).toBe(0);
+        leave();
+        dispose();
+    });
+
+    it('starts the scan backoff and the location alert over once a retried scan works', async () => {
+        jest.useFakeTimers();
+        const { service, manager, powerOn, dispose } = setup();
+        await powerOn();
+        const status = mock<() => void>();
+        const leave = service.startPairing(status);
+        status.mockClear();
+        const getLatestScan = () => manager.startDeviceScan.mock.calls.at(-1)![0];
+        const secondsUntilRetry = () => {
+            const scanCount = manager.startDeviceScan.mock.calls.length;
+            let seconds = 0;
+            while (manager.startDeviceScan.mock.calls.length === scanCount) {
+                jest.advanceTimersByTime(1_000);
+                seconds++;
+            }
+
+            return seconds;
+        };
+
+        getLatestScan().onError('location-disabled');
+        expect(secondsUntilRetry()).toBe(5);
+        getLatestScan().onError('scan-failed');
+        expect(secondsUntilRetry()).toBe(10);
+        getLatestScan().onScanSucceeded?.();
+        getLatestScan().onError('location-disabled');
+        expect(secondsUntilRetry()).toBe(5);
+        expect(status.mock.calls).toEqual([['location-disabled'], ['location-disabled']]);
+        leave();
+        dispose();
+    });
+
+    it('forgets idle devices only when the scan is no longer needed, even after it failed', async () => {
         const { service, manager, activity, powerOn, dispose } = setup();
         await powerOn();
         const leave = service.startPairing(mock());
+        manager.forgetIdleDevices.mockClear();
         await activity(false);
-        expect(manager.stopDeviceScan).toHaveBeenLastCalledWith({ forgetIdleDevices: false });
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
+        expect(manager.forgetIdleDevices).not.toHaveBeenCalled();
 
         await activity(true);
+        manager.startDeviceScan.mock.calls.at(-1)![0].onError('scan-failed');
+        expect(manager.stopDeviceScan).toHaveBeenCalledTimes(2);
+        expect(manager.forgetIdleDevices).not.toHaveBeenCalled();
         leave();
-        expect(manager.stopDeviceScan).toHaveBeenLastCalledWith({ forgetIdleDevices: true });
+        expect(manager.forgetIdleDevices).toHaveBeenCalledTimes(1);
         dispose();
     });
 

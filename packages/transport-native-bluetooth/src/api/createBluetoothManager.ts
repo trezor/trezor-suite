@@ -48,12 +48,8 @@ export type BluetoothManagerDeps = {
 type StartDeviceScanParams = {
     isKnownDevice: IsKnownDevice;
     onError: (reason: 'location-disabled' | 'scan-failed') => void;
-};
-
-type StopDeviceScanParams = {
-    // Whether idle devices are dropped right away instead of being kept as stale until a scan
-    // starts again, e.g. when the scan is no longer needed rather than only suspended.
-    forgetIdleDevices?: boolean;
+    // Called on the first advertisement of a scan, which proves that the scan works.
+    onScanSucceeded?: () => void;
 };
 
 type Subscribe<T> = (listener: (event: T) => void) => Subscription;
@@ -71,7 +67,16 @@ export type BluetoothManager = {
     onDevicePushNotification: Subscribe<DevicePushNotificationEvent>;
     onDeviceBatteryLevelChange: Subscribe<DeviceBatteryLevelChangeEvent>;
     startDeviceScan: (params: StartDeviceScanParams) => Promise<void>;
-    stopDeviceScan: (params?: StopDeviceScanParams) => Promise<void>;
+    /**
+     * Stops the scan. Idle devices stay visible as stale until they advertise again, e.g. when
+     * the scan is only suspended in the background.
+     */
+    stopDeviceScan: () => Promise<void>;
+    /**
+     * Drops idle devices right away, e.g. when no scan is needed anymore, so that only a fresh
+     * advertisement shows them again.
+     */
+    forgetIdleDevices: () => void;
     connectDevice: (params: { deviceId: DeviceId; timeoutMs?: number }) => Promise<void>;
     isDeviceConnected: (deviceId: DeviceId) => boolean;
     getConnectedDeviceIds: () => DeviceId[];
@@ -277,8 +282,13 @@ export const createBluetoothManager = (
         return scanQueue;
     };
 
-    const startDeviceScan: BluetoothManager['startDeviceScan'] = ({ isKnownDevice, onError }) => {
+    const startDeviceScan: BluetoothManager['startDeviceScan'] = ({
+        isKnownDevice,
+        onError,
+        onScanSucceeded,
+    }) => {
         const generation = ++scanGeneration;
+        let hasScanSucceeded = false;
         const isCurrentScan = () => generation === scanGeneration;
         const handleScanError = (error: unknown) => {
             if (!isCurrentScan()) return;
@@ -305,7 +315,14 @@ export const createBluetoothManager = (
 
                 if (error) {
                     handleScanError(error);
-                } else if (device && isRelevantScannedDevice(device, isKnownDevice)) {
+
+                    return;
+                }
+                if (device && !hasScanSucceeded) {
+                    hasScanSucceeded = true;
+                    onScanSucceeded?.();
+                }
+                if (device && isRelevantScannedDevice(device, isKnownDevice)) {
                     recordAdvertisement(device);
                 }
             });
@@ -316,17 +333,11 @@ export const createBluetoothManager = (
         }).catch(handleScanError);
     };
 
-    const stopDeviceScan: BluetoothManager['stopDeviceScan'] = ({
-        forgetIdleDevices = false,
-    } = {}) => {
+    const stopDeviceScan: BluetoothManager['stopDeviceScan'] = () => {
         scanGeneration++;
         clearTimeout(removalTimer);
         removalTimer = undefined;
-        if (forgetIdleDevices) {
-            dropIdleDevices();
-        } else {
-            markIdleDevicesStale();
-        }
+        markIdleDevicesStale();
 
         return enqueueScanOperation(() => getBleManager().stopDeviceScan()).catch(() =>
             errorLog('Failed to stop scan'),
@@ -482,6 +493,7 @@ export const createBluetoothManager = (
         onDeviceBatteryLevelChange: batteryChanged.subscribe,
         startDeviceScan,
         stopDeviceScan,
+        forgetIdleDevices: dropIdleDevices,
         connectDevice,
         isDeviceConnected: deviceId => connectedDevices.has(deviceId),
         getConnectedDeviceIds: () => Array.from(connectedDevices.keys()),

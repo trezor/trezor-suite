@@ -20,6 +20,7 @@ describe(BluetoothApi.name, () => {
             onDeviceBatteryLevelChange: jest.fn(() => subscription),
             startDeviceScan: jest.fn(),
             stopDeviceScan: jest.fn(),
+            forgetIdleDevices: jest.fn(),
             connectDevice: jest.fn(),
             isDeviceConnected: () => true,
             getConnectedDeviceIds: () => [deviceId],

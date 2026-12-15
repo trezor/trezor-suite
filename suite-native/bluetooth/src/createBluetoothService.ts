@@ -10,7 +10,12 @@ import {
 
 import { updatePermissionStatus } from './bluetoothSlice';
 import { type selectBluetoothDiscovery } from './selectors';
-import { type BluetoothReadiness, isBluetoothReady, shouldScan } from './shouldScan';
+import {
+    type BluetoothReadiness,
+    isBluetoothReady,
+    shouldForgetIdleDevices,
+    shouldScan,
+} from './shouldScan';
 import { type BluetoothPermissionStatus } from './types';
 
 type Unsubscribe = () => void;
@@ -32,6 +37,7 @@ export type BluetoothServiceDeps = DispatchDep & {
         | 'onDeviceConnectionStatusChange'
         | 'startDeviceScan'
         | 'stopDeviceScan'
+        | 'forgetIdleDevices'
         | 'connectDevice'
     >;
 };
@@ -54,6 +60,14 @@ export type BluetoothService = {
 
 export type BluetoothServiceDep = { bluetoothService: BluetoothService };
 
+// A failed scan is retried after a delay that doubles with each consecutive failure, so that
+// e.g. turning location services on from Android quick settings resumes scanning.
+const SCAN_RETRY_INITIAL_DELAY_MS = 5_000;
+const SCAN_RETRY_MAX_DELAY_MS = 60_000;
+
+const getScanRetryDelay = (failedScanCount: number) =>
+    Math.min(SCAN_RETRY_INITIAL_DELAY_MS * 2 ** (failedScanCount - 1), SCAN_RETRY_MAX_DELAY_MS);
+
 const toBluetoothDevice = (device: TransportBluetoothDevice) => ({
     ...device,
     id: asBluetoothDeviceId(device.id),
@@ -73,6 +87,11 @@ type BluetoothServiceState = {
     scanPhase: ScanPhase;
     // Bumped by every scan start and stop; an error from an older scan is stale.
     scanId: number;
+    // Consecutive failures, reset once a scan receives an advertisement.
+    failedScanCount: number;
+    // Until location services are back, retries of the scan do not show the same alert again.
+    hasShownLocationAlert: boolean;
+    scanRetryTimer?: ReturnType<typeof setTimeout>;
     connectingDeviceIds: Set<BluetoothDeviceId>;
     // The session objects identify the latest start and startPairing calls.
     appSession?: { onConnection: ConnectionListener; stop: Unsubscribe };
@@ -88,6 +107,8 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         hasRequestedPermission: false,
         scanPhase: 'stopped',
         scanId: 0,
+        failedScanCount: 0,
+        hasShownLocationAlert: false,
         connectingDeviceIds: new Set(),
     };
 
@@ -124,22 +145,30 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         if (!wasRunning) return;
 
         state.scanId++;
-        // A scan that is no longer needed while Bluetooth is ready forgets idle devices. A scan
-        // that is only suspended, e.g. in the background, keeps them visible, e.g. on the open
-        // device list.
-        void deps.bluetoothManager.stopDeviceScan({
-            forgetIdleDevices: nextPhase === 'stopped' && canConnect(),
-        });
+        void deps.bluetoothManager.stopDeviceScan();
+    };
+
+    const resetFailedScan = () => {
+        clearTimeout(state.scanRetryTimer);
+        state.scanRetryTimer = undefined;
+        state.failedScanCount = 0;
+        state.hasShownLocationAlert = false;
+        if (state.scanPhase === 'failed') state.scanPhase = 'stopped';
     };
 
     const syncScan = () => {
-        const isScanNeeded = shouldScan({
+        const conditions = {
             ...getReadiness(),
-            hasScanFailed: state.scanPhase === 'failed',
             isPairingActive: state.pairingSession !== undefined,
             hasKnownDevices: deps.getDiscovery().hasKnownDevices,
+        };
+        const isScanNeeded = shouldScan({
+            ...conditions,
+            hasScanFailed: state.scanPhase === 'failed',
         });
         if (!isScanNeeded) {
+            // Before the scan stops, which would keep them as stale otherwise.
+            if (shouldForgetIdleDevices(conditions)) deps.bluetoothManager.forgetIdleDevices();
             if (state.scanPhase === 'running') stopScan();
 
             return;
@@ -150,18 +179,31 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         const scanId = ++state.scanId;
         void deps.bluetoothManager.startDeviceScan({
             isKnownDevice: deps.isKnownDevice,
+            onScanSucceeded: () => {
+                if (scanId !== state.scanId) return;
+
+                state.failedScanCount = 0;
+                state.hasShownLocationAlert = false;
+            },
             onError: reason => {
                 const isStaleScan = scanId !== state.scanId;
                 if (isStaleScan) return;
 
                 stopScan('failed');
-                if (reason === 'location-disabled') state.pairingSession?.onPairingStatus(reason);
+                state.failedScanCount++;
+                if (reason !== 'location-disabled') {
+                    state.hasShownLocationAlert = false;
+                } else if (state.pairingSession && !state.hasShownLocationAlert) {
+                    state.hasShownLocationAlert = true;
+                    state.pairingSession.onPairingStatus(reason);
+                }
+                state.scanRetryTimer = setTimeout(() => {
+                    state.scanRetryTimer = undefined;
+                    if (state.scanPhase === 'failed') state.scanPhase = 'stopped';
+                    syncScan();
+                }, getScanRetryDelay(state.failedScanCount));
             },
         });
-    };
-
-    const resetFailedScan = () => {
-        if (state.scanPhase === 'failed') state.scanPhase = 'stopped';
     };
 
     const syncDiscovery = () => {
@@ -306,6 +348,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
                 resetFailedScan();
                 await checkPermission();
             } else {
+                resetFailedScan();
                 stopScan();
             }
         });
@@ -317,6 +360,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
             // Makes a permission query still in flight stale.
             state.permissionQueryId++;
             state.permissionQueryPhase = 'idle';
+            resetFailedScan();
             stopScan();
             detachAdapter();
         };
