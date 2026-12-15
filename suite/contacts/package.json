@@ -30,6 +30,7 @@
         "@trezor/device-utils": "workspace:*",
         "@trezor/dom-utils": "workspace:*",
         "@trezor/env-utils": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",

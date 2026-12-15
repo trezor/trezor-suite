@@ -71,6 +71,7 @@
     - [Playwright contribution guide](./symlink/tests/e2e-playwright-contribution-guide.md)
     - [GitHub Test Reporter](./symlink/tests/e2e-github-reporter.md)
     - [regtest](./tests/regtest.md)
+    - [pay-to-contact manual test](./tests/pay-to-contact-manual-test.md)
     - [automation tools](./tests/automation-tools.md)
     - [@suite/test-utils](./tests/suite-test-utils.md)
     - [@suite-common/test-utils](./tests/suite-common-test-utils.md)
