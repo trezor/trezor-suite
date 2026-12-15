@@ -10,6 +10,7 @@ import { useReceiveQRCodeActions } from './useReceiveQRCodeActions';
 
 const mockOpenSettings = jest.spyOn(Linking, 'openSettings');
 const mockCaptureRef = jest.fn();
+const mockReleaseCapture = jest.fn();
 const mockSetImageAsync = jest.fn();
 const mockShareAsync = jest.fn();
 const mockRequestPermissionsAsync = jest.fn();
@@ -23,6 +24,7 @@ const services: NativeAnalyticsDep = {
 
 jest.mock('react-native-view-shot', () => ({
     captureRef: (...args: unknown[]) => mockCaptureRef(...args),
+    releaseCapture: (...args: unknown[]) => mockReleaseCapture(...args),
 }));
 
 jest.mock('expo-clipboard', () => ({
@@ -69,7 +71,6 @@ describe('useReceiveQRCodeActions', () => {
         await act(() => result.current.handleShareQRCode());
 
         expect(mockCaptureRef).toHaveBeenCalledWith(qrCodeView, {
-            fileName: 'trezor-receive-address-qr',
             format: 'png',
             result: 'tmpfile',
         });
@@ -82,6 +83,19 @@ describe('useReceiveQRCodeActions', () => {
             type: events.receiveQRCodeActionEvent.name,
             payload: { action: 'share' },
         });
+    });
+
+    it('deletes the shared QR code image file when the screen unmounts', async () => {
+        const { result, unmount } = await renderUseReceiveQRCodeActions();
+        result.current.qrCodeViewRef.current = qrCodeView;
+
+        await act(() => result.current.handleShareQRCode());
+
+        expect(mockReleaseCapture).not.toHaveBeenCalled();
+
+        await unmount();
+
+        expect(mockReleaseCapture).toHaveBeenCalledWith('/cache/trezor-receive-address-qr.png');
     });
 
     it('copies the QR code image', async () => {
@@ -115,13 +129,13 @@ describe('useReceiveQRCodeActions', () => {
 
         expect(mockRequestPermissionsAsync).toHaveBeenCalledWith(true);
         expect(mockCaptureRef).toHaveBeenCalledWith(qrCodeView, {
-            fileName: 'trezor-receive-address-qr',
             format: 'png',
             result: 'tmpfile',
         });
         expect(mockSaveToLibraryAsync).toHaveBeenCalledWith(
             'file:///cache/trezor-receive-address-qr.png',
         );
+        expect(mockReleaseCapture).toHaveBeenCalledWith('/cache/trezor-receive-address-qr.png');
         expect(mockAnalyticsReport).toHaveBeenCalledWith({
             type: events.receiveQRCodeActionEvent.name,
             payload: { action: 'save' },

@@ -10,12 +10,23 @@ type Attributes = {
 
 export const receiveQRCodeActionEvent: EventDef<Attributes, EventType.ReceiveQRCodeAction> = {
     name: EventType.ReceiveQRCodeAction,
-    descriptionTrigger: 'User copies, saves, or shares a receive address QR code image',
-    changelog: [{ version: '26.8.1', notes: 'added' }],
+    descriptionTrigger:
+        'User copies or saves a receive address QR code image, or opens the share sheet for it',
+    changelog: [
+        { version: '26.8.1', notes: 'added' },
+        {
+            version: '27.1.1',
+            notes: '`share` is reported when the share sheet opens, including when the user dismisses it',
+        },
+    ],
     attributes: {
         action: {
-            description: 'The QR code image action: `copy`, `save`, or `share`',
-            changelog: [{ version: '26.8.1', notes: 'added' }],
+            description:
+                'The QR code image action: `copy`, `save`, or `share` (share sheet opened, also when dismissed)',
+            changelog: [
+                { version: '26.8.1', notes: 'added' },
+                { version: '27.1.1', notes: '`share` no longer means the image was shared' },
+            ],
         },
     },
 };
