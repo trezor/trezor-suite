@@ -1,6 +1,7 @@
 import type { MiddlewareAPI } from 'redux';
 
 import { metadataMiddleware } from '@suite/metadata';
+import { presenceTorMiddleware } from '@suite/regions';
 import { routerMiddleware } from '@suite/router';
 import { tradingBuyFormReceiveSelectors, tradingMiddleware } from '@suite/trading';
 import { logsMiddleware } from '@suite-common/logger';
@@ -39,6 +40,7 @@ export const getSuiteMiddleware = (
     events,
     preparePushNotificationMiddleware(getExtra),
     metadataMiddleware,
+    presenceTorMiddleware,
     messageSystem,
     protocol,
     routerMiddleware(getExtra),

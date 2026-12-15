@@ -1,9 +1,10 @@
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
+import { createDeferred } from '@trezor/utils';
 
 import { COUNTRY_CODE_FETCH_TIMEOUT_MS } from './geolocationConstants';
 import { geolocationActions, geolocationInitialState } from './geolocationReducer';
 import { type GeolocationRootState } from './geolocationSelectors';
-import { fetchCountryCodeThunk } from './geolocationThunks';
+import { fetchCountryCodeThunk, refetchCountryCodeThunk } from './geolocationThunks';
 
 const state: GeolocationRootState = { geolocation: geolocationInitialState };
 
@@ -111,5 +112,25 @@ describe(fetchCountryCodeThunk.name, () => {
         await Promise.all([fetchCountryCode(), fetchCountryCode()]);
 
         expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends a new request for a refetch and stores its country after the fetch in flight', async () => {
+        const inFlightResponse = createDeferred<Response>();
+        fetchSpy
+            .mockReturnValueOnce(inFlightResponse.promise)
+            .mockResolvedValueOnce(Response.json({ country: 'T1' }));
+        const getState = () => state;
+        const { actions, dispatch } = createMockDispatch({ getState });
+
+        const fetching = fetchCountryCodeThunk()(dispatch, getState, {});
+        const refetching = refetchCountryCodeThunk()(dispatch, getState, {});
+        inFlightResponse.resolve(Response.json({ country: 'AU' }));
+        await Promise.all([fetching, refetching]);
+
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        expect(actions.filter(geolocationActions.setCountryCode.match)).toEqual([
+            geolocationActions.setCountryCode('AU'),
+            geolocationActions.setCountryCode('T1'),
+        ]);
     });
 });
