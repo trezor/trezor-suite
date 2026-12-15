@@ -9,7 +9,7 @@ import { TransactionReviewData } from '../../TransactionReviewCard/TransactionRe
 import { TransactionReviewLine } from '../../TransactionReviewCard/TransactionReviewLine';
 import { useTransactionReviewFlow } from '../../TransactionReviewContext/useTransactionReviewContext';
 
-type TransactionReviewApprovalOutputProps = {
+type TransactionReviewAllowanceOutputProps = {
     /** The allowance, in the smallest unit of the token. */
     value: string;
     /** The name of the chain. */
@@ -19,12 +19,12 @@ type TransactionReviewApprovalOutputProps = {
 };
 
 /** The allowance a token approval grants, or the token whose allowance a revoke takes back. */
-export const TransactionReviewApprovalOutput = ({
+export const TransactionReviewAllowanceOutput = ({
     value,
     value2 = '',
     token,
     state,
-}: TransactionReviewApprovalOutputProps) => {
+}: TransactionReviewAllowanceOutputProps) => {
     const { translationString } = useTranslation();
     const isApproval = useTransactionReviewFlow().evmTxType === 'approve';
     const isUnlimited =
