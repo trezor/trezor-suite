@@ -80,3 +80,14 @@ export const fetchCountryCodeThunk = createThunk<void, void, { state: FetchCount
         }
     },
 );
+
+type RefetchCountryCodeThunkState = FetchCountryCodeThunkState;
+
+export const refetchCountryCodeThunk = createThunk<
+    void,
+    void,
+    { state: RefetchCountryCodeThunkState }
+>(`${GEOLOCATION_PREFIX}/refetchCountryCodeThunk`, async (_, { dispatch }) => {
+    await inFlightFetch;
+    await dispatch(fetchCountryCodeThunk());
+});

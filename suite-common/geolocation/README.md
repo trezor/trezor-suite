@@ -47,6 +47,8 @@ keeps using it until a refresh succeeds.
 
 `refreshPresenceIpCountryThunk` (`@suite-common/regions`) runs for every user whatever the flag, because flag targeting
 may need `countryCode`. It checks at app start and every 60 s, and refetches after 1 h, or 5 min after a failure. With
-Suite Tor on, the endpoint returns `T1`, a missing IP.
+Suite Tor on, the endpoint returns `T1`, a missing IP. When Tor turns on or off, `presenceTorMiddleware`
+(`@suite/regions`) refetches at once with `refetchCountryCodeThunk`, which waits for a fetch already in flight so its
+pre-toggle response cannot be the latest.
 
 The `geolocation` slice is not persisted, and its values must not reach logs, Sentry or analytics.
