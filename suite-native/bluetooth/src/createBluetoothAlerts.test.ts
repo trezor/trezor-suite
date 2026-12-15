@@ -4,16 +4,26 @@ import { createMockDeps, mock } from '@trezor/dependency-injection';
 
 import { type BluetoothAlertsDeps, createBluetoothAlerts } from './createBluetoothAlerts';
 
-const setup = (isIos = false) => {
+const setup = () => {
     const deps = createMockDeps<BluetoothAlertsDeps>({
-        isIos,
         dispatch: createStoreFromPreloadedState().dispatch,
+        bluetoothPlatformAlerts: {
+            pairingFailed: () => ({ primaryButtonTitle: 'pairing failed' }),
+            systemUnpairing: dismiss => ({
+                primaryButtonTitle: 'dismiss',
+                onPressPrimaryButton: dismiss,
+            }),
+            adapterDisabled: cancelButton => ({
+                description: 'adapter disabled',
+                primaryButtonTitle: 'open settings',
+                ...cancelButton,
+            }),
+        },
         showAlert: () => undefined,
         hideAlert: () => undefined,
         showToast: () => undefined,
         requestPermission: () => Promise.resolve(),
         openSettings: () => undefined,
-        openBluetoothSettings: () => undefined,
         openLocationServicesSettings: () => undefined,
     });
 
@@ -26,15 +36,24 @@ describe(createBluetoothAlerts.name, () => {
     it.each([
         ['denied', 'requestPermission'],
         ['blocked', 'openSettings'],
-        ['disabled', 'openBluetoothSettings'],
         ['location-disabled', 'openLocationServicesSettings'],
-    ] as const)('offers the correct action and Cancel on Android for %s', (status, action) => {
+    ] as const)('offers the correct action and Cancel for %s', (status, action) => {
         const { alerts, getShownAlert, deps } = setup();
         const cancel = mock<() => void>();
         alerts.showPairingStatus(status, cancel);
         const alert = getShownAlert();
         alert?.onPressPrimaryButton?.();
         expect(deps[action]).toHaveBeenCalledTimes(1);
+        alert?.onPressSecondaryButton?.();
+        expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers Cancel to the platform alert for a disabled adapter', () => {
+        const { alerts, getShownAlert } = setup();
+        const cancel = mock<() => void>();
+        alerts.showPairingStatus('disabled', cancel);
+        const alert = getShownAlert();
+        expect(alert?.description).toBe('adapter disabled');
         alert?.onPressSecondaryButton?.();
         expect(cancel).toHaveBeenCalledTimes(1);
     });
@@ -50,7 +69,7 @@ describe(createBluetoothAlerts.name, () => {
         expect(getShownAlert()?.type).toBeUndefined();
     });
 
-    it('deduplicates cancellation toasts and shows an alert for a pairing failure', () => {
+    it('deduplicates cancellation toasts and shows the platform alert for a pairing failure', () => {
         const { alerts, getShownAlert, deps } = setup();
         alerts.showConnectionStatus('pairing-canceled');
         alerts.showConnectionStatus('pairing-canceled');
@@ -62,39 +81,17 @@ describe(createBluetoothAlerts.name, () => {
         expect(deps.showAlert).not.toHaveBeenCalled();
 
         alerts.showConnectionStatus('pairing-error');
-        getShownAlert()?.onPressPrimaryButton?.();
-        expect(deps.openBluetoothSettings).toHaveBeenCalledTimes(1);
+        expect(getShownAlert()?.title).toBeDefined();
+        expect(getShownAlert()?.primaryButtonTitle).toBe('pairing failed');
     });
 
-    it('clears the unpairing request on either Android action', () => {
+    it('lets the platform alert clear the unpairing request', () => {
         const { alerts, getShownAlert, deps } = setup();
         alerts.showSystemUnpairingAlert();
-        getShownAlert()?.onPressSecondaryButton?.();
-        expect(deps.dispatch).toHaveBeenCalledWith(
-            bluetoothActions.setIsDeviceOsUnpairingRequired(false),
-        );
-        expect(deps.openBluetoothSettings).not.toHaveBeenCalled();
-
-        alerts.showSystemUnpairingAlert();
-        getShownAlert()?.onPressPrimaryButton?.();
-        expect(deps.dispatch).toHaveBeenCalledTimes(2);
-        expect(deps.openBluetoothSettings).toHaveBeenCalledTimes(1);
-    });
-
-    it('shows instructions and a single acknowledgment on iOS', () => {
-        const { alerts, getShownAlert, deps } = setup(true);
-        alerts.showPairingStatus('disabled', mock());
-        expect(getShownAlert()).toBeDefined();
-        expect(getShownAlert()?.secondaryButtonTitle).toBeUndefined();
-
-        alerts.showConnectionStatus('pairing-error');
-        expect(getShownAlert()?.appendix).toBeDefined();
-        alerts.showSystemUnpairingAlert();
-        expect(getShownAlert()?.appendix).toBeDefined();
+        expect(deps.dispatch).not.toHaveBeenCalled();
         getShownAlert()?.onPressPrimaryButton?.();
         expect(deps.dispatch).toHaveBeenCalledWith(
             bluetoothActions.setIsDeviceOsUnpairingRequired(false),
         );
-        expect(deps.openBluetoothSettings).not.toHaveBeenCalled();
     });
 });

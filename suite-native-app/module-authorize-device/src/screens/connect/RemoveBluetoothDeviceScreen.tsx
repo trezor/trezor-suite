@@ -30,7 +30,7 @@ export const RemoveBluetoothDeviceScreen = () => {
     const knownBluetoothDevices = useSelector(selectKnownBluetoothDevices);
 
     const onDeviceButtonPress = (device: BluetoothDevice) => {
-        bluetoothService.remove(device.id);
+        bluetoothService.removeKnownBluetoothDevice(device.id);
         navigation.replace(AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice);
     };
 

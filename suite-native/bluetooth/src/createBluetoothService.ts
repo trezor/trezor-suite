@@ -48,7 +48,7 @@ export type BluetoothService = {
      */
     startPairing: (listener: PairingListener) => Unsubscribe;
     requestPermission: () => Promise<void>;
-    remove: (id: BluetoothDeviceId) => void;
+    removeKnownBluetoothDevice: (id: BluetoothDeviceId) => void;
     connect: (deviceId: BluetoothDeviceId) => Promise<void>;
 };
 
@@ -170,7 +170,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         });
     };
 
-    const updatePairingScreen = () => {
+    const notifyPairingStatus = () => {
         const onPairingStatus = state.pairingSession?.onPairingStatus;
         if (!onPairingStatus || !state.isAppActive || state.permissionQueryPhase !== 'idle') return;
 
@@ -217,7 +217,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
                         status: enabled ? 'enabled' : 'disabled',
                     }),
                 );
-                updatePairingScreen();
+                notifyPairingStatus();
             }),
         ];
 
@@ -272,7 +272,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         const permission = await queryPermission('request');
         if (permission === undefined) return;
 
-        updatePairingScreen();
+        notifyPairingStatus();
         syncDiscovery();
     };
 
@@ -282,7 +282,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
 
         if (shouldRequestPermission()) return requestPermission();
 
-        updatePairingScreen();
+        notifyPairingStatus();
         syncDiscovery();
     };
 
@@ -340,7 +340,7 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         if (shouldRequestPermission()) {
             void requestPermission();
         } else {
-            updatePairingScreen();
+            notifyPairingStatus();
             syncScan();
         }
 
@@ -352,11 +352,11 @@ export const createBluetoothService = (deps: BluetoothServiceDeps): BluetoothSer
         };
     };
 
-    const remove = (id: BluetoothDeviceId) => {
+    const removeKnownBluetoothDevice = (id: BluetoothDeviceId) => {
         deps.dispatch(bluetoothActions.removeKnownDeviceAction({ id }));
     };
 
-    return { start, startPairing, requestPermission, connect, remove };
+    return { start, startPairing, requestPermission, connect, removeKnownBluetoothDevice };
 };
 
 export const injectBluetoothService = (services: BluetoothServiceDep): BluetoothServiceDep => ({

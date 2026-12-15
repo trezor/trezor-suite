@@ -12,12 +12,14 @@ import { type BluetoothManagerDep } from '@trezor/transport-native-bluetooth';
 import { queryBluetoothPermission } from './bluetoothPermissions';
 import { openBluetoothSettings, openLocationServicesSettings } from './bluetoothSettings';
 import { type NativeBluetoothRootState } from './bluetoothSlice';
+import { createAndroidBluetoothPlatformAlerts } from './createAndroidBluetoothPlatformAlerts';
 import {
     type BluetoothAlertsDep,
     type BluetoothFeedbackDeps,
     createBluetoothAlerts,
 } from './createBluetoothAlerts';
 import { type BluetoothServiceDep, createBluetoothService } from './createBluetoothService';
+import { createIosBluetoothPlatformAlerts } from './createIosBluetoothPlatformAlerts';
 import {
     type UnpairBluetoothDeviceDep,
     createUnpairBluetoothDevice,
@@ -55,17 +57,21 @@ export const createBluetoothCompositionRoot = (
         },
     });
 
+    const bluetoothPlatformAlerts =
+        Platform.OS === 'ios'
+            ? createIosBluetoothPlatformAlerts()
+            : createAndroidBluetoothPlatformAlerts({ openBluetoothSettings });
+
     return {
         bluetoothService,
         bluetoothAlerts: createBluetoothAlerts({
             dispatch: deps.dispatch,
-            isIos: Platform.OS === 'ios',
+            bluetoothPlatformAlerts,
             showAlert: deps.showAlert,
             hideAlert: deps.hideAlert,
             showToast: deps.showToast,
             requestPermission: bluetoothService.requestPermission,
             openSettings,
-            openBluetoothSettings,
             openLocationServicesSettings,
         }),
         unpairBluetoothDevice: createUnpairBluetoothDevice({

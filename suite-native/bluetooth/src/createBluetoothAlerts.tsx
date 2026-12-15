@@ -4,19 +4,17 @@ import { Translation } from '@suite-native/intl';
 import { type ToastWithoutId } from '@suite-native/toasts';
 import { type DispatchDep } from '@trezor/redux-utils';
 
-import { SystemUnpairingAlertIosInstructions } from './components/SystemUnpairingAlertIosInstructions';
 import { type ConnectionListener, type PairingStatus } from './createBluetoothService';
 
-export type BluetoothAlertsDeps = DispatchDep & {
-    isIos: boolean;
-    showAlert: (alert: Alert) => void;
-    hideAlert: (type: AlertType) => void;
-    showToast: (toast: ToastWithoutId) => void;
-    requestPermission: () => Promise<void>;
-    openSettings: () => void;
-    openBluetoothSettings: () => void;
-    openLocationServicesSettings: () => void;
-};
+export type BluetoothAlertsDeps = DispatchDep &
+    BluetoothPlatformAlertsDep & {
+        showAlert: (alert: Alert) => void;
+        hideAlert: (type: AlertType) => void;
+        showToast: (toast: ToastWithoutId) => void;
+        requestPermission: () => Promise<void>;
+        openSettings: () => void;
+        openLocationServicesSettings: () => void;
+    };
 
 /** The alert and toast presenters, provided by the app that owns the UI state. */
 export type BluetoothFeedbackDeps = Pick<
@@ -32,8 +30,24 @@ export type BluetoothAlerts = {
 
 export type BluetoothAlertsDep = { bluetoothAlerts: BluetoothAlerts };
 
+export type AlertCancelButton = Pick<Alert, 'secondaryButtonTitle' | 'onPressSecondaryButton'>;
+
+/**
+ * The platform specific parts of the Bluetooth alerts, merged into the shared title and
+ * description of each alert.
+ * @serviceContract
+ */
+export type BluetoothPlatformAlerts = {
+    pairingFailed: () => Alert;
+    systemUnpairing: (dismiss: () => void) => Alert;
+    adapterDisabled: (cancelButton: AlertCancelButton) => Alert;
+};
+
+export type BluetoothPlatformAlertsDep = { bluetoothPlatformAlerts: BluetoothPlatformAlerts };
+
 export const createBluetoothAlerts = (deps: BluetoothAlertsDeps): BluetoothAlerts => {
-    // The toast queue deduplicates messages by identity.
+    // Toasts have no key and the toast queue drops a message identical to one already shown, so
+    // reusing this element keeps repeated cancellations from stacking up toasts.
     const pairingCanceled = <Translation id="bluetooth.toasts.pairingCanceled" />;
 
     const showConnectionStatus: ConnectionListener = status => {
@@ -46,20 +60,7 @@ export const createBluetoothAlerts = (deps: BluetoothAlertsDeps): BluetoothAlert
         deps.showAlert({
             title: <Translation id="bluetooth.alerts.pairingFailed.title" />,
             description: <Translation id="bluetooth.alerts.pairingFailed.description" />,
-            ...(deps.isIos
-                ? {
-                      appendix: <SystemUnpairingAlertIosInstructions />,
-                      primaryButtonTitle: <Translation id="generic.buttons.gotIt" />,
-                  }
-                : {
-                      primaryButtonTitle: (
-                          <Translation id="bluetooth.alerts.pairingFailed.primaryButton" />
-                      ),
-                      onPressPrimaryButton: deps.openBluetoothSettings,
-                      secondaryButtonTitle: (
-                          <Translation id="bluetooth.alerts.pairingFailed.secondaryButton" />
-                      ),
-                  }),
+            ...deps.bluetoothPlatformAlerts.pairingFailed(),
         });
     };
 
@@ -70,31 +71,12 @@ export const createBluetoothAlerts = (deps: BluetoothAlertsDeps): BluetoothAlert
         deps.showAlert({
             title: <Translation id="bluetooth.alerts.systemUnpairing.title" />,
             description: <Translation id="bluetooth.alerts.systemUnpairing.description" />,
-            ...(deps.isIos
-                ? {
-                      textAlign: 'left' as const,
-                      appendix: <SystemUnpairingAlertIosInstructions />,
-                      primaryButtonTitle: <Translation id="generic.buttons.gotIt" />,
-                      onPressPrimaryButton: dismiss,
-                  }
-                : {
-                      primaryButtonTitle: (
-                          <Translation id="bluetooth.alerts.systemUnpairing.primaryButton" />
-                      ),
-                      onPressPrimaryButton: () => {
-                          dismiss();
-                          deps.openBluetoothSettings();
-                      },
-                      secondaryButtonTitle: (
-                          <Translation id="bluetooth.alerts.systemUnpairing.secondaryButton" />
-                      ),
-                      onPressSecondaryButton: dismiss,
-                  }),
+            ...deps.bluetoothPlatformAlerts.systemUnpairing(dismiss),
         });
     };
 
     const showPairingStatus: BluetoothAlerts['showPairingStatus'] = (status, onCancel) => {
-        const cancel = {
+        const cancel: AlertCancelButton = {
             secondaryButtonTitle: <Translation id="generic.buttons.cancel" />,
             onPressSecondaryButton: onCancel,
         };
@@ -130,23 +112,7 @@ export const createBluetoothAlerts = (deps: BluetoothAlertsDeps): BluetoothAlert
                 return deps.showAlert({
                     type: 'bluetoothAdapter',
                     title: <Translation id="bluetooth.alerts.adapterDisabled.title" />,
-                    ...(deps.isIos
-                        ? {
-                              description: (
-                                  <Translation id="bluetooth.alerts.adapterDisabled.description.ios" />
-                              ),
-                              primaryButtonTitle: <Translation id="generic.buttons.gotIt" />,
-                          }
-                        : {
-                              description: (
-                                  <Translation id="bluetooth.alerts.adapterDisabled.description.android" />
-                              ),
-                              primaryButtonTitle: (
-                                  <Translation id="bluetooth.alerts.adapterDisabled.primaryButton" />
-                              ),
-                              onPressPrimaryButton: deps.openBluetoothSettings,
-                              ...cancel,
-                          }),
+                    ...deps.bluetoothPlatformAlerts.adapterDisabled(cancel),
                 });
             case 'location-disabled':
                 return deps.showAlert({

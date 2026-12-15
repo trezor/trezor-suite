@@ -91,7 +91,7 @@ describe(createBluetoothService.name, () => {
         expect(manager.startDeviceScan).toHaveBeenCalledTimes(1);
         expect(manager.stopDeviceScan).not.toHaveBeenCalled();
 
-        service.remove(known.id);
+        service.removeKnownBluetoothDevice(known.id);
         expect(manager.stopDeviceScan).toHaveBeenCalledTimes(1);
         dispose();
     });
