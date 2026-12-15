@@ -69,10 +69,18 @@ export const useForgetDevice = () => {
                 screen: ForgetDeviceStackRoutes.ForgetDeviceConfirmation,
             });
             const result = await unpairBluetoothDevice();
-            if (result === 'unpaired') {
-                dispatch(forgetDeviceThunk());
-            } else if (result === 'cancelled') {
-                navigation.goBack();
+            switch (result) {
+                case 'unpaired':
+                    dispatch(forgetDeviceThunk());
+                    break;
+                case 'cancelled':
+                    navigation.goBack();
+                    break;
+                case 'failed':
+                    // The confirmation screen blocks going back, so it must not stay open.
+                    navigation.goBack();
+                    showToast({ intent: 'critical', message: translate('generic.unknownError') });
+                    break;
             }
         } else if (isKnownBluetoothDevice) {
             navigation.navigate(DeviceSettingsStackRoutes.ForgetDeviceStack, {
