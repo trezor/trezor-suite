@@ -7,7 +7,7 @@ class SendOutputsFormActions {
         if (device.getPlatform() === 'android') {
             await device.pressBack();
         } else {
-            await element(by.id('@screen/SendOutputs')).tap({ x: 16, y: 16 });
+            await element(by.text('Recipient & amount')).tap();
         }
     }
 
@@ -34,6 +34,7 @@ class SendOutputsFormActions {
     async clearForm() {
         await element(by.id(/^outputs\.\d+\.address$/)).clearText();
         await element(by.id(/^outputs\.\d+\.amount$/)).clearText();
+        await this.dismissKeyboard();
     }
 
     async submitForm() {
