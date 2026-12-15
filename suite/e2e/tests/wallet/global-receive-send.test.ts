@@ -39,7 +39,7 @@ test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
             });
 
             await test.step('Select ETH and set up its inactive network', async () => {
-                await tradingPage.assetPicker.filterSendReceiveByNetwork('eth');
+                await tradingPage.assetPicker.filterByNetwork('eth');
                 await expect(
                     tradingPage.assetPicker.selectedNetworkFilterIcon('eth'),
                 ).toBeVisible();
@@ -103,7 +103,7 @@ test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
             });
 
             await test.step('Bitcoin Regtest account selection', async () => {
-                await tradingPage.assetPicker.filterSendReceiveByNetwork(regtestSymbol);
+                await tradingPage.assetPicker.filterByNetwork(regtestSymbol);
                 await expect(
                     tradingPage.assetPicker.selectedNetworkFilterIcon(regtestSymbol),
                 ).toBeVisible();

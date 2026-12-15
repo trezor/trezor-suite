@@ -2,9 +2,7 @@ import { type ReactElement } from 'react';
 
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { CardList } from '@trezor/components';
-
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
+import { CardList, Modal } from '@trezor/components';
 
 import { AssetDetailAccountIdentity } from './AssetDetailAccountIdentity';
 import { AssetDetailAssetDescription } from './AssetDetailAssetDescription';
@@ -27,12 +25,12 @@ export const AssetDetailAccountPickerModal = ({
     onClose,
     'data-testid': dataTestId,
 }: AssetDetailAccountPickerModalProps) => (
-    <AssetsModal
+    <Modal
+        width={600}
         heading={heading}
         description={<AssetDetailAssetDescription assetKey={assetKey} />}
-        onClose={onClose}
+        onCancel={onClose}
         maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
-        padding={16}
         data-testid={dataTestId}
     >
         <CardList>
@@ -45,5 +43,5 @@ export const AssetDetailAccountPickerModal = ({
                 </CardList.Item>
             ))}
         </CardList>
-    </AssetsModal>
+    </Modal>
 );

@@ -9,11 +9,10 @@ import {
 } from '@suite-common/assets';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { CardList } from '@trezor/components';
+import { CardList, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailAccountListItem } from './AssetDetailAccountListItem';
@@ -72,12 +71,12 @@ export const AssetDetailAccountsModal = ({
     };
 
     return (
-        <AssetsModal
+        <Modal
+            width={600}
             heading={heading ?? <Translation id="TR_ASSET_DETAIL_ACCOUNTS" />}
             description={<AssetDetailAssetDescription assetKey={assetKey} />}
-            onClose={onClose}
+            onCancel={onClose}
             maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
-            padding={16}
             data-testid={dataTestId}
         >
             <CardList>
@@ -91,6 +90,6 @@ export const AssetDetailAccountsModal = ({
                     />
                 ))}
             </CardList>
-        </AssetsModal>
+        </Modal>
     );
 };

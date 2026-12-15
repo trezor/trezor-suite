@@ -19,14 +19,13 @@ export class TradingAssetPicker {
     readonly openSellModal: Locator;
     readonly openBuyModal: Locator;
     readonly searchInput: Locator;
-    readonly networkFilterButton: Locator;
-    readonly sendReceiveNetworkFilterSelect: Locator;
+    readonly networkFilterSelect: Locator;
     readonly networkFilterOption = (tab: AssetPickerNetworkFilter | NetworkSymbol) =>
         this.page.getByTestId(`@asset-picker/search/filter/select-option/${tab}`);
+    readonly selectedNetworkFilter = (network: AssetPickerNetworkFilter | NetworkSymbol) =>
+        this.page.getByTestId(`@asset-picker/search/filter/select-option-value/${network}`);
     readonly selectedNetworkFilterIcon = (network: AssetPickerNetworkFilter | NetworkSymbol) =>
-        this.page
-            .getByTestId(`@asset-picker/search/filter/select-option-value/${network}`)
-            .locator('svg');
+        this.selectedNetworkFilter(network).locator('svg');
     readonly globalAddAccountButton: Locator;
 
     // buy and sell options
@@ -68,26 +67,19 @@ export class TradingAssetPicker {
         this.openSellModal = this.page.getByTestId('@trading/sell/asset-picker');
         this.openBuyModal = this.page.getByTestId('@trading/buy/asset-picker');
         this.searchInput = this.page.getByTestId('@asset-picker/search/input');
-        this.networkFilterButton = this.page.getByTestId('@asset-picker/search/filter');
-        this.sendReceiveNetworkFilterSelect = this.page.getByTestId(
-            '@asset-picker/search/filter/input',
-        );
+        this.networkFilterSelect = this.page.getByTestId('@asset-picker/search/filter/input');
         this.globalAddAccountButton = this.page.getByTestId('@global-send-receive/add-account');
     }
 
     @step()
     async filterByNetwork(networkFilter: AssetPickerNetworkFilter | NetworkSymbol) {
-        // use global retry helper since opening the dropdown is flaky in automation
-        await this.page.selectDropdownOptionWithRetry(
-            this.networkFilterButton,
-            this.networkFilterOption(networkFilter),
-        );
-    }
+        await this.networkFilterSelect.waitFor({ state: 'attached' });
+        if (await this.selectedNetworkFilter(networkFilter).isVisible()) {
+            return;
+        }
 
-    @step()
-    async filterSendReceiveByNetwork(networkFilter: AssetPickerNetworkFilter | NetworkSymbol) {
         await this.page.selectDropdownOptionWithRetry(
-            this.sendReceiveNetworkFilterSelect,
+            this.networkFilterSelect,
             this.networkFilterOption(networkFilter),
         );
     }

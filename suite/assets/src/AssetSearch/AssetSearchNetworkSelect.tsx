@@ -1,17 +1,20 @@
 import { Row, Select, Text } from '@trezor/components';
 
-import { type SearchAssetSelectConfig, useNetworkSelect } from './hooks/useNetworkSelect';
+import {
+    type AssetSearchSelectConfig,
+    useAssetSearchNetworkSelect,
+} from './useAssetSearchNetworkSelect';
 
-type SearchAssetNetworkSelectProps = {
-    selectConfig: SearchAssetSelectConfig;
+type AssetSearchNetworkSelectProps = {
+    selectConfig: AssetSearchSelectConfig;
     onMenuOpen?: () => void;
 };
 
-export const SearchAssetNetworkSelect = ({
+export const AssetSearchNetworkSelect = ({
     selectConfig,
     onMenuOpen,
-}: SearchAssetNetworkSelectProps) => {
-    const { options, selectedOption } = useNetworkSelect(selectConfig);
+}: AssetSearchNetworkSelectProps) => {
+    const { options, selectedOption } = useAssetSearchNetworkSelect(selectConfig);
     const dataTestIdBase = '@asset-picker/search';
 
     return (

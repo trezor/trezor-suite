@@ -1,12 +1,11 @@
 import { type RefObject, memo, useMemo } from 'react';
 
-import { useListScrollReset } from '@suite/assets';
+import { AssetSearch, useListScrollReset } from '@suite/assets';
 import { type TranslationKey, useTranslation } from '@suite/intl';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectEnabledNetworks } from '@suite-common/wallet-core';
 import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { SearchAsset } from '@trezor/product-components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectProtocolSendFormNetworkSymbol } from '#src/selectors/suite/protocolSelectors';
@@ -14,7 +13,7 @@ import { selectProtocolSendFormNetworkSymbol } from '#src/selectors/suite/protoc
 import { useNetworkFilter } from './hooks/useNetworkFilter';
 import { useSearchFilter } from './hooks/useSearchFilter';
 
-export type AssetSearchWithNetworkFilterProps = {
+export type GlobalSendReceiveAssetSearchProps = {
     placeholder: TranslationKey;
     listRef: RefObject<HTMLDivElement | null>;
     modal?: NonNullable<GlobalSendReceiveType>;
@@ -24,7 +23,7 @@ export type AssetSearchWithNetworkFilterProps = {
     shouldResetSearchOnNetworkChange?: boolean;
 };
 
-export const AssetSearchWithNetworkFilter = memo(function AssetSearchWithNetworkFilterInner({
+export const GlobalSendReceiveAssetSearch = memo(function GlobalSendReceiveAssetSearchInner({
     placeholder,
     listRef,
     modal,
@@ -32,7 +31,7 @@ export const AssetSearchWithNetworkFilter = memo(function AssetSearchWithNetwork
     onNetworkFilterChange,
     onNetworkFilterOpen,
     shouldResetSearchOnNetworkChange = true,
-}: AssetSearchWithNetworkFilterProps) {
+}: GlobalSendReceiveAssetSearchProps) {
     const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
 
     const [search, setSearch] = useSearchFilter();
@@ -48,7 +47,7 @@ export const AssetSearchWithNetworkFilter = memo(function AssetSearchWithNetwork
     const protocolSymbol = useSelector(selectProtocolSendFormNetworkSymbol);
 
     // Keep the protocol array stable for selectNetworkOptions and the option/icon memoization.
-    // useNetworkSelect depends on individual fields, so recreating selectConfig does not
+    // useAssetSearchNetworkSelect depends on individual fields, so recreating selectConfig does not
     // invalidate those caches by itself.
     const networks = useMemo(
         () => (protocolSymbol ? [protocolSymbol] : (providedNetworks ?? enabledNetworks)),
@@ -68,12 +67,11 @@ export const AssetSearchWithNetworkFilter = memo(function AssetSearchWithNetwork
                   setNetworkFilter(networkSymbol);
                   onNetworkFilterChange?.(networkSymbol);
               },
-              includeAllOption: !protocolSymbol,
-              allLabel: translationString('TR_ALL_NETWORKS'),
+              allNetworksLabel: protocolSymbol ? undefined : translationString('TR_ALL_NETWORKS'),
           };
 
     return (
-        <SearchAsset
+        <AssetSearch
             searchPlaceholder={translationString(placeholder)}
             search={search}
             setSearch={setSearch}

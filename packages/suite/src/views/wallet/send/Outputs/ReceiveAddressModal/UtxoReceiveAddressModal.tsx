@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 
+import { AssetSearch } from '@suite/assets';
 import { useTranslation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
 import { type Address as AddressType } from '@trezor/blockchain-link-types';
 import { Column, Modal, Text } from '@trezor/components';
-import { SearchAsset } from '@trezor/product-components';
 
 import { UtxoReceiveAddressList } from './UtxoReceiveAddressList';
 
@@ -48,7 +48,7 @@ export const UtxoReceiveAddressModal = ({
     return (
         <Modal heading="Receive address" onCancel={onCancel} onBackClick={onBackClick} width={600}>
             <Column gap={24}>
-                <SearchAsset
+                <AssetSearch
                     searchPlaceholder={translationString('TR_SEARCH')}
                     search={search}
                     setSearch={setSearch}

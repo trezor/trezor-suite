@@ -1,14 +1,14 @@
 import { memo, useCallback, useState } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { Column } from '@trezor/components';
+import { TradingAssetSearch } from '@suite/trading';
+import { Column, Modal } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
 import { useSearchFilter } from '#src/components/suite/asset-picker/hooks/useSearchFilter';
 import {
@@ -27,9 +27,6 @@ import { SellAssetRow } from './SellAssetRow';
 import { useBuildTradingAssetOptions } from './hooks/useBuildTradingAssetOptions';
 import { type UseUpdateFormInputProps, useUpdateFormInput } from './hooks/useUpdateFormInput';
 import { AssetListWrapper } from '../../TradingFormInputAssetPicker/AssetListWrapper/AssetListWrapper';
-import { AssetPickerSearchHeader } from '../../TradingFormInputAssetPicker/AssetPickerSearchHeader/AssetPickerSearchHeader';
-
-const MODAL_WIDTH = 480;
 
 const getAccountTestId = (account: AccountWithOptionalLabel) =>
     `@asset-picker/sell/option/${account.accountType}/${account.symbol}/${account.index}`;
@@ -145,21 +142,19 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     );
 
     return (
-        <AssetsModal
-            onClose={closeModal}
+        <Modal
+            onCancel={closeModal}
             heading={<Translation id={heading} />}
-            width={MODAL_WIDTH}
+            width={480}
+            padding={{ horizontal: 0, top: 16 }}
         >
-            <Column gap={16}>
-                <AssetPickerSearchHeader
-                    placeholder="TR_ASSET_PICKER_SEARCH_PLACEHOLDER"
+            <Column gap={8}>
+                <TradingAssetSearch
                     search={search}
                     setSearch={setSearch}
-                    networkFilter={networkFilter}
-                    setNetworkFilter={setNetworkFilter}
                     networks={networks}
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus
+                    selectedNetwork={networkFilter}
+                    onNetworkChange={setNetworkFilter}
                 />
 
                 <AssetListWrapper
@@ -169,6 +164,6 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
                     resetScrollTrigger={`${networkFilter}${search}${listItems.length}`}
                 />
             </Column>
-        </AssetsModal>
+        </Modal>
     );
 });

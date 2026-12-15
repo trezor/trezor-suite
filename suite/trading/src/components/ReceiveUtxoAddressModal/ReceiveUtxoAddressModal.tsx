@@ -5,12 +5,12 @@ import {
     type SelectAddressLabelsForAccountState,
     selectAddressLabelsForAccount,
 } from '@suite/address';
+import { AssetSearch } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { normalizeForSearch } from '@suite-common/suite-utils';
 import { type Account } from '@suite-common/wallet-types';
 import { type Address } from '@trezor/blockchain-link-types';
 import { Column, Modal } from '@trezor/components';
-import { SearchAsset } from '@trezor/product-components';
 
 import { ReceiveUtxoAddressList } from './ReceiveUtxoAddressList';
 import { useReceiveContext } from '../ReceiveContext/receiveContext';
@@ -68,7 +68,7 @@ export const ReceiveUtxoAddressModal = ({
             width={480}
         >
             <Column gap={24}>
-                <SearchAsset
+                <AssetSearch
                     searchPlaceholder={translationString('TR_SEARCH')}
                     search={search}
                     setSearch={setSearch}
