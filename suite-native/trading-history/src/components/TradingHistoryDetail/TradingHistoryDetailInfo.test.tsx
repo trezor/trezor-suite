@@ -3,6 +3,7 @@ import type { CryptoId } from 'invity-api';
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
 import { type TradingTransaction } from '@suite-common/trading';
+import { type BackendType } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { userEvent } from '@suite-native/test-utils';
 import {
@@ -27,12 +28,19 @@ jest.mock('@suite-native/clipboard', () => ({
 }));
 
 describe('TradingHistoryDetailInfo', () => {
-    const renderInfo = (trade?: TradingTransaction, isMevProtectionEnabled = true) =>
+    const renderInfo = (
+        trade?: TradingTransaction,
+        isMevProtectionEnabled = true,
+        ethBackendType?: BackendType,
+    ) =>
         renderWithTradingHistoryProvider(
             <TradingHistoryDetailInfo orderId={trade?.data.orderId ?? 'missing-order-id'} />,
             {
                 overrides: {
                     wallet: {
+                        blockchain: {
+                            [eth1NormalAccount.symbol]: { backends: { selected: ethBackendType } },
+                        },
                         settings: {
                             mevProtection: isMevProtectionEnabled,
                         },
@@ -233,6 +241,25 @@ describe('TradingHistoryDetailInfo', () => {
             },
         };
         const { getByTestId } = await renderInfo(trade, false);
+
+        expect(getByTestId('@trading/history/detail/info/mev-disabled')).toBeOnTheScreen();
+    });
+
+    it('shows disabled MEV protection when a custom RPC backend bypasses the MEV relay', async () => {
+        const exchangeTrade = getExchangeTrade({ status: 'SUCCESS' });
+        const trade = {
+            ...exchangeTrade,
+            sendAccountKey: eth1NormalAccount.key,
+            receiveAccountKey: btc1NormalAccount.key,
+            data: {
+                ...exchangeTrade.data,
+                ...mercuryoDexQuote,
+                send: 'ethereum' as CryptoId,
+                receive: 'bitcoin' as CryptoId,
+                status: 'SUCCESS' as const,
+            },
+        };
+        const { getByTestId } = await renderInfo(trade, true, 'evm-rpc');
 
         expect(getByTestId('@trading/history/detail/info/mev-disabled')).toBeOnTheScreen();
     });

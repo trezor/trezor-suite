@@ -12,7 +12,12 @@ import {
     useTradingAssets,
     useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    type BlockchainRootState,
+    selectIsMevProtectionEnabled,
+    selectIsMevRelayAvailable,
+} from '@suite-common/wallet-core';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { getTradeOperationData } from '@suite-native/trading-quote-utils';
 import { selectAccountLabelWithNetworkFallback } from '@suite-native/trading-state';
@@ -126,6 +131,11 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
     const provider = useTradingProviderByNameAndTradeType(trade?.data.exchange, trade?.tradeType);
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
+    const sendNetwork =
+        trade?.tradeType === 'exchange' ? cryptoIdToNetwork(trade.data.send) : undefined;
+    const isMevRelayAvailable = useSelector((state: BlockchainRootState) =>
+        sendNetwork ? selectIsMevRelayAvailable(state, sendNetwork.symbol) : false,
+    );
 
     const formatCryptoValue = useFormatCryptoValue();
     const { createAssetOptionFromCryptoId } = useTradingAssets();
@@ -147,8 +157,6 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
         operation.isToCrypto && minimumReceived
             ? formatCryptoValue(minimumReceived, operation.toCurrency)
             : undefined;
-    const sendNetwork =
-        trade.tradeType === 'exchange' ? cryptoIdToNetwork(trade.data.send) : undefined;
     const shouldShowMevProtection =
         isDex &&
         isMevProtectionFeatureEnabled &&
@@ -192,7 +200,9 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
     return {
         formattedMinimumReceived,
         getAsset,
-        isMevProtectionEnabled: shouldShowMevProtection ? isMevProtectionEnabled : undefined,
+        isMevProtectionEnabled: shouldShowMevProtection
+            ? isMevProtectionEnabled && isMevRelayAvailable
+            : undefined,
         payAsset,
         paymentMethod,
         placedAt: new Date(trade.date),

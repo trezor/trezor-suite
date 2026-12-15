@@ -14,11 +14,13 @@ import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type AccountsRootState,
+    type BlockchainRootState,
     type ExplorerState,
     type FiatRatesRootState,
     type SendRootState,
     type TransactionsRootState,
     type WalletSettingsRootState,
+    blockchainInitialState,
     explorerInitialState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
@@ -53,6 +55,7 @@ const createBaseTradingPreloadedState = (): TradingTestPreloadedState => ({
     suiteSyncData: initialSuiteSyncDataState,
     wallet: {
         ...getWalletState({ tradeType: 'buy' }),
+        blockchain: blockchainInitialState,
         transactions: transactionsInitialState,
         explorer: explorerInitialState,
     },
@@ -68,6 +71,7 @@ export type TradingTestPreloadedState = NetworksRootState &
     SuiteSyncDataRootState &
     TradingRootState &
     AccountsRootState &
+    BlockchainRootState &
     WalletSettingsRootState &
     FiatRatesRootState &
     SendRootState &
