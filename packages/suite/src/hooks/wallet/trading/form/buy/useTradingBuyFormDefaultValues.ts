@@ -13,7 +13,6 @@ import {
     regional,
     toTradingCountryCode,
     useTradingAssets,
-    useTradingCoins,
 } from '@suite-common/trading';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 
@@ -25,7 +24,6 @@ export const useTradingBuyFormDefaultValues = (
     buyCatalog: TradingBuyCatalog | undefined,
 ): TradingBuyFormDefaultValuesProps => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
-    const coins = useTradingCoins();
     const { createAssetOptionFromCryptoId } = useTradingAssets();
 
     const country = !isTorEnabled ? buyCatalog?.buyInfo.country : regional.UNKNOWN_COUNTRY;
@@ -40,13 +38,10 @@ export const useTradingBuyFormDefaultValues = (
         [subdivision],
     );
 
-    const defaultCrypto = useMemo(() => {
-        // coins is read via ref inside createAssetOptionFromCryptoId (stable callback);
-        // referencing it here keeps the linter active while ensuring recompute after API load.
-        void coins;
-
-        return createAssetOptionFromCryptoId(cryptoId);
-    }, [createAssetOptionFromCryptoId, cryptoId, coins]);
+    const defaultCrypto = useMemo(
+        () => createAssetOptionFromCryptoId(cryptoId),
+        [createAssetOptionFromCryptoId, cryptoId],
+    );
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const suggestedFiatCurrency = getSupportedFiatCurrencyWithFallback(baseCurrencyCode);

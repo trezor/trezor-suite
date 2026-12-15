@@ -1,6 +1,6 @@
 import { Translation } from '@suite/intl';
 
-import { TradingUnavailableCard } from './TradingUnavailableCard';
+import { TradingUnavailableCard } from '../TradingUnavailableCard';
 
 export const TradingDeviceCompromised = () => (
     <TradingUnavailableCard

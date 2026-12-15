@@ -19,7 +19,6 @@ import {
     selectTradingBuySelectedQuote,
     tradingBuyActions,
     useTradingBuyCatalogQuery,
-    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
@@ -33,7 +32,6 @@ import { useBuyQuotes } from './useBuyQuotes';
 import { useTradingBuyFormDefaultValues } from './useTradingBuyFormDefaultValues';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
 import { useTradingFiatValues } from '../common/useTradingFiatValues';
-import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
@@ -49,8 +47,7 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     const type = 'buy';
     const { dispatch } = useServices(injectDispatch);
 
-    const { data: buyCatalog, isPending: isBuyCatalogPending } = useTradingBuyCatalogQuery();
-    const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
+    const { data: buyCatalog } = useTradingBuyCatalogQuery();
     const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
     const savedFormValues = useSelector(selectTradingBuyFormValues);
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
@@ -73,12 +70,11 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     useTradingFiatValues(fiatTradingValuesParams);
 
     const { defaultValues } = useTradingBuyFormDefaultValues(defaultCryptoId, buyCatalog);
-    const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingBuyFormProps>({
         mode: 'onChange',
-        defaultValues: initialValues,
+        defaultValues: savedFormValues ?? defaultValues,
     });
-    const { formState, reset, setValue, getValues, control } = methods;
+    const { formState, setValue, control } = methods;
     // Watch only those values that are relevant in render function
     const [cryptoSelect, fiatInput, cryptoInput, currencySelect] = useWatch({
         control,
@@ -131,15 +127,6 @@ export const useTradingBuyForm = (): TradingBuyFormContextProps => {
     }, [receiveAddress]);
 
     useTradingClearStaleQuotes({ type, isAmountEmpty });
-
-    useTradingFormReset({
-        // The default asset needs the coin info and the country needs the buy catalog. A failed
-        // query still lets the form reset, to the defaults that need no catalog.
-        isInfoReady: !isBuyCatalogPending && !isInfoCatalogPending,
-        reset,
-        defaultValues: initialValues,
-        getPreservedValues: () => ({ receiveAddress: getValues('receiveAddress') }),
-    });
 
     return {
         type,

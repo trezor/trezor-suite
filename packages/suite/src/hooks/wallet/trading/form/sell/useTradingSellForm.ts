@@ -15,7 +15,6 @@ import {
     selectTradingSellIsLoading,
     selectTradingSendAccount,
     tradingSellActions,
-    useTradingInfoCatalogQuery,
     useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -32,7 +31,6 @@ import { useSellFormInputs } from './useSellFormInputs';
 import { useSellQuotes } from './useSellQuotes';
 import { useTradingSellFormDefaultValues } from './useTradingSellFormDefaultValues';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
-import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 
 export const useTradingSellForm = (): TradingSellFormContextProps => {
@@ -48,12 +46,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { dispatch } = useServices(injectDispatch);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const savedFormValues = useSelector(selectTradingSellFormValues);
-    const {
-        data: sellCatalog,
-        isLoading: isSellCatalogLoading,
-        isPending: isSellCatalogPending,
-    } = useTradingSellCatalogQuery();
-    const { isPending: isInfoCatalogPending } = useTradingInfoCatalogQuery();
+    const { data: sellCatalog } = useTradingSellCatalogQuery();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
@@ -73,12 +66,11 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         sellCatalog?.country,
         sellCatalog?.countrySubdivision,
     );
-    const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingSellFormProps>({
         mode: 'onChange',
-        defaultValues: initialValues,
+        defaultValues: savedFormValues ?? defaultValues,
     });
-    const { register, reset, control, formState, getValues } = methods;
+    const { register, control, formState, getValues } = methods;
     // Watch only those values that are relevant in the render function
     const [outputAmount, outputFiat, amountInCrypto] = useWatch({
         control,
@@ -111,8 +103,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         setShowReserveBanner,
     });
 
-    const isFormLoadingBase =
-        isSellCatalogLoading || formState.isSubmitting || isLoading || isComposing;
+    const isFormLoadingBase = formState.isSubmitting || isLoading || isComposing;
     const isFormInvalid = !(formIsValid && hasValues);
 
     useTradingAmountUnitSync({
@@ -160,13 +151,6 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     }, [register]);
 
     useTradingClearStaleQuotes({ type, isAmountEmpty });
-
-    useTradingFormReset({
-        // The default asset is built from the coin info, which can arrive after the sell catalog.
-        isInfoReady: !isSellCatalogPending && !isInfoCatalogPending,
-        reset,
-        defaultValues: initialValues,
-    });
 
     // Subscribe to blocks for Solana, since they are not fetched globally
     useSolanaSubscribeBlocks(account);
