@@ -23,6 +23,7 @@ import {
 import {
     type BluetoothDevice,
     type DeviceBatteryLevelChangeEvent,
+    type DeviceConnectionStatus,
     type DeviceConnectionStatusChangeEvent,
     type DevicePushNotificationEvent,
     type IsKnownDevice,
@@ -75,6 +76,20 @@ export type BluetoothManager = {
 
 export type BluetoothManagerDep = { bluetoothManager: BluetoothManager };
 
+// A device that failed to connect or pair keeps advertising and so never goes stale. Its error is
+// reset after a delay that doubles with each consecutive failure, which makes it connectable again
+// for auto-connect without a retry storm.
+const RETRY_INITIAL_DELAY_MS = 5_000;
+const RETRY_MAX_DELAY_MS = 60_000;
+
+const getRetryDelay = (failureCount: number) =>
+    Math.min(RETRY_INITIAL_DELAY_MS * 2 ** (failureCount - 1), RETRY_MAX_DELAY_MS);
+
+const isConnectionFailure = ({ type }: DeviceConnectionStatus) =>
+    type === 'connection-error' || type === 'pairing-canceled' || type === 'pairing-error';
+
+const PENDING_RETRY_STATUS = { type: 'connection-error', error: 'Connection failed' } as const;
+
 // CBError.Code.peerRemovedPairingInformation is missing from ble-plx's iOS enum.
 const PEER_REMOVED_PAIRING_INFORMATION: number = 14;
 
@@ -119,6 +134,11 @@ export const createBluetoothManager = (
     const readBuffer = readMessageBuffer();
     const connectedDevices = new Map<DeviceId, Connection>();
     let nearbyDevices: BluetoothDevice[] = [];
+    // Kept apart from nearby devices, which drop a device on a pairing failure.
+    const retryBackoffs = new Map<DeviceId, { failureCount: number; retryAt: number }>();
+    // Bumped by every status change of a device. A subscriber to nearby devices can change the
+    // status again before the previous status is published, e.g. by auto-connecting to the device.
+    const statusRevisions = new Map<DeviceId, number>();
     let removalTimer: TimerId | undefined;
     let scanQueue = Promise.resolve();
     // Bumped by every scan start and stop. A start still waiting in the queue, or the callback of a
@@ -127,6 +147,15 @@ export const createBluetoothManager = (
 
     const updateConnection = (event: DeviceConnectionStatusChangeEvent) => {
         const { deviceId, connectionStatus } = event;
+        if (isConnectionFailure(connectionStatus)) {
+            const failureCount = (retryBackoffs.get(deviceId)?.failureCount ?? 0) + 1;
+            retryBackoffs.set(deviceId, {
+                failureCount,
+                retryAt: Date.now() + getRetryDelay(failureCount),
+            });
+        } else if (connectionStatus.type === 'connected') {
+            retryBackoffs.delete(deviceId);
+        }
         if (
             connectionStatus.type === 'pairing-canceled' ||
             connectionStatus.type === 'pairing-error'
@@ -139,22 +168,43 @@ export const createBluetoothManager = (
                     : device,
             );
         }
-        connectionChanged.emit(event);
+        const revision = (statusRevisions.get(deviceId) ?? 0) + 1;
+        statusRevisions.set(deviceId, revision);
+        // Publish the advertisement with the status first, so a synchronous subscriber never sees
+        // the new status together with an outdated advertisement, e.g. from before pairing mode.
         nearbyChanged.emit(nearbyDevices);
+        // A status changed by a subscriber in the meantime is already published and stays current.
+        if (statusRevisions.get(deviceId) !== revision) return;
+
+        connectionChanged.emit(event);
+    };
+
+    const isRetryPending = (deviceId: DeviceId) => {
+        const backoff = retryBackoffs.get(deviceId);
+
+        return backoff !== undefined && Date.now() < backoff.retryAt;
     };
 
     const recordAdvertisement = (device: Device) => {
         const next = toBluetoothDevice(device);
         const index = nearbyDevices.findIndex(previous => previous.id === next.id);
         const previous = nearbyDevices[index];
-        if (previous) {
-            next.connectionStatus = previous.connectionStatus;
-            nearbyDevices[index] = next;
-            if (next.manufacturerData[0] === previous.manufacturerData[0]) return;
-        } else {
-            nearbyDevices.unshift(next);
+        if (!previous) {
+            // A device dropped after a failed pairing returns in error until its retry is due.
+            if (isRetryPending(next.id)) next.connectionStatus = PENDING_RETRY_STATUS;
+            nearbyDevices = [next, ...nearbyDevices];
+            nearbyChanged.emit(nearbyDevices);
+
+            return;
         }
-        nearbyChanged.emit(nearbyDevices);
+
+        next.connectionStatus = previous.connectionStatus;
+        nearbyDevices = nearbyDevices.map(nearby => (nearby.id === next.id ? next : nearby));
+        if (previous.connectionStatus.type === 'connection-error' && !isRetryPending(next.id)) {
+            updateConnection({ deviceId: next.id, connectionStatus: { type: 'disconnected' } });
+        } else if (next.manufacturerData[0] !== previous.manufacturerData[0]) {
+            nearbyChanged.emit(nearbyDevices);
+        }
     };
 
     const removeStaleDevices = () => {
@@ -165,6 +215,12 @@ export const createBluetoothManager = (
                 (type !== 'disconnected' && type !== 'connection-error') ||
                 lastUpdatedTimestamp > cutoff,
         );
+        // A device that is gone once its retry is due starts over when it comes back.
+        retryBackoffs.forEach((_, deviceId) => {
+            if (!isRetryPending(deviceId) && !remaining.some(device => device.id === deviceId)) {
+                retryBackoffs.delete(deviceId);
+            }
+        });
         if (remaining.length !== nearbyDevices.length) {
             nearbyDevices = remaining;
             nearbyChanged.emit(nearbyDevices);

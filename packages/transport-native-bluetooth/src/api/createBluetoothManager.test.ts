@@ -303,6 +303,134 @@ describe(createBluetoothManager.name, () => {
         expect(manager.getConnectedDeviceIds()).toEqual([]);
     });
 
+    describe('retry after a failed connection', () => {
+        const pairingMode = 'KQ8BAAYAAAA=';
+        const normalMode = 'KQ8AAAYAAAA=';
+
+        const setupAdvertising = async () => {
+            jest.useFakeTimers();
+            const context = setup();
+            const nearby: string[] = [];
+            context.manager.onNearbyDevicesChange(devices =>
+                nearby.push(devices.map(device => device.connectionStatus.type).join()),
+            );
+            await context.manager.startDeviceScan({
+                isKnownDevice: () => true,
+                onError: jest.fn(),
+            });
+            const advertise = (manufacturerData = normalMode) =>
+                context.native.startDeviceScan.mock.calls[0][2](null, {
+                    id: 'known',
+                    localName: null,
+                    manufacturerData,
+                });
+            const failConnection = async () => {
+                context.native.devices.mockRejectedValueOnce(new Error('Unavailable'));
+                await context.manager.connectDevice({ deviceId: 'known' });
+            };
+            // Advertises every second and returns the seconds until the device became connectable.
+            const secondsUntilConnectable = async () => {
+                for (let second = 1; second <= 120; second++) {
+                    await jest.advanceTimersByTimeAsync(1_000);
+                    advertise();
+                    if (nearby.at(-1) === 'disconnected') return second;
+                }
+            };
+            advertise();
+
+            return { ...context, nearby, advertise, failConnection, secondsUntilConnectable };
+        };
+
+        it('makes a device that keeps advertising connectable again after a backoff', async () => {
+            const { manager, statuses, nearby, failConnection, secondsUntilConnectable } =
+                await setupAdvertising();
+            await failConnection();
+            expect(statuses).toEqual(['connecting', 'connection-error']);
+            expect(nearby.at(-1)).toBe('connection-error');
+
+            expect(await secondsUntilConnectable()).toBe(5);
+            expect(statuses.at(-1)).toBe('disconnected');
+            await manager.stopDeviceScan();
+        });
+
+        it('doubles the backoff with each failure up to a minute and resets it after connecting', async () => {
+            const { manager, native, failConnection, secondsUntilConnectable } =
+                await setupAdvertising();
+            const delays: Array<number | undefined> = [];
+            for (let attempt = 0; attempt < 6; attempt++) {
+                await failConnection();
+                delays.push(await secondsUntilConnectable());
+            }
+            expect(delays).toEqual([5, 10, 20, 40, 60, 60]);
+
+            native.connectToDevice.mockResolvedValue(createDevice().device);
+            await manager.connectDevice({ deviceId: 'known' });
+            await failConnection();
+            expect(await secondsUntilConnectable()).toBe(5);
+            await manager.stopDeviceScan();
+        });
+
+        it('keeps a known device whose pairing failed in error until its retry is due', async () => {
+            const { manager, native, statuses, nearby, advertise, secondsUntilConnectable } =
+                await setupAdvertising();
+            const { device, writeWithResponse } = createDevice();
+            writeWithResponse.mockRejectedValue(new Error('Rejected'));
+            native.connectToDevice.mockResolvedValue(device);
+
+            await manager.connectDevice({ deviceId: 'known' });
+            expect(statuses.at(-1)).toBe('pairing-canceled');
+            expect(nearby.at(-1)).toBe('');
+            advertise();
+            expect(nearby.at(-1)).toBe('connection-error');
+            expect(await secondsUntilConnectable()).toBe(5);
+
+            await manager.connectDevice({ deviceId: 'known' });
+            advertise();
+            expect(await secondsUntilConnectable()).toBe(10);
+            await manager.stopDeviceScan();
+        });
+
+        it('publishes a switch to pairing mode before the device becomes connectable again', async () => {
+            const { manager, advertise, failConnection } = await setupAdvertising();
+            await failConnection();
+            for (let second = 0; second < 4; second++) {
+                await jest.advanceTimersByTimeAsync(1_000);
+                advertise();
+            }
+            const events: string[] = [];
+            manager.onNearbyDevicesChange(([device]) =>
+                events.push(
+                    `nearby:${device?.connectionStatus.type}:${device?.manufacturerData[0]}`,
+                ),
+            );
+            manager.onDeviceConnectionStatusChange(({ connectionStatus }) =>
+                events.push(connectionStatus.type),
+            );
+
+            await jest.advanceTimersByTimeAsync(1_000);
+            advertise(pairingMode);
+            expect(events).toEqual(['nearby:disconnected:1', 'disconnected']);
+            await manager.stopDeviceScan();
+        });
+
+        it('does not publish the expired error after a subscriber already connects again', async () => {
+            const { manager, native, statuses, failConnection, secondsUntilConnectable } =
+                await setupAdvertising();
+            await failConnection();
+            native.devices.mockReturnValueOnce(new Promise(() => {}));
+            // Auto-connect reacts to the device becoming connectable.
+            manager.onNearbyDevicesChange(([device]) => {
+                if (device?.connectionStatus.type === 'disconnected') {
+                    void manager.connectDevice({ deviceId: device.id });
+                }
+            });
+
+            await secondsUntilConnectable();
+            expect(statuses).toEqual(['connecting', 'connection-error', 'connecting']);
+            await manager.stopDeviceScan();
+        });
+    });
+
     it('distinguishes a removed pairing from failure to discover characteristics', async () => {
         const { manager, native, statuses } = setup();
         native.devices.mockRejectedValueOnce(Object.assign(new Error(), { iosErrorCode: 14 }));
