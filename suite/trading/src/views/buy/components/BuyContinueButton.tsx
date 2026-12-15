@@ -1,14 +1,18 @@
+import { useSelector } from 'react-redux';
+
 import { Translation } from '@suite/intl';
 import { useTradingBuyCatalogQuery } from '@suite-common/trading';
 import { Button } from '@trezor/components';
 
 import { useReceiveContext } from '../../../components/ReceiveContext/receiveContext';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
-import { selectBuyFormIsReceiveAddressMissing } from '../state/buyFormReceiveSelectors';
+import {
+    type BuyFormReceiveSelectorState,
+    selectBuyFormIsReceiveAddressMissing,
+} from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
     const { data: buyCatalog } = useTradingBuyCatalogQuery();
-    const isReceiveAddressMissing = useBuyFormSelector(state =>
+    const isReceiveAddressMissing = useSelector((state: BuyFormReceiveSelectorState) =>
         selectBuyFormIsReceiveAddressMissing(state, buyCatalog?.buyInfo),
     );
 

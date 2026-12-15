@@ -1,4 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import {
+    type BuyFormSelectorState,
     cryptoIdToNetworkAndContractAddress,
     selectBuyFormCountry,
     selectBuyFormCryptoId,
@@ -8,14 +11,15 @@ import {
 } from '@suite-common/trading';
 
 import { OtcBanner } from '../../../components/OtcBanner/OtcBanner';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 export const BuyOtcBanner = () => {
-    const fiatAmount = useBuyFormSelector(selectBuyFormOtcFiatAmount);
-    const fiatCurrency = useBuyFormSelector(selectBuyFormOtcFiatCurrency);
+    const fiatAmount = useSelector(selectBuyFormOtcFiatAmount);
+    const fiatCurrency = useSelector(selectBuyFormOtcFiatCurrency);
     const { data: buyCatalog } = useTradingBuyCatalogQuery();
-    const country = useBuyFormSelector(state => selectBuyFormCountry(state, buyCatalog?.buyInfo));
-    const cryptoId = useBuyFormSelector(selectBuyFormCryptoId);
+    const country = useSelector((state: BuyFormSelectorState) =>
+        selectBuyFormCountry(state, buyCatalog?.buyInfo),
+    );
+    const cryptoId = useSelector(selectBuyFormCryptoId);
 
     const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(cryptoId);
 

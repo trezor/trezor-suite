@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { selectLanguage } from '@suite/settings';
 import {
+    type BuyFormSelectorState,
     selectBuyFormAmountError,
     selectBuyFormBaseCurrencyAmount,
     selectBuyFormBaseCurrencyRateTicker,
@@ -10,17 +13,18 @@ import { selectBaseCurrency, selectIsBaseCurrencyInSats } from '@suite-common/wa
 import { BaseCurrencyAmountInput } from '../../../components/BaseCurrencyAmountInput/BaseCurrencyAmountInput';
 import { useBaseCurrencyRate } from '../../../hooks/useBaseCurrencyRate';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 export const BuyBaseCurrencyAmountField = () => {
-    const locale = useBuyFormSelector(selectLanguage);
-    const baseCurrency = useBuyFormSelector(selectBaseCurrency);
-    const isBaseCurrencyInSats = useBuyFormSelector(selectIsBaseCurrencyInSats);
-    const value = useBuyFormSelector(selectBuyFormBaseCurrencyAmount);
-    const rateTicker = useBuyFormSelector(selectBuyFormBaseCurrencyRateTicker);
+    const locale = useSelector(selectLanguage);
+    const baseCurrency = useSelector(selectBaseCurrency);
+    const isBaseCurrencyInSats = useSelector(selectIsBaseCurrencyInSats);
+    const value = useSelector(selectBuyFormBaseCurrencyAmount);
+    const rateTicker = useSelector(selectBuyFormBaseCurrencyRateTicker);
     const rate = useBaseCurrencyRate(rateTicker);
-    const amountError = useBuyFormSelector(selectBuyFormAmountError);
-    const isLoading = useBuyFormSelector(state => selectBuyFormIsAmountLoading(state, 'crypto'));
+    const amountError = useSelector(selectBuyFormAmountError);
+    const isLoading = useSelector((state: BuyFormSelectorState) =>
+        selectBuyFormIsAmountLoading(state, 'crypto'),
+    );
     const { changeBaseCurrencyAmount } = useBuyFormActions();
 
     return (

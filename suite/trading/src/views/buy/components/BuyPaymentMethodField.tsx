@@ -1,4 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import {
+    type BuyFormSelectorState,
     selectBuyFormIsFetchingQuotes,
     selectBuyFormPaymentMethod,
     selectTradingPaymentMethodsByType,
@@ -6,14 +9,13 @@ import {
 
 import { PaymentMethodSelect } from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormSelector } from '../hooks/useBuyFormSelector';
 
 export const BuyPaymentMethodField = () => {
-    const paymentMethod = useBuyFormSelector(selectBuyFormPaymentMethod);
-    const paymentMethods = useBuyFormSelector(state =>
+    const paymentMethod = useSelector(selectBuyFormPaymentMethod);
+    const paymentMethods = useSelector((state: BuyFormSelectorState) =>
         selectTradingPaymentMethodsByType(state, 'buy'),
     );
-    const isFetchingQuotes = useBuyFormSelector(selectBuyFormIsFetchingQuotes);
+    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
     const { changePaymentMethod } = useBuyFormActions();
 
     if (!paymentMethods || paymentMethods.length === 0) {
