@@ -224,6 +224,8 @@ import { NostrEventSignature, NostrGetPubkey, NostrPubkey, NostrSignEvent } from
 import { RippleAddress, RippleGetAddress, RippleSignTx, RippleSignedTx } from './messages-ripple';
 import {
     SolanaAddress,
+    SolanaBlockhash,
+    SolanaBlockhashRequest,
     SolanaGetAddress,
     SolanaGetPublicKey,
     SolanaMessageSignature,
@@ -535,6 +537,8 @@ export const MessageType = Type.Object(
         SolanaGetAddress,
         SolanaAddress,
         SolanaSignTx,
+        SolanaBlockhashRequest,
+        SolanaBlockhash,
         SolanaTxSignature,
         SolanaSignMessage,
         SolanaMessageSignature,
@@ -735,6 +739,7 @@ export type WireInMessage =
     | 'SolanaGetPublicKey'
     | 'SolanaGetAddress'
     | 'SolanaSignTx'
+    | 'SolanaBlockhash'
     | 'SolanaSignMessage'
     | 'SolanaVerifyMessage'
     | 'StellarGetAddress'
@@ -860,6 +865,7 @@ export type WireOutMessage =
     | 'RippleSignedTx'
     | 'SolanaPublicKey'
     | 'SolanaAddress'
+    | 'SolanaBlockhashRequest'
     | 'SolanaTxSignature'
     | 'SolanaMessageSignature'
     | 'StellarAddress'
