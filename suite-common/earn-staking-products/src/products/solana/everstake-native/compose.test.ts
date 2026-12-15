@@ -11,10 +11,10 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { SolanaTxMeta, TransactionShim } from '@trezor/network-solana/types';
 import { ok } from '@trezor/type-utils';
 
-import { composeSolanaStep } from './compose';
-import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_LIMITS } from './everstake-native/limits';
-import type { SolanaStepPayload } from './types';
-import type { SolanaKitBlockchainDep, SolanaRuntime } from '../../kits/solana/types';
+import { composeSolanaEverstakeNativeStep } from './compose';
+import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_LIMITS } from './limits';
+import type { SolanaKitBlockchainDep, SolanaRuntime } from '../../../kits/solana/types';
+import type { SolanaStepPayload } from '../types';
 
 const DESCRIPTOR = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
 const VALIDATOR = '9QU2QSxhb24FUX3Tu2FpczXjpK3VYrvRudywSZaM29mF';
@@ -111,7 +111,7 @@ const createDeps = () => {
 };
 
 const compose = (payload: SolanaStepPayload) =>
-    composeSolanaStep(
+    composeSolanaEverstakeNativeStep(
         {
             account,
             plan: mockStakingPlan({ operation: payload.kind }),
@@ -129,7 +129,7 @@ const compose = (payload: SolanaStepPayload) =>
         createDeps(),
     );
 
-describe('composeSolanaStep', () => {
+describe('composeSolanaEverstakeNativeStep', () => {
     it('composes a stake with its amount as the output to the account', async () => {
         const amount = stakingAmountSchema.parse('1000000000');
 

@@ -9,9 +9,9 @@ import {
 import { mockStakingAccount, mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { createSolanaEverstakeNativeProductDescriptor } from './everstake-native/descriptor';
-import { planSolanaOperation } from './plan';
-import { everstakeProvider } from '../../providers/everstake';
+import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
+import { planSolanaEverstakeNativeOperation } from './plan';
+import { everstakeProvider } from '../../../providers/everstake';
 
 const VALIDATOR = '9QU2QSxhb24FUX3Tu2FpczXjpK3VYrvRudywSZaM29mF';
 
@@ -46,7 +46,7 @@ const position = mockStakingPosition({
 });
 
 const plan = (overrides: Partial<PlanOperationParams>) =>
-    planSolanaOperation({
+    planSolanaEverstakeNativeOperation({
         descriptor,
         validator: VALIDATOR,
         account: mockStakingAccount({ symbol: asNetworkSymbol('sol') }),
@@ -58,7 +58,7 @@ const plan = (overrides: Partial<PlanOperationParams>) =>
         ...overrides,
     });
 
-describe('planSolanaOperation', () => {
+describe('planSolanaEverstakeNativeOperation', () => {
     it('plans a stake as one step delegated to the validator', async () => {
         const planned = await plan({ operation: 'stake' });
 

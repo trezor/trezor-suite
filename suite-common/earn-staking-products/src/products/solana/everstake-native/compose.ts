@@ -7,13 +7,13 @@ import type {
 } from '@suite-common/earn-staking-common';
 
 import { type CreateSolanaStepBuildParams, createSolanaStepBuild } from './build';
-import { type SolanaStepPayload, parseSolanaStepPayload } from './types';
-import { composeSolanaTransaction } from '../../kits/solana/compose';
-import { type SolanaKitBlockchainDep, parseSolanaUnsignedTx } from '../../kits/solana/types';
-import { withMaxStakeAmounts } from '../../utils/getMaxStakeAmount';
-import { ZERO_STAKING_AMOUNT } from '../../utils/stakingAmounts';
+import { composeSolanaTransaction } from '../../../kits/solana/compose';
+import { type SolanaKitBlockchainDep, parseSolanaUnsignedTx } from '../../../kits/solana/types';
+import { withMaxStakeAmounts } from '../../../utils/getMaxStakeAmount';
+import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
+import { type SolanaStepPayload, parseSolanaStepPayload } from '../types';
 
-export type ComposeSolanaStepParams = ComposeStepParams &
+export type ComposeSolanaEverstakeNativeStepParams = ComposeStepParams &
     Pick<CreateSolanaStepBuildParams, 'validator' | 'voteAccounts' | 'sdkSource'> & {
         limits: StakingProductLimits;
     };
@@ -23,8 +23,15 @@ export type ComposeSolanaStepParams = ComposeStepParams &
 const getSpentFromBalance = (payload: SolanaStepPayload) =>
     payload.kind === 'stake' ? payload.amount : ZERO_STAKING_AMOUNT;
 
-export const composeSolanaStep = async (
-    { account, step, validator, voteAccounts, sdkSource, limits }: ComposeSolanaStepParams,
+export const composeSolanaEverstakeNativeStep = async (
+    {
+        account,
+        step,
+        validator,
+        voteAccounts,
+        sdkSource,
+        limits,
+    }: ComposeSolanaEverstakeNativeStepParams,
     deps: SolanaKitBlockchainDep,
 ): Promise<ComposedStakingStep> => {
     const payload = parseSolanaStepPayload(step);

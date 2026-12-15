@@ -5,7 +5,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { Connection, PrepareStakeSolTxResponse } from '@trezor/network-solana/types';
 
 import { createSolanaStepBuild, toSolanaAmount } from './build';
-import type { SolanaRuntime } from '../../kits/solana/types';
+import type { SolanaRuntime } from '../../../kits/solana/types';
 
 const DESCRIPTOR = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
 const VALIDATOR = '9QU2QSxhb24FUX3Tu2FpczXjpK3VYrvRudywSZaM29mF';

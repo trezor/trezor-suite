@@ -14,9 +14,9 @@ import {
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { type SolanaStepPayload } from './types';
-import { getSolanaUnstakeSplit } from './utils';
-import { isPositiveStakingAmount } from '../../utils/stakingAmounts';
+import { isPositiveStakingAmount } from '../../../utils/stakingAmounts';
+import { type SolanaStepPayload } from '../types';
+import { getSolanaUnstakeSplit } from '../utils';
 
 const toStep = (
     payload: SolanaStepPayload,
@@ -32,19 +32,19 @@ const toStep = (
 const getStakeAccounts = (position: StakingPosition | null): readonly SolanaStakeAccount[] =>
     position?.details?.kind === 'solana-stake-accounts' ? position.details.stakeAccounts : [];
 
-export type PlanSolanaOperationParams = PlanOperationParams & {
+export type PlanSolanaEverstakeNativeOperationParams = PlanOperationParams & {
     descriptor: StakingProductDescriptor;
     /** The vote account the product delegates to. */
     validator: string;
 };
 
-export const planSolanaOperation = ({
+export const planSolanaEverstakeNativeOperation = ({
     descriptor,
     validator,
     operation,
     amount,
     position,
-}: PlanSolanaOperationParams): Promise<StakingPlan> => {
+}: PlanSolanaEverstakeNativeOperationParams): Promise<StakingPlan> => {
     const validatorTarget: StakingPlanTarget = {
         address: validator,
         providerId: descriptor.providerId,

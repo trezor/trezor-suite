@@ -2,8 +2,8 @@ import type { StakingAccount, StakingAmount } from '@suite-common/earn-staking-c
 import { SOLANA_DECIMALS } from '@trezor/network-solana/constants';
 import { BigNumber } from '@trezor/utils';
 
-import type { SolanaStepPayload } from './types';
-import type { SolanaStakingBuild } from '../../kits/solana/types';
+import type { SolanaStakingBuild } from '../../../kits/solana/types';
+import type { SolanaStepPayload } from '../types';
 
 // The runtime takes the amount in SOL, as the forms handed it over; the shift loses nothing.
 export const toSolanaAmount = (lamports: StakingAmount): string =>

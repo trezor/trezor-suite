@@ -12,16 +12,16 @@ import type {
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
+import { getSolanaEverstakeNativeProductAmountBounds } from './amountBounds';
+import { broadcastSolanaEverstakeNativeStep } from './broadcast';
+import { composeSolanaEverstakeNativeStep } from './compose';
+import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
+import { planSolanaEverstakeNativeOperation } from './plan';
+import { signSolanaEverstakeNativeStep } from './sign';
 import type { SolanaKitDeps } from '../../../kits/solana/types';
-import { broadcastSolanaStep } from '../broadcast';
-import { composeSolanaStep } from '../compose';
-import { planSolanaOperation } from '../plan';
 import { getSolanaProductPosition } from '../position';
 import { type SolanaProductInfoDeps, fetchSolanaProductInfo } from '../productInfo';
-import { signSolanaStep } from '../sign';
 import { getSolanaProductTransactions } from '../utils';
-import { getSolanaEverstakeNativeProductAmountBounds } from './amountBounds';
-import { createSolanaEverstakeNativeProductDescriptor } from './descriptor';
 
 export type SolanaEverstakeNativeProductDeps = SolanaProductInfoDeps & SolanaKitDeps;
 
@@ -70,18 +70,19 @@ export const createSolanaEverstakeNativeProduct = ({
         getSolanaEverstakeNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
     const planOperation = (params: PlanOperationParams) =>
-        planSolanaOperation({ ...params, descriptor, validator });
+        planSolanaEverstakeNativeOperation({ ...params, descriptor, validator });
 
     const composeStep = (params: ComposeStepParams) =>
-        composeSolanaStep(
+        composeSolanaEverstakeNativeStep(
             { ...params, validator, voteAccounts, sdkSource, limits: descriptor.limits },
             deps,
         );
 
     const signStep = (params: SignStepParams) =>
-        signSolanaStep({ ...params, validator, voteAccounts, sdkSource }, deps);
+        signSolanaEverstakeNativeStep({ ...params, validator, voteAccounts, sdkSource }, deps);
 
-    const broadcastStep = (params: BroadcastStepParams) => broadcastSolanaStep(params, deps);
+    const broadcastStep = (params: BroadcastStepParams) =>
+        broadcastSolanaEverstakeNativeStep(params, deps);
 
     return {
         descriptor,

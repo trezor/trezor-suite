@@ -1,25 +1,23 @@
 import type { SignStepParams, SignedStakingStep } from '@suite-common/earn-staking-common';
 
 import { type CreateSolanaStepBuildParams, createSolanaStepBuild } from './build';
-import { parseSolanaStepPayload } from './types';
-import { signSolanaTransaction } from '../../kits/solana/sign';
-import type { SolanaKitDeps } from '../../kits/solana/types';
+import { signSolanaTransaction } from '../../../kits/solana/sign';
+import type { SolanaKitDeps } from '../../../kits/solana/types';
+import { parseSolanaStepPayload } from '../types';
 
-export type SignSolanaStepParams = SignStepParams &
+export type SignSolanaEverstakeNativeStepParams = SignStepParams &
     Pick<CreateSolanaStepBuildParams, 'validator' | 'voteAccounts' | 'sdkSource'>;
 
-export const signSolanaStep = (
+export const signSolanaEverstakeNativeStep = (
     {
         account,
         step,
         composedStep,
-        device,
-        chunkify,
-        isCancelled,
+        runOnDevice,
         validator,
         voteAccounts,
         sdkSource,
-    }: SignSolanaStepParams,
+    }: SignSolanaEverstakeNativeStepParams,
     deps: SolanaKitDeps,
 ): Promise<SignedStakingStep> =>
     signSolanaTransaction(
@@ -33,9 +31,7 @@ export const signSolanaStep = (
                 sdkSource,
             }),
             composedStep,
-            device,
-            chunkify,
-            isCancelled,
+            runOnDevice,
         },
         deps,
     );

@@ -3,12 +3,12 @@ import type {
     StakingBroadcastResult,
 } from '@suite-common/earn-staking-common';
 
-import { SOLANA_STAKE_OPERATION_BY_STEP_KIND } from './constants';
-import { parseSolanaStepPayload } from './types';
-import { broadcastSolanaTransaction } from '../../kits/solana/broadcast';
-import type { SolanaKitBlockchainDep } from '../../kits/solana/types';
+import { broadcastSolanaTransaction } from '../../../kits/solana/broadcast';
+import type { SolanaKitBlockchainDep } from '../../../kits/solana/types';
+import { SOLANA_STAKE_OPERATION_BY_STEP_KIND } from '../constants';
+import { parseSolanaStepPayload } from '../types';
 
-export const broadcastSolanaStep = (
+export const broadcastSolanaEverstakeNativeStep = (
     { account, step, composedStep, signedStep, isMevProtectionEnabled }: BroadcastStepParams,
     deps: SolanaKitBlockchainDep,
 ): Promise<StakingBroadcastResult> =>

@@ -11,9 +11,9 @@ import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-inject
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { ok } from '@trezor/type-utils';
 
-import { broadcastSolanaStep } from './broadcast';
-import type { SolanaStepPayload } from './types';
-import { type SolanaKitBlockchainDep, solanaUnsignedTxSchema } from '../../kits/solana/types';
+import { broadcastSolanaEverstakeNativeStep } from './broadcast';
+import { type SolanaKitBlockchainDep, solanaUnsignedTxSchema } from '../../../kits/solana/types';
+import type { SolanaStepPayload } from '../types';
 
 const DESCRIPTOR = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
 
@@ -50,7 +50,7 @@ const createDeps = () => {
 };
 
 const broadcast = (payload: SolanaStepPayload) =>
-    broadcastSolanaStep(
+    broadcastSolanaEverstakeNativeStep(
         {
             account,
             plan: mockStakingPlan({ operation: payload.kind }),
@@ -68,7 +68,7 @@ const broadcast = (payload: SolanaStepPayload) =>
         createDeps(),
     );
 
-describe('broadcastSolanaStep', () => {
+describe('broadcastSolanaEverstakeNativeStep', () => {
     it('reports a withdrawal as the claim the backend names it', async () => {
         const { txid, pendingTransaction } = await broadcast({
             kind: 'withdraw',
