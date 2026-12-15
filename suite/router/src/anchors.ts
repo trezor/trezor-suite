@@ -37,6 +37,7 @@ export const SettingsAnchor = {
     NetworkReserve: '@general-settings/network-reserve',
     DustPhishing: '@general-settings/dust-phishing',
     DustPhishingThreshold: '@general-settings/dust-phishing-threshold',
+    TradeHistory: '@general-settings/trade-history',
     GapLimit: '@general-settings/gap-limit',
 
     BackupFailed: '@device-settings/backup-failed',

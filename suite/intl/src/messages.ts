@@ -3360,6 +3360,22 @@ export const messages = defineMessages({
         defaultMessage: 'Advanced',
         id: 'TR_SETTINGS_ADVANCED',
     },
+    TR_SETTINGS_TRADING: {
+        defaultMessage: 'Trading',
+        id: 'TR_SETTINGS_TRADING',
+    },
+    TR_SETTINGS_TRADE_HISTORY: {
+        defaultMessage: 'Trade history',
+        id: 'TR_SETTINGS_TRADE_HISTORY',
+    },
+    TR_SETTINGS_TRADE_HISTORY_DESCRIPTION: {
+        defaultMessage: 'Download a record of all your trades, including swap, buy and sell.',
+        id: 'TR_SETTINGS_TRADE_HISTORY_DESCRIPTION',
+    },
+    TR_SETTINGS_TRADE_HISTORY_EXPORT_BUTTON: {
+        defaultMessage: 'Export history',
+        id: 'TR_SETTINGS_TRADE_HISTORY_EXPORT_BUTTON',
+    },
     TR_DUST_PHISHING_PROTECTION: {
         defaultMessage: 'Dust phishing protection',
         id: 'TR_DUST_PHISHING_PROTECTION',
