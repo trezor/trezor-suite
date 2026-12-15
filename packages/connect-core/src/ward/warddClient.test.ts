@@ -1,19 +1,17 @@
-import { hmac } from '@noble/hashes/hmac.js';
-import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js';
 import { mkdtempSync } from 'fs';
 import net from 'net';
 import os from 'os';
 import path from 'path';
 
-import { WarddClient, WarddError, stripAbsent } from './warddClient';
+import {
+    RELAY_PROOF_CLIENT,
+    RELAY_PROOF_WARDD,
+    RELAY_PROTOCOL_VERSION,
+    relayProof,
+} from '@trezor/ward-core';
 
-const proof = (token: string, tag: string, cn: Uint8Array, sn: Uint8Array) =>
-    hmac(
-        sha256,
-        new TextEncoder().encode(token),
-        new Uint8Array([...new TextEncoder().encode(tag), ...cn, ...sn]),
-    );
+import { WarddClient, WarddError, stripAbsent } from './warddClient';
 
 // A scripted wardd holding the token 'good'; `impostor` answers hello without knowing it.
 const startWardd = async ({ impostor = false } = {}) => {
@@ -41,14 +39,18 @@ const startWardd = async ({ impostor = false } = {}) => {
             if (method === 'hello') {
                 const cn = hexToBytes(params.nonce);
                 const sn = randomBytes(32);
-                expected = bytesToHex(proof('good', 'WARD RELAY v1 client', cn, sn));
+                expected = bytesToHex(relayProof('good', RELAY_PROOF_CLIENT, cn, sn));
                 const mine = impostor
                     ? randomBytes(32)
-                    : proof('good', 'WARD RELAY v1 wardd', cn, sn);
+                    : relayProof('good', RELAY_PROOF_WARDD, cn, sn);
 
                 return send({
                     id,
-                    result: { version: '1.0', nonce: bytesToHex(sn), proof: bytesToHex(mine) },
+                    result: {
+                        version: RELAY_PROTOCOL_VERSION,
+                        nonce: bytesToHex(sn),
+                        proof: bytesToHex(mine),
+                    },
                 });
             }
             if (method === 'auth') {
@@ -107,7 +109,7 @@ describe('WarddClient', () => {
         const client = await WarddClient.connect({ socket: wardd.socket, token: 'good' });
         expect(wardd.received.map(f => f.method)).toEqual(['hello', 'auth']);
         expect(JSON.stringify(wardd.received)).not.toContain('good');
-        expect(wardd.received[0].params.version).toBe('1.0');
+        expect(wardd.received[0].params.version).toBe(RELAY_PROTOCOL_VERSION);
         client.close();
         // A wrong token fails wardd's proof before the client says anything more.
         await expect(WarddClient.connect({ socket: wardd.socket, token: 'bad' })).rejects.toThrow(

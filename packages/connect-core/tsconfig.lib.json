@@ -35,6 +35,7 @@
         { "path": "../utxo-lib" },
         { "path": "../eslint" },
         { "path": "../requirements" },
-        { "path": "../trezor-user-env-link" }
+        { "path": "../trezor-user-env-link" },
+        { "path": "../ward-core" }
     ]
 }
