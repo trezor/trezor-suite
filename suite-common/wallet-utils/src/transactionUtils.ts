@@ -8,11 +8,8 @@ import {
     type AccountKey,
     type ChainedTransactions,
     type FormState,
-    type RatesByTimestamps,
-    type Timestamp,
-    asBaseCurrencyAmount,
 } from '@suite-common/wallet-types';
-import type { BaseCurrencyCode, TokenStandard } from '@trezor/blockchain-link-types';
+import type { TokenStandard } from '@trezor/blockchain-link-types';
 import {
     type AccountAddress,
     type AccountTransaction,
@@ -40,8 +37,6 @@ import { type Branded } from '@trezor/type-utils';
 import { BigNumber, arrayPartition, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from './amountUtils';
-import { toFiatCurrency } from './fiatConverterUtils';
-import { getFiatRateKey, roundTimestampToNearestPastHour } from './fiatRatesUtils';
 import { getMyInputsFromTransaction } from './getMyInputsFromTransaction';
 
 export const sortByBlockHeight = (a: { blockHeight?: number }, b: { blockHeight?: number }) => {
@@ -398,30 +393,44 @@ export type GroupedTransactionsByDate<
  *
  * @param {T[]} transactions
  */
+/**
+ * Groups transactions that already are in the order to show them in, and keeps that order.
+ * Transactions of several networks have to come this way: their block heights do not compare.
+ */
+export const groupSortedTransactionsByDate = <
+    T extends WalletAccountTransaction = WalletAccountTransaction,
+>(
+    transactions: readonly T[],
+    groupBy: 'day' | 'month' = 'day',
+): GroupedTransactionsByDate<T> =>
+    transactions.reduce<GroupedTransactionsByDate<T>>((r, item) => {
+        // pending txs are grouped as 'no-blocktime' only if blockTime is unavailable (otherwise sorted by blockTime)
+        const key = getTransactionDateGroupKey(item, groupBy);
+        const group = r[key];
+        if (group) {
+            group.push(item);
+        } else {
+            r[key] = [item];
+        }
+
+        return r;
+    }, {});
+
 export const groupTransactionsByDate = <
     T extends WalletAccountTransaction = WalletAccountTransaction,
 >(
     transactions: T[],
     groupBy: 'day' | 'month' = 'day',
 ): GroupedTransactionsByDate<T> =>
-    // Note: We should use ts-belt for sorting this array but currently, there can be undefined inside
-    // Built-in sort doesn't include undefined elements but ts-belt does so there will be some refactoring involved.
-    [...transactions]
-        // There could be some undefined/null in array, not sure how it happens. Maybe related to pagination?
-        .filter(transaction => !!transaction)
-        .sort(sortByBlockHeight)
-        .reduce<GroupedTransactionsByDate<T>>((r, item) => {
-            // pending txs are grouped as 'no-blocktime' only if blockTime is unavailable (otherwise sorted by blockTime)
-            const key = getTransactionDateGroupKey(item, groupBy);
-            const group = r[key];
-            if (group) {
-                group.push(item);
-            } else {
-                r[key] = [item];
-            }
-
-            return r;
-        }, {});
+    groupSortedTransactionsByDate(
+        // Note: We should use ts-belt for sorting this array but currently, there can be undefined inside
+        // Built-in sort doesn't include undefined elements but ts-belt does so there will be some refactoring involved.
+        [...transactions]
+            // There could be some undefined/null in array, not sure how it happens. Maybe related to pagination?
+            .filter(transaction => !!transaction)
+            .sort(sortByBlockHeight),
+        groupBy,
+    );
 
 export const groupJointTransactions = (transactions: WalletAccountTransaction[]) =>
     transactions
@@ -563,99 +572,6 @@ export const sumTransactions = (transactions: WalletAccountTransaction[]) => {
     });
 
     return totalAmount;
-};
-
-export const sumTransactionsFiat = (
-    transactions: WalletAccountTransaction[],
-    fiatCurrency: BaseCurrencyCode,
-    historicFiatRates: RatesByTimestamps | undefined,
-) => {
-    let totalAmount = new BigNumber(0);
-    transactions.forEach(tx => {
-        const amount = formatNetworkAmount(tx.amount, tx.symbol);
-        const fee = formatNetworkAmount(tx.fee, tx.symbol);
-
-        const fiatRateKey = getFiatRateKey(tx.symbol, fiatCurrency);
-        const roundedTimestamp = roundTimestampToNearestPastHour(tx.blockTime as Timestamp);
-        const historicRate = historicFiatRates?.[fiatRateKey]?.[roundedTimestamp];
-
-        if (tx.type === 'self') {
-            const cardanoWithdrawal = formatCardanoWithdrawal(tx);
-            if (cardanoWithdrawal) {
-                totalAmount = totalAmount.plus(
-                    toFiatCurrency({ amount: cardanoWithdrawal, rate: historicRate }) ?? 0,
-                );
-            }
-
-            const cardanoDeposit = formatCardanoDeposit(tx);
-            if (cardanoDeposit) {
-                const depositFiat =
-                    toFiatCurrency({ amount: cardanoDeposit, rate: historicRate }) ?? 0;
-
-                totalAmount = isCardanoDepositRefunded(tx)
-                    ? totalAmount.plus(depositFiat)
-                    : totalAmount.minus(depositFiat);
-            }
-        }
-
-        if (tx.tokens.length > 0) {
-            tx.tokens.forEach(token => {
-                const transferType = token.type;
-
-                const tokenFiatRateKey = getFiatRateKey(
-                    tx.symbol,
-                    fiatCurrency,
-                    token.contract as TokenAddress,
-                );
-                const historicTokenRate = historicFiatRates?.[tokenFiatRateKey]?.[roundedTimestamp];
-                const tokenAmount = convertAmountSubunitsToUnits(token.amount, token.decimals);
-
-                if (transferType === 'sent') {
-                    totalAmount = totalAmount.minus(
-                        toFiatCurrency({ amount: tokenAmount, rate: historicTokenRate }) ?? 0,
-                    );
-                }
-
-                if (transferType === 'recv') {
-                    totalAmount = totalAmount.plus(
-                        toFiatCurrency({ amount: tokenAmount, rate: historicTokenRate }) ?? 0,
-                    );
-                }
-            });
-        } else {
-            // count in only if Inputs/Outputs includes my account (EVM does not need to)
-            if (tx.type === 'sent') {
-                totalAmount = totalAmount.minus(
-                    toFiatCurrency({ amount, rate: historicRate }) ?? 0,
-                );
-            }
-
-            if (tx.type === 'recv' || tx.type === 'joint') {
-                totalAmount = totalAmount.plus(toFiatCurrency({ amount, rate: historicRate }) ?? 0);
-            }
-        }
-
-        if (isTxFeePaid(tx)) {
-            totalAmount = totalAmount.minus(
-                toFiatCurrency({ amount: fee, rate: historicRate }) ?? 0,
-            );
-        }
-
-        tx.internalTransfers.forEach(internalTx => {
-            const amountInternal = formatNetworkAmount(internalTx.amount, tx.symbol);
-            const amountInternalFiat =
-                toFiatCurrency({ amount: amountInternal, rate: historicRate }) ?? 0;
-
-            if (internalTx.type === 'sent') {
-                totalAmount = totalAmount.minus(amountInternalFiat);
-            }
-            if (internalTx.type === 'recv') {
-                totalAmount = totalAmount.plus(amountInternalFiat);
-            }
-        });
-    });
-
-    return asBaseCurrencyAmount(totalAmount);
 };
 
 export const findTransaction = (txid: string, transactions: WalletAccountTransaction[]) =>
@@ -963,6 +879,34 @@ export const isSwapTransaction = (transaction: WalletAccountTransaction) => {
     return false;
 };
 
+/**
+ * Whether a target is an output the sending account pays to itself: an address of the account
+ * that sent the transaction, be it a consolidation, a payment to one's own address or change.
+ */
+export const isOwnOutputTarget = (
+    target: Pick<WalletAccountTransaction['targets'][number], 'isAccountTarget'>,
+    transaction: Pick<WalletAccountTransaction, 'type'>,
+) => (transaction.type === 'sent' || transaction.type === 'self') && !!target.isAccountTarget;
+
+/**
+ * What one own output received, in the main units of the network. Unlike `getTargetAmount`, which
+ * shows the amount of a transaction on a single own output only, this gives every own output its
+ * own amount, so several of them can be told apart. Null when the target is not an own output or
+ * received nothing.
+ */
+export const getOwnOutputAmount = (
+    target: Pick<WalletAccountTransaction['targets'][number], 'isAccountTarget' | 'amount'>,
+    transaction: Pick<WalletAccountTransaction, 'type' | 'symbol'>,
+) => {
+    if (!isOwnOutputTarget(target, transaction)) {
+        return null;
+    }
+
+    const amount = new BigNumber(target.amount ?? '0');
+
+    return amount.gt(0) ? formatNetworkAmount(amount.toFixed(), transaction.symbol) : null;
+};
+
 export const getTargetAmountRaw = (
     target: WalletAccountTransaction['targets'][number] | undefined,
     transaction: WalletAccountTransaction,
@@ -973,8 +917,7 @@ export const getTargetAmountRaw = (
         return validTxAmount ? txAmount : null;
     }
 
-    const sentToSelfTarget =
-        (transaction.type === 'sent' || transaction.type === 'self') && target.isAccountTarget;
+    const sentToSelfTarget = isOwnOutputTarget(target, transaction);
 
     const amount = target.amount && new BigNumber(target.amount);
     const validTargetAmount = amount && amount.gt(0);

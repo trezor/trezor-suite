@@ -354,7 +354,7 @@ test.describe(
                     await page.expectReduxObjectToEqual('wallet.send.serializedTx.symbol', 'base');
                     await devicePrompt.sendButton.click();
                     await expect(walletPage.pendingTransactionHeading).toHaveTranslation(
-                        'TR_UNCONFIRMED_TX_LONG',
+                        'TR_TX_LABEL_SENDING',
                     );
                     await toastSection.verifyTxSentToast({
                         account: networkName,

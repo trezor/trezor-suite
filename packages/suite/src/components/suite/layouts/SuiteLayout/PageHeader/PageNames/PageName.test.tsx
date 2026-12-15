@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 
 import { screen } from '@testing-library/react';
 
+import { messages } from '@suite/intl';
 import { type SuiteRouterHistoryDep } from '@suite/router';
 import { createRouterStateMockForRoute, mockSuiteRouterHistory } from '@suite/router/mocks';
 import { ExperimentId, messageSystemInitialState } from '@suite-common/message-system';
@@ -80,7 +81,7 @@ const ASSET_FIRST_HOME = {
 } as MockSuiteState['messageSystem'];
 
 type RenderPageNameParams = {
-    routeName: 'wallet-index' | 'wallet-details';
+    routeName: 'wallet-index' | 'wallet-details' | 'history-index';
     isAssetFirstHome: boolean;
     account?: Account;
 };
@@ -122,6 +123,15 @@ const renderPageName = ({
         <PageName />,
     );
 };
+
+describe('the name of the History page', () => {
+    it('is History, also while an account stays selected', () => {
+        renderPageName({ routeName: 'history-index', isAssetFirstHome: true });
+
+        expect(screen.getByText(messages.TR_HISTORY.defaultMessage)).toBeInTheDocument();
+        expect(screen.queryByTestId('@wallet/account/address')).not.toBeInTheDocument();
+    });
+});
 
 describe('the address in the header of an account page', () => {
     it('is shown shortened on the overview with the asset-first Home', () => {

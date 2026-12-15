@@ -3,9 +3,8 @@ import type PdfMake from 'pdfmake/build/pdfmake';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 
 import { trezorLogo } from '@suite-common/suite-constants';
-import { type TokenDefinitions, isPhishingTransaction } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { subtypeToStakeTypeMap } from '@suite-common/wallet-core';
 import {
     type ExportFileType,
@@ -39,11 +38,23 @@ type AccountTransactionForExports = Omit<WalletAccountTransaction, 'targets'> & 
     targets: (TransactionTarget & { outputLabel?: string })[];
 };
 
-type Data = {
-    symbol: NetworkSymbol;
+export type ExportedTransaction = {
+    transaction: AccountTransactionForExports;
     accountName: string;
+    /** A suspicious transaction is left out of the CSV and the PDF. */
+    isPhishing: boolean;
+};
+
+export type ExportData = {
+    /** Names the document: the account, or the wallet when the export spans accounts. */
+    name: string;
+    /**
+     * The network of a single account's export. An export across accounts has none: each of its
+     * rows names its own account and network instead.
+     */
+    symbol?: NetworkSymbol;
     type: ExportFileType;
-    transactions: AccountTransactionForExports[];
+    transactions: ExportedTransaction[];
     baseCurrencyCode: BaseCurrencyCode;
 };
 
@@ -52,6 +63,8 @@ type Fields = {
     timestamp: string;
     date: string;
     time: string;
+    account: string;
+    network: string;
     type: string;
     txid: string;
     fee: string;
@@ -144,26 +157,13 @@ const loadPdfMake = async () => {
 const makePdf = (definitions: TDocumentDefinitions, pdfMake: typeof PdfMake): Promise<Blob> =>
     pdfMake.createPdf(definitions).getBlob();
 
-const prepareContent = (
-    data: Data,
-    tokenDefinitions: TokenDefinitions,
-    txsMarkedAsNotScam: string[],
-    historicFiatRates?: RatesByTimestamps,
-): Fields[] => {
-    const { transactions, symbol, baseCurrencyCode } = data;
+const prepareContent = (data: ExportData, historicFiatRates?: RatesByTimestamps): Fields[] => {
+    const { transactions, baseCurrencyCode } = data;
 
     return transactions
-        .filter(
-            t =>
-                !isPhishingTransaction({
-                    transaction: t,
-                    tokenDefinitions,
-                    historicRates: historicFiatRates,
-                    txsMarkedAsNotScam,
-                }).isPhishing,
-        )
-        .map(formatAmounts(symbol))
-        .flatMap(t => {
+        .filter(({ isPhishing }) => !isPhishing)
+        .flatMap(({ transaction, accountName }) => {
+            const t = formatAmounts(transaction.symbol)(transaction);
             const sharedData = {
                 date: new Intl.DateTimeFormat('default', dateFormat).format(
                     (t.blockTime || 0) * 1000,
@@ -172,10 +172,12 @@ const prepareContent = (
                     (t.blockTime || 0) * 1000,
                 ),
                 timestamp: t.blockTime?.toString() || '',
+                account: accountName,
+                network: getNetwork(t.symbol).name,
                 type: t.type.toUpperCase(),
                 txid: t.txid,
             };
-            const symbol = getNetworkDisplaySymbol(data.symbol);
+            const symbol = getNetworkDisplaySymbol(t.symbol);
             const fiatRateKey = getFiatRateKey(t.symbol, baseCurrencyCode);
             const roundedTimestamp = roundTimestampToNearestPastHour(t.blockTime as Timestamp);
             const historicRate = historicFiatRates?.[fiatRateKey]?.[roundedTimestamp];
@@ -310,16 +312,13 @@ const prepareContent = (
         .filter(isNotNull);
 };
 
-const prepareCsv = (
-    data: Data,
-    tokenDefinitions: TokenDefinitions,
-    txsMarkedAsNotScam: string[],
-    historicFiatRates?: RatesByTimestamps,
-) => {
-    const csvFields: Fields = {
+export const prepareCsv = (data: ExportData, historicFiatRates?: RatesByTimestamps) => {
+    const csvFields: Record<string, string> = {
         timestamp: 'Timestamp',
         date: 'Date',
         time: 'Time',
+        // One account's export says which account and network it is in its name alone.
+        ...(data.symbol === undefined && { account: 'Account', network: 'Network' }),
         type: 'Type',
         txid: 'Transaction ID',
         fee: 'Fee',
@@ -332,7 +331,7 @@ const prepareCsv = (
         other: 'Other',
     };
 
-    const content = prepareContent(data, tokenDefinitions, txsMarkedAsNotScam, historicFiatRates);
+    const content = prepareContent(data, historicFiatRates);
 
     const lines: string[] = [];
 
@@ -361,59 +360,69 @@ const prepareCsv = (
     return lines.join(CSV_NEWLINE);
 };
 
-const preparePdf = (
-    data: Data,
-    tokenDefinitions: TokenDefinitions,
-    txsMarkedAsNotScam: string[],
+type PdfColumn = {
+    title: string;
+    width: number;
+    getText: (item: Fields) => string;
+};
+
+const PDF_DATE_TIME_COLUMN: PdfColumn = {
+    title: 'Date & Time',
+    width: 45,
+    getText: item => `${item.date}, ${item.time}`,
+};
+const PDF_TYPE_COLUMN: PdfColumn = { title: 'Type', width: 30, getText: item => item.type };
+
+const getPdfTransactionIdColumn = (width: number): PdfColumn => ({
+    title: 'Transaction ID',
+    width,
+    getText: item => item.txid,
+});
+const getPdfFeeColumn = (width: number): PdfColumn => ({
+    title: 'Fee',
+    width,
+    getText: item => `${item.fee} ${item.feeSymbol}`,
+});
+const getPdfAddressColumn = (width: number): PdfColumn => ({
+    title: 'Address',
+    width,
+    getText: item =>
+        `${item.address}${item.label ? ` - ${item.label}` : ''}${item.other ? ` ${item.other}` : ''}`,
+});
+const getPdfAmountColumn = (width: number): PdfColumn => ({
+    title: 'Amount',
+    width,
+    getText: item => `${item.amount} ${item.symbol}`,
+});
+
+const PDF_ACCOUNT_COLUMNS: PdfColumn[] = [
+    PDF_DATE_TIME_COLUMN,
+    PDF_TYPE_COLUMN,
+    getPdfTransactionIdColumn(290),
+    getPdfFeeColumn(65),
+    getPdfAddressColumn(203),
+    getPdfAmountColumn(65),
+];
+
+// The account and the network take their width from the two columns of long hashes, which wrap.
+const PDF_WALLET_COLUMNS: PdfColumn[] = [
+    PDF_DATE_TIME_COLUMN,
+    { title: 'Account', width: 60, getText: item => item.account },
+    { title: 'Network', width: 45, getText: item => item.network },
+    PDF_TYPE_COLUMN,
+    getPdfTransactionIdColumn(205),
+    getPdfFeeColumn(60),
+    getPdfAddressColumn(160),
+    getPdfAmountColumn(60),
+];
+
+export const preparePdf = (
+    data: ExportData,
     historicFiatRates?: RatesByTimestamps,
 ): TDocumentDefinitions => {
-    const pdfFields = {
-        dateTime: 'Date & Time',
-        type: 'Type',
-        txid: 'Transaction ID',
-        feeWithSymbol: `Fee`,
-        addressWithLabel: 'Address',
-        amountWithSymbol: 'Amount',
-    };
-
-    const fieldKeys = Object.keys(pdfFields);
-    const fieldValues = Object.values(pdfFields);
-
-    const content = prepareContent(data, tokenDefinitions, txsMarkedAsNotScam, historicFiatRates);
-
-    const lines: any[] = [];
-    content.forEach(item => {
-        const line: string[] = [];
-
-        fieldKeys.forEach(field => {
-            const record = item[field];
-            if (record) {
-                line.push(record);
-            }
-
-            switch (field) {
-                case 'dateTime':
-                    line.push(`${item.date}, ${item.time}`);
-                    break;
-                case 'feeWithSymbol':
-                    line.push(`${item.fee} ${item.feeSymbol}`);
-                    break;
-                case 'addressWithLabel':
-                    line.push(
-                        `${item.address}${item.label ? ` - ${item.label}` : ''}${
-                            item.other ? ` ${item.other}` : ''
-                        }`,
-                    );
-                    break;
-                case 'amountWithSymbol':
-                    line.push(`${item.amount} ${item.symbol}`);
-                    break;
-                // no default
-            }
-        });
-
-        lines.push(line);
-    });
+    const columns = data.symbol === undefined ? PDF_WALLET_COLUMNS : PDF_ACCOUNT_COLUMNS;
+    const content = prepareContent(data, historicFiatRates);
+    const lines = content.map(item => columns.map(column => column.getText(item)));
 
     return {
         pageOrientation: 'landscape',
@@ -421,7 +430,10 @@ const preparePdf = (
             {
                 columns: [
                     {
-                        text: `${data.accountName} (${data.symbol.toUpperCase()})`,
+                        text:
+                            data.symbol === undefined
+                                ? data.name
+                                : `${data.name} (${data.symbol.toUpperCase()})`,
                         fontSize: 18,
                         bold: true,
                         alignment: 'left',
@@ -447,9 +459,9 @@ const preparePdf = (
         content: [
             {
                 table: {
-                    widths: [45, 30, 290, 65, 203, 65],
+                    widths: columns.map(column => column.width),
                     headerRows: 1,
-                    body: [fieldValues, ...lines],
+                    body: [columns.map(column => column.title), ...lines],
                 },
                 fontSize: 8,
             },
@@ -457,43 +469,41 @@ const preparePdf = (
     };
 };
 
-export const formatData = async (
-    data: Data,
-    tokenDefinitions: TokenDefinitions,
-    txsMarkedAsNotScam: string[],
-    historicFiatRates?: RatesByTimestamps,
-) => {
-    const { symbol, type, transactions } = data;
+export const prepareJson = ({ symbol, transactions }: ExportData) =>
+    JSON.stringify(
+        symbol === undefined
+            ? {
+                  transactions: transactions.map(({ transaction, accountName }) => ({
+                      accountName,
+                      ...formatAmounts(transaction.symbol)(transaction),
+                  })),
+              }
+            : {
+                  coin: symbol,
+                  transactions: transactions.map(({ transaction }) =>
+                      formatAmounts(transaction.symbol)(transaction),
+                  ),
+              },
+        null,
+        2,
+    );
 
-    switch (type) {
+export const formatData = async (data: ExportData, historicFiatRates?: RatesByTimestamps) => {
+    switch (data.type) {
         case 'csv': {
-            const csv = prepareCsv(data, tokenDefinitions, txsMarkedAsNotScam, historicFiatRates);
+            const csv = prepareCsv(data, historicFiatRates);
 
             return new Blob([csv], { type: 'text/csv;charset=utf-8' });
         }
         case 'pdf': {
-            const pdfLayout = preparePdf(
-                data,
-                tokenDefinitions,
-                txsMarkedAsNotScam,
-                historicFiatRates,
-            );
+            const pdfLayout = preparePdf(data, historicFiatRates);
             const pdfMake = await loadPdfMake();
             const pdf = await makePdf(pdfLayout, pdfMake);
 
             return pdf;
         }
         case 'json': {
-            const json = JSON.stringify(
-                {
-                    coin: symbol,
-                    transactions: transactions.map(formatAmounts(symbol)),
-                },
-                null,
-                2,
-            );
-
-            return new Blob([json], { type: 'text/json;charset=utf-8' });
+            return new Blob([prepareJson(data)], { type: 'text/json;charset=utf-8' });
         }
         // no default
     }

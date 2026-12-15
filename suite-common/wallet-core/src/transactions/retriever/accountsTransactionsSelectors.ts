@@ -27,13 +27,36 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
 type AccountTransfers = {
     transfers: WalletAccountTransaction[];
     oldestKnownBlockHeight: number | undefined;
+    oldestKnownBlockTime: number | undefined;
     isComplete: boolean;
 };
+
+/**
+ * Accounts of one network are merged by block height. Block heights of different chains cannot be
+ * compared, so a list across networks is merged by the time of its transactions instead.
+ */
+export type AccountsTransactionsOrder = 'blockHeight' | 'time';
 
 export const sortByBlockHeightThenTime = (
     a: Pick<WalletAccountTransaction, 'blockHeight' | 'blockTime'>,
     b: Pick<WalletAccountTransaction, 'blockHeight' | 'blockTime'>,
 ) => sortByBlockHeight(a, b) || (b.blockTime ?? 0) - (a.blockTime ?? 0);
+
+/** Pending transactions first, then the newest; the block decides between two of one network. */
+export const sortByTimeThenBlockHeight = (
+    a: Pick<WalletAccountTransaction, 'blockHeight' | 'blockTime' | 'symbol'>,
+    b: Pick<WalletAccountTransaction, 'blockHeight' | 'blockTime' | 'symbol'>,
+) => {
+    const isPendingA = (a.blockHeight ?? 0) <= 0;
+    const isPendingB = (b.blockHeight ?? 0) <= 0;
+
+    if (isPendingA !== isPendingB) return isPendingA ? -1 : 1;
+
+    return (
+        (b.blockTime ?? 0) - (a.blockTime ?? 0) ||
+        (a.symbol === b.symbol ? sortByBlockHeight(a, b) : 0)
+    );
+};
 
 export type AccountsTransactions = {
     transactions: WalletAccountTransaction[];
@@ -44,6 +67,7 @@ export type AccountsTransactions = {
 const COMPLETE_EMPTY_ACCOUNT: AccountTransfers = {
     transfers: [],
     oldestKnownBlockHeight: undefined,
+    oldestKnownBlockTime: undefined,
     isComplete: true,
 };
 
@@ -82,16 +106,18 @@ const selectAccountTransfers = createMemoizedSelector(
                   (fetchedPages?.count ?? 0) * (fetchedPages?.perPage ?? 0),
               );
         const transactions = stored.filter(isNotNullOrUndefined);
+        const oldestKnownTransaction = stored
+            .slice(0, knownLength)
+            .filter(isNotNullOrUndefined)
+            .filter(transaction => !isPending(transaction))
+            .at(-1);
 
         return {
             transfers: contractAddress
                 ? transactions.filter(transaction => isTransferOf(transaction, contractAddress))
                 : transactions,
-            oldestKnownBlockHeight: stored
-                .slice(0, knownLength)
-                .filter(isNotNullOrUndefined)
-                .filter(transaction => !isPending(transaction))
-                .at(-1)?.blockHeight,
+            oldestKnownBlockHeight: oldestKnownTransaction?.blockHeight,
+            oldestKnownBlockTime: oldestKnownTransaction?.blockTime,
             isComplete,
         };
     },
@@ -112,27 +138,56 @@ const selectAccountsTransfers = createMemoizedSelector(
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 
-export const selectAccountsTransactions = createMemoizedSelector(
-    [selectAccountsTransfers],
-    (accounts): AccountsTransactions => {
-        const loading = accounts.filter(account => !account.isComplete);
-        const frontier = Math.max(
-            -Infinity,
-            ...loading.map(account => account.oldestKnownBlockHeight ?? Infinity),
-        );
-        const transactions = accounts
-            .flatMap(account => account.transfers)
-            .filter(
-                transaction => isPending(transaction) || (transaction.blockHeight ?? 0) > frontier,
-            )
-            .sort(sortByBlockHeightThenTime);
+type MergeAccountsTransfersParams = {
+    accounts: readonly AccountTransfers[];
+    order: AccountsTransactionsOrder;
+};
 
-        return {
-            transactions: returnStableArrayIfEmpty(transactions),
-            confirmedCount: transactions.filter(transaction => !isPending(transaction)).length,
-            isComplete: loading.length === 0,
-        };
-    },
+// An account still loading may hold anything at or below the oldest position it is known up to,
+// so the list ends above the newest of those positions: the frontier.
+const mergeAccountsTransfers = ({
+    accounts,
+    order,
+}: MergeAccountsTransfersParams): AccountsTransactions => {
+    const isOrderedByTime = order === 'time';
+    const getPosition = ({
+        blockHeight,
+        blockTime,
+    }: Pick<WalletAccountTransaction, 'blockHeight' | 'blockTime'>) =>
+        (isOrderedByTime ? blockTime : blockHeight) ?? 0;
+
+    const loading = accounts.filter(account => !account.isComplete);
+    const frontier = Math.max(
+        -Infinity,
+        ...loading.map(
+            account =>
+                (isOrderedByTime ? account.oldestKnownBlockTime : account.oldestKnownBlockHeight) ??
+                Infinity,
+        ),
+    );
+    const transactions = accounts
+        .flatMap(account => account.transfers)
+        .filter(transaction => isPending(transaction) || getPosition(transaction) > frontier)
+        .sort(isOrderedByTime ? sortByTimeThenBlockHeight : sortByBlockHeightThenTime);
+
+    return {
+        transactions: returnStableArrayIfEmpty(transactions),
+        confirmedCount: transactions.filter(transaction => !isPending(transaction)).length,
+        isComplete: loading.length === 0,
+    };
+};
+
+export const selectAccountsTransactions = createMemoizedSelector(
+    [
+        selectAccountsTransfers,
+        (
+            _state,
+            _accountKeys: readonly AccountKey[],
+            _contractAddress?: TokenAddress,
+            order: AccountsTransactionsOrder = 'blockHeight',
+        ) => order,
+    ],
+    (accounts, order): AccountsTransactions => mergeAccountsTransfers({ accounts, order }),
 );
 
 type IsAccountsTransactionsPageReadyParams = {

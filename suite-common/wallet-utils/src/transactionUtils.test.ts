@@ -25,14 +25,17 @@ import {
     getEvmNonceInfoFromConfirmedNonce,
     getEvmNonceStatus,
     getEvmPrivatePendingHint,
+    getOwnOutputAmount,
     getPendingEvmNonceStatus,
     getProviderTransactionValidityMs,
     getRbfParams,
     getTargetAmount,
     getTransactionWithLowestNonce,
     groupJointTransactions,
+    groupSortedTransactionsByDate,
     groupTokensTransactionsByContractAddress,
     groupTransactionsByDate,
+    isOwnOutputTarget,
     isPending,
     isSignedByAccount,
     isTransactionBumpable,
@@ -279,6 +282,38 @@ describe('transaction utils', () => {
         it('is not cancellable when the network has no features', () => {
             const tx = getWalletTransaction({ type: 'sent', rbfParams });
             expect(isTransactionCancellable(tx, true, undefined)).toBe(false);
+        });
+    });
+
+    describe('groupSortedTransactionsByDate', () => {
+        it('keeps the order it is given, whatever the block heights', () => {
+            const groupedTxs = groupSortedTransactionsByDate([
+                getWalletTransaction({
+                    txid: 'new, low block',
+                    blockTime: 1570147200,
+                    blockHeight: 2,
+                }),
+                getWalletTransaction({
+                    txid: 'old, high block',
+                    blockTime: 1565792979,
+                    blockHeight: 5,
+                }),
+                getWalletTransaction({
+                    txid: 'older, low block',
+                    blockTime: 1565792379,
+                    blockHeight: 1,
+                }),
+            ]);
+
+            expect(
+                Object.entries(groupedTxs).map(([dateKey, transactions]) => [
+                    dateKey,
+                    transactions.map(({ txid }) => txid),
+                ]),
+            ).toEqual([
+                ['2019-10-4', ['new, low block']],
+                ['2019-8-14', ['old, high block', 'older, low block']],
+            ]);
         });
     });
 
@@ -1259,6 +1294,71 @@ describe('transaction utils', () => {
             });
 
             expect(getTargetAmount(selfTarget, transaction)).toBeNull();
+        });
+    });
+
+    describe('getOwnOutputAmount', () => {
+        type Target = WalletAccountTransaction['targets'][number];
+
+        const buildTarget = (target: Partial<Target>): Target => ({
+            addresses: ['mvbu1Gdy8SUjTenqerxUaZyYjmveZvt33q'],
+            isAddress: true,
+            n: 0,
+            ...target,
+        });
+
+        it('gives every own output of a transaction sent to self its own amount', () => {
+            const firstTarget = buildTarget({ amount: '10000000', isAccountTarget: true, n: 0 });
+            const secondTarget = buildTarget({ amount: '5000000', isAccountTarget: true, n: 1 });
+            const transaction = getWalletTransaction({
+                symbol: btcSymbol,
+                type: 'self',
+                // The amount of a transaction sent to self is its fee.
+                amount: '2000',
+                targets: [firstTarget, secondTarget],
+            });
+
+            expect(getOwnOutputAmount(firstTarget, transaction)).toBe('0.1');
+            expect(getOwnOutputAmount(secondTarget, transaction)).toBe('0.05');
+            // The helper the mobile app and the export use keeps showing the fee on the first one.
+            expect(getTargetAmount(firstTarget, transaction)).toBe('0.00002');
+            expect(getTargetAmount(secondTarget, transaction)).toBeNull();
+        });
+
+        it('gives an own output its amount next to an external target of a sent transaction', () => {
+            const ownTarget = buildTarget({ amount: '1000', isAccountTarget: true, n: 1 });
+            const externalTarget = buildTarget({ amount: '500', isAccountTarget: false, n: 0 });
+            const transaction = getWalletTransaction({
+                symbol: btcSymbol,
+                type: 'sent',
+                amount: '500',
+                targets: [externalTarget, ownTarget],
+            });
+
+            expect(getOwnOutputAmount(ownTarget, transaction)).toBe('0.00001');
+            expect(getOwnOutputAmount(externalTarget, transaction)).toBeNull();
+        });
+
+        it('has no amount for an own output that received nothing', () => {
+            const target = buildTarget({ amount: '0', isAccountTarget: true });
+            const transaction = getWalletTransaction({ type: 'self', targets: [target] });
+
+            expect(getOwnOutputAmount(target, transaction)).toBeNull();
+            expect(
+                getOwnOutputAmount(buildTarget({ isAccountTarget: true }), transaction),
+            ).toBeNull();
+        });
+
+        it('does not treat the receiving address of a received transaction as an own output', () => {
+            const target = buildTarget({ amount: '2000', isAccountTarget: true });
+            const transaction = getWalletTransaction({
+                symbol: btcSymbol,
+                type: 'recv',
+                targets: [target],
+            });
+
+            expect(isOwnOutputTarget(target, transaction)).toBe(false);
+            expect(getOwnOutputAmount(target, transaction)).toBeNull();
         });
     });
 

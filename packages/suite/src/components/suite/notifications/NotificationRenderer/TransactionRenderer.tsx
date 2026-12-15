@@ -32,8 +32,9 @@ import type { NotificationViewProps } from '#src/components/suite/notifications/
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import type { NotificationRendererProps } from './NotificationRendererProps';
+import { useTransactionNotificationIcon } from './useTransactionNotificationIcon';
 
-type TransactionRendererProps = NotificationViewProps &
+type TransactionRendererProps = Omit<NotificationViewProps, 'icon'> &
     NotificationRendererProps<TransactionNotificationType>;
 
 export const TransactionRenderer = ({ render: View, ...props }: TransactionRendererProps) => {
@@ -46,12 +47,13 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
     const routeName = useSelector(selectRouteName);
     const routerApp = useSelector(selectRouterApp);
     const { dispatch } = useServices(injectDispatch);
+    const icon = useTransactionNotificationIcon(props.notification);
 
     const networkAccounts = findAccountsByNetwork(symbol, accounts);
     const account = findAccountsByDescriptor(descriptor, networkAccounts).at(0);
 
     // fallback: account not found, it should never happen tho
-    if (!account) return <View {...props} />;
+    if (!account) return <View {...props} icon={icon} />;
 
     const accountTxs = getAccountTransactions(account.key, transactions);
     const tx = findTransaction(txid, accountTxs);
@@ -111,6 +113,7 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
     return (
         <View
             {...props}
+            icon={icon}
             message="TOAST_TX_COMPOSED"
             messageValues={{
                 content: (

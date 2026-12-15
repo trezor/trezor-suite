@@ -26,7 +26,6 @@ interface TransactionListProps {
     allTransactions: WalletAccountTransaction[];
     areAllTransactionsLoaded: boolean;
     transactions: WalletAccountTransaction[];
-    symbol: WalletAccountTransaction['symbol'];
     isLoading?: boolean;
     account: Account;
     customTotalItems?: number;
@@ -44,7 +43,6 @@ export const TransactionList = ({
     transactions,
     isLoading,
     account,
-    symbol,
     customHeading,
     customActions,
     customTotalItems,
@@ -62,7 +60,7 @@ export const TransactionList = ({
 
     const [searchQuery, setSearchQuery] = useState('');
     const isSearching = searchQuery.trim() !== '';
-    const searchedTransactions = useTransactionSearch(accounts, transactions, searchQuery);
+    const searchedTransactions = useTransactionSearch({ accounts, transactions, searchQuery });
     const hasSearchLoadStartedRef = useRef(false);
 
     const sectionRef = useRef<HTMLDivElement>(null);
@@ -72,7 +70,11 @@ export const TransactionList = ({
     const search = (query: string) => {
         setSearchQuery(query);
 
-        if (query.trim() === '' || hasSearchLoadStartedRef.current) return;
+        // A history that is already whole is not fetched again: the fetch would start over from
+        // its first page.
+        if (query.trim() === '' || hasSearchLoadStartedRef.current || areAllTransactionsLoaded) {
+            return;
+        }
 
         hasSearchLoadStartedRef.current = true;
         dispatch(fetchAllTransactionsForAccountThunk({ accountKey: account.key, noLoading: true }))
@@ -170,7 +172,7 @@ export const TransactionList = ({
 
                     <TransactionListActions
                         accounts={accounts}
-                        symbol={account.symbol}
+                        symbols={[account.symbol]}
                         searchQuery={searchQuery}
                         setSearch={search}
                         setSelectedPage={setSelectedPage}
@@ -195,7 +197,6 @@ export const TransactionList = ({
                     pendingTxs={pendingTxs}
                     confirmedTxs={confirmedTxs}
                     accounts={accounts}
-                    symbol={symbol}
                     customNoTransactions={customNoTransactions}
                 />
 

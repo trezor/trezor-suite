@@ -56,9 +56,15 @@ export const prepareExplorerReducer = createReducerWithExtraDeps(
 
                 const defaultExplorer = explorerItem.default;
                 const normalizedExplorer = explorer && normalizeExplorer(explorer);
-                const isDefaultExplorer = typedObjectKeys(defaultExplorer).every(
-                    key => normalizedExplorer?.[key] === defaultExplorer[key],
-                );
+                // A path the submitted explorer does not define is the default one: an explorer
+                // set before a path such as `block` existed still counts as the default.
+                const isDefaultExplorer =
+                    !!normalizedExplorer &&
+                    typedObjectKeys(defaultExplorer).every(
+                        key =>
+                            (normalizedExplorer[key] ?? defaultExplorer[key]) ===
+                            defaultExplorer[key],
+                    );
 
                 explorerItem.custom = !isDefaultExplorer ? normalizedExplorer : undefined;
             })

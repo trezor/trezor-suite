@@ -137,6 +137,7 @@ const swapIndicator = '@suite/menu/wallet-trading-exchange/new-content-indicator
 const activityButton = '@suite/menu/notifications';
 const earnButton = '@suite/menu/suite-earn';
 const swapButton = '@suite/menu/wallet-trading-exchange';
+const historyButton = '@suite/menu/history-index';
 const buttonDotIndicator = '[data-component="StatusBadge"]';
 
 const transactionNotification: TransactionNotification = {
@@ -391,6 +392,29 @@ describe('Navigation new-content indicators', () => {
             expect(screen.queryByTestId(activityIndicator)).not.toBeInTheDocument();
         },
     );
+});
+
+describe('Navigation History item', () => {
+    it('follows Activity and opens the History page', () => {
+        const root = renderNavigation();
+        const button = screen.getByTestId(historyButton);
+
+        expect(
+            screen.getByTestId(activityButton).compareDocumentPosition(button) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(button).toHaveTextContent('TR_HISTORY');
+
+        fireEvent.click(button);
+
+        expect(root.services.store.getState().router.route?.name).toBe('history-index');
+    });
+
+    it('stays when the region is restricted', () => {
+        renderNavigation({ isRegionRestricted: true });
+
+        expect(screen.getByTestId(historyButton)).toBeInTheDocument();
+    });
 });
 
 describe('Navigation region restriction', () => {

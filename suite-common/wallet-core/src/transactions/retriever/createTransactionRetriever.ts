@@ -9,6 +9,7 @@ import { type WalletAccountTransaction } from '@trezor/network-module-suite-comm
 import { type TransactionsState } from '../transactionsReducerTypes';
 import {
     type AccountsTransactions,
+    type AccountsTransactionsOrder,
     isAccountsTransactionsPageReady,
 } from './accountsTransactionsSelectors';
 import {
@@ -35,7 +36,11 @@ export type TransactionRetrieverDeps = {
         TransactionsState['fetchStatusDetail'][AccountKey] | undefined
     >;
     getAccountsTransactions: Getter<
-        [accountKeys: readonly AccountKey[], contractAddress?: TokenAddress],
+        [
+            accountKeys: readonly AccountKey[],
+            contractAddress?: TokenAddress,
+            order?: AccountsTransactionsOrder,
+        ],
         AccountsTransactions
     >;
 };
@@ -49,6 +54,8 @@ export type RetrieveTransactionsParams = {
 export type RetrieveTransactionsPageParams = RetrieveTransactionsParams & {
     page: number;
     perPage: number;
+    /** How the accounts are merged into pages; accounts of several networks need `time`. */
+    order?: AccountsTransactionsOrder;
 };
 
 /** Each resolves once the store holds what was asked for, and rejects when a fetch fails. */
@@ -102,6 +109,7 @@ export const createTransactionRetriever = (
                 accountsTransactions: deps.getAccountsTransactions(
                     params.accountKeys,
                     params.contractAddress,
+                    params.order,
                 ),
                 page: params.page,
                 perPage: params.perPage,

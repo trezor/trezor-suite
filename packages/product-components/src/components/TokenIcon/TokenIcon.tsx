@@ -19,6 +19,7 @@ export const TokenIcon = ({
     shouldTryToFetch = true,
     placeholderWithTooltip = true,
     placeholder = '',
+    fallbackIcon,
     isBordered = true,
     isTransparent = false,
     wrappedTokenIcon = 'token',
@@ -85,6 +86,7 @@ export const TokenIcon = ({
             shouldTryToFetch={shouldTryToFetch}
             placeholderWithTooltip={placeholderWithTooltip}
             placeholder={placeholder}
+            fallbackIcon={fallbackIcon}
             isBordered={isBordered}
             isTransparent={isTransparent}
             coingeckoId={coingeckoId}

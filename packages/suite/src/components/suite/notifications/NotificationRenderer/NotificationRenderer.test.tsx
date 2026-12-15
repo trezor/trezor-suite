@@ -5,9 +5,23 @@ import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
-import { createTestCompositionRoot, fireEvent, screen } from '@suite-common/test-utils';
+import { createTestCompositionRoot, fireEvent, screen, testMocks } from '@suite-common/test-utils';
 import { type NotificationEntry } from '@suite-common/toast-notifications';
-import { PiggyBankIcon } from '@trezor/icons';
+import { type Account } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type IconComponent } from '@trezor/components';
+import {
+    ArrowDownIcon,
+    ArrowUpIcon,
+    ArrowsDownUpIcon,
+    CheckCircleIcon,
+    FileCodeIcon,
+    PiggyBankIcon,
+} from '@trezor/icons';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -40,30 +54,51 @@ const DismissableView = ({ onCancel }: NotificationViewProps & { onCancel?: () =
     </button>
 );
 
-const NotificationViewProbe = ({
-    icon,
-    message,
-    messageValues,
-    variant,
-}: NotificationViewProps) => (
+const ICON_NAMES = new Map<IconComponent, string>([
+    [ArrowDownIcon, 'arrow-down'],
+    [ArrowUpIcon, 'arrow-up'],
+    [ArrowsDownUpIcon, 'arrows-down-up'],
+    [CheckCircleIcon, 'check-circle'],
+    [FileCodeIcon, 'file-code'],
+    [PiggyBankIcon, 'piggy-bank'],
+]);
+
+const NotificationViewProbe = ({ icon, variant }: NotificationViewProps) => (
     <div
         data-testid="notification-view"
         data-variant={variant}
-        data-icon={icon === PiggyBankIcon ? 'piggy-bank' : undefined}
-    >
+        data-icon={typeof icon === 'function' ? ICON_NAMES.get(icon) : undefined}
+    />
+);
+
+const NotificationMessageProbe = ({ message, messageValues }: NotificationViewProps) => (
+    <div data-testid="notification-view">
         <Translation id={message} values={messageValues} />
     </div>
 );
 
-const renderNotification = (notification: LocalizedNotificationEntry) => {
+type RenderNotificationParams = {
+    accounts?: Account[];
+    transactions?: Record<string, WalletAccountTransaction[]>;
+    render?: typeof NotificationViewProbe;
+};
+
+const renderNotification = (
+    notification: LocalizedNotificationEntry,
+    {
+        accounts = [],
+        transactions = {},
+        render = NotificationViewProbe,
+    }: RenderNotificationParams = {},
+) => {
     const { services } = createTestCompositionRoot<NotificationTestDeps, MockSuiteState>({
         preloadedState: {
             ...mockInitialAppState,
             wallet: {
                 ...mockInitialAppState.wallet,
-                accounts: [],
+                accounts,
                 transactions: {
-                    transactions: {},
+                    transactions,
                     phishing: {},
                     fetchStatusDetail: {},
                 },
@@ -75,7 +110,7 @@ const renderNotification = (notification: LocalizedNotificationEntry) => {
 
     return renderWithProviders(
         { ...services, networks: { networkIcon } },
-        <NotificationRenderer render={NotificationViewProbe} notification={notification} />,
+        <NotificationRenderer render={render} notification={notification} />,
     );
 };
 const renderTradingError = (payload: Omit<TradingErrorNotification, 'context' | 'id'>) => {
@@ -321,12 +356,139 @@ describe('NotificationRenderer transaction broadcasts', () => {
     );
 });
 
+describe('NotificationRenderer transaction icons', () => {
+    const LIDO_STAKING_ROUTER = '0xa88f0329c2c4ce51ba3fc619bbf44efe7120dd0d';
+    const WSTETH_CONTRACT = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0';
+    const ACCOUNT_ADDRESS = '0x73d0385F4d8E00C5e6504C6030F47BF6212736A8';
+
+    const account = mockWalletAccount({
+        symbol: ethSymbol,
+        descriptor: asAccountDescriptor(ACCOUNT_ADDRESS),
+    });
+    // A deposit to Lido: Suite announces it as a plain send, and its list row shows it as staking.
+    const lidoDeposit = testMocks.getWalletTransaction({
+        symbol: ethSymbol,
+        descriptor: account.descriptor,
+        deviceState: account.deviceState,
+        type: 'sent',
+        amount: '100000000000000',
+        targets: [
+            { n: 0, addresses: [LIDO_STAKING_ROUTER], isAddress: true, amount: '100000000000000' },
+        ],
+        tokens: [
+            {
+                type: 'recv',
+                standard: 'ERC20',
+                contract: WSTETH_CONTRACT,
+                symbol: 'wstETH',
+                decimals: 18,
+                amount: '80662800000000',
+                from: LIDO_STAKING_ROUTER,
+                to: ACCOUNT_ADDRESS,
+            },
+        ],
+        details: {
+            vin: [{ n: 0, addresses: [ACCOUNT_ADDRESS], isAddress: true, isAccountOwned: true }],
+            vout: [{ n: 0, addresses: [LIDO_STAKING_ROUTER], isAddress: true }],
+            size: 0,
+            totalInput: '0',
+            totalOutput: '0',
+        },
+        ethereumSpecific: { status: 1, nonce: 7, gasLimit: 21000 },
+    });
+    const knownTransactionPayload = {
+        id: 1,
+        amount: '0.0001',
+        descriptor: account.descriptor,
+        symbol: ethSymbol,
+        txid: lidoDeposit.txid,
+    };
+    const store = { accounts: [account], transactions: { [account.key]: [lidoDeposit] } };
+
+    const unknownTransactionPayload = {
+        id: 1,
+        amount: '1',
+        descriptor: 'descriptor',
+        symbol: ethSymbol,
+        txid: 'txid',
+    };
+    const token = { standard: 'ERC20', contract: '0xtoken', symbol: 'USDC', decimals: 6 } as const;
+
+    it.each([
+        ['tx-received', 'arrow-down'],
+        ['tx-confirmed', 'check-circle'],
+    ] as const)('falls back to the icon of %s for a transaction it does not know', (type, icon) => {
+        renderNotification({ ...unknownTransactionPayload, context: 'event', type });
+
+        expect(screen.getByTestId('notification-view')).toHaveAttribute('data-icon', icon);
+    });
+
+    it('falls back to the icon of tx-sent for a transaction it does not know', () => {
+        renderNotification({ ...unknownTransactionPayload, context: 'toast', type: 'tx-sent' });
+
+        expect(screen.getByTestId('notification-view')).toHaveAttribute('data-icon', 'arrow-up');
+    });
+
+    it('falls back to the contract icon for an approval and a revoke it does not know', () => {
+        renderNotification({
+            ...unknownTransactionPayload,
+            context: 'toast',
+            type: 'tx-approved',
+            token,
+            isInfiniteApproval: true,
+        });
+
+        expect(screen.getByTestId('notification-view')).toHaveAttribute('data-icon', 'file-code');
+    });
+
+    it.each(['tx-wrap', 'tx-unwrap'] as const)(
+        'falls back to the swap icon for a %s it does not know',
+        type => {
+            renderNotification({
+                ...unknownTransactionPayload,
+                context: 'toast',
+                type,
+                metadata: wrapMetadata,
+            });
+
+            expect(screen.getByTestId('notification-view')).toHaveAttribute(
+                'data-icon',
+                'arrows-down-up',
+            );
+        },
+    );
+
+    it('shows the icon of the list row of a transaction it knows', () => {
+        renderNotification(
+            { ...knownTransactionPayload, context: 'toast', type: 'tx-sent' },
+            store,
+        );
+
+        expect(screen.getByTestId('notification-view')).toHaveAttribute('data-icon', 'piggy-bank');
+    });
+
+    it('keeps the check of a confirmation of a transaction it knows', () => {
+        renderNotification(
+            { ...knownTransactionPayload, context: 'event', type: 'tx-confirmed' },
+            store,
+        );
+
+        expect(screen.getByTestId('notification-view')).toHaveAttribute(
+            'data-icon',
+            'check-circle',
+        );
+    });
+});
+
 describe('NotificationRenderer passphrase mismatch errors', () => {
     it.each([
         ['verify-address-error', 'Address verification error'],
         ['sign-tx-error', 'Transaction signing error'],
     ] as const)('renders %s with the passphrase mismatch message', (type, prefix) => {
-        renderNotification({ context: 'toast', id: 0, type, error: 'Passphrase is incorrect' });
+        renderNotification(
+            { context: 'toast', id: 0, type, error: 'Passphrase is incorrect' },
+            { render: NotificationMessageProbe },
+        );
 
         expect(screen.getByTestId('notification-view')).toHaveTextContent(
             `${prefix}: Passphrase doesn't match this wallet`,
@@ -334,12 +496,15 @@ describe('NotificationRenderer passphrase mismatch errors', () => {
     });
 
     it('keeps other errors unchanged', () => {
-        renderNotification({
-            context: 'toast',
-            id: 0,
-            type: 'sign-tx-error',
-            error: 'Unexpected response type: Failure',
-        });
+        renderNotification(
+            {
+                context: 'toast',
+                id: 0,
+                type: 'sign-tx-error',
+                error: 'Unexpected response type: Failure',
+            },
+            { render: NotificationMessageProbe },
+        );
 
         expect(screen.getByTestId('notification-view')).toHaveTextContent(
             'Transaction signing error: Unexpected response type: Failure',

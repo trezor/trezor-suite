@@ -1,11 +1,11 @@
 import { type ReactNode } from 'react';
 
-import { Card, Column, Flex, Grid, InfoSegments, Row, Text } from '@trezor/components';
+import { Card, Column, Flex, Grid, Text } from '@trezor/components';
 
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 
 type TransactionLayoutProps = {
-    timestamp: ReactNode;
+    subtitle: ReactNode;
     heading: ReactNode;
     icon: ReactNode;
     children: ReactNode;
@@ -16,7 +16,7 @@ type TransactionLayoutProps = {
 export const TransactionLayout = ({
     onClick,
     heading,
-    timestamp,
+    subtitle,
     actions,
     icon,
     children,
@@ -34,16 +34,19 @@ export const TransactionLayout = ({
             >
                 {icon}
                 <Column flex="1" gap={6} width="100%">
-                    <Row justifyContent="space-between" gap={24}>
-                        <InfoSegments intent="neutral" priority="secondary">
-                            <Text typographyStyle="body-md-strong" intent="neutral" as="div">
-                                {heading}
-                            </Text>
-                            <Text typographyStyle="body-md" isDisabled as="div">
-                                {timestamp}
-                            </Text>
-                        </InfoSegments>
-                    </Row>
+                    <Column gap={2}>
+                        <Text typographyStyle="body-md-strong" intent="neutral" as="div">
+                            {heading}
+                        </Text>
+                        <Text
+                            typographyStyle="body-sm"
+                            intent="neutral"
+                            priority="secondary"
+                            as="div"
+                        >
+                            {subtitle}
+                        </Text>
+                    </Column>
 
                     <Grid
                         columns={

@@ -152,7 +152,7 @@ export class WalletPage {
         );
         this.pendingTransactionHeading = this.page
             .getByTestId('@wallet/accounts/transaction-list/pending/group/0')
-            .getByTestId('@wallet/transaction/unconfirmed-heading');
+            .getByTestId('@wallet/transaction/pending-heading');
         this.sendForm = this.page.getByTestId('@wallet/send/outputs-and-options');
         this.sendFormHeader = this.page.getByTestId('@wallet/send-header');
         this.totalSent = this.page.getByTestId('@wallet/send/total-sent');

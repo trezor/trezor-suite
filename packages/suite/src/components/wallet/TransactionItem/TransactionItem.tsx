@@ -7,9 +7,13 @@ import { openModal } from '@suite/modal';
 import { AccountTransactionBaseAnchor, useAnchor } from '@suite/router';
 import { type AccountType, type Network } from '@suite-common/wallet-config';
 import {
+    type Target,
     createTargets,
+    createTokenTarget,
+    getTransactionDisplay,
     selectAccountByKey,
     selectIsPhishingTransaction,
+    selectIsSuspiciousTransactionsBlurringEnabled,
     useDisplayBaseCurrency,
     useEvmNonceInfo,
 } from '@suite-common/wallet-core';
@@ -17,6 +21,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import {
     formatNetworkAmount,
     getPendingEvmNonceStatus,
+    isChangeOutput,
     isSignedByAccount,
     isTransactionBumpable,
     isTransactionCancellable,
@@ -29,17 +34,19 @@ import { type WalletAccountTransaction } from '@trezor/network-module-suite-comm
 import { OutlineHighlight } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { TransactionIconCircle } from '#src/components/wallet/TransactionIconCircle/TransactionIconCircle';
 import { SUBPAGE_NAV_HEIGHT } from '#src/constants/suite/layout';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EvmBumpFeeTooltip } from './EvmBumpFeeTooltip';
 import { TransactionAccountBadge } from './TransactionAccountBadge';
+import { TransactionAmountLineRows } from './TransactionAmountLineRows';
 import { TransactionHeading } from './TransactionHeading';
 import { TransactionLayout } from './TransactionLayout';
 import { CoinjoinRow, DepositRow, FeeRow, WithdrawalRow } from './TransactionRow';
-import { TransactionTimestamp } from '../TransactionTimestamp';
+import { TransactionSubtitle } from './TransactionSubtitle/TransactionSubtitle';
 import { TransactionTargetsList } from './TransactionTarget/TransactionTargetsList';
-import { TransactionTypeIcon } from './TransactionTypeIcon';
+import { sortTargetsReceivedFirst } from './TransactionTarget/sortTargetsReceivedFirst';
 
 const Wrapper = styled.div`
     /* height of secondary panel and a gap between transactions and graph */
@@ -88,8 +95,6 @@ export const TransactionItem = memo(
         );
 
         const { type } = transaction;
-
-        const allOutputs = account ? createTargets({ transaction, account }) : [];
 
         const fee = formatNetworkAmount(transaction.fee, transaction.symbol);
         const showFeeRow = isTxFeePaid(transaction);
@@ -163,6 +168,45 @@ export const TransactionItem = memo(
         const { isPhishing: isPhishingTransaction, detectorId: phishingDetectorId } = useSelector(
             state => selectIsPhishingTransaction(state, transaction.txid, accountKey),
         );
+        const isBlurringEnabled = useSelector(state =>
+            selectIsSuspiciousTransactionsBlurringEnabled(state, transaction.symbol),
+        );
+
+        // The one classifier every surface shares: the icon, the label, the subtitle and the
+        // treatment of the amounts below all come from it.
+        const display = getTransactionDisplay({
+            transaction,
+            isSuspicious: isPhishingTransaction,
+            accountTokens: account?.tokens,
+        });
+        const { amountTreatment } = display;
+
+        // A token sent to self is left out of the targets, as it used to show with a sign. The
+        // classifier shows what such a transaction moved unsigned, so it gets its row back.
+        const selfTokenTargets =
+            amountTreatment === 'neutral'
+                ? transaction.tokens.filter(token => token.type === 'self').map(createTokenTarget)
+                : [];
+        const targets = account
+            ? [...createTargets({ transaction, account }), ...selfTokenTargets]
+            : [];
+        // The backend hides the change of a transaction, except when every output of a
+        // transaction sent to self is change. Those then follow the outputs that are not.
+        const isChangeTarget = (target: Target) =>
+            target.type === 'target' && isChangeOutput(account?.addresses, target.payload);
+        const allOutputs =
+            amountTreatment === 'signed'
+                ? sortTargetsReceivedFirst({ targets, transactionType: type })
+                : targets.toSorted((a, b) => Number(isChangeTarget(a)) - Number(isChangeTarget(b)));
+        // In a plain transfer an output to the account itself shows what it received, unsigned.
+        const areOwnOutputAmountsShown = display.kind === 'sent' || display.kind === 'sentToSelf';
+
+        // Amounts that are not among the transfers of the transaction, e.g. an allowance or an
+        // unstaked amount. What was received goes above the targets, the rest below them.
+        const derivedLines = display.amountLines.filter(line => line.isDerived);
+        const receivedDerivedLines = derivedLines.filter(line => line.sign === 'positive');
+        const otherDerivedLines = derivedLines.filter(line => line.sign !== 'positive');
+        const isBlurred = isPhishingTransaction && isBlurringEnabled;
 
         const dataTestBase = `@transaction-item/${index}${
             transaction.deadline ? '/prepending' : ''
@@ -173,9 +217,13 @@ export const TransactionItem = memo(
                 <OutlineHighlight shouldHighlight={shouldHighlight}>
                     <TransactionLayout
                         onClick={() => openTxDetailsModal({ flow: 'detail' })}
-                        timestamp={
-                            <Row gap={4}>
-                                <TransactionTimestamp transaction={transaction} />
+                        subtitle={
+                            <Row gap={4} flexWrap="wrap">
+                                <TransactionSubtitle
+                                    transaction={transaction}
+                                    display={display}
+                                    accountKey={accountKey}
+                                />
                                 {isAccountShown && account !== null && (
                                     <TransactionAccountBadge account={account} />
                                 )}
@@ -189,18 +237,18 @@ export const TransactionItem = memo(
                         heading={
                             <TransactionHeading
                                 transaction={transaction}
-                                accountDescriptor={account?.descriptor}
+                                display={display}
                                 isPending={isPending}
-                                isPhishingTransaction={isPhishingTransaction}
                                 phishingDetectorId={phishingDetectorId}
                                 dataTestBase={dataTestBase}
                             />
                         }
                         icon={
-                            <TransactionTypeIcon
-                                transaction={transaction}
+                            <TransactionIconCircle
+                                icon={display.icon}
+                                intent={display.intent}
                                 isPending={isPending}
-                                isPhishingTransaction={isPhishingTransaction}
+                                badgeAsset={display.badgeAsset}
                             />
                         }
                         actions={
@@ -255,15 +303,33 @@ export const TransactionItem = memo(
                             )
                         }
                     >
-                        {type !== 'unknown' && type !== 'failed' && allOutputs.length ? (
+                        <TransactionAmountLineRows
+                            lines={receivedDerivedLines}
+                            transaction={transaction}
+                            display={display}
+                            useFiatValues={shallDisplayBaseCurrency}
+                            isBlurred={isBlurred}
+                        />
+
+                        {type !== 'unknown' && allOutputs.length ? (
                             <TransactionTargetsList
                                 transaction={transaction}
                                 allOutputs={allOutputs}
                                 isActionDisabled={isActionDisabled}
                                 accountKey={accountKey}
                                 isPhishingTransaction={isPhishingTransaction}
+                                amountTreatment={amountTreatment}
+                                areOwnOutputAmountsShown={areOwnOutputAmountsShown}
                             />
                         ) : null}
+
+                        <TransactionAmountLineRows
+                            lines={otherDerivedLines}
+                            transaction={transaction}
+                            display={display}
+                            useFiatValues={shallDisplayBaseCurrency}
+                            isBlurred={isBlurred}
+                        />
 
                         {type === 'joint' && (
                             <CoinjoinRow

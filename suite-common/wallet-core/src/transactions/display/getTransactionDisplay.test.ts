@@ -195,6 +195,61 @@ describe(getTransactionDisplay.name, () => {
         });
     });
 
+    it('adds the wrapped leg of a wrap the backend reports no token transfer for', () => {
+        const display = getTransactionDisplay({
+            transaction: mockEvmTransaction({
+                to: WETH_CONTRACT,
+                amount: '1000000000000000000',
+                data: '0xd0e30db0',
+            }),
+        });
+
+        expect(display).toMatchObject({
+            kind: 'wrap',
+            badgeAsset: { networkSymbol: 'eth', contractAddress: WETH_CONTRACT },
+            amountLines: [
+                {
+                    asset: { contractAddress: WETH_CONTRACT },
+                    amount: '1',
+                    sign: 'positive',
+                    isDerived: true,
+                },
+                { asset: { networkSymbol: 'eth' }, amount: '1', sign: 'negative' },
+            ],
+        });
+    });
+
+    it('adds the wrapped leg of an unwrap from its calldata', () => {
+        const display = getTransactionDisplay({
+            transaction: mockEvmTransaction({
+                to: WETH_CONTRACT,
+                data: `0x2e1a7d4d${padWord('0xde0b6b3a7640000')}`,
+                internalTransfers: [
+                    {
+                        type: 'recv',
+                        amount: '1000000000000000000',
+                        from: WETH_CONTRACT,
+                        to: ACCOUNT_ADDRESS,
+                    },
+                ],
+            }),
+        });
+
+        expect(display).toMatchObject({
+            kind: 'unwrap',
+            badgeAsset: { networkSymbol: 'eth' },
+            amountLines: [
+                { asset: { networkSymbol: 'eth' }, amount: '1', sign: 'positive' },
+                {
+                    asset: { contractAddress: WETH_CONTRACT },
+                    amount: '1',
+                    sign: 'negative',
+                    isDerived: true,
+                },
+            ],
+        });
+    });
+
     it('shows an Everstake stake as staking that leaves the balance', () => {
         const display = getTransactionDisplay({
             transaction: mockEvmTransaction({

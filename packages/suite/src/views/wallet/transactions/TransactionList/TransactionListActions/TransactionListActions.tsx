@@ -1,28 +1,29 @@
-import { type Dispatch, type SetStateAction, useCallback, useEffect } from 'react';
+import { type Dispatch, type SetStateAction, useCallback } from 'react';
 
 import { useTranslation } from '@suite/intl';
 import { hasNetworkPotentialFraudTransactions } from '@suite-common/token-definitions';
 import { type Account } from '@suite-common/wallet-types';
-import { Icon, Input } from '@trezor/components';
-import { Row } from '@trezor/components/src/components/Flex/Flex';
-import { useServices } from '@trezor/dependency-injection';
+import { Icon, Input, Row } from '@trezor/components';
 import { MagnifyingGlassIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { setTransactionHistoryPrefill } from '#src/actions/suite/suiteActions';
-import { useSelector } from '#src/hooks/suite/useSelector';
-import { selectTransactionHistoryPrefill } from '#src/selectors/suite/suiteSelectors';
+import { type TransactionFilter } from '#src/utils/wallet/transactionFilters';
 
 import { ExportAction } from './ExportAction';
 import { FilterAction } from './FilterAction';
+import { useTransactionSearchPrefill } from '../useTransactionSearchPrefill';
 
 interface TransactionListActionsProps {
     accounts: readonly Account[];
-    symbol: NetworkSymbol;
+    /** The networks whose suspicious transactions the list can hide or unblur. */
+    symbols: readonly NetworkSymbol[];
     searchQuery: string;
     setSearch: (query: string) => void;
     setSelectedPage: Dispatch<SetStateAction<number>>;
+    /** The filters of a list that keeps its search in a search bar of its own. */
+    filters?: readonly TransactionFilter[];
+    /** Names the file of an export across accounts; one account's export is named after it. */
+    walletName?: string;
     isExportable?: boolean;
     isTxFilteringEnabled?: boolean;
     isSearchable?: boolean;
@@ -30,19 +31,16 @@ interface TransactionListActionsProps {
 
 export const TransactionListActions = ({
     accounts,
-    symbol,
+    symbols,
     searchQuery,
     setSearch,
     setSelectedPage,
+    filters,
+    walletName,
     isExportable = true,
     isTxFilteringEnabled = true,
     isSearchable = true,
 }: TransactionListActionsProps) => {
-    const [singleAccount] = accounts;
-
-    const transactionHistoryPrefill = useSelector(selectTransactionHistoryPrefill);
-
-    const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
 
     const onSearch = useCallback(
@@ -53,12 +51,11 @@ export const TransactionListActions = ({
         [setSearch, setSelectedPage],
     );
 
-    useEffect(() => {
-        if (isSearchable && transactionHistoryPrefill) {
-            onSearch(transactionHistoryPrefill);
-            dispatch(setTransactionHistoryPrefill(''));
-        }
-    }, [isSearchable, transactionHistoryPrefill, onSearch, dispatch]);
+    useTransactionSearchPrefill({ isSearchable, onPrefill: onSearch });
+
+    const suspiciousFilterSymbols = symbols.filter(hasNetworkPotentialFraudTransactions);
+    // Only an export across accounts has a name of its own; without one a single account names it.
+    const isExportOffered = isExportable && (accounts.length === 1 || walletName !== undefined);
 
     return (
         <Row gap={12}>
@@ -80,11 +77,16 @@ export const TransactionListActions = ({
                     }
                 />
             )}
-            {isTxFilteringEnabled && hasNetworkPotentialFraudTransactions(symbol) && (
-                <FilterAction symbol={symbol} />
+            {isTxFilteringEnabled && suspiciousFilterSymbols.length > 0 && (
+                <FilterAction symbols={suspiciousFilterSymbols} />
             )}
-            {isExportable && accounts.length === 1 && singleAccount && (
-                <ExportAction account={singleAccount} searchQuery={searchQuery} />
+            {isExportOffered && (
+                <ExportAction
+                    accounts={accounts}
+                    searchQuery={searchQuery}
+                    filters={filters}
+                    walletName={walletName}
+                />
             )}
         </Row>
     );

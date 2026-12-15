@@ -6,7 +6,12 @@ import {
     getCardanoStakingSignValue,
 } from '@suite-common/wallet-utils';
 import { type TokenInfo, type TokenTransfer } from '@trezor/blockchain-link-types';
-import { Calldata, getUnstakeAmountByEthereumDataHex } from '@trezor/network-ethereum-suite-common';
+import {
+    Calldata,
+    getUnstakeAmountByEthereumDataHex,
+    getUnwrapAmountByEthereumDataHex,
+    getWrappedNativeTxTarget,
+} from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
@@ -71,6 +76,9 @@ const getTokenLine = (
     sign: getTransferSign(transfer.type) ?? 'neutral',
 });
 
+const sortReceivedFirst = (lines: TransactionDisplayAmountLine[]) =>
+    lines.toSorted((a, b) => SIGN_ORDER[a.sign] - SIGN_ORDER[b.sign]);
+
 /** Every asset that moved in or out of the account, what was received first. */
 const getMovementLines = (transaction: WalletAccountTransaction) => {
     const { type, amount, tokens, internalTransfers } = transaction;
@@ -94,7 +102,64 @@ const getMovementLines = (transaction: WalletAccountTransaction) => {
         lines.push(getNativeLine({ transaction, amountSubunits: amount, sign: sign ?? 'neutral' }));
     }
 
-    return lines.toSorted((a, b) => SIGN_ORDER[a.sign] - SIGN_ORDER[b.sign]);
+    return sortReceivedFirst(lines);
+};
+
+type GetWrapLinesParams = {
+    transaction: WalletAccountTransaction;
+    kind: Extract<TransactionDisplayKind, 'wrap' | 'unwrap'>;
+};
+
+/**
+ * Both legs of a wrap or an unwrap. Wrapping is 1:1 and most wrapped-native contracts emit no
+ * Transfer event for it, so the backend often reports one leg only. The other one is read from
+ * the transaction itself: its value for a wrap, the withdraw(uint256) calldata for an unwrap.
+ */
+const getWrapLines = ({ transaction, kind }: GetWrapLinesParams) => {
+    const movementLines = getMovementLines(transaction);
+    const wrappedContractAddress = getWrappedNativeTxTarget(transaction);
+    const amountSubunits =
+        kind === 'wrap'
+            ? transaction.amount
+            : (getUnwrapAmountByEthereumDataHex(transaction.ethereumSpecific?.data) ?? undefined);
+
+    if (
+        wrappedContractAddress === undefined ||
+        amountSubunits === undefined ||
+        isZero(amountSubunits)
+    ) {
+        return movementLines;
+    }
+
+    const derivedLines: TransactionDisplayAmountLine[] = [];
+    const hasWrappedLeg = movementLines.some(
+        ({ asset }) =>
+            asset.contractAddress?.toLowerCase() === wrappedContractAddress.toLowerCase(),
+    );
+    const hasNativeLeg = movementLines.some(({ asset }) => asset.contractAddress === undefined);
+
+    if (!hasWrappedLeg) {
+        derivedLines.push({
+            asset: { networkSymbol: transaction.symbol, contractAddress: wrappedContractAddress },
+            // The wrapped token has the decimals of the coin it wraps.
+            amount: formatNetworkAmount(amountSubunits, transaction.symbol),
+            sign: kind === 'wrap' ? 'positive' : 'negative',
+            isDerived: true,
+        });
+    }
+
+    if (!hasNativeLeg) {
+        derivedLines.push({
+            ...getNativeLine({
+                transaction,
+                amountSubunits,
+                sign: kind === 'wrap' ? 'negative' : 'positive',
+            }),
+            isDerived: true,
+        });
+    }
+
+    return sortReceivedFirst([...movementLines, ...derivedLines]);
 };
 
 const getSentToSelfLines = (transaction: WalletAccountTransaction) => {
@@ -115,7 +180,9 @@ const getSentToSelfLines = (transaction: WalletAccountTransaction) => {
         : [getNativeLine({ transaction, amountSubunits: total.toFixed(), sign: 'neutral' })];
 };
 
-const getCardanoDepositLines = (transaction: WalletAccountTransaction) => {
+const getCardanoDepositLines = (
+    transaction: WalletAccountTransaction,
+): TransactionDisplayAmountLine[] => {
     const deposit = formatCardanoDeposit(transaction);
 
     return deposit === undefined
@@ -165,7 +232,7 @@ const getUnstakeLines = (transaction: WalletAccountTransaction) => {
     // Nothing arrives until the claim, so the unstaked amount carries no sign.
     return amountSubunits === undefined || isZero(amountSubunits)
         ? []
-        : [getNativeLine({ transaction, amountSubunits, sign: 'neutral' })];
+        : [{ ...getNativeLine({ transaction, amountSubunits, sign: 'neutral' }), isDerived: true }];
 };
 
 const getClaimLines = (transaction: WalletAccountTransaction) => {
@@ -215,11 +282,11 @@ const getAllowanceLines = ({
     };
 
     if (approval.amount >= UNLIMITED_ALLOWANCE_THRESHOLD) {
-        return [{ asset, sign: 'neutral', isUnlimited: true }];
+        return [{ asset, sign: 'neutral', isUnlimited: true, isDerived: true }];
     }
 
     if (approval.amount === 0n) {
-        return [{ asset, amount: '0', sign: 'neutral' }];
+        return [{ asset, amount: '0', sign: 'neutral', isDerived: true }];
     }
 
     // Without the token's decimals the raw number would mislead, so only the asset is named.
@@ -230,6 +297,7 @@ const getAllowanceLines = ({
                   asset,
                   amount: convertAmountSubunitsToUnits(approval.amount.toString(), token.decimals),
                   sign: 'neutral',
+                  isDerived: true,
               },
           ];
 };
@@ -261,10 +329,11 @@ export const getTransactionDisplayAmountLines = ({
         case 'received':
         case 'sent':
         case 'swap':
-        case 'wrap':
-        case 'unwrap':
         case 'coinjoin':
             return getMovementLines(transaction);
+        case 'wrap':
+        case 'unwrap':
+            return getWrapLines({ transaction, kind });
         case 'sentToSelf':
             return getSentToSelfLines(transaction);
         case 'stake':

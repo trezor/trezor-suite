@@ -325,7 +325,7 @@ type FetchFiatRatesThunkPayload = {
     localCurrency: BaseCurrencyCode;
 };
 
-type FetchFiatRatesThunkState = AccountsRootState &
+export type FetchFiatRatesThunkState = AccountsRootState &
     BlockchainRootState &
     FiatRatesRootState &
     TokenDefinitionsRootState;

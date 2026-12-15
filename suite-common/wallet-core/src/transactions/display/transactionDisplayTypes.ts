@@ -60,6 +60,11 @@ export type TransactionDisplayAmountLine = {
     isUnlimited?: boolean;
     /** The amount a failed transaction was meant to move. */
     isStruckThrough?: boolean;
+    /**
+     * The amount is not one of the transaction's own transfers: it was read from the calldata or
+     * the staking data. A surface that lists the transfers has to add it as a line of its own.
+     */
+    isDerived?: boolean;
 };
 
 /** How the amounts of a transaction's own transfers are shown in a list row. */

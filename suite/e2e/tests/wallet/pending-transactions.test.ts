@@ -181,14 +181,10 @@ test.describe(
                     );
                     await expect(
                         pendingTransactionsAccount1.getByTestId('@transaction-item/0/heading'),
-                    ).toContainTranslation('TR_SENDING_SYMBOL_TO_SELF', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_SENDING_TO_SELF');
                     await expect(
                         pendingTransactionsAccount1.getByTestId('@transaction-item/1/heading'),
-                    ).toContainTranslation('TR_SENDING_SYMBOL', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_SENDING');
                 });
 
                 await test.step('Verify account #2 has 1 pending transaction (receive)', async () => {
@@ -200,9 +196,7 @@ test.describe(
                     );
                     await expect(
                         pendingTransactionsAccount2.getByTestId('@transaction-item/0/heading'),
-                    ).toContainTranslation('TR_RECEIVING_SYMBOL', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_RECEIVING');
                 });
 
                 await test.step('Generate empty Block and verify account #1 transaction has NOT changed', async () => {
@@ -221,16 +215,12 @@ test.describe(
                         pendingTransactionsAccount1AfterMine.getByTestId(
                             '@transaction-item/0/heading',
                         ),
-                    ).toContainTranslation('TR_SENDING_SYMBOL_TO_SELF', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_SENDING_TO_SELF');
                     await expect(
                         pendingTransactionsAccount1AfterMine.getByTestId(
                             '@transaction-item/1/heading',
                         ),
-                    ).toContainTranslation('TR_SENDING_SYMBOL', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_SENDING');
                 });
 
                 await test.step('Mine the "not-self" transaction', async () => {
@@ -248,9 +238,7 @@ test.describe(
                         pendingTransactionsAccount1AfterMine2.getByTestId(
                             '@transaction-item/0/heading',
                         ),
-                    ).toContainTranslation('TR_SENDING_SYMBOL_TO_SELF', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_SENDING_TO_SELF');
                     await expect(
                         page.getByTestId('@transaction-group/pending/count'),
                     ).toContainText('1');
@@ -262,9 +250,7 @@ test.describe(
                     );
                     await expect(
                         confirmedTransactionsAccount1.getByTestId('@transaction-item/0/heading'),
-                    ).toContainTranslation('TR_SENT_SYMBOL', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_SENT');
                 });
 
                 await test.step('Verify receive pending transaction on account #2 is now mined as well', async () => {
@@ -276,9 +262,7 @@ test.describe(
                     );
                     await expect(
                         confirmedTransactionsAccount2.getByTestId('@transaction-item/0/heading'),
-                    ).toContainTranslation('TR_RECEIVED_SYMBOL', {
-                        values: { multiple: 'false', symbol: 'REGTEST' },
-                    });
+                    ).toHaveTranslation('TR_TX_LABEL_RECEIVED');
                 });
             },
         );

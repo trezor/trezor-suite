@@ -1,5 +1,4 @@
 import { Address } from '@suite/address';
-import { Translation } from '@suite/intl';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type ArrayElement, exhaustive } from '@trezor/type-utils';
@@ -16,13 +15,26 @@ interface TokenTransferAddressLabelProps {
 export const TokenTransferAddressLabel = ({ symbol, transfer }: TokenTransferAddressLabelProps) => {
     switch (transfer.type) {
         case 'sent':
-            return <AccountLabelForOwnAddress address={transfer.to} symbol={symbol} />;
+            return (
+                <AccountLabelForOwnAddress
+                    isAddressTruncated={false}
+                    address={transfer.to}
+                    symbol={symbol}
+                />
+            );
         case 'recv':
-            return <AccountLabelForOwnAddress address={transfer.from} symbol={symbol} />;
+            return (
+                <AccountLabelForOwnAddress
+                    isAddressTruncated={false}
+                    address={transfer.from}
+                    symbol={symbol}
+                />
+            );
         case 'self':
-            return <Translation id="TR_SENT_TO_SELF" />;
+            // A token sent to the account itself went to its own address, shown in full.
+            return <Address value={transfer.to} />;
         case 'unknown':
-            return <Address value={transfer.to} isTruncated />;
+            return <Address value={transfer.to} />;
         default:
             return exhaustive(transfer.type);
     }

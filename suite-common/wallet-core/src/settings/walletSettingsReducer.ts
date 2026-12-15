@@ -174,6 +174,21 @@ export const selectIsSuspiciousTransactionsBlurringEnabled = (
     state: WalletSettingsRootState,
     symbol: NetworkSymbol,
 ) => selectSuspiciousTransactionsFilter(state, symbol) !== 'showUnblurred';
+/**
+ * The one filter a list across networks offers: what its networks share, and the default once
+ * they differ.
+ */
+export const selectCommonSuspiciousTransactionsFilter = (
+    state: WalletSettingsRootState,
+    symbols: readonly NetworkSymbol[],
+): SuspiciousTransactionsFilter => {
+    const filters = new Set(
+        symbols.map(symbol => selectSuspiciousTransactionsFilter(state, symbol)),
+    );
+    const [filter] = filters;
+
+    return filters.size === 1 && filter !== undefined ? filter : 'showAll';
+};
 export const selectBitcoinAmountUnit = (state: WalletSettingsRootState) =>
     state.wallet.settings.bitcoinAmountUnit;
 export const selectHomeAssetsTableGrouping = (state: WalletSettingsRootState) =>

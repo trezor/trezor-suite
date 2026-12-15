@@ -63,6 +63,8 @@ export const ExplorerConfigForm = ({ form }: ExplorerConfigProps) => {
                 return <Translation id="TR_EXPLORER_TOKEN" />;
             case 'contract':
                 return <Translation id="TR_EXPLORER_CONTRACT" />;
+            case 'block':
+                return <Translation id="TR_EXPLORER_BLOCK" />;
             case 'queryString':
                 return <Translation id="TR_EXPLORER_QUERY_STRING" />;
         }

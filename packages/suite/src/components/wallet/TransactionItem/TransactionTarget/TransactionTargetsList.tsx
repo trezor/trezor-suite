@@ -1,4 +1,4 @@
-import { type Target } from '@suite-common/wallet-core';
+import { type Target, type TransactionDisplayAmountTreatment } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
@@ -10,6 +10,8 @@ type TransactionTargetsListProps = {
     accountKey: AccountKey;
     isActionDisabled?: boolean;
     isPhishingTransaction?: boolean;
+    amountTreatment?: TransactionDisplayAmountTreatment;
+    areOwnOutputAmountsShown?: boolean;
 };
 
 export const TransactionTargetsList = ({
@@ -18,6 +20,8 @@ export const TransactionTargetsList = ({
     accountKey,
     isActionDisabled,
     isPhishingTransaction,
+    amountTreatment,
+    areOwnOutputAmountsShown,
 }: TransactionTargetsListProps) => (
     <>
         {allOutputs.map((target, i) => (
@@ -28,6 +32,8 @@ export const TransactionTargetsList = ({
                 accountKey={accountKey}
                 isActionDisabled={isActionDisabled}
                 isPhishingTransaction={isPhishingTransaction}
+                amountTreatment={amountTreatment}
+                areOwnOutputAmountsShown={areOwnOutputAmountsShown}
             />
         ))}
     </>

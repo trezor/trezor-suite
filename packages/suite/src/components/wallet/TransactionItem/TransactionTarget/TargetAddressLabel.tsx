@@ -2,10 +2,9 @@ import { useMemo } from 'react';
 
 import { AccountLabeling } from '@suite/account';
 import { Address, selectAddressLabelsForAccount } from '@suite/address';
-import { Translation } from '@suite/intl';
 import { selectAccounts } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
-import { findTransactionSenderAccount } from '@suite-common/wallet-utils';
+import { findTransactionSenderAccount, isOwnOutputTarget } from '@suite-common/wallet-utils';
 import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type ArrayElement } from '@trezor/type-utils';
 
@@ -24,7 +23,7 @@ export const TargetAddressLabel = ({
     accountKey,
 }: TargetAddressLabelProps) => {
     const { symbol, type } = transaction;
-    const isLocalTarget = (type === 'sent' || type === 'self') && target.isAccountTarget;
+    const isOwnOutput = isOwnOutputTarget(target, transaction);
     const addressLabels = useSelector(state =>
         selectAddressLabelsForAccount(state, {
             addresses: target.addresses ?? [],
@@ -41,10 +40,6 @@ export const TargetAddressLabel = ({
         [type, transaction, accounts],
     );
 
-    if (isLocalTarget) {
-        return <Translation id="TR_SENT_TO_SELF" />;
-    }
-
     return (
         <span data-testid="@wallet/transaction/target-address">
             {target.addresses?.map((a, i) => {
@@ -52,11 +47,24 @@ export const TargetAddressLabel = ({
                     return <span key={i}>{a}</span>;
                 }
 
+                // An output to the account itself is told apart from its siblings by its address:
+                // the label the address got in Receive, or the address in full, never shortened.
+                if (isOwnOutput) {
+                    return <span key={i}>{addressLabels[a] ?? <Address value={a} />}</span>;
+                }
+
                 // either it may be AccountLabelForOwnAddress - sent to another account associated with this device, e.g: "Bitcoin #2"
                 // or it may show address metadata label added from receive tab e.g "My address for illegal things"
                 if (type === 'sent') {
                     // Using index as a key is safe as the array doesn't change (no filter/reordering, pushing new items)
-                    return <AccountLabelForOwnAddress key={i} address={a} symbol={symbol} />;
+                    return (
+                        <AccountLabelForOwnAddress
+                            isAddressTruncated={false}
+                            key={i}
+                            address={a}
+                            symbol={symbol}
+                        />
+                    );
                 }
 
                 if (addressLabels[a]) {
@@ -76,7 +84,7 @@ export const TargetAddressLabel = ({
 
                 return (
                     <span key={i}>
-                        <Address value={a} isTruncated />
+                        <Address value={a} />
                     </span>
                 );
             })}

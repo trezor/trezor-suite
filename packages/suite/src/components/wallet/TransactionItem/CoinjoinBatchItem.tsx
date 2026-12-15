@@ -2,13 +2,13 @@ import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
-import { IconCircle, Link } from '@trezor/components';
+import { Link } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { ShuffleIcon } from '@trezor/icons';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { TransactionIconCircle } from '#src/components/wallet/TransactionIconCircle/TransactionIconCircle';
 import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
 
 import { TransactionLayout } from './TransactionLayout';
@@ -29,15 +29,18 @@ export const CoinjoinBatchItem = ({
 
     return (
         <TransactionLayout
-            timestamp={
+            subtitle={
                 transactions[0] ? <TransactionTimestamp transaction={transactions[0]} /> : null
             }
             heading={<Translation id="TR_COINJOIN_TRANSACTION_BATCH" />}
             icon={
-                <IconCircle
-                    icon={ShuffleIcon}
-                    intent={isPending ? 'warning' : 'neutral'}
-                    size={40}
+                <TransactionIconCircle
+                    icon="shuffle"
+                    intent="neutral"
+                    isPending={isPending}
+                    badgeAsset={
+                        transactions[0] ? { networkSymbol: transactions[0].symbol } : undefined
+                    }
                 />
             }
         >

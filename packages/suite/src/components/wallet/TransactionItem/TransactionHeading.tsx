@@ -1,16 +1,16 @@
 import { Translation } from '@suite/intl';
 import { type PhishingDetectorId } from '@suite-common/token-definitions';
-import { selectIsSuspiciousTransactionsBlurringEnabled } from '@suite-common/wallet-core';
-import { getTxHeaderSymbol } from '@suite-common/wallet-utils';
-import { BlurWrapper, Row, TextButton, Tooltip } from '@trezor/components';
-import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-suite-common';
+import {
+    type TransactionDisplay,
+    selectIsSuspiciousTransactionsBlurringEnabled,
+} from '@suite-common/wallet-core';
+import { Badge, BlurWrapper, Row, TextButton, Tooltip } from '@trezor/components';
+import { WarningIcon } from '@trezor/icons';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { HELP_CENTER_ZERO_VALUE_ATTACKS } from '@trezor/urls';
 
+import { TransactionLabel } from '#src/components/wallet/TransactionLabel/TransactionLabel';
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-import { InstantStakeBadge } from './InstantStakeBadge';
-import { TransactionHeader } from './TransactionHeader';
 
 const getPhishingTooltipTranslationId = (detectorId?: PhishingDetectorId) => {
     switch (detectorId) {
@@ -33,18 +33,16 @@ const getPhishingTooltipTranslationId = (detectorId?: PhishingDetectorId) => {
 
 type TransactionHeadingProps = {
     transaction: WalletAccountTransaction;
-    accountDescriptor: string | undefined;
+    display: TransactionDisplay;
     isPending: boolean;
-    isPhishingTransaction: boolean;
     phishingDetectorId?: PhishingDetectorId;
     dataTestBase: string;
 };
 
 export const TransactionHeading = ({
     transaction,
-    accountDescriptor,
+    display,
     isPending,
-    isPhishingTransaction,
     phishingDetectorId,
     dataTestBase,
 }: TransactionHeadingProps) => {
@@ -52,7 +50,9 @@ export const TransactionHeading = ({
         selectIsSuspiciousTransactionsBlurringEnabled(state, transaction.symbol),
     );
 
-    const symbol = getTxHeaderSymbol(transaction);
+    const label = (
+        <TransactionLabel transaction={transaction} display={display} isPending={isPending} />
+    );
 
     return (
         <Tooltip
@@ -74,21 +74,31 @@ export const TransactionHeading = ({
                 />
             }
             tooltipMaxWidth={320}
-            isActive={isPhishingTransaction}
+            isActive={display.isSuspicious}
             hasIcon
         >
-            <BlurWrapper $isBlurred={isPhishingTransaction && isBlurringEnabled}>
-                <Row gap={4} data-testid={`${dataTestBase}/heading`}>
-                    <TransactionHeader transaction={transaction} isPending={isPending} />
-                    {isSupportedEthStakingNetworkSymbol(transaction.symbol) && (
-                        <InstantStakeBadge
-                            transaction={transaction}
-                            accountDescriptor={accountDescriptor}
-                            symbol={symbol}
-                        />
-                    )}
-                </Row>
-            </BlurWrapper>
+            <Row gap={8}>
+                <BlurWrapper $isBlurred={display.isSuspicious && isBlurringEnabled}>
+                    <span data-testid={`${dataTestBase}/heading`}>
+                        {isPending ? (
+                            <span data-testid="@wallet/transaction/pending-heading">{label}</span>
+                        ) : (
+                            label
+                        )}
+                    </span>
+                </BlurWrapper>
+                {/* The pill stays sharp: it is what tells the user why the rest is blurred. */}
+                {display.isSuspicious && (
+                    <Badge
+                        size="small"
+                        intent="critical"
+                        iconLeft={WarningIcon}
+                        data-testid={`${dataTestBase}/suspicious`}
+                    >
+                        <Translation id="TR_TX_SUSPICIOUS" />
+                    </Badge>
+                )}
+            </Row>
         </Tooltip>
     );
 };

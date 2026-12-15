@@ -1,12 +1,14 @@
-import styled from 'styled-components';
+import { FormattedNumber } from 'react-intl';
 
 import { useExternalLink } from '@suite/external-links';
 import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Network } from '@suite-common/wallet-config';
-import { type PendingEvmNonceStatus, getFeeRate, isPending } from '@suite-common/wallet-utils';
+import { type AccountKey } from '@suite-common/wallet-types';
+import { type PendingEvmNonceStatus, getFeeRate } from '@suite-common/wallet-utils';
 import {
+    Badge,
     BlurUrls,
     Card,
     Divider,
@@ -16,7 +18,6 @@ import {
     IconButton,
     InfoItem,
     type InfoItemProps,
-    InfoSegments,
     Link,
     Row,
     Text,
@@ -26,40 +27,30 @@ import { useServices } from '@trezor/dependency-injection';
 import { copyToClipboard } from '@trezor/dom-utils';
 import {
     CalendarIcon,
+    CodeIcon,
     CopyIcon,
+    CubeIcon,
     FingerprintIcon,
     GasPumpIcon,
     PencilIcon,
+    PlugsConnectedIcon,
     ReceiptIcon,
     TagIcon,
     WarningIcon,
 } from '@trezor/icons';
 import { fromWei, getEffectiveGasPrice, isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
-import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { FormattedDateWithBullet } from '#src/components/suite/FormattedDateWithBullet';
-import { TransactionHeader } from '#src/components/wallet/TransactionItem/TransactionHeader';
+import { TransactionIconCircle } from '#src/components/wallet/TransactionIconCircle/TransactionIconCircle';
+import { TransactionLabel } from '#src/components/wallet/TransactionLabel/TransactionLabel';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
-import { getTransactionIcon } from '#src/utils/wallet/transactionIconUtils';
+import { useTransactionDisplay } from '#src/hooks/wallet/useTransactionDisplay';
 
-const IconWrapper = styled.div`
-    display: flex;
-    position: relative;
-    border: 4px solid ${({ theme }) => theme.elementBorderNeutralSofter};
-    border-radius: calc(infinity * 1px);
-`;
-
-const NestedIconWrapper = styled.div`
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    background: ${({ theme }) => theme.elementFillElevated};
-    border-radius: calc(infinity * 1px);
-    padding: 2px;
-`;
+// XRP and Stellar group transactions into ledgers, and their explorers call them that.
+const LEDGER_NETWORK_TYPES: readonly Network['networkType'][] = ['ripple', 'stellar'];
 
 const Item = ({ label, icon, children }: Partial<InfoItemProps>) => (
     <InfoItem
@@ -79,10 +70,12 @@ const Item = ({ label, icon, children }: Partial<InfoItemProps>) => (
 
 type BasicTxDetailsProps = {
     tx: WalletAccountTransaction;
+    accountKey: AccountKey;
     network: Network;
-    confirmations: number;
     explorerUrl: string;
     explorerUrlQueryString?: string;
+    // The explorer page of the block the transaction is in, when the explorer has one.
+    blockUrl?: string;
     // Whether this tx's own nonce is stuck (gapped or already superseded) — see useEvmNonceInfo.
     nonceStatus?: PendingEvmNonceStatus;
     nextNonce?: number;
@@ -90,10 +83,11 @@ type BasicTxDetailsProps = {
 
 export const BasicTxDetails = ({
     tx,
-    confirmations,
+    accountKey,
     network,
     explorerUrl,
     explorerUrlQueryString,
+    blockUrl,
     nonceStatus,
     nextNonce,
 }: BasicTxDetailsProps) => {
@@ -101,8 +95,17 @@ export const BasicTxDetails = ({
 
     const { isBelowTablet } = useLayoutSize();
     const explorerLink = useExternalLink(`${explorerUrl}${tx.txid}${explorerUrlQueryString ?? ''}`);
-    // all solana txs which are fetched are already confirmed
-    const isConfirmed = confirmations > 0 || tx.solanaSpecific?.status === 'confirmed';
+    const blockLink = useExternalLink(blockUrl);
+    // The header shows what the list row shows: both render the output of the same classifier.
+    const display = useTransactionDisplay({ transaction: tx, accountKey });
+
+    // A transaction is either waiting for a block or in one. How deep it is buried is not shown.
+    const isConfirmed = !display.isPending;
+    const isFailed = display.kind === 'failed';
+    const blockHeight =
+        isConfirmed && tx.blockHeight !== undefined && tx.blockHeight > 0
+            ? tx.blockHeight
+            : undefined;
 
     const onTxIdCopy = () => {
         copyToClipboard(tx.txid);
@@ -112,50 +115,36 @@ export const BasicTxDetails = ({
     return (
         <Card>
             <Row gap={12}>
-                <IconWrapper>
-                    <TokenIcon networkSymbol={tx.symbol} size={48} showNetworkIcon />
-                    <NestedIconWrapper>
-                        <Icon
-                            size={14}
-                            intent={tx.type === 'failed' ? 'critical' : 'neutral'}
-                            as={getTransactionIcon(tx, false)}
-                        />
-                    </NestedIconWrapper>
-                </IconWrapper>
+                <TransactionIconCircle
+                    icon={display.icon}
+                    intent={display.intent}
+                    isPending={display.isPending}
+                    badgeAsset={display.badgeAsset}
+                />
 
                 <H3 ellipsisLineCount={1}>
-                    <TransactionHeader transaction={tx} isPending={isPending(tx)} />
+                    <TransactionLabel
+                        transaction={tx}
+                        display={display}
+                        isPending={display.isPending}
+                    />
                 </H3>
 
                 <Row gap={4} margin={{ left: 'auto' }}>
-                    {isConfirmed ? (
-                        <InfoSegments
-                            typographyStyle="body-sm"
-                            intent="neutral"
-                            priority="secondary"
-                        >
-                            <Text
-                                typographyStyle="body-sm-strong"
-                                intent="brand"
-                                data-testid="@modal/tx-details/confirmed"
-                            >
-                                <Translation id="TR_CONFIRMED_TX" />
-                            </Text>
-                            {confirmations > 0 ? (
-                                <Translation
-                                    id="TR_TX_CONFIRMATIONS"
-                                    values={{ confirmationsCount: confirmations }}
-                                />
-                            ) : undefined}
-                        </InfoSegments>
-                    ) : (
-                        <Text
-                            typographyStyle="body-sm-strong"
-                            intent="warning"
-                            data-testid="@modal/tx-details/unconfirmed"
-                        >
-                            <Translation id="TR_UNCONFIRMED_TX" />
-                        </Text>
+                    {isFailed && (
+                        <Badge intent="critical" data-testid="@modal/tx-details/failed">
+                            <Translation id="TR_TX_STATUS_FAILED" />
+                        </Badge>
+                    )}
+                    {!isFailed && isConfirmed && (
+                        <Badge intent="brand" data-testid="@modal/tx-details/confirmed">
+                            <Translation id="TR_CONFIRMED_TX" />
+                        </Badge>
+                    )}
+                    {!isFailed && !isConfirmed && (
+                        <Badge intent="warning" data-testid="@modal/tx-details/unconfirmed">
+                            <Translation id="TR_TX_STATUS_PENDING" />
+                        </Badge>
                     )}
                 </Row>
             </Row>
@@ -180,6 +169,31 @@ export const BasicTxDetails = ({
                         <Translation id="TR_UNKNOWN_CONFIRMATION_TIME" />
                     )}
                 </Item>
+
+                {blockHeight !== undefined && (
+                    <Item
+                        label={
+                            <Translation
+                                id={
+                                    LEDGER_NETWORK_TYPES.includes(network.networkType)
+                                        ? 'TR_TX_LEDGER'
+                                        : 'TR_TX_BLOCK'
+                                }
+                            />
+                        }
+                        icon={CubeIcon}
+                    >
+                        {blockLink ? (
+                            <Link href={blockLink} data-testid="@tx-detail/block-value">
+                                <FormattedNumber value={blockHeight} />
+                            </Link>
+                        ) : (
+                            <span data-testid="@tx-detail/block-value">
+                                <FormattedNumber value={blockHeight} />
+                            </span>
+                        )}
+                    </Item>
+                )}
 
                 {/* Fee level */}
                 {network.networkType === 'bitcoin' && (
@@ -258,7 +272,7 @@ export const BasicTxDetails = ({
                                     preserveDecimals
                                 />
                             ) : (
-                                <Translation id="TR_UNCONFIRMED_TX" />
+                                <Translation id="TR_TX_STATUS_PENDING" />
                             )}
                         </Item>
 
@@ -290,7 +304,7 @@ export const BasicTxDetails = ({
                                             preserveDecimals
                                         />
                                     ) : (
-                                        <Translation id="TR_UNCONFIRMED_TX" />
+                                        <Translation id="TR_TX_STATUS_PENDING" />
                                     )}
                                 </Item>
 
@@ -332,6 +346,22 @@ export const BasicTxDetails = ({
                             tooltipContent={<Translation id="TR_URL_IN_TOKEN" />}
                             text={tx.solanaSpecific.memo}
                         />
+                    </Item>
+                )}
+
+                {/* The row label is a short verb, so the raw contract method is named here. */}
+                {display.method !== undefined && (
+                    <Item label={<Translation id="TR_TX_METHOD" />} icon={CodeIcon}>
+                        <BlurUrls
+                            tooltipContent={<Translation id="TR_URL_IN_TOKEN" />}
+                            text={display.method}
+                        />
+                    </Item>
+                )}
+
+                {display.protocol !== undefined && (
+                    <Item label={<Translation id="TR_PROTOCOL" />} icon={PlugsConnectedIcon}>
+                        {display.protocol}
                     </Item>
                 )}
 

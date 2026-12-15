@@ -5,6 +5,7 @@ type TransactionsPageQueryKeyParams = {
     contractAddress: string | undefined;
     page: number;
     perPage: number;
+    order?: string;
 };
 
 export const commonQueryKeys = {
@@ -58,6 +59,7 @@ export const commonQueryKeys = {
         contractAddress,
         page,
         perPage,
+        order,
     }: TransactionsPageQueryKeyParams) => [
         'transactions',
         'page',
@@ -65,6 +67,7 @@ export const commonQueryKeys = {
         contractAddress ?? null,
         page,
         perPage,
+        order ?? null,
     ],
     allTransactions: (accountKeys: readonly string[]) => ['transactions', 'all', accountKeys],
     // `lastKnownNonce` (account.misc.nonce) is part of the key, not just an input to the fetcher —

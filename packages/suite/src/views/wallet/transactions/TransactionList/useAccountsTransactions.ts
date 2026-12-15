@@ -1,6 +1,7 @@
 import { commonQueryKeys, useQuery } from '@suite-common/react-query';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
+    type AccountsTransactionsOrder,
     injectTransactionRetriever,
     isAccountsTransactionsPageReady,
     selectAccountsTransactions,
@@ -16,6 +17,8 @@ type UseAccountsTransactionsParams = {
     page: number;
     perPage: number;
     isAllRequested: boolean;
+    /** How the accounts are merged; accounts of several networks need `time`. */
+    order?: AccountsTransactionsOrder;
     /** Called once a load has failed for good, after its retry. */
     onError?: (error: Error) => void;
 };
@@ -41,11 +44,12 @@ export const useAccountsTransactions = ({
     page,
     perPage,
     isAllRequested,
+    order = 'blockHeight',
     onError,
 }: UseAccountsTransactionsParams) => {
     const { transactionRetriever } = useServices(injectTransactionRetriever);
     const accountsTransactions = useSelector(state =>
-        selectAccountsTransactions(state, accountKeys, contractAddress),
+        selectAccountsTransactions(state, accountKeys, contractAddress, order),
     );
     const isPageReady = isAccountsTransactionsPageReady({ accountsTransactions, page, perPage });
 
@@ -57,6 +61,7 @@ export const useAccountsTransactions = ({
             contractAddress,
             page,
             perPage,
+            order,
         }),
         queryFn: async ({ signal }) => {
             await transactionRetriever.retrievePage({
@@ -64,6 +69,7 @@ export const useAccountsTransactions = ({
                 contractAddress,
                 page,
                 perPage,
+                order,
                 signal,
             });
 

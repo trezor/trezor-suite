@@ -5,13 +5,12 @@ import { Translation } from '@suite/intl';
 import { selectIsDeviceRemembered } from '@suite-common/device';
 import { TransactionTokenMetadataProvider } from '@suite-common/token';
 import { type PhishingDetectorId } from '@suite-common/token-definitions';
-import { type Explorer, getNetwork } from '@suite-common/wallet-config';
+import { type Explorer, getBlockUrl, getNetwork } from '@suite-common/wallet-config';
 import { getExplorerUrl } from '@suite-common/wallet-config/src/getExplorerUrls';
 import {
     selectAccountByKey,
     selectExplorer,
     selectIsPhishingTransaction,
-    selectTransactionConfirmations,
     selectTransactionIsMarkedAsNotScam,
     transactionsActions,
 } from '@suite-common/wallet-core';
@@ -76,9 +75,6 @@ export const TxDetailModalBase = ({
         networkSymbol: tx.symbol,
         deviceStaticSessionId: tx.deviceState,
     });
-    const confirmations = useSelector(state =>
-        selectTransactionConfirmations(state, tx.txid, accountKey),
-    );
     const account = useSelector(state => selectAccountByKey(state, accountKey)) as Account;
     const network = getNetwork(account.symbol);
     const explorer = useSelector(state => selectExplorer(state, account.symbol)) as Explorer;
@@ -127,9 +123,15 @@ export const TxDetailModalBase = ({
                 <BasicTxDetails
                     explorerUrl={getExplorerUrl(explorer, 'tx')!}
                     explorerUrlQueryString={explorer.queryString}
+                    blockUrl={getBlockUrl({
+                        explorer,
+                        networkType: network.networkType,
+                        blockHeight: tx.blockHeight,
+                        blockHash: tx.blockHash,
+                    })}
                     tx={tx}
+                    accountKey={accountKey}
                     network={network}
-                    confirmations={confirmations}
                     nonceStatus={nonceStatus}
                     nextNonce={nextNonce}
                 />

@@ -34,6 +34,10 @@ type IOItemProps = {
     amount?: string | ReactNode;
     isPhishingTransaction?: boolean;
     ownership?: AddressOwnership;
+    /** Shown above the address, e.g. what the user named an output to their own account. */
+    label?: ReactNode;
+    /** Shows the address in full instead of shortened. */
+    isAddressFull?: boolean;
 };
 
 export const IOItem = ({
@@ -45,6 +49,8 @@ export const IOItem = ({
     amount,
     isPhishingTransaction,
     ownership,
+    label,
+    isAddressFull = false,
 }: IOItemProps) => {
     const explorer = useSelector(state => selectExplorer(state, networkSymbol));
     const explorerUrl = getExplorerUrl(explorer, 'address');
@@ -57,12 +63,13 @@ export const IOItem = ({
             <Column alignItems="flex-start" overflow="hidden">
                 {!isOpReturn ? (
                     <>
+                        {label}
                         {value && (
                             <Row gap={6} alignItems="center">
                                 <Link href={explorerLink}>
                                     <Address
                                         value={value}
-                                        isTruncated
+                                        isTruncated={!isAddressFull}
                                         data-testid="@tx-detail/txid-value"
                                         isCopyAllowed={!isPhishingTransaction}
                                     />
