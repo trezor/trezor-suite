@@ -6,9 +6,11 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { getCachedBuyFormAssetDecimals } from './buyFormCatalogs';
+import { selectBuyFormCryptoId, selectBuyFormIsAssetAmountInSats } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import {
     type ChangeBuyFormAssetThunkDeps,
+    type ChangeBuyFormAssetThunkState,
     type OpenBuyFormThunkState,
     changeBuyFormAssetThunk,
     openBuyFormThunk,
@@ -30,28 +32,80 @@ jest.mock('./buyFormCatalogs', () => ({
     getCachedBuyFormAssetDecimals: jest.fn(),
 }));
 
+jest.mock('./buyFormSelectors', () => ({
+    selectBuyFormCryptoId: jest.fn(),
+    selectBuyFormIsAssetAmountInSats: jest.fn(),
+}));
+
 afterEach(() => {
     jest.clearAllMocks();
 });
 
 describe(changeBuyFormAssetThunk.typePrefix, () => {
-    it('changes the asset with the decimals the form validates against', async () => {
-        const cryptoId = 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as CryptoId;
-        const queryClient = mockTradingQueryClient();
-        const deps: ChangeBuyFormAssetThunkDeps = { services: { queryClient } };
+    const bitcoin = 'bitcoin' as CryptoId;
+    const usdc = 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as CryptoId;
+
+    const runChangeAsset = async (cryptoId: CryptoId) => {
+        const extra: ChangeBuyFormAssetThunkDeps = {
+            services: { queryClient: mockTradingQueryClient() },
+        };
+        const getState = jest.fn<ChangeBuyFormAssetThunkState, []>();
+        const { actions, dispatch } = createMockDispatch({ getState, extra });
+
+        await changeBuyFormAssetThunk(cryptoId)(dispatch, getState, extra);
+
+        return actions;
+    };
+
+    const mockSatsAssets = (...cryptoIds: CryptoId[]) =>
+        jest
+            .mocked(selectBuyFormIsAssetAmountInSats)
+            .mockImplementation((_state, cryptoId) => cryptoIds.includes(cryptoId));
+
+    beforeEach(() => {
         jest.mocked(getCachedBuyFormAssetDecimals).mockReturnValue(18);
-        const dispatch = jest.fn();
-        const getState = jest.fn();
+        jest.mocked(selectBuyFormCryptoId).mockReturnValue(bitcoin);
+        mockSatsAssets();
+    });
 
-        await changeBuyFormAssetThunk(cryptoId)(dispatch, getState, deps);
+    it('changes the asset with the decimals the form validates against', async () => {
+        const actions = await runChangeAsset(usdc);
 
-        expect(getCachedBuyFormAssetDecimals).toHaveBeenCalledWith(
-            queryClient,
-            getState(),
-            cryptoId,
+        expect(actions).toContainEqual(
+            buyFormActions.assetChanged({
+                cryptoId: usdc,
+                cryptoDecimals: 18,
+                amountUnitChange: undefined,
+            }),
         );
-        expect(dispatch).toHaveBeenCalledWith(
-            buyFormActions.assetChanged({ cryptoId, cryptoDecimals: 18 }),
+    });
+
+    it('converts the amount from sats when the asset changes away from bitcoin', async () => {
+        mockSatsAssets(bitcoin);
+
+        const actions = await runChangeAsset(usdc);
+
+        expect(actions).toContainEqual(
+            buyFormActions.assetChanged({
+                cryptoId: usdc,
+                cryptoDecimals: 18,
+                amountUnitChange: { isAmountInSats: false, networkDecimals: 8 },
+            }),
+        );
+    });
+
+    it('converts the amount to whole sats when the asset changes to bitcoin', async () => {
+        jest.mocked(selectBuyFormCryptoId).mockReturnValue(usdc);
+        mockSatsAssets(bitcoin);
+
+        const actions = await runChangeAsset(bitcoin);
+
+        expect(actions).toContainEqual(
+            buyFormActions.assetChanged({
+                cryptoId: bitcoin,
+                cryptoDecimals: 0,
+                amountUnitChange: { isAmountInSats: true, networkDecimals: 8 },
+            }),
         );
     });
 });

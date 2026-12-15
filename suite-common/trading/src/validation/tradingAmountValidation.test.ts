@@ -1,6 +1,7 @@
 import { type TradingAmountLimitProps } from '../types';
 import {
     type TradingAmountError,
+    getTradingAmountErrorValues,
     isTradingAmountError,
     validateTradingAmountDecimals,
     validateTradingAmountIsPositive,
@@ -86,7 +87,8 @@ describe('validateTradingFiatAmountLimits', () => {
 });
 
 describe('validateTradingCryptoAmountLimits', () => {
-    const context = { amountLimits, decimals: 8 };
+    const context = { amountLimits, decimals: 8, isInSats: false };
+    const satsContext = { ...context, isInSats: true };
 
     it('skips an empty amount', () => {
         expect(validateTradingCryptoAmountLimits('', context)).toBeUndefined();
@@ -107,6 +109,7 @@ describe('validateTradingCryptoAmountLimits', () => {
             type: 'minCrypto',
             key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO',
             values: { minimum: '0.0002 BTC' },
+            limit: { placeholder: 'minimum', amount: '0.0002', unitLabel: 'BTC' },
         });
     });
 
@@ -115,7 +118,46 @@ describe('validateTradingCryptoAmountLimits', () => {
             type: 'maxCrypto',
             key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
             values: { maximum: '0.5 BTC' },
+            limit: { placeholder: 'maximum', amount: '0.5', unitLabel: 'BTC' },
         });
+    });
+
+    it('reports the minimum in sats', () => {
+        expect(validateTradingCryptoAmountLimits('19999', satsContext)).toEqual({
+            type: 'minCrypto',
+            key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO',
+            values: { minimum: '20000 sat' },
+            limit: { placeholder: 'minimum', amount: '20000', unitLabel: 'sat' },
+        });
+    });
+
+    it('reports the maximum in sats', () => {
+        expect(validateTradingCryptoAmountLimits('50000001', satsContext)).toEqual({
+            type: 'maxCrypto',
+            key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
+            values: { maximum: '50000000 sat' },
+            limit: { placeholder: 'maximum', amount: '50000000', unitLabel: 'sat' },
+        });
+    });
+});
+
+describe('getTradingAmountErrorValues', () => {
+    it('groups the thousands of a limit in sats', () => {
+        const error = validateTradingCryptoAmountLimits('19999', {
+            amountLimits,
+            decimals: 8,
+            isInSats: true,
+        });
+
+        expect(error && getTradingAmountErrorValues(error, 'en')).toEqual({
+            minimum: '20,000 sat',
+        });
+    });
+
+    it('keeps the values of an error without a limit', () => {
+        const error = validateTradingAmountDecimals('1.123', { decimals: 2 });
+
+        expect(error && getTradingAmountErrorValues(error, 'en')).toEqual({ decimals: 2 });
     });
 });
 

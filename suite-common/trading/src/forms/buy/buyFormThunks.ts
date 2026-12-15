@@ -4,7 +4,11 @@ import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAssetDecimals } from './buyFormCatalogs';
-import { type BuyFormSelectorState } from './buyFormSelectors';
+import {
+    type BuyFormSelectorState,
+    selectBuyFormCryptoId,
+    selectBuyFormIsAssetAmountInSats,
+} from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
@@ -12,6 +16,7 @@ import {
     selectTradingAccountKeyByTradeType,
     selectTradingFormAccount,
 } from '../../selectors/tradingSelectors';
+import { cryptoIdToNetworkSymbol, getNetworkDecimalsWithFallback } from '../../utils';
 
 const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
 
@@ -24,14 +29,25 @@ export const changeBuyFormAssetThunk = createThunk<
     CryptoId,
     { state: ChangeBuyFormAssetThunkState; extra: ChangeBuyFormAssetThunkDeps }
 >(`${BUY_FORM_THUNK_PREFIX}/changeAsset`, (cryptoId, { dispatch, getState, extra }) => {
+    const previousCryptoId = selectBuyFormCryptoId(getState());
+    const wasAmountInSats = selectBuyFormIsAssetAmountInSats(getState(), previousCryptoId);
+    const isAmountInSats = selectBuyFormIsAssetAmountInSats(getState(), cryptoId);
+
     dispatch(
         buyFormActions.assetChanged({
             cryptoId,
-            cryptoDecimals: getCachedBuyFormAssetDecimals(
-                extra.services.queryClient,
-                getState(),
-                cryptoId,
-            ),
+            cryptoDecimals: isAmountInSats
+                ? 0
+                : getCachedBuyFormAssetDecimals(extra.services.queryClient, getState(), cryptoId),
+            amountUnitChange:
+                wasAmountInSats === isAmountInSats
+                    ? undefined
+                    : {
+                          isAmountInSats,
+                          networkDecimals: getNetworkDecimalsWithFallback(
+                              cryptoIdToNetworkSymbol(isAmountInSats ? cryptoId : previousCryptoId),
+                          ),
+                      },
         }),
     );
 });

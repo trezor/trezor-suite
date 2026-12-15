@@ -1,3 +1,5 @@
+import { type CryptoId } from 'invity-api';
+
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
 import { type NetworksRootState } from '@suite-common/networks';
@@ -7,10 +9,16 @@ import {
     type WalletSettingsRootState,
     selectBaseCurrency,
     selectCurrentFiatRates,
+    selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
 import { type TickerId } from '@suite-common/wallet-types';
-import { getDecimalsForBaseCurrency, getFiatRateKey } from '@suite-common/wallet-utils';
+import {
+    asAmountUnit,
+    getDecimalsForBaseCurrency,
+    getFiatRateKey,
+    unitsToSubunits,
+} from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -91,6 +99,12 @@ export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(s
 export const selectBuyFormNetworkSymbol = (state: BuyFormAssetSelectorState) =>
     cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
 
+export const selectBuyFormIsAssetAmountInSats = (state: BuyFormSelectorState, cryptoId: CryptoId) =>
+    !!selectIsAmountInSats(state, cryptoIdToNetworkSymbol(cryptoId));
+
+export const selectBuyFormIsAmountInSats = (state: BuyFormSelectorState) =>
+    selectBuyFormIsAssetAmountInSats(state, selectBuyFormCryptoId(state));
+
 export const selectBuyFormFiatCurrency = (state: BuyFormSelectorState) =>
     selectBuyForm(state).fiatCurrency ??
     getSupportedFiatCurrencyWithFallback(selectBaseCurrency(state));
@@ -150,10 +164,18 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
         selectBuyFormNetworkSymbol,
         selectBuyFormBaseCurrencyRateTicker,
         selectBaseCurrency,
+        selectBuyFormIsAmountInSats,
         selectIsBaseCurrencyInSats,
         selectCurrentFiatRates,
     ],
-    (networkSymbol, ticker, baseCurrency, isBaseCurrencyInSats, currentFiatRates) =>
+    (
+        networkSymbol,
+        ticker,
+        baseCurrency,
+        isAmountInSats,
+        isBaseCurrencyInSats,
+        currentFiatRates,
+    ) =>
         networkSymbol && ticker
             ? {
                   rate: currentFiatRates?.[
@@ -162,8 +184,7 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
                   symbol: networkSymbol,
                   baseCurrency,
                   decimals: getNetworkDecimalsWithFallback(networkSymbol),
-                  // TODO(#36170): follow the sats unit
-                  isAmountInSats: false,
+                  isAmountInSats,
                   isBaseCurrencyInSats,
               }
             : undefined,
@@ -210,13 +231,16 @@ export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) => {
 
     const quoteCryptoAmount = selectBuyFormQuote(state)?.receiveStringAmount;
 
-    // TODO(#36170): follow the sats unit
-    return quoteCryptoAmount
-        ? truncateCryptoAmount(
-              new BigNumber(quoteCryptoAmount),
-              selectBuyFormCryptoDecimals(state),
-          ).toFixed()
-        : '';
+    if (!quoteCryptoAmount) {
+        return '';
+    }
+
+    const decimals = selectBuyFormCryptoDecimals(state);
+    const cryptoAmount = truncateCryptoAmount(new BigNumber(quoteCryptoAmount), decimals);
+
+    return selectBuyFormIsAmountInSats(state)
+        ? unitsToSubunits({ value: asAmountUnit(cryptoAmount), decimals }).toFixed()
+        : cryptoAmount.toFixed();
 };
 
 export const selectBuyFormIsAmountLoading = (
@@ -252,6 +276,7 @@ export const selectBuyFormValidationContext = createMemoizedSelector(
         selectBuyFormFiatCurrency,
         selectBuyFormFiatDecimals,
         selectBuyFormCryptoDecimals,
+        selectBuyFormIsAmountInSats,
     ],
     (
         amountInCrypto,
@@ -259,12 +284,14 @@ export const selectBuyFormValidationContext = createMemoizedSelector(
         fiatCurrency,
         fiatDecimals,
         cryptoDecimals,
+        isAmountInSats,
     ): BuyFormValidationContext => ({
         amountInCrypto,
         amountLimits,
         fiatDecimals,
         fiatCurrencyLabel: fiatCurrency.toUpperCase(),
         cryptoDecimals,
+        isAmountInSats,
     }),
 );
 

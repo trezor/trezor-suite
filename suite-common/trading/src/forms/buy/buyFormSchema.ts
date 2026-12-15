@@ -20,6 +20,7 @@ export type BuyFormValidationContext = {
     fiatDecimals: number;
     fiatCurrencyLabel: string;
     cryptoDecimals: number;
+    isAmountInSats: boolean;
 };
 
 type AmountBlock = (
@@ -40,10 +41,14 @@ const fiatAmountBlocks: AmountBlock[] = [
 
 const cryptoAmountBlocks: AmountBlock[] = [
     validateTradingAmountIsPositive,
-    (amount, { cryptoDecimals }) =>
-        validateTradingAmountDecimals(amount, { decimals: cryptoDecimals }),
-    (amount, { amountLimits, cryptoDecimals }) =>
-        validateTradingCryptoAmountLimits(amount, { amountLimits, decimals: cryptoDecimals }),
+    (amount, { cryptoDecimals, isAmountInSats }) =>
+        validateTradingAmountDecimals(amount, { decimals: isAmountInSats ? 0 : cryptoDecimals }),
+    (amount, { amountLimits, cryptoDecimals, isAmountInSats }) =>
+        validateTradingCryptoAmountLimits(amount, {
+            amountLimits,
+            decimals: cryptoDecimals,
+            isInSats: isAmountInSats,
+        }),
 ];
 
 // TODO: the block-to-Yup-test wiring is written inline. Replace it with a shared

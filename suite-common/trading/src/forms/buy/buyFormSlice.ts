@@ -2,6 +2,12 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
+import {
+    asAmountSubunit,
+    asAmountUnit,
+    subunitsToUnits,
+    unitsToSubunits,
+} from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
@@ -40,9 +46,15 @@ export type BuyFormRootState = {
 
 export type BuyFormAmountChange = Pick<BuyFormState, 'amount' | 'amountInput'>;
 
+export type BuyFormAmountUnitChange = {
+    isAmountInSats: boolean;
+    networkDecimals: number;
+};
+
 export type BuyFormAssetChange = {
     cryptoId: CryptoId;
     cryptoDecimals: number;
+    amountUnitChange?: BuyFormAmountUnitChange;
 };
 
 export type BuyFormReceiveAccountChange = {
@@ -95,6 +107,14 @@ const resetForm = (state: BuyFormState): BuyFormState => ({
     isFetchingQuotes: state.isFetchingQuotes,
 });
 
+const convertCryptoAmountUnit = (
+    amount: BigNumber,
+    { isAmountInSats, networkDecimals: decimals }: BuyFormAmountUnitChange,
+): BigNumber =>
+    isAmountInSats
+        ? unitsToSubunits({ value: asAmountUnit(amount), decimals })
+        : subunitsToUnits({ value: asAmountSubunit(amount), decimals });
+
 const buyFormSlice = createSlice({
     name: sliceName,
     initialState: buyFormInitialState,
@@ -117,9 +137,27 @@ const buyFormSlice = createSlice({
             const cryptoAmount = new BigNumber(state.amount);
 
             if (state.amountInput === 'crypto' && !cryptoAmount.isNaN()) {
-                // TODO(#36170): follow the sats unit
-                state.amount = cryptoAmount
+                const amount = payload.amountUnitChange
+                    ? convertCryptoAmountUnit(cryptoAmount, payload.amountUnitChange)
+                    : cryptoAmount;
+
+                state.amount = amount
                     .decimalPlaces(payload.cryptoDecimals, BigNumber.ROUND_DOWN)
+                    .toFixed();
+            }
+        },
+        cryptoAmountUnitChanged(
+            state: BuyFormState,
+            { payload }: PayloadAction<BuyFormAmountUnitChange>,
+        ) {
+            const cryptoAmount = new BigNumber(state.amount);
+
+            if (state.amountInput === 'crypto' && !cryptoAmount.isNaN()) {
+                state.amount = convertCryptoAmountUnit(cryptoAmount, payload)
+                    .decimalPlaces(
+                        payload.isAmountInSats ? 0 : payload.networkDecimals,
+                        BigNumber.ROUND_DOWN,
+                    )
                     .toFixed();
             }
         },
