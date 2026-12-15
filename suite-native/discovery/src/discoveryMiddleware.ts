@@ -2,7 +2,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 
 import { deviceActions, selectSelectedDevice } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
-import { type FirmwareRootState, selectFirmware } from '@suite-common/firmware';
+import { type FirmwareRootState, firmwareActions, selectFirmware } from '@suite-common/firmware';
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { periodicCheckTokenDefinitionsThunk } from '@suite-common/token-definitions';
 import {
@@ -13,7 +13,7 @@ import {
     selectDiscoveryForSelectedDevice,
     selectIsAnyNetworkEnabled,
     selectIsBitcoinEnabled,
-    selectShouldRediscover,
+    selectRediscoveryReason,
     startOrRestartDiscoveryThunk,
     updateDiscoveryMatcher,
 } from '@suite-common/wallet-core';
@@ -22,6 +22,7 @@ import {
     selectCompromisedDeviceFailedCheck,
     selectIsFirmwareUpdateRequiredInApp,
 } from '@suite-native/device';
+import { nativeFirmwareActions, selectIsFirmwareInstallationRunning } from '@suite-native/firmware';
 import { isPassphraseDiscoveryFailure } from '@suite-native/passphrase';
 import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
@@ -50,8 +51,12 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
         dispatch(deleteDiscoveryThunk(action.payload.device.path));
     }
 
-    // We need to wait until `authorizeDeviceThunk` action is fulfilled, because we need
-    // to know the device state when starting discovery of newly authorized device.
+    // Both Continue and the screen cleanup can clear the flag. Only the transition ends the flow.
+    const isLeavingFirmwareInstallation =
+        nativeFirmwareActions.setIsFirmwareInstallationRunning.match(action) &&
+        !action.payload &&
+        selectIsFirmwareInstallationRunning(getState());
+
     next(action);
     const device = selectSelectedDevice(getState());
     if (!device) return action;
@@ -104,26 +109,36 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
         dispatch(periodicCheckTokenDefinitionsThunk());
     }
 
-    const trigger = getDiscoveryTrigger(action);
+    // THP confirmation can close before Connect returns. Only success produces a device check.
+    const didFirmwareUpdateFail =
+        firmwareActions.setStatus.match(action) && action.payload === 'error';
+    const trigger =
+        (isLeavingFirmwareInstallation || didFirmwareUpdateFail) && device.mode === 'normal'
+            ? 'unblocked'
+            : getDiscoveryTrigger(action);
 
     if (trigger !== undefined) {
+        // Unlocking for discovery can block Connect. Wait for both the update and the UI,
+        // including the gap between a failed attempt and a retry.
+        const firmwareStatus = selectFirmware(getState()).status;
+        if (
+            selectIsFirmwareInstallationRunning(getState()) ||
+            firmwareStatus === 'started' ||
+            firmwareStatus === 'thp-pairing'
+        ) {
+            return action;
+        }
+
         // Discovery is delayed while interactive device checks are pending (device onboarding flow is displayed).
         const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(
             getState(),
             device,
             selectDeviceAuthenticityCheckSettings(getState()),
         );
-        // A device that reconnects without a state during the installation would be authorized
-        // while Connect still has to finish the update on it. Discovery is triggered again by
-        // `setManualDeviceCheckSuccess` once the status is 'done'.
-        const firmwareStatus = selectFirmware(getState()).status;
-        const isFirmwareBeingInstalled =
-            firmwareStatus === 'started' || firmwareStatus === 'thp-pairing';
 
         if (
             isAnyNetworkEnabled &&
             !isFirmwareUpdateRequired &&
-            !isFirmwareBeingInstalled &&
             device.connected &&
             isDeviceAcquired(device) &&
             !isAnyDeviceCheckRequired
@@ -143,9 +158,13 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
                 action.meta.arg?.shouldBeVisible === false &&
                 isPassphraseDiscoveryFailure(selectDiscoveryForSelectedDevice(getState()));
 
-            const shouldRediscover = selectShouldRediscover(getState(), device);
-            if (shouldRediscover && !isRevertingAfterPassphraseFailure) {
-                dispatch(startOrRestartDiscoveryThunk({ trigger }));
+            const rediscoveryReason = selectRediscoveryReason(getState(), device);
+            if (rediscoveryReason && !isRevertingAfterPassphraseFailure) {
+                dispatch(
+                    startOrRestartDiscoveryThunk({
+                        trigger: trigger === 'unblocked' ? rediscoveryReason : trigger,
+                    }),
+                );
             }
         }
     }
