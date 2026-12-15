@@ -1,35 +1,63 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import { useTradingBuyCatalogQuery } from '@suite-common/trading';
+import {
+    type BuyFormSelectorState,
+    selectBuyFormHasQuote,
+    selectBuyFormIsFetchingQuotes,
+    selectBuyFormIsQuoteReady,
+    useTradingBuyCatalogQuery,
+} from '@suite-common/trading';
+import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 
 import { useReceiveContext } from '../../../components/ReceiveContext/receiveContext';
+import { useStartTradingFlow } from '../../../tradingFlow/useStartTradingFlow';
+import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import {
     type BuyFormReceiveSelectorState,
-    selectBuyFormIsReceiveAddressMissing,
+    selectBuyFormReceiveAddress,
 } from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
     const { data: buyCatalog } = useTradingBuyCatalogQuery();
-    const isReceiveAddressMissing = useSelector((state: BuyFormReceiveSelectorState) =>
-        selectBuyFormIsReceiveAddressMissing(state, buyCatalog?.buyInfo),
+    const hasQuote = useSelector(selectBuyFormHasQuote);
+    const isQuoteReady = useSelector((state: BuyFormSelectorState) =>
+        selectBuyFormIsQuoteReady(state, buyCatalog?.buyInfo),
     );
-
+    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const hasReceiveAddress = useSelector(
+        (state: BuyFormReceiveSelectorState) => !!selectBuyFormReceiveAddress(state),
+    );
+    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const receiveContext = useReceiveContext();
+    const startTradingFlow = useStartTradingFlow();
+    const { submit } = useBuyFormActions();
 
-    if (!isReceiveAddressMissing) {
+    if (!hasQuote) {
         return null;
     }
 
+    const handleClick = () => {
+        if (!hasReceiveAddress) {
+            receiveContext.open('accountModal');
+
+            return;
+        }
+
+        startTradingFlow();
+        submit();
+    };
+
     return (
         <Button
-            onClick={() => receiveContext.open('accountModal')}
+            onClick={handleClick}
+            isDisabled={!isQuoteReady || isDiscoveryRunning}
+            isLoading={isFetchingQuotes}
             intent="brand"
-            margin={{ top: 16 }}
             size="large"
-            minWidth={160}
             width="100%"
+            data-testid="@trading/form/buy-button"
         >
             <Translation id="TR_CONTINUE" />
         </Button>
