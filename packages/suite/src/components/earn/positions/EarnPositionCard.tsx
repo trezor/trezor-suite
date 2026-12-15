@@ -1,63 +1,75 @@
 import { type ReactNode } from 'react';
 
 import { AccountLabel } from '@suite/account';
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import {
+    AssetIcon,
+    AssetItemBalance,
+    type AssetItemBalanceValue,
+    AssetItemIdentityLayout,
+} from '@suite/assets';
+import { injectIsWrappedNativeToken } from '@suite-common/networks';
+import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
-import { Card, Column, Icon, Row, Text } from '@trezor/components';
+import { Card, Icon, Row } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
 import { CaretRightIcon } from '@trezor/icons';
 
 type EarnPositionCardProps = {
-    icon: ReactNode;
+    contractAddress?: TokenAddress;
     label: ReactNode;
     account: Account;
-    fiatAmount: ReactNode;
-    cryptoAmount: ReactNode;
+    balance: AssetItemBalanceValue;
     badges?: ReactNode;
-    onClick?: () => void;
+    onClick: () => void;
 };
 
 export const EarnPositionCard = ({
-    icon,
+    contractAddress,
     label,
     account,
-    fiatAmount,
-    cryptoAmount,
+    balance,
     badges,
     onClick,
-}: EarnPositionCardProps) => (
-    <Card onClick={onClick}>
-        <Row alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={12}>
-            <Row alignItems="center" gap={12}>
-                {icon}
+}: EarnPositionCardProps) => {
+    const { isWrappedNativeToken } = useServices(injectIsWrappedNativeToken);
 
-                <Column gap={2}>
-                    <Text typographyStyle="body-md">{label}</Text>
-
-                    <Row flexWrap="wrap" gap={8}>
-                        <Text typographyStyle="body-sm" color="contentSecondary">
-                            <AccountLabel
-                                account={account}
-                                showAccountTypeBadge
-                                accountTypeBadgeSize="small"
-                            />
-                        </Text>
-
-                        {badges}
-                    </Row>
-                </Column>
+    return (
+        <Card onClick={onClick}>
+            <Row gap={12}>
+                <AssetItemIdentityLayout
+                    icon={
+                        <AssetIcon
+                            networkSymbol={account.symbol}
+                            contractAddress={contractAddress}
+                            showNetworkIcon={contractAddress !== undefined}
+                            wrappedTokenIcon="network"
+                            isBordered={false}
+                            isTransparent
+                            size={40}
+                        />
+                    }
+                    primaryContent={label}
+                    secondaryContent={
+                        <AccountLabel
+                            account={account}
+                            showAccountTypeBadge
+                            accountTypeBadgeSize="small"
+                        />
+                    }
+                    badge={badges}
+                />
+                <AssetItemBalance
+                    networkSymbol={account.symbol}
+                    contractAddress={
+                        isWrappedNativeToken(account.symbol, contractAddress)
+                            ? undefined
+                            : contractAddress
+                    }
+                    balance={balance}
+                    maxWidth="50%"
+                />
+                <Icon as={CaretRightIcon} size={20} color="contentSecondary" />
             </Row>
-
-            <Row alignItems="center" gap={12} margin={{ left: 'auto' }}>
-                <Column alignItems="flex-end" gap={2}>
-                    <Text typographyStyle="body-md">{fiatAmount}</Text>
-
-                    <Text typographyStyle="body-sm" color="contentSecondary">
-                        <HiddenPlaceholder>{cryptoAmount}</HiddenPlaceholder>
-                    </Text>
-                </Column>
-
-                {onClick && <Icon as={CaretRightIcon} size={20} color="contentSecondary" />}
-            </Row>
-        </Row>
-    </Card>
-);
+        </Card>
+    );
+};

@@ -31,7 +31,6 @@
         "@trezor/theme": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
-        "react-intl": "^12.2.0",
         "react-redux": "9.3.1"
     }
 }

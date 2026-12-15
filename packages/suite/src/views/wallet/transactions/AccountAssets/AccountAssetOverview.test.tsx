@@ -378,8 +378,8 @@ describe('the account overview with the asset-first Home', () => {
         });
 
         const unpricedRow = within(screen.getByTestId(`@wallet/account-asset/eth/${ONE_INCH}`));
-        expect(unpricedRow.getAllByRole('cell')[1]).toHaveTextContent('$-');
-        expect(unpricedRow.getByTestId('@asset-table/fiat-balance')).toHaveTextContent('$-');
+        expect(unpricedRow.getAllByRole('cell')[1]).toHaveTextContent('—');
+        expect(unpricedRow.getByTestId('@asset-table/fiat-balance')).toHaveTextContent('—');
         expect(unpricedRow.getByTestId('@asset-table/crypto-balance')).toHaveTextContent(
             /^2\.10* 1INCH$/,
         );

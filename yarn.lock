@@ -17816,7 +17816,6 @@ __metadata:
     "@trezor/theme": "workspace:*"
     "@trezor/utils": "workspace:*"
     react: "npm:19.3.0"
-    react-intl: "npm:^12.2.0"
     react-redux: "npm:9.3.1"
   languageName: unknown
   linkType: soft

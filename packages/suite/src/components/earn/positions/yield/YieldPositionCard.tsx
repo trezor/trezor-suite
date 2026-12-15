@@ -1,10 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { BaseCurrencyValue } from '@suite/amount';
-import { Translation } from '@suite/intl';
-import { useFormatters } from '@suite-common/formatters';
-import { toTokenSymbol } from '@suite-common/tokens';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { TokenMetadataProvider } from '@suite-common/token';
 import {
     type AccountsRootState,
     type EarnListRootState,
@@ -12,8 +8,6 @@ import {
     selectAccountByKey,
     selectYieldListItemFiatAmount,
 } from '@suite-common/wallet-core';
-import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
-import { TokenIcon } from '@trezor/product-components';
 
 import { useOpenYieldVault } from '../../yield/hooks/useOpenYieldVault';
 import { EarnPositionCard } from '../EarnPositionCard';
@@ -24,8 +18,6 @@ type YieldPositionCardProps = {
 };
 
 export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
-    const { CryptoAmountFormatter } = useFormatters();
-
     const {
         accountKey,
         networkSymbol,
@@ -42,7 +34,7 @@ export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
         selectAccountByKey(state, accountKey),
     );
 
-    const fiatValue = useSelector((state: EarnListRootState) =>
+    const fiatAmount = useSelector((state: EarnListRootState) =>
         selectYieldListItemFiatAmount(state, position),
     );
 
@@ -55,54 +47,22 @@ export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
 
     if (!account) return null;
 
-    const displaySymbol = isWrappedNativeToken(networkSymbol, tokenContractAddress)
-        ? toTokenSymbol(getNetworkDisplaySymbol(networkSymbol))
-        : tokenSymbol;
-
-    const icon = (
-        <TokenIcon
-            networkSymbol={networkSymbol}
-            contractAddress={tokenContractAddress}
-            showNetworkIcon
-            wrappedTokenIcon="network"
-            isBordered={false}
-            isTransparent={true}
-            size={40}
-        />
-    );
-
-    const fiatAmount = fiatValue && (
-        <BaseCurrencyValue
-            amount={fiatValue.toFixed()}
-            symbol={networkSymbol}
-            shouldConvert={false}
-        />
-    );
-
-    const cryptoAmount =
-        tokenBalance === null ? (
-            <Translation id="TR_EARN_N_A" />
-        ) : (
-            <CryptoAmountFormatter
-                value={tokenBalance}
-                symbol={displaySymbol}
-                isBalance
-                formatStyle="compact-balance"
-                tokenDecimals={token?.decimals}
-            />
-        );
-
-    const badges = <EarnRateBadge rateKind="apy" rate={apy} />;
+    const underlyingToken = {
+        contract: tokenContractAddress,
+        symbol: tokenSymbol,
+        decimals: token?.decimals,
+    };
 
     return (
-        <EarnPositionCard
-            icon={icon}
-            label={vaultName}
-            account={account}
-            fiatAmount={fiatAmount}
-            cryptoAmount={cryptoAmount}
-            badges={badges}
-            onClick={onPositionCardClick}
-        />
+        <TokenMetadataProvider sources={[{ networkSymbol, tokens: [underlyingToken] }]}>
+            <EarnPositionCard
+                contractAddress={tokenContractAddress}
+                label={vaultName}
+                account={account}
+                balance={{ cryptoAmount: tokenBalance, fiatAmount }}
+                badges={<EarnRateBadge rateKind="apy" rate={apy} />}
+                onClick={onPositionCardClick}
+            />
+        </TokenMetadataProvider>
     );
 };

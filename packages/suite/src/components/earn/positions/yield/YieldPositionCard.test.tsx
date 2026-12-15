@@ -23,6 +23,12 @@ import {
     mockAccount,
 } from '../../dashboard/staking/earnStakingTableTestState';
 
+global.ResizeObserver = class MockedResizeObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+};
+
 const UNDERLYING_TOKEN_CONTRACT = toTokenAddress('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
 const RECEIPT_TOKEN_CONTRACT = toTokenAddress('0x58D97B57BB95320F9a05DC918Aef65434969c2B2');
 
@@ -43,7 +49,7 @@ const position: YieldListItem = {
     tokenBalance: '100',
 };
 
-const renderCard = () => {
+const renderCard = (item: YieldListItem = position) => {
     const initialState: MockSuiteState = {
         ...createEarnStakingTableState({ accounts: [ethAccount] }),
         metadata: initialMetadataState,
@@ -61,13 +67,32 @@ const renderCard = () => {
     const analytics = mockDesktopAnalytics(jest.fn());
     renderWithProviders(
         { ...services, analytics, networks: mockNetworksServices() },
-        <YieldPositionCard position={position} />,
+        <YieldPositionCard position={item} />,
     );
 
     return { store: services.store, analytics };
 };
 
 describe('YieldPositionCard', () => {
+    it('shows the vault token even when the wallet only holds receipt tokens', () => {
+        renderCard();
+
+        expect(screen.getByText('100.00 USDC')).toBeInTheDocument();
+    });
+
+    it('shows a dash for each unavailable amount', () => {
+        renderCard({ ...position, tokenBalance: null });
+
+        expect(screen.getAllByText('—')).toHaveLength(2);
+    });
+
+    it('distinguishes a zero token balance from a missing rate', () => {
+        renderCard({ ...position, tokenBalance: '0' });
+
+        expect(screen.getByText('0 USDC')).toBeInTheDocument();
+        expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
     it('opens the vault detail of the position', async () => {
         const { store, analytics } = renderCard();
 

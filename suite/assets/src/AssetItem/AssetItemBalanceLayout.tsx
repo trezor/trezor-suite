@@ -9,38 +9,40 @@ import {
 } from '@trezor/components';
 
 export type AssetItemBalanceLayoutProps = Pick<FrameProps, 'width' | 'maxWidth'> & {
-    primaryContent: ReactNode;
-    secondaryContent?: ReactNode;
+    fiatContent?: ReactNode;
+    cryptoContent?: ReactNode;
     isDisabled?: boolean;
-    primaryTestId?: string;
-    secondaryTestId?: string;
+    fiatAmountTestId?: string;
+    cryptoAmountTestId?: string;
 };
 
 export const AssetItemBalanceLayout = ({
-    primaryContent,
-    secondaryContent,
+    fiatContent,
+    cryptoContent,
     isDisabled,
-    primaryTestId,
-    secondaryTestId,
+    fiatAmountTestId,
+    cryptoAmountTestId,
     width,
     maxWidth,
 }: AssetItemBalanceLayoutProps) => (
     <Column alignItems="flex-end" minWidth={0} overflow="hidden" width={width} maxWidth={maxWidth}>
-        <Text
-            data-testid={primaryTestId}
-            typographyStyle="body-md"
-            intent="neutral"
-            isDisabled={isDisabled}
-            ellipsisLineCount={1}
-            maxWidth="100%"
-        >
-            <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
-                {primaryContent}
-            </TruncateWithTooltip>
-        </Text>
-        {secondaryContent != null && (
+        {fiatContent && (
             <Text
-                data-testid={secondaryTestId}
+                data-testid={fiatAmountTestId}
+                typographyStyle="body-md"
+                intent="neutral"
+                isDisabled={isDisabled}
+                ellipsisLineCount={1}
+                maxWidth="100%"
+            >
+                <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
+                    {fiatContent}
+                </TruncateWithTooltip>
+            </Text>
+        )}
+        {cryptoContent && (
+            <Text
+                data-testid={cryptoAmountTestId}
                 typographyStyle="body-sm"
                 intent="neutral"
                 priority="secondary"
@@ -49,7 +51,7 @@ export const AssetItemBalanceLayout = ({
                 maxWidth="100%"
             >
                 <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
-                    {secondaryContent}
+                    {cryptoContent}
                 </TruncateWithTooltip>
             </Text>
         )}

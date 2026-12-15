@@ -1,7 +1,7 @@
 export { AssetFiatValue } from './AssetFiatValue';
 export { AssetIcon } from './AssetIcon';
 export { AssetItem, type AssetItemProps } from './AssetItem/AssetItem';
-export { AssetItemBalance } from './AssetItem/AssetItemBalance';
+export { AssetItemBalance, type AssetItemBalanceValue } from './AssetItem/AssetItemBalance';
 export { AssetItemBalanceLayout } from './AssetItem/AssetItemBalanceLayout';
 export { AssetItemIdentity } from './AssetItem/AssetItemIdentity';
 export { AssetItemIdentityLayout } from './AssetItem/AssetItemIdentityLayout';
@@ -18,3 +18,4 @@ export { FiatAmountHeadline } from './FiatAmountHeadline';
 export { TotalBalanceCard } from './TotalBalanceCard';
 export { TotalBalanceHeadline } from './TotalBalanceHeadline';
 export { useListScrollReset } from './useListScrollReset';
+export { UNAVAILABLE_ASSET_VALUE } from './assetConstants';

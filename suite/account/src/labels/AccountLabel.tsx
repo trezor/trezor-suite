@@ -35,7 +35,7 @@ export const AccountLabel = ({
     const { accountType, path, networkType } = account;
 
     return (
-        <Row gap={12} overflow="hidden" maxWidth="100%" {...rowProps}>
+        <Row gap={8} overflow="hidden" maxWidth="100%" {...rowProps}>
             <Text
                 data-testid={dataTestId}
                 intent={intent}
