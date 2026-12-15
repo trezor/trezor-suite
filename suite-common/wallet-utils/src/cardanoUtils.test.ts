@@ -1,3 +1,4 @@
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getAddressParameters } from '@trezor/network-cardano-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
@@ -11,6 +12,7 @@ import {
     getDelegationCertificates,
     getShortFingerprint,
     getVotingCertificates,
+    isCardanoLegacyAccountWithFunds,
     isCardanoTokenSendAdaInsufficient,
     isCardanoTx,
     transformUserOutputs,
@@ -138,6 +140,36 @@ describe('cardano utils', () => {
             expect(isCardanoTokenSendAdaInsufficient({ balance: '1339999', minAdaAmount })).toBe(
                 true,
             );
+        });
+    });
+
+    describe('isCardanoLegacyAccountWithFunds', () => {
+        const ADA = asNetworkSymbol('ada');
+        const legacy = (balance: string, rewards: string) =>
+            mockWalletAccount(
+                { symbol: ADA, accountType: 'legacy', balance },
+                { misc: { staking: { rewards } } },
+            );
+
+        it.each([
+            { case: 'ADA on it', account: legacy('1000000', '0'), isFunded: true },
+            {
+                case: 'only unwithdrawn staking rewards',
+                account: legacy('0', '5000'),
+                isFunded: true,
+            },
+            { case: 'nothing on it', account: legacy('0', '0'), isFunded: false },
+            {
+                case: 'ADA on a default account',
+                account: mockWalletAccount({
+                    symbol: ADA,
+                    accountType: 'normal',
+                    balance: '1000000',
+                }),
+                isFunded: false,
+            },
+        ])('is $isFunded for a legacy account with $case', ({ account, isFunded }) => {
+            expect(isCardanoLegacyAccountWithFunds(account)).toBe(isFunded);
         });
     });
 });
