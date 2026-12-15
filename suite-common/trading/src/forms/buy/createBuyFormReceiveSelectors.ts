@@ -27,10 +27,6 @@ export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
     selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
     selectBuyFormReceiveAccount: (state: TState) => Account | null;
     selectBuyFormReceiveAddress: (state: TState) => string | undefined;
-    selectBuyFormIsReceiveAddressMissing: (
-        state: TState,
-        buyInfo: BuyFormBuyInfo | undefined,
-    ) => boolean;
     selectBuyFormIsSubmittable: (state: TState, buyInfo: BuyFormBuyInfo | undefined) => boolean;
     submitBuyFormThunk: SubmitBuyFormThunk<TState>;
 };
@@ -89,11 +85,6 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
             getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
     );
 
-    const selectBuyFormIsReceiveAddressMissing = (
-        state: TState,
-        buyInfo: BuyFormBuyInfo | undefined,
-    ) => selectBuyFormIsQuoteReady(state, buyInfo) && !selectBuyFormReceiveAddress(state);
-
     const selectBuyFormIsSubmittable = (state: TState, buyInfo: BuyFormBuyInfo | undefined) =>
         selectBuyFormIsQuoteReady(state, buyInfo) && !!selectBuyFormReceiveAddress(state);
 
@@ -102,7 +93,6 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
         selectBuyFormReceiveAccountKey,
         selectBuyFormReceiveAccount,
         selectBuyFormReceiveAddress,
-        selectBuyFormIsReceiveAddressMissing,
         selectBuyFormIsSubmittable,
         submitBuyFormThunk: createSubmitBuyFormThunk<TState>({
             selectBuyFormIsSubmittable,
