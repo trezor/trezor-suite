@@ -1,7 +1,11 @@
 import { G } from '@mobily/ts-belt';
 import { isRejected } from '@reduxjs/toolkit';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    isSolanaBlockhashReplacementSupported,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { type OnModalCancelDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -951,12 +955,19 @@ export const enhancePrecomposedTransactionThunk = createThunk<
             isTokenKnown = !!tokenDefinition;
         }
 
+        // The review deadline counts down from this timestamp. A Solana device that replaces the
+        // blockhash after the review signs with a fresh one, so the review has no deadline.
+        const hasReviewDeadline = !(
+            selectedAccount.networkType === 'solana' &&
+            isSolanaBlockhashReplacementSupported(device)
+        );
+
         dispatch(
             sendFormActions.storePrecomposedTransaction({
                 formState: formValues,
                 precomposedTransaction: {
                     ...enhancedPrecomposedTransaction,
-                    createdTimestamp: new Date().getTime(),
+                    createdTimestamp: hasReviewDeadline ? new Date().getTime() : undefined,
                     isTokenKnown,
                 },
                 accountKey: selectedAccount.key,
