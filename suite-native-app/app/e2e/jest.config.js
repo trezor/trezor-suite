@@ -63,6 +63,8 @@ module.exports = {
     testEnvironment: 'detox/runners/jest/testEnvironment',
     verbose: true,
     maxWorkers: 1,
+    // Restarting the worker between test files would re-initialize Detox mid-run.
+    workerIdleMemoryLimit: undefined,
     setupFilesAfterEnv: [
         '<rootDir>/e2e/jest.perTestFile.setup.ts',
         '<rootDir>/e2e/jest.perTestFile.teardown.ts',

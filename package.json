@@ -70,7 +70,7 @@
         "_______ Global Scripts _______": "Generic script definitions to be run in individual workspaces.",
         "g:eslint": "cd $INIT_CWD && node $PROJECT_CWD/packages/eslint/bin/eslint.mjs",
         "g:jest": "cd $INIT_CWD && jest",
-        "g:jest:native": "cd $INIT_CWD && jest --runInBand",
+        "g:jest:native": "cd $INIT_CWD && jest --maxWorkers=1",
         "g:prettier": "cd $INIT_CWD && prettier",
         "g:rimraf": "cd $INIT_CWD && rimraf",
         "g:tsc": "cd $INIT_CWD && tsc",
