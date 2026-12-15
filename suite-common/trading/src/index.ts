@@ -44,6 +44,7 @@ export * from './thunks/exchange/buildExchangeComposeInputs';
 export * from './selectors/tradingSelectors';
 export * from './selectors/tradeableAssetBalancesSelectors';
 export * from './forms/tradingFormsReducer';
+export { quotesReceived as tradingQuotesReceived } from './forms/tradingFormsActions';
 export {
     type BuyFormAmountChange,
     type BuyFormCountrySubdivisionChange,
