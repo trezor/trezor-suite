@@ -68,17 +68,14 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         store.setTorSettings({ ...store.getTorSettings(), port });
     };
 
-    const setProxy = async (rule: string) => {
-        logger.info('tor', `Setting proxy rules to "${rule}"`);
+    const setProxy = async (proxyConfig: ProxyConfig) => {
+        logger.info('tor', `Setting proxy rules to "${proxyConfig.proxyRules ?? 'default'}"`);
         const proxiedSessions = [
             session.defaultSession,
             // Including network session of electron auto-updater in the Tor proxy.
             session.fromPartition('electron-updater'),
             session.fromPartition(SENTRY_SESSION_PARTITION),
         ];
-        // An empty rule would mean a direct connection, so without Tor restore the system proxy,
-        // Electron's default, which a fresh session starts with.
-        const proxyConfig: ProxyConfig = rule === '' ? { mode: 'system' } : { proxyRules: rule };
 
         await Promise.all(
             proxiedSessions.map(async proxiedSession => {
@@ -201,8 +198,8 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             }
             const port = target.getPort();
             updateTorPort(port);
-            const proxyRule = `socks5://${host}:${port}`;
-            await setProxy(proxyRule);
+            const proxyRules = `socks5://${host}:${port}`;
+            await setProxy({ proxyRules });
             target.torController.on('bootstrap/event', handleBootstrapEvent);
 
             try {
@@ -232,7 +229,8 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             mainWindowProxy.getInstance()?.webContents.send('tor/status', {
                 type: TorStatus.Disabling,
             });
-            await setProxy('');
+            // Without Tor, restore the system proxy, which is Electron's default.
+            await setProxy({ mode: 'system' });
             target.torController.stop();
             await target.stop();
         }
