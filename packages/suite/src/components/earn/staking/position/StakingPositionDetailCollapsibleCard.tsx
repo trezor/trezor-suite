@@ -27,7 +27,7 @@ export const StakingPositionDetailCollapsibleCard = ({
     <Card paddingType="none" data-testid={dataTestId}>
         {/* A header without an amount says too little on its own, so its content shows at once. */}
         <Collapsible defaultIsOpen={cryptoAmount === null}>
-            <Collapsible.Toggle>
+            <Collapsible.Toggle as="button">
                 <Row
                     justifyContent="space-between"
                     alignItems="center"
