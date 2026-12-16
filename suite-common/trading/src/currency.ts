@@ -77,6 +77,10 @@ export const supportedFiatCurrenciesMap: Record<FiatCurrencyCode, string> = {
     nad: 'Namibian Dollar',
     mzn: 'Mozambican Metical',
     lsl: 'Lesotho Loti',
+    aoa: 'Angolan Kwanza',
+    all: 'Albanian Lek',
+    kgs: 'Kyrgyz Som',
+    rsd: 'Serbian Dinar',
 } as const;
 
 export const isSupportedFiatCurrency = (currency: string): currency is FiatCurrencyCode =>
