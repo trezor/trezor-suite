@@ -4,14 +4,19 @@ import {
     TRADING_HISTORY_CSV_COLUMNS,
     type TradingHistoryCsvColumnLabels,
     buildTradingHistoryCsv,
+    fetchTradingHistoryCsvCatalogs,
     getTradingHistoryCsvRow,
     getTradingHistoryCsvType,
     prepareTradingHistoryCsv,
 } from './tradeHistoryExportUtils';
 import { mockTradingInfoCatalog } from '../../mocks';
+import { mockTradingQueryClient } from '../../mocks/mockTradingQueryClient';
 import coins from '../__fixtures__/coins.json';
+import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
 import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { exchange as exchangeProvider } from '../reducers/__fixtures__/exchangeTradingReducer';
+import { tradeApi } from '../tradeApi';
 import {
     type TradingTransaction,
     type TradingTransactionBuy,
@@ -312,6 +317,71 @@ describe('tradeHistoryExportUtils', () => {
             expect(row).toBe(
                 'exchange-order,2025-02-12T20:11:03.042Z,swap,10.1232,USDC,Ethereum,exchange-send-hash,0.462586,BTC,Bitcoin,Changelly,SUCCESS,exchange-receive-hash,',
             );
+        });
+    });
+
+    describe('fetchTradingHistoryCsvCatalogs', () => {
+        const infoCatalog = mockTradingInfoCatalog();
+        const buyCatalog: TradingBuyCatalog = {
+            buyInfo: { country: 'CZ', providers: [], defaultAmountsOfFiatCurrencies: new Map() },
+            providerInfos: {},
+            supportedCryptoCurrencies: new Set(),
+            supportedFiatCurrencies: new Set(),
+        };
+        const sellCatalog: TradingSellCatalog = {
+            providerInfos: {},
+            supportedCryptoCurrencies: new Set(),
+            supportedFiatCurrencies: new Set(),
+            country: 'CZ',
+        };
+        const exchangeCatalog: TradingExchangeCatalog = {
+            providerInfos: {},
+            buyCryptoIds: new Set(),
+            sellCryptoIds: new Set(),
+        };
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('returns only the catalogs the trade types need', async () => {
+            const queryClient = mockTradingQueryClient({
+                infoCatalog,
+                buyCatalog,
+                sellCatalog,
+                exchangeCatalog,
+            });
+
+            const catalogs = await fetchTradingHistoryCsvCatalogs(queryClient, [
+                buyTrade,
+                exchangeTrade,
+            ]);
+
+            expect(catalogs).toEqual({
+                info: infoCatalog,
+                buy: buyCatalog,
+                sell: undefined,
+                exchange: exchangeCatalog,
+            });
+        });
+
+        it('returns undefined for a catalog that fails to load and keeps the others', async () => {
+            jest.spyOn(tradeApi, 'getSellList').mockRejectedValue(new Error('Network error'));
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            const queryClient = mockTradingQueryClient({ infoCatalog, buyCatalog });
+            queryClient.setDefaultOptions({ queries: { retry: false } });
+
+            const catalogs = await fetchTradingHistoryCsvCatalogs(queryClient, [
+                buyTrade,
+                sellTrade,
+            ]);
+
+            expect(catalogs).toEqual({
+                info: infoCatalog,
+                buy: buyCatalog,
+                sell: undefined,
+                exchange: undefined,
+            });
         });
     });
 });

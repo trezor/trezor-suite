@@ -334,6 +334,7 @@ export enum SettingsStackRoutes {
     TurnOffDeviceAuthenticityCheck = 'TurnOffDeviceAuthenticityCheck',
     TurnOffFirmwareAuthenticityCheck = 'TurnOffFirmwareAuthenticityCheck',
     SettingsTradingLocation = 'SettingsTradingLocation',
+    SettingsTrading = 'SettingsTrading',
 }
 
 export enum TradingStackRoutes {

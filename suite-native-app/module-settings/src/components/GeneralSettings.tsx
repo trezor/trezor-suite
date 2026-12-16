@@ -33,7 +33,7 @@ export const GeneralSettings = () => {
                 icon="lifebuoy"
             />
             <TradingSettingsCard
-                onPress={() => navigateTo(SettingsStackRoutes.SettingsTradingLocation)}
+                onPress={() => navigateTo(SettingsStackRoutes.SettingsTrading)}
                 testID="@settings/trading"
             />
         </TitledSection>

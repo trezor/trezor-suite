@@ -1,6 +1,7 @@
 export { TradingHistoryDetail } from './components/TradingHistoryDetail/TradingHistoryDetail';
 export { TradingHistory, type TradingHistoryProps } from './components/TradingHistory';
 export { TradingHistoryExportButton } from './components/TradingHistoryExportButton';
+export { TradeHistoryExportCard } from './components/TradeHistoryExportCard';
 export {
     TradingHistoryDetailCompactHeader,
     TradingHistoryDetailHeader,

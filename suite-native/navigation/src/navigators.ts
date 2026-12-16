@@ -234,6 +234,7 @@ export type SettingsStackParamList = {
     [SettingsStackRoutes.TurnOffDeviceAuthenticityCheck]: undefined;
     [SettingsStackRoutes.TurnOffFirmwareAuthenticityCheck]: undefined;
     [SettingsStackRoutes.SettingsTradingLocation]: undefined;
+    [SettingsStackRoutes.SettingsTrading]: undefined;
 };
 
 export type ReceiveStackParamList = {
