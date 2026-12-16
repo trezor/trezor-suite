@@ -17,6 +17,9 @@ import { PinSection } from './pinSection';
 import { TutorialSection } from './tutorialSection';
 import { SettingsPage } from '../settings/settingsPage';
 
+const thpPairingModalHideTimeout =
+    process.env.GITHUB_ACTION || process.env.AGENT_GITHUB_ACTION ? 5_000 : 20_000;
+
 export class OnboardingPage {
     readonly backup: BackupSection;
     readonly firmware: FirmwareSection;
@@ -128,7 +131,7 @@ export class OnboardingPage {
         await expect(
             this.thpPairingModal,
             'expected THP pairing modal to be hidden after entering the pairing code',
-        ).toBeHidden();
+        ).toBeHidden({ timeout: thpPairingModalHideTimeout });
         await expect(
             this.devicePrompt.acquireDeviceButton,
             'expected device prompt acquire button to be hidden',
