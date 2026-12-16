@@ -42,11 +42,8 @@ export const TransactionReviewModalBottomContent = () => {
         decision,
         deadline,
         shouldCheckTxTimeValidity,
-        hasTxReviewExpired,
         isSending,
         setIsSending,
-        onTryAgain,
-        onCancel,
     } = useTransactionReviewContext();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const connectPopupCall = useSelector(selectConnectPopupCall);
@@ -114,19 +111,6 @@ export const TransactionReviewModalBottomContent = () => {
         download(serializedTx.tx, 'signed-transaction.txt');
         reportTransactionCreatedEvent('downloaded');
     };
-
-    if (shouldCheckTxTimeValidity && hasTxReviewExpired && !isSending) {
-        return (
-            <>
-                <Modal.Button onClick={() => onTryAgain(false)}>
-                    <Translation id="TR_TRY_AGAIN" />
-                </Modal.Button>
-                <Modal.Button intent="neutral" priority="secondary" onClick={onCancel}>
-                    <Translation id="TR_CLOSE" />
-                </Modal.Button>
-            </>
-        );
-    }
 
     if (connectPopupCall?.state === 'ongoing') {
         return null;

@@ -1,22 +1,15 @@
 import { type ReactNode, useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { getIsTxValidityTimerShown } from '@suite-common/transaction-review';
-import {
-    type WalletCoreCompoundRootState,
-    selectIsTxOutputInternal,
-} from '@suite-common/wallet-core';
-import { getStakeType, isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
-import { Modal, Row } from '@trezor/components';
+import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
+import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 
 import { useTransactionReviewContext } from './TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewDetails } from './TransactionReviewDetails';
-import { TransactionReviewOutputTimer } from './TransactionReviewOutputList/TransactionReviewOutputTimer';
 import { TransactionReviewSummary } from './TransactionReviewSummary';
 import { useTransactionReviewActionTranslation } from './useTransactionReviewActionTranslation';
 
@@ -36,35 +29,10 @@ export const TransactionReviewModalFrame = ({
     footer,
     children,
 }: TransactionReviewModalFrameProps) => {
-    const {
-        account,
-        precomposedTx,
-        precomposedForm,
-        serializedTx,
-        outputs,
-        isFirstStep,
-        deadline,
-        shouldCheckTxTimeValidity,
-        isSending,
-        onTryAgain,
-    } = useTransactionReviewContext();
+    const { account, precomposedTx, serializedTx } = useTransactionReviewContext();
     const [areDetailsVisible, setAreDetailsVisible] = useState(false);
     const { analytics } = useServices(injectDesktopAnalytics);
     const headingTranslation = useTransactionReviewActionTranslation('heading');
-    const isInternalTransfer = useSelector((state: WalletCoreCompoundRootState) =>
-        selectIsTxOutputInternal(state, account.symbol, outputs[0]),
-    );
-
-    const stakeType = getStakeType(precomposedForm);
-    const isTxValidityTimerShown = getIsTxValidityTimerShown({
-        deadline,
-        shouldCheckTxTimeValidity,
-        isFirstStep,
-        hasSignedTx: !!serializedTx,
-        isInternalTransfer,
-        isTrading: !!precomposedForm.trading?.activeSection,
-        stakeType,
-    });
 
     const handleDetailsClick = () => {
         analytics.report({
@@ -86,26 +54,7 @@ export const TransactionReviewModalFrame = ({
                 onBackClick={areDetailsVisible ? () => setAreDetailsVisible(false) : undefined}
                 description={
                     areDetailsVisible ? null : (
-                        <TransactionReviewSummary
-                            tx={precomposedTx}
-                            account={account}
-                            broadcast={precomposedForm.options.includes('broadcast')}
-                            onDetailsClick={handleDetailsClick}
-                            stakeType={stakeType}
-                            formFeeLimit={precomposedForm.feeLimit}
-                            timer={
-                                isTxValidityTimerShown ? (
-                                    <Row gap={8} flex="none">
-                                        <TransactionReviewOutputTimer
-                                            deadline={deadline}
-                                            onTryAgain={onTryAgain}
-                                            isMinimal
-                                            isSending={isSending}
-                                        />
-                                    </Row>
-                                ) : undefined
-                            }
-                        />
+                        <TransactionReviewSummary onDetailsClick={handleDetailsClick} />
                     )
                 }
                 bottomContent={areDetailsVisible ? null : footer}

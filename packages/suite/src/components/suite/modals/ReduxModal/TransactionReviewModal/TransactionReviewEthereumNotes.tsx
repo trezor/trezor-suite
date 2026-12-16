@@ -1,59 +1,39 @@
 import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
-import {
-    type SendRootState,
-    type StakeRootState,
-    type TronStakeRootState,
-    type YieldRootState,
-    selectPrecomposedSendForm,
-    selectResolvedEthereumNonce,
-    selectStake,
-    selectTronStakeTxReview,
-    selectYieldTxReview,
-} from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type TransactionReview } from '@suite-common/transaction-review';
 import { getFee } from '@suite-common/wallet-utils';
 import { Note, Text } from '@trezor/components';
 import { CheckCircleIcon, GasPumpIcon } from '@trezor/icons';
 import { hasEip1559MaxPriorityFee, isEip1559 } from '@trezor/network-ethereum-suite-common';
-import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { exhaustive } from '@trezor/type-utils';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { useTransactionReviewContext } from './TransactionReviewContext/useTransactionReviewContext';
 
-type TransactionReviewEthereumState = SendRootState &
-    StakeRootState &
-    TronStakeRootState &
-    YieldRootState;
-
-type TransactionReviewEthereumNotesProps = {
-    account: Account & { networkType: 'ethereum' };
-    tx: GeneralPrecomposedTransactionFinal;
-};
-
-// The nonce shown must come from the flow whose transaction is actually under review. This mirrors
-// getReviewSource() in TransactionReviewModal.tsx and keys off each flow's own precomposedTx, so a
-// nonce resolved for one flow can never leak into another's review (each flow only sets its own
-// state). Every flow resolves the exact signed-with nonce before the device button-request fires,
-// so it's normally set by the time this modal renders; the Note simply doesn't render until then.
-const selectReviewEthereumNonce = (state: TransactionReviewEthereumState) => {
-    if (selectTronStakeTxReview(state).precomposedTx) return undefined; // TRON has no EVM nonce
-    const yieldTxReview = selectYieldTxReview(state);
-    if (yieldTxReview.precomposedTx) return yieldTxReview.precomposedForm?.ethereumNonce;
-    if (state.wallet.send?.precomposedTx) {
-        // Send stores the resolved nonce; WalletConnect fills precomposedForm instead.
-        return (
-            selectResolvedEthereumNonce(state) ?? selectPrecomposedSendForm(state)?.ethereumNonce
-        );
+// The nonce comes from the flow whose transaction is in review, so one resolved for another flow
+// never shows here. Every flow resolves the nonce it signs with before the device asks to confirm,
+// so the note is normally there by the time the modal renders.
+const getReviewEthereumNonce = (review: TransactionReview) => {
+    switch (review.source) {
+        case 'tronStake':
+            return undefined;
+        case 'yield':
+            return review.txInfoState.precomposedForm?.ethereumNonce;
+        // Send stores the resolved nonce; WalletConnect fills the form instead.
+        case 'send':
+            return (
+                review.txInfoState.resolvedEthereumNonce ??
+                review.txInfoState.precomposedForm?.ethereumNonce
+            );
+        case 'stake':
+            return review.txInfoState.resolvedEthereumNonce;
+        default:
+            return exhaustive(review);
     }
-
-    return selectStake(state).resolvedEthereumNonce; // staking (getReviewSource default branch)
 };
 
-export const TransactionReviewEthereumNotes = ({
-    account,
-    tx,
-}: TransactionReviewEthereumNotesProps) => {
-    const ethereumNonce = useSelector(selectReviewEthereumNonce);
+export const TransactionReviewEthereumNotes = () => {
+    const { review, account, precomposedTx: tx } = useTransactionReviewContext();
+    const ethereumNonce = getReviewEthereumNonce(review);
 
     const fee = getFee(account.networkType, tx);
 

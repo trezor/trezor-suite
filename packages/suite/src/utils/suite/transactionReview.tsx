@@ -1,75 +1,86 @@
 import { AssetSymbol } from '@suite/assets';
-import { type ExtendedMessageDescriptor } from '@suite/intl';
+import { type ExtendedMessageDescriptor, type TranslationKey } from '@suite/intl';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type FormState, type StakeFormState } from '@suite-common/wallet-types';
+import {
+    type FormStateTrading,
+    type StakeType,
+    type TronStakingFormState,
+} from '@suite-common/wallet-types';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import {
-    getEvmTransactionPurpose,
+    type EvmTransactionPurpose,
     getWrappedNativeSymbol,
 } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
+type ActionSource = 'heading' | 'button';
+
 type GetTransactionReviewModalActionTranslationParams = {
     symbol: NetworkSymbol;
-    stakeType: StakeFormState['stakeType'] | null;
-    precomposedForm: FormState | StakeFormState;
+    stakeType: StakeType | null | undefined;
+    evmTxType: EvmTransactionPurpose | undefined;
+    tradingSection: FormStateTrading['activeSection'] | undefined;
+    tronStakingKind: TronStakingFormState['kind'] | undefined;
     approvalToken: TokenInfo | undefined;
-    routeName?: string;
     isBumpFeeRbfAction: boolean;
     isCancelRbfAction: boolean;
     isSending?: boolean;
-    source: 'heading' | 'button';
+    source: ActionSource;
 };
 
+const STAKING_ACTIONS: Partial<Record<StakeType, Record<ActionSource, TranslationKey>>> = {
+    stake: { heading: 'TR_EARN_STAKE_TOKEN', button: 'TR_STAKE_STAKE' },
+    unstake: { heading: 'TR_STAKE_UNSTAKE_TOKEN', button: 'TR_STAKE_UNSTAKE' },
+    claim: { heading: 'TR_STAKE_CLAIM_TOKEN', button: 'TR_STAKE_CLAIM' },
+};
+
+// Flows whose action reads the same whatever it is about.
+const EVM_ACTIONS: Partial<Record<EvmTransactionPurpose, Record<ActionSource, TranslationKey>>> = {
+    deposit: { heading: 'TR_EARN_YIELD_DEPOSIT', button: 'TR_EARN_YIELD_DEPOSIT_BUTTON' },
+    withdraw: { heading: 'TR_EARN_YIELD_WITHDRAW_TITLE', button: 'TR_EARN_YIELD_WITHDRAW' },
+    redeem: { heading: 'TR_EARN_YIELD_REDEEM', button: 'TR_EARN_YIELD_REDEEM' },
+    claim: { heading: 'TR_EARN_YIELD_CLAIM_REWARDS', button: 'TR_EARN_YIELD_CLAIM' },
+};
+
+const TRON_STAKING_ACTIONS: Record<TronStakingFormState['kind'], TranslationKey> = {
+    freeze: 'TR_EARN_TRON_FREEZE',
+    unstake: 'TR_EARN_TRON_UNSTAKE_TITLE',
+    vote: 'TR_EARN_TRON_VOTE',
+    withdraw: 'TR_EARN_TRON_WITHDRAW_TITLE',
+    claim: 'TR_EARN_TRON_CLAIM_TITLE',
+};
+
+/**
+ * What the review calls its action. Staking names it first, then a replaced transaction, then
+ * what the transaction itself does.
+ */
 export const getTransactionReviewModalActionTranslation = ({
     symbol,
     stakeType,
-    precomposedForm,
+    evmTxType,
+    tradingSection,
+    tronStakingKind,
     approvalToken,
-    routeName,
     isBumpFeeRbfAction,
     isCancelRbfAction,
     isSending,
     source,
 }: GetTransactionReviewModalActionTranslationParams): ExtendedMessageDescriptor => {
-    const txPurpose = getEvmTransactionPurpose({
-        networkSymbol: symbol,
-        to: precomposedForm.outputs?.[0]?.address,
-        data: precomposedForm.transactionData,
-    });
-
-    switch (stakeType) {
-        case 'stake':
-            return {
-                id: source === 'heading' ? 'TR_EARN_STAKE_TOKEN' : 'TR_STAKE_STAKE',
-                values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
-            };
-        case 'unstake':
-            return {
-                id: source === 'heading' ? 'TR_STAKE_UNSTAKE_TOKEN' : 'TR_STAKE_UNSTAKE',
-                values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
-            };
-        case 'claim':
-            return {
-                id: source === 'heading' ? 'TR_STAKE_CLAIM_TOKEN' : 'TR_STAKE_CLAIM',
-                values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
-            };
-        // no default
+    const stakingAction = stakeType && STAKING_ACTIONS[stakeType];
+    if (stakingAction) {
+        return {
+            id: stakingAction[source],
+            values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
+        };
     }
 
-    if (isBumpFeeRbfAction) {
-        return { id: 'TR_REPLACE_TX' };
-    }
+    if (isBumpFeeRbfAction) return { id: 'TR_REPLACE_TX' };
+    if (isCancelRbfAction) return { id: 'TR_CANCEL_TX_BUTTON' };
 
-    if (isCancelRbfAction) {
-        return { id: 'TR_CANCEL_TX_BUTTON' };
-    }
-
-    // Approvals are signed from flows that do not share a single form state (trading composes
-    // through the trading thunks, earn through the allowance ones), so the action is resolved
-    // from the calldata rather than from the originating form or route.
-    if (txPurpose === 'approve' || txPurpose === 'revoke') {
-        const isApprove = txPurpose === 'approve';
+    // Approvals are signed from trading and from earn alike, so the calldata names the action,
+    // not the form or the page it was opened from.
+    if (evmTxType === 'approve' || evmTxType === 'revoke') {
+        const isApprove = evmTxType === 'approve';
         if (source === 'button' || !approvalToken?.symbol) {
             return { id: isApprove ? 'TR_APPROVE_DATA_TITLE' : 'TR_REVOKE_DATA_TITLE' };
         }
@@ -89,82 +100,28 @@ export const getTransactionReviewModalActionTranslation = ({
         };
     }
 
-    if (precomposedForm?.trading?.activeSection === 'sell') {
-        return { id: 'TR_TRADING_SELL' };
-    }
+    if (tradingSection === 'sell') return { id: 'TR_TRADING_SELL' };
+    if (tradingSection === 'exchange') return { id: 'TR_TRADING_SWAP' };
 
-    if (precomposedForm?.trading?.activeSection === 'exchange') {
-        return { id: 'TR_TRADING_SWAP' };
-    }
-
-    if (txPurpose === 'wrap' || txPurpose === 'unwrap') {
-        if (source === 'heading') {
-            return {
-                id:
-                    txPurpose === 'wrap'
-                        ? 'TR_EARN_YIELD_WRAP_TITLE'
-                        : 'TR_EARN_YIELD_UNWRAP_TITLE',
-                values: {
-                    nativeSymbol: <AssetSymbol networkSymbol={symbol} />,
-                    tokenSymbol: getWrappedNativeSymbol(symbol),
-                },
-            };
+    if (evmTxType === 'wrap' || evmTxType === 'unwrap') {
+        const isWrap = evmTxType === 'wrap';
+        if (source === 'button') {
+            return { id: isWrap ? 'TR_WRAP_NATIVE_TOKEN' : 'TR_UNWRAP_NATIVE_TOKEN' };
         }
 
         return {
-            id: txPurpose === 'wrap' ? 'TR_WRAP_NATIVE_TOKEN' : 'TR_UNWRAP_NATIVE_TOKEN',
+            id: isWrap ? 'TR_EARN_YIELD_WRAP_TITLE' : 'TR_EARN_YIELD_UNWRAP_TITLE',
+            values: {
+                nativeSymbol: <AssetSymbol networkSymbol={symbol} />,
+                tokenSymbol: getWrappedNativeSymbol(symbol),
+            },
         };
     }
 
-    if (routeName === 'earn-yield-deposit') {
-        return {
-            id: source === 'heading' ? 'TR_EARN_YIELD_DEPOSIT' : 'TR_EARN_YIELD_DEPOSIT_BUTTON',
-        };
-    }
+    const evmAction = evmTxType && EVM_ACTIONS[evmTxType];
+    if (evmAction) return { id: evmAction[source] };
 
-    if (routeName === 'earn-yield-withdraw') {
-        if (txPurpose === 'redeem') {
-            return { id: 'TR_EARN_YIELD_REDEEM' };
-        }
+    if (tronStakingKind) return { id: TRON_STAKING_ACTIONS[tronStakingKind] };
 
-        return {
-            id: source === 'heading' ? 'TR_EARN_YIELD_WITHDRAW_TITLE' : 'TR_EARN_YIELD_WITHDRAW',
-        };
-    }
-
-    if (routeName === 'earn-yield-claim') {
-        return {
-            id: source === 'heading' ? 'TR_EARN_YIELD_CLAIM_REWARDS' : 'TR_EARN_YIELD_CLAIM',
-        };
-    }
-
-    if (routeName === 'earn-tron-withdraw') {
-        return { id: 'TR_EARN_TRON_WITHDRAW_TITLE' };
-    }
-
-    if (routeName === 'earn-tron-claim') {
-        return { id: 'TR_EARN_TRON_CLAIM_TITLE' };
-    }
-
-    if (
-        precomposedForm.tronStaking?.kind === 'freeze' ||
-        precomposedForm.tronStaking?.kind === 'unstake'
-    ) {
-        return {
-            id:
-                precomposedForm.tronStaking.kind === 'unstake'
-                    ? 'TR_EARN_TRON_UNSTAKE_TITLE'
-                    : 'TR_EARN_TRON_FREEZE',
-        };
-    }
-
-    if (precomposedForm.tronStaking?.kind === 'vote') {
-        return { id: 'TR_EARN_TRON_VOTE' };
-    }
-
-    if (isSending) {
-        return { id: 'TR_CONFIRMING_TX' };
-    }
-
-    return { id: 'SEND_TRANSACTION' };
+    return { id: isSending ? 'TR_CONFIRMING_TX' : 'SEND_TRANSACTION' };
 };
