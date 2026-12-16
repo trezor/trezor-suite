@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
-import { useSelector } from 'react-redux';
 
 import { ContextMessage } from '@suite/message-system';
-import { selectTradeServerEnvironment } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
 import { buyFormActions, openBuyFormThunk } from '@suite-common/trading';
 import { Column } from '@trezor/components';
@@ -18,14 +16,12 @@ import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { FormCard } from '../../components/FormCard/FormCard';
 import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
-import { TradingEnvironmentWarning } from '../../components/TradingEnvironmentWarning/TradingEnvironmentWarning';
 
 type TradingBuyFormProps = {
     onOpenDestinationTagGuide: () => void;
 };
 
 export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProps) => {
-    const tradeServerEnvironment = useSelector(selectTradeServerEnvironment);
     const { dispatch } = useServices(injectDispatch);
 
     useEffect(() => {
@@ -46,7 +42,6 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
                 alignItems="stretch"
                 data-testid="@trading/buy/form"
             >
-                <TradingEnvironmentWarning tradingEnvironment={tradeServerEnvironment} />
                 <FormCard>
                     <BuyYouPay />
                     <BuyYouGet />

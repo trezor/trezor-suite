@@ -1,9 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { ContextMessage } from '@suite/message-system';
-import { selectTradeServerEnvironment } from '@suite/settings';
 import { selectIsTorEnabled } from '@suite/tor';
-import { TradingEnvironmentWarning } from '@suite/trading';
 import { Context } from '@suite-common/message-system';
 import { type TradingType } from '@suite-common/trading';
 import { Column } from '@trezor/components';
@@ -38,7 +36,6 @@ const getActionsComponent = (type: TradingType) => {
 };
 
 export const TradingFormLayout = ({ children }: TradingFormLayoutProps) => {
-    const tradeServerEnvironment = useSelector(selectTradeServerEnvironment);
     const isTorEnabled = useSelector(selectIsTorEnabled);
     const {
         type,
@@ -56,8 +53,6 @@ export const TradingFormLayout = ({ children }: TradingFormLayoutProps) => {
             alignItems="stretch"
             data-testid="@trading/form"
         >
-            <TradingEnvironmentWarning tradingEnvironment={tradeServerEnvironment} />
-
             {/* If clicking on disabled input, the click propagates to the form and submits it (some form values are then pushed to URL search params) */}
             <form onSubmit={e => e.preventDefault()}>
                 <ReceiveAddressModalControlsProvider>
