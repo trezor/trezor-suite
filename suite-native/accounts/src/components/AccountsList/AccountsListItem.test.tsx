@@ -80,27 +80,21 @@ const createRate = (rate: number | undefined): CurrentRate => {
 
 type RenderAccountOptions = {
     account?: Account;
-    isNativeCoinOnly?: boolean;
     shouldAlwaysShowCryptoAmount?: boolean;
-    shouldLimitFiatToNativeBalance?: boolean;
     nativeRate?: CurrentRate | null;
     hiddenTokens?: string[];
 };
 
 const renderAccount = ({
     account = ethAccount,
-    isNativeCoinOnly = false,
     shouldAlwaysShowCryptoAmount = false,
-    shouldLimitFiatToNativeBalance = false,
     nativeRate = createRate(2000),
     hiddenTokens = [contract],
 }: RenderAccountOptions = {}) =>
     renderWithStoreProvider(
         <AccountsListItem
             account={account}
-            isNativeCoinOnly={isNativeCoinOnly}
             shouldAlwaysShowCryptoAmount={shouldAlwaysShowCryptoAmount}
-            shouldLimitFiatToNativeBalance={shouldLimitFiatToNativeBalance}
         />,
         {
             preloadedState: {
@@ -148,16 +142,6 @@ describe('AccountsListItem', () => {
         expect(queryByTestId('@accountList/item/native-balance')).not.toBeOnTheScreen();
     });
 
-    it('keeps the native asset view limited to the liquid native balance', async () => {
-        const { getByText, queryByText, getByTestId } = await renderAccount({
-            isNativeCoinOnly: true,
-        });
-
-        expect(getByText(/3,000/)).toBeOnTheScreen();
-        expect(queryByText(/7,100/)).not.toBeOnTheScreen();
-        expect(getByTestId('@accountList/item/native-balance')).toBeOnTheScreen();
-    });
-
     it('hides the native amount when visible tokens contribute to the account total', async () => {
         const { getByText, getByLabelText, queryByTestId } = await renderAccount({
             account: mockEthereumStakingAccount('none', { tokens: ethAccount.tokens }),
@@ -194,30 +178,6 @@ describe('AccountsListItem', () => {
             getByLabelText(getTranslation('accountList.numberOfTokens', { numberOfTokens: 1 })),
         ).toBeOnTheScreen();
         expect(getByTestId('@accountList/item/native-balance')).toBeOnTheScreen();
-    });
-
-    it('limits the fiat to the liquid native balance while keeping the token badge', async () => {
-        const { getByText, queryByText, getByLabelText, getByTestId } = await renderAccount({
-            hiddenTokens: [],
-            shouldAlwaysShowCryptoAmount: true,
-            shouldLimitFiatToNativeBalance: true,
-        });
-
-        expect(getByText(/3,000/)).toBeOnTheScreen();
-        expect(queryByText(/7,350/)).not.toBeOnTheScreen();
-        expect(
-            getByLabelText(getTranslation('accountList.numberOfTokens', { numberOfTokens: 1 })),
-        ).toBeOnTheScreen();
-        expect(getByTestId('@accountList/item/native-balance')).toBeOnTheScreen();
-    });
-
-    it('excludes staking from the fiat of a native-balance-only account without tokens', async () => {
-        const { getByText, queryByText } = await renderAccount({
-            shouldLimitFiatToNativeBalance: true,
-        });
-
-        expect(getByText(/3,000/)).toBeOnTheScreen();
-        expect(queryByText(/7,100/)).not.toBeOnTheScreen();
     });
 
     it.each([

@@ -17,6 +17,7 @@ import { SendAccountsScreen } from './SendAccountsScreen';
 
 const mockNavigate = jest.fn();
 const mockAccountsListWithFilter = jest.fn();
+const mockAssetAccountsListWithSearch = jest.fn();
 const mockTokenContract = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 const mockNetworkSymbol = asNetworkSymbol('eth');
 const account: Account = mockWalletAccount({
@@ -38,8 +39,8 @@ jest.mock('@suite-native/navigation', () => ({
     Screen: ({ children }: { children: ReactNode }) => children,
 }));
 
-// The list itself is covered by its own selector tests; here it only has to hand back the
-// props it was given and the account the user picked.
+// The lists themselves are covered by their own selector and row tests; here they only hand back
+// the props they were given and the account the user picked.
 jest.mock('@suite-native/accounts', () => ({
     AccountsListWithFilter: (props: object) => {
         mockAccountsListWithFilter(props);
@@ -48,8 +49,16 @@ jest.mock('@suite-native/accounts', () => ({
     },
 }));
 
-const selectAccount = (hasAnyKnownTokens: boolean) => {
-    const { onSelectAccount } = mockAccountsListWithFilter.mock.calls[0][0];
+jest.mock('@suite-native/assets', () => ({
+    AssetAccountsListWithSearch: (props: object) => {
+        mockAssetAccountsListWithSearch(props);
+
+        return null;
+    },
+}));
+
+const selectFromList = (listMock: jest.Mock, hasAnyKnownTokens: boolean) => {
+    const { onSelectAccount } = listMock.mock.calls[0][0];
 
     onSelectAccount({ account, hasAnyKnownTokens });
 };
@@ -65,10 +74,19 @@ describe('SendAccountsScreen', () => {
         mockRouteParams = undefined;
     });
 
+    it('renders the account-first list with network filtering when no asset is preselected', async () => {
+        await renderScreen();
+
+        expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ networkFilterType: 'send' }),
+        );
+        expect(mockAssetAccountsListWithSearch).not.toHaveBeenCalled();
+    });
+
     it('asks which asset to send once the account holds tokens', async () => {
         await renderScreen();
 
-        selectAccount(true);
+        selectFromList(mockAccountsListWithFilter, true);
 
         expect(mockNavigate).toHaveBeenCalledWith(RootStackRoutes.AccountOverview, {
             accountKey: account.key,
@@ -76,14 +94,23 @@ describe('SendAccountsScreen', () => {
         });
     });
 
-    it('skips the asset question once the asset is already prefiltered', async () => {
+    it('renders the asset-first send list and skips the asset question for a preselected token', async () => {
         mockRouteParams = {
             asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
         };
 
         await renderScreen();
 
-        selectAccount(true);
+        expect(mockAssetAccountsListWithSearch).toHaveBeenCalledWith(
+            expect.objectContaining({
+                networkSymbol: mockNetworkSymbol,
+                contractAddress: mockTokenContract,
+                isSendFlow: true,
+            }),
+        );
+        expect(mockAccountsListWithFilter).not.toHaveBeenCalled();
+
+        selectFromList(mockAssetAccountsListWithSearch, true);
 
         expect(mockNavigate).toHaveBeenCalledWith(SendStackRoutes.SendOutputs, {
             accountKey: account.key,
@@ -91,43 +118,25 @@ describe('SendAccountsScreen', () => {
         });
     });
 
-    it('narrows the account list to the prefiltered asset', async () => {
-        mockRouteParams = {
-            asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
-        };
-
-        await renderScreen();
-
-        expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
-            expect.objectContaining({
-                asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
-            }),
-        );
-    });
-
-    it('preselects a native asset without a token contract', async () => {
+    it('renders the asset-first send list for a preselected native token without a contract', async () => {
         mockRouteParams = { asset: { networkSymbol: mockNetworkSymbol } };
 
         await renderScreen();
 
-        selectAccount(true);
+        expect(mockAssetAccountsListWithSearch).toHaveBeenCalledWith(
+            expect.objectContaining({
+                networkSymbol: mockNetworkSymbol,
+                contractAddress: undefined,
+                isSendFlow: true,
+            }),
+        );
+        expect(mockAccountsListWithFilter).not.toHaveBeenCalled();
+
+        selectFromList(mockAssetAccountsListWithSearch, true);
 
         expect(mockNavigate).toHaveBeenCalledWith(SendStackRoutes.SendOutputs, {
             accountKey: account.key,
             tokenContract: undefined,
         });
-        expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
-            expect.objectContaining({
-                asset: { networkSymbol: mockNetworkSymbol },
-            }),
-        );
-    });
-
-    it('keeps network filtering available outside asset detail', async () => {
-        await renderScreen();
-
-        expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
-            expect.objectContaining({ asset: undefined }),
-        );
     });
 });

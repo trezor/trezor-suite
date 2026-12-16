@@ -10,7 +10,7 @@ import { BannerFull, Card, ErrorMessage, VStack } from '@suite-native/atoms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { TokenSymbol, type TokensRootState, selectAccountTokenInfo } from '@suite-native/tokens';
 
-import { AccountsListItem } from './AccountsList/AccountsListItem';
+import { SendAccountNativeCard } from './SendAccountNativeCard';
 import { TokenReceiveCard } from './TokenReceiveCard';
 
 type AccountDetailsCardProps = {
@@ -65,12 +65,7 @@ export const AccountDetailsCard = ({ accountKey, tokenContract }: AccountDetails
                 {tokenContract ? (
                     <TokenReceiveCard contract={tokenContract} accountKey={accountKey} />
                 ) : (
-                    <AccountsListItem
-                        account={account}
-                        shouldShowExactAmount
-                        shouldAlwaysShowCryptoAmount
-                        shouldLimitFiatToNativeBalance
-                    />
+                    <SendAccountNativeCard account={account} />
                 )}
             </Card>
         </VStack>

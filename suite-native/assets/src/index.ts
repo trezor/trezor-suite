@@ -1,3 +1,6 @@
+export * from './components/AssetAccountListItem';
+export * from './components/AssetAccountsList/AssetAccountsList';
+export * from './components/AssetAccountsListWithSearch';
 export * from './components/AssetIcon';
 export * from './components/AssetName';
 export * from './components/AssetTransactionList';

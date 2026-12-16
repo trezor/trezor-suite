@@ -8,7 +8,6 @@ import {
     selectIsStakingAccountActive,
     selectStakingAccountNotice,
 } from '@suite-common/earn-staking';
-import { isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectFormattedAccountType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isAccountFailed } from '@suite-common/wallet-utils';
@@ -17,8 +16,6 @@ import {
     BaseCurrencyAmountFormatter,
     CompactCryptoAmountFormatter,
     CryptoToFiatAmountFormatter,
-    ExactCryptoAmountFormatter,
-    NetworkDisplaySymbolNameFormatter,
 } from '@suite-native/formatters';
 import { Icon, TokenIcon } from '@suite-native/icons';
 
@@ -32,7 +29,6 @@ import { ZeroApyBadge } from './ZeroApyBadge';
 
 type AccountListItemProps = {
     account: Account;
-    isNativeCoinOnly?: boolean;
     onPress?: OnSelectAccount;
     disabled?: boolean;
     hasBackground?: boolean;
@@ -40,24 +36,19 @@ type AccountListItemProps = {
     isLast?: boolean;
     showDivider?: boolean;
     badges?: React.ReactNode;
-    shouldShowExactAmount?: boolean;
     shouldAlwaysShowCryptoAmount?: boolean;
-    shouldLimitFiatToNativeBalance?: boolean;
 };
 
 const AccountsListItemComponent = ({
     account,
     onPress,
     disabled,
-    isNativeCoinOnly = false,
     hasBackground = false,
     isFirst = false,
     isLast = false,
     showDivider = false,
     badges,
-    shouldShowExactAmount = false,
     shouldAlwaysShowCryptoAmount = false,
-    shouldLimitFiatToNativeBalance = false,
 }: AccountListItemProps) => {
     const formattedAccountType = useSelector((state: AccountsRootState) =>
         selectFormattedAccountType(state, account.key),
@@ -65,15 +56,12 @@ const AccountsListItemComponent = ({
     const hasAnyKnownTokens = useSelector((state: NativeAccountsRootState) =>
         selectAccountHasAnyKnownTokens(state, account.key),
     );
-
     const isStakingActive = useSelector((state: StakingRootState) =>
         selectIsStakingAccountActive(state, account.key),
     );
-
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
-
     const fiatBalance = useSelector((state: NativeAccountsRootState) =>
         selectAccountFiatBalance(state, account.key),
     );
@@ -85,15 +73,9 @@ const AccountsListItemComponent = ({
         onPress?.({ account, hasAnyKnownTokens });
     }, [account, hasAnyKnownTokens, onPress]);
 
-    const shouldShowAccountLabel = !isNetworkWithTokens(account.symbol) || !isNativeCoinOnly;
-    const shouldShowTokenBadge = hasAnyKnownTokens && !isNativeCoinOnly;
-    const shouldShowStakingBadge = isStakingActive && !isNativeCoinOnly;
     const shouldShowNoRewardsBadge =
-        (notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool') &&
-        !isNativeCoinOnly;
-    const shouldShowTotalFiat = shouldShowTokenBadge && !shouldLimitFiatToNativeBalance;
-    const shouldIncludeStakingInFiat = shouldShowStakingBadge && !shouldLimitFiatToNativeBalance;
-    const fiatBalanceValue = shouldShowTotalFiat ? (
+        notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool';
+    const fiatBalanceValue = hasAnyKnownTokens ? (
         <BaseCurrencyAmountFormatter
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -102,23 +84,14 @@ const AccountsListItemComponent = ({
         />
     ) : (
         <CryptoToFiatAmountFormatter
-            value={shouldIncludeStakingInFiat ? cryptoBalanceWithStaking : account.formattedBalance}
+            value={isStakingActive ? cryptoBalanceWithStaking : account.formattedBalance}
             isBalance={true}
             symbol={account.symbol}
         />
     );
     const isFailed = isAccountFailed(account);
     const isCryptoAmountHidden =
-        !shouldAlwaysShowCryptoAmount && (shouldShowTokenBadge || shouldShowStakingBadge);
-    const CryptoAmountFormatter = shouldShowExactAmount
-        ? ExactCryptoAmountFormatter
-        : CompactCryptoAmountFormatter;
-
-    const title = shouldShowAccountLabel ? (
-        <AccountLabel account={account} />
-    ) : (
-        <NetworkDisplaySymbolNameFormatter value={account.symbol} />
-    );
+        !shouldAlwaysShowCryptoAmount && (hasAnyKnownTokens || isStakingActive);
 
     return (
         <AccountsListItemBase
@@ -128,27 +101,19 @@ const AccountsListItemComponent = ({
             showDivider={showDivider}
             onPress={handleOnPress}
             disabled={disabled}
-            icon={
-                <TokenIcon
-                    tokenSymbol={account.symbol}
-                    networkSymbol={account.symbol}
-                    showNetworkIcon={isNativeCoinOnly}
-                />
-            }
-            title={title}
+            icon={<TokenIcon tokenSymbol={account.symbol} networkSymbol={account.symbol} />}
+            title={<AccountLabel account={account} />}
             badges={
                 <>
-                    {!isNativeCoinOnly && !!formattedAccountType && (
-                        <Badge label={formattedAccountType} size="small" />
-                    )}
+                    {!!formattedAccountType && <Badge label={formattedAccountType} size="small" />}
                     {shouldShowNoRewardsBadge ? (
                         <ZeroApyBadge isInformational={notice?.kind === 'no-stake-pool'} />
                     ) : (
-                        shouldShowStakingBadge && (
+                        isStakingActive && (
                             <StakingBadge networkSymbol={account.symbol} accountKey={account.key} />
                         )
                     )}
-                    {shouldShowTokenBadge && <AccountListTokenBadge accountKey={account.key} />}
+                    {hasAnyKnownTokens && <AccountListTokenBadge accountKey={account.key} />}
                     {badges}
                 </>
             }
@@ -161,7 +126,7 @@ const AccountsListItemComponent = ({
             }
             secondaryValue={
                 isFailed || isCryptoAmountHidden ? undefined : (
-                    <CryptoAmountFormatter
+                    <CompactCryptoAmountFormatter
                         testID="@accountList/item/native-balance"
                         value={account.formattedBalance}
                         symbol={account.symbol}

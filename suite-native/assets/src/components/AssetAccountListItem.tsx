@@ -5,6 +5,13 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectFormattedAccountType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isAccountFailed } from '@suite-common/wallet-utils';
+import {
+    AccountLabel,
+    AccountsListItemBase,
+    type NativeAccountsRootState,
+    type OnSelectAccount,
+    selectAccountHasAnyKnownTokens,
+} from '@suite-native/accounts';
 import { Badge } from '@suite-native/atoms';
 import {
     CompactCryptoAmountFormatter,
@@ -16,11 +23,6 @@ import {
 import { Icon } from '@suite-native/icons';
 import { TokenIcon } from '@suite-native/tokens';
 
-import { type NativeAccountsRootState, selectAccountHasAnyKnownTokens } from '../../selectors';
-import { type OnSelectAccount } from '../../types';
-import { AccountLabel } from '../AccountLabel';
-import { AccountsListItemBase } from './AccountsListItemBase';
-
 type AssetAccountListItemProps = {
     account: Account;
     contractAddress?: TokenAddress;
@@ -31,8 +33,8 @@ type AssetAccountListItemProps = {
 /**
  * One account's holding of a single asset, for screens where the asset is already chosen
  * (asset detail, sending or receiving). Unlike `AccountsListItem`, which sums up the
- * whole account, it shows only that asset: a coin (with or without its staked amount), and a token
- * the account doesn't hold as 0.
+ * whole account, it shows only that asset: a NativeToken (with or without its staked amount),
+ * or a Token (0 if the account does not hold it).
  */
 export const AssetAccountListItem = ({
     account,
@@ -47,7 +49,9 @@ export const AssetAccountListItem = ({
         selectAccountHasAnyKnownTokens(state, account.key),
     );
     const cryptoBalance = useSelector((state: NativeAccountsRootState) =>
-        selectAccountAssetCryptoBalance(state, account.key, contractAddress, {
+        selectAccountAssetCryptoBalance(state, {
+            accountKey: account.key,
+            contractAddress,
             shouldExcludeStaking,
         }),
     );

@@ -1,21 +1,12 @@
-import { type ReactElement, useCallback } from 'react';
-import type { EdgeInsets } from 'react-native-safe-area-context';
+import { type ReactElement } from 'react';
 import { useSelector } from 'react-redux';
 
-import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
-
 import { type NetworksRootState } from '@suite-common/networks';
-import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
-import { type AssetParams, useIsBottomInsetApplicable } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AccountsListRow } from './AccountsListRow';
-import {
-    type FilteredDeviceAccountListRow,
-    type NativeAccountsRootState,
-    selectFilteredDeviceAccountListRows,
-} from '../../selectors';
+import { GroupedAccountsList, type GroupedAccountsListRow } from './GroupedAccountsList';
+import { type NativeAccountsRootState, selectFilteredDeviceAccountListRows } from '../../selectors';
 import { type OnSelectAccount } from '../../types';
 
 const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
@@ -24,84 +15,36 @@ type AccountsListProps = {
     onSelectAccount: OnSelectAccount;
     searchValue?: string;
     isSendFlow?: boolean;
-    asset?: AssetParams;
     networkFilter?: NetworkSymbol[];
     ListHeaderComponent?: ReactElement;
     ListEmptyComponent?: ReactElement;
     ListFooterComponent?: ReactElement;
 };
 
-const contentStyle = prepareNativeStyle(({ spacings }) => ({
-    flexGrow: 1,
-    marginHorizontal: spacings.sp16,
-}));
-
-const footerStyle = prepareNativeStyle<{
-    insets: EdgeInsets;
-    isBottomInsetApplicable: boolean;
-}>((_, { insets, isBottomInsetApplicable }) => ({
-    paddingBottom: isBottomInsetApplicable ? insets.bottom : 0,
-}));
-
 export const AccountsList = ({
     onSelectAccount,
     searchValue = '',
     isSendFlow = false,
-    asset,
     networkFilter = DEFAULT_NETWORK_FILTER,
     ListHeaderComponent,
     ListEmptyComponent,
     ListFooterComponent,
 }: AccountsListProps) => {
-    const { scrollDivider, handleScroll } = useScrollDivider();
-
-    const insets = useBannerAwareSafeAreaInsets();
-    const isBottomInsetApplicable = useIsBottomInsetApplicable();
-    const { applyStyle } = useNativeStyles();
-
     const accountListRows = useSelector((state: NativeAccountsRootState & NetworksRootState) =>
-        selectFilteredDeviceAccountListRows(
-            state,
-            searchValue,
-            isSendFlow,
-            networkFilter,
-            asset?.tokenContract,
-        ),
+        selectFilteredDeviceAccountListRows(state, searchValue, isSendFlow, networkFilter),
     );
 
-    const renderItem = useCallback(
-        ({ item }: ListRenderItemInfo<FilteredDeviceAccountListRow>) => (
-            <AccountsListRow
-                {...item}
-                hasBottomSpacing={item.isLast}
-                asset={asset}
-                isSendFlow={isSendFlow}
-                onSelectAccount={onSelectAccount}
-            />
-        ),
-        [onSelectAccount, asset, isSendFlow],
+    const renderRow = ({ accountKey }: GroupedAccountsListRow) => (
+        <AccountsListRow accountKey={accountKey} onSelectAccount={onSelectAccount} />
     );
 
     return (
-        <>
-            {scrollDivider}
-            <FlashList
-                testID="@accountList"
-                contentContainerStyle={applyStyle(contentStyle)}
-                data={accountListRows}
-                keyExtractor={item => item.accountKey}
-                renderItem={renderItem}
-                ListHeaderComponent={ListHeaderComponent}
-                ListEmptyComponent={ListEmptyComponent}
-                ListFooterComponent={
-                    <Box style={applyStyle(footerStyle, { insets, isBottomInsetApplicable })}>
-                        {ListFooterComponent}
-                    </Box>
-                }
-                keyboardShouldPersistTaps="handled"
-                maintainVisibleContentPosition={{ disabled: true }}
-                onScroll={handleScroll}
-            />
-        </>
+        <GroupedAccountsList
+            rows={accountListRows}
+            renderRow={renderRow}
+            ListHeaderComponent={ListHeaderComponent}
+            ListEmptyComponent={ListEmptyComponent}
+            ListFooterComponent={ListFooterComponent}
+        />
     );
 };

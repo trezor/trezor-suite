@@ -5,6 +5,9 @@
         { "path": "../../suite-common/address" },
         { "path": "../../suite-common/device" },
         {
+            "path": "../../suite-common/earn-staking"
+        },
+        {
             "path": "../../suite-common/formatters"
         },
         { "path": "../../suite-common/networks" },
@@ -88,6 +91,7 @@
         {
             "path": "../../packages/dependency-injection"
         },
+        { "path": "../../packages/device-utils" },
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
@@ -114,6 +118,9 @@
         },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
+        {
+            "path": "../../suite-common/earn-staking-common"
+        },
         {
             "path": "../../suite-native/test-utils"
         },

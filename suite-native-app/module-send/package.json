@@ -19,6 +19,7 @@
         "@shopify/flash-list": "2.3.2",
         "@suite-common/address": "workspace:*",
         "@suite-common/device": "workspace:*",
+        "@suite-common/earn-staking": "workspace:*",
         "@suite-common/formatters": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
@@ -59,6 +60,7 @@
         "@trezor/connect": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
+        "@trezor/device-utils": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana": "workspace:*",
@@ -79,6 +81,7 @@
         "react-redux": "9.3.1"
     },
     "devDependencies": {
+        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-native/test-utils": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
         "@trezor/requirements": "workspace:*"

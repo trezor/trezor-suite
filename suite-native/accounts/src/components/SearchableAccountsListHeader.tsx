@@ -24,8 +24,7 @@ export type SearchableAccountsListHeaderProps = {
     closeActionType?: CloseActionType;
     closeAction?: () => void;
     onAddAccount?: () => void;
-    networkFilter: NetworkFilter;
-    hideNetworkFilter?: boolean;
+    networkFilter?: NetworkFilter;
     noPaddingTop?: boolean;
 };
 
@@ -56,7 +55,6 @@ export const SearchableAccountsListHeader = ({
     closeAction,
     onAddAccount,
     networkFilter,
-    hideNetworkFilter = false,
     noPaddingTop = false,
 }: SearchableAccountsListHeaderProps) => {
     const isFirstRender = useSharedValue(true);
@@ -137,7 +135,7 @@ export const SearchableAccountsListHeader = ({
                             spacing="sp8"
                             style={applyStyle(sideActionsStyle)}
                         >
-                            {!hideNetworkFilter && <NetworkFilterButton filter={networkFilter} />}
+                            {!!networkFilter && <NetworkFilterButton filter={networkFilter} />}
                             {flowType && (
                                 <AddAccountButton
                                     flowType={flowType}

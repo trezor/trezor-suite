@@ -1,19 +1,18 @@
-import { type TokenAddress } from '@suite-common/tokens';
 import { renderWithBasicProvider } from '@suite-native/test-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountsListWithFilter } from './AccountsListWithFilter';
 
 const mockAccountsList = jest.fn();
+const mockHeader = jest.fn();
 const mockNetworkSymbol = asNetworkSymbol('eth');
-const mockTokenContract = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useNavigation: () => ({ getParent: () => undefined }),
 }));
 
-// Only the props reaching the list are under test; its own filtering has selector coverage.
+// Only the props reaching the list and header are under test; filtering has selector coverage.
 jest.mock('./AccountsList/AccountsList', () => ({
     AccountsList: (props: object) => {
         mockAccountsList(props);
@@ -23,7 +22,11 @@ jest.mock('./AccountsList/AccountsList', () => ({
 }));
 
 jest.mock('./SearchableAccountsListHeader', () => ({
-    SearchableAccountsListHeader: () => null,
+    SearchableAccountsListHeader: (props: object) => {
+        mockHeader(props);
+
+        return null;
+    },
 }));
 
 jest.mock('./AccountsListFooter', () => ({
@@ -39,38 +42,45 @@ describe('AccountsListWithFilter', () => {
         jest.clearAllMocks();
     });
 
-    it('hands the selected token down to the list it filters', async () => {
+    it('passes network filter and send flow flag to header and list', async () => {
         await renderWithBasicProvider(
             <AccountsListWithFilter
                 title="Send"
                 onSelectAccount={jest.fn()}
                 networkFilterType="send"
-                asset={{ networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract }}
+                networksFilter={[mockNetworkSymbol]}
             />,
         );
 
+        expect(mockHeader).toHaveBeenCalledWith(
+            expect.objectContaining({
+                networkFilter: expect.objectContaining({
+                    type: 'send',
+                    filteredNetworks: [mockNetworkSymbol],
+                }),
+            }),
+        );
         expect(mockAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSendFlow: true,
                 networkFilter: [mockNetworkSymbol],
-                asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
             }),
         );
     });
 
-    it('leaves the token out when the flow has not picked one', async () => {
+    it('defaults to an empty network filter', async () => {
         await renderWithBasicProvider(
             <AccountsListWithFilter
-                title="Send"
+                title="Accounts"
                 onSelectAccount={jest.fn()}
-                networkFilterType="send"
+                networkFilterType="accounts"
             />,
         );
 
         expect(mockAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
-                isSendFlow: true,
-                asset: undefined,
+                isSendFlow: false,
+                networkFilter: [],
             }),
         );
     });

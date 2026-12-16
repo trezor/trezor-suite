@@ -288,15 +288,19 @@ export const selectHiddenAssetAccountKeySet = createMemoizedSelector(
     (keys): ReadonlySet<AssetAccountKey> => new Set(keys),
 );
 
-type AccountAssetCryptoBalanceOptions = {
+export type SelectAccountAssetCryptoBalanceParams = {
+    accountKey: AccountKey;
+    contractAddress?: TokenAddress;
     shouldExcludeStaking?: boolean;
 };
 
 export const selectAccountAssetCryptoBalance = (
     state: AssetAccountsRootState,
-    accountKey: AccountKey,
-    contractAddress: TokenAddress | undefined,
-    { shouldExcludeStaking = false }: AccountAssetCryptoBalanceOptions = {},
+    {
+        accountKey,
+        contractAddress,
+        shouldExcludeStaking = false,
+    }: SelectAccountAssetCryptoBalanceParams,
 ) => {
     if (contractAddress !== undefined) {
         return (
