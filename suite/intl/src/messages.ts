@@ -12429,6 +12429,10 @@ export const messages = defineMessages({
         id: 'TR_EARN_REWARDS_FAILED_TO_LOAD_DESCRIPTION',
         defaultMessage: 'Your rewards are safe on-chain. Try loading the history again.',
     },
+    TR_EARN_REWARDS_FAILED_TO_REFRESH: {
+        id: 'TR_EARN_REWARDS_FAILED_TO_REFRESH',
+        defaultMessage: 'Failed to refresh rewards history',
+    },
     TR_STAKE_WAIT_TO_CHECK_REWARDS: {
         id: 'TR_STAKE_WAIT_TO_CHECK_REWARDS',
         defaultMessage:

@@ -37,7 +37,7 @@ export const SolanaStakingHistory = () => {
         offset: 0,
         enabled: !hasNeverStaked,
     });
-    const hasRewards = rewardsQueryResult.isSuccess && rewardsQueryResult.data.rewards.length > 0;
+    const hasRewards = (rewardsQueryResult.data?.rewards.length ?? 0) > 0;
 
     const stakingTransactions = useSelector(state =>
         selectStakingPositionTransactions(state, account.key, descriptor.id),
