@@ -1,19 +1,18 @@
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { type ReactNode } from 'react';
+
 import { Translation, type TranslationKey } from '@suite/intl';
 import { Row, Text, Tooltip } from '@trezor/components';
 
-export type TronResourceModalBreakdownRowProps = {
+type TronResourceModalBreakdownRowProps = {
     label: TranslationKey;
-    value: number;
+    children: ReactNode;
     tooltip?: TranslationKey;
-    isDeduction?: boolean;
 };
 
 export const TronResourceModalBreakdownRow = ({
     label,
-    value,
+    children,
     tooltip,
-    isDeduction,
 }: TronResourceModalBreakdownRowProps) => {
     const labelText = (
         <Text typographyStyle="body-md" intent="neutral" priority="secondary">
@@ -22,7 +21,7 @@ export const TronResourceModalBreakdownRow = ({
     );
 
     return (
-        <Row justifyContent="space-between">
+        <Row justifyContent="space-between" gap={12}>
             {tooltip ? (
                 <Tooltip hasIcon content={<Translation id={tooltip} />}>
                     {labelText}
@@ -31,8 +30,7 @@ export const TronResourceModalBreakdownRow = ({
                 labelText
             )}
             <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                {isDeduction && value > 0 ? '-' : null}
-                <HiddenPlaceholder value={value} />
+                {children}
             </Text>
         </Row>
     );

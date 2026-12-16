@@ -53,7 +53,22 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Enable Tron with an account voting for one representative', async () => {
                 await settingsPage.navigateTo('coins');
                 await blockbookMock.start('trx');
-                blockbookMock.updateAccountState(buildTrxVotedAccountState(votedAccount));
+                const account = buildTrxVotedAccountState(votedAccount);
+                const resources = account.chainExtraData.payload;
+                // Delegated TRX still counts towards the 100 votes.
+                resources.stakingInfo = {
+                    ...resources.stakingInfo,
+                    stakedBalance: trxToSun('90'),
+                    stakedBalanceEnergy: trxToSun('40'),
+                    stakedBalanceBandwidth: trxToSun('50'),
+                    delegatedBalanceEnergy: trxToSun('3'),
+                    delegatedBalanceBandwidth: trxToSun('7'),
+                };
+                resources.totalEnergy = 720;
+                resources.availableEnergy = 710;
+                resources.totalStakedBandwidth = 108;
+                resources.availableStakedBandwidth = 105;
+                blockbookMock.updateAccountState(account);
                 await settingsPage.changeNetworks({
                     enableNetworks: [
                         {
@@ -112,6 +127,20 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     luganodes?.name ?? '',
                 );
 
+                await tronStakingSection.resourceValue('energy').click();
+                await expect(tronStakingSection.resourceTotal).toHaveText('720');
+                await expect(tronStakingSection.resourceAvailable).toHaveText('710');
+                await expect(tronStakingSection.delegatedAmount).toHaveText('3 TRX');
+                await page.keyboard.press('Escape');
+                await expect(tronStakingSection.resourceModal).toBeHidden();
+
+                await tronStakingSection.resourceValue('bandwidth').click();
+                await expect(tronStakingSection.resourceTotal).toHaveText('600 + 108');
+                await expect(tronStakingSection.resourceAvailable).toHaveText('600 + 105');
+                await expect(tronStakingSection.delegatedAmount).toHaveText('7 TRX');
+                await page.keyboard.press('Escape');
+                await expect(tronStakingSection.resourceModal).toBeHidden();
+
                 await tronStakingSection.representativesRow.click();
                 await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText(
                     ALL_VOTES_ASSIGNED,
@@ -146,10 +175,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText('###/###');
                 await tronStakingSection.resourceValue('energy').click();
                 await page.mouse.move(0, 0);
-                await expect(page.getByTestId('@modal/tron-resource/total')).toHaveText('###');
-                await expect(page.getByTestId('@modal/tron-resource/available')).toHaveText('###');
+                await expect(tronStakingSection.resourceTotal).toHaveText('###');
+                await expect(tronStakingSection.resourceAvailable).toHaveText('###');
+                await expect(tronStakingSection.delegatedAmount).toHaveText('### TRX');
                 await page.keyboard.press('Escape');
-                await expect(page.getByTestId('@modal/tron-resource')).toBeHidden();
+                await expect(tronStakingSection.resourceModal).toBeHidden();
 
                 await dashboardPage.hideBalanceButton.click();
                 await tronStakingSection.representativesRow.click();
@@ -385,6 +415,12 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
                 await tronStakingSection.voteAllocationCloseButton.click();
                 await expect(tronStakingSection.voteAllocationModal).toBeHidden();
+            });
+
+            await test.step('Hide the delegation amount when no bandwidth is delegated', async () => {
+                await tronStakingSection.resourceValue('bandwidth').click();
+                await expect(tronStakingSection.resourceTotal).toHaveText('600 + 216');
+                await expect(tronStakingSection.delegatedAmount).toHaveCount(0);
             });
         },
     );
