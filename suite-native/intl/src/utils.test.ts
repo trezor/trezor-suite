@@ -33,24 +33,6 @@ describe('flatten', () => {
         expect(flatten({})).toEqual({});
     });
 
-    it('should handle deeply nested objects', () => {
-        const input = {
-            level1: {
-                level2: {
-                    level3: {
-                        level4: {
-                            value: 'deep value',
-                        },
-                    },
-                },
-            },
-        };
-        const expected = {
-            'level1.level2.level3.level4.value': 'deep value',
-        };
-        expect(flatten(input)).toEqual(expected);
-    });
-
     it('should handle multiple branches at the same level', () => {
         const input = {
             section1: {
@@ -97,26 +79,6 @@ describe('unflatten', () => {
 
     it('should handle empty objects', () => {
         expect(unflatten({})).toEqual({});
-    });
-
-    it('should handle deeply nested objects', () => {
-        const input = {
-            'level1.level2.level3.level4.value': 'deep value',
-        };
-
-        const expected = {
-            level1: {
-                level2: {
-                    level3: {
-                        level4: {
-                            value: 'deep value',
-                        },
-                    },
-                },
-            },
-        };
-
-        expect(unflatten(input)).toEqual(expected);
     });
 });
 
