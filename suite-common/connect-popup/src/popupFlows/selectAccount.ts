@@ -219,7 +219,7 @@ export class SelectAccount extends CommonPopupFlow<'selectAccount'> {
     // Drives the `selectAccount` picker. No Connect call is in flight while it shows, so the picker
     // can fire nested Connect calls (deriving new indices, verifying addresses on device).
     protected async callMethod() {
-        const device = this.getSelectedDevice();
+        const device = this.getCallDevice();
         this.dispatch(connectPopupActions.setCallDevicePath(device.path));
 
         const options = buildOptions(this.payload);
