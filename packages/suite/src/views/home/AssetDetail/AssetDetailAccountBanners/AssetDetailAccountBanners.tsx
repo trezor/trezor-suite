@@ -1,11 +1,9 @@
-import { AccountLabelText } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
     selectIsWalletAssetHistoryLimited,
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
-    selectWalletAssetBelowReserveAccounts,
     selectWalletAssetHasImportedBalance,
 } from '@suite-common/assets';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -14,13 +12,13 @@ import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
-import { ReserveBanner } from '#src/components/wallet/WalletLayout/AccountBanners/ReserveBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { WalletBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/WalletBackendDisconnected';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
+import { AssetDetailReserveBanner } from './AssetDetailReserveBanner';
 
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
@@ -42,9 +40,6 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
     const hasImportedBalance = useSelector(state =>
         selectWalletAssetHasImportedBalance(state, assetKey),
     );
-    const belowReserveAccounts = useSelector(state =>
-        selectWalletAssetBelowReserveAccounts(state, assetKey),
-    );
 
     if (networkSymbol === undefined) {
         return null;
@@ -56,13 +51,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
         <>
             <WalletBackendDisconnected networkSymbol={networkSymbol} />
             <DeviceUnavailable />
-            {belowReserveAccounts.map(account => (
-                <ReserveBanner
-                    key={account.key}
-                    account={account}
-                    title={<AccountLabelText account={account} />}
-                />
-            ))}
+            <AssetDetailReserveBanner assetKey={assetKey} networkSymbol={networkSymbol} />
             <AccountImported
                 isImported={hasImportedBalance}
                 description={

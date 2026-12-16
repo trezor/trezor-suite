@@ -1,10 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type MessageDescriptor, createIntl } from 'react-intl';
-
 import { screen } from '@testing-library/react';
 
-import { messages } from '@suite/intl';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -27,9 +24,6 @@ const STELLAR_RESERVE = { misc: { reserve: '100' } };
 const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
-
-const intl = createIntl({ locale: 'en' });
-const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
 
 type RenderParams = {
     account: Account;
@@ -73,16 +67,12 @@ const renderAccountBanners = ({ account, isBackendConnected = true }: RenderPara
 };
 
 describe('AccountBanners on the account page', () => {
-    it('warns about a balance below the reserve, with no account name over it', () => {
-        const account = mockWalletAccount({ symbol: XLM, balance: '50' }, STELLAR_RESERVE);
-        renderAccountBanners({ account });
+    it('warns about a balance below the reserve', () => {
+        renderAccountBanners({
+            account: mockWalletAccount({ symbol: XLM, balance: '50' }, STELLAR_RESERVE),
+        });
 
-        expect(screen.getByTestId(RESERVE_BANNER)).not.toHaveTextContent(
-            intl.formatMessage(accountLabelMessage, {
-                networkName: getNetwork(XLM).name,
-                index: account.index + 1,
-            }),
-        );
+        expect(screen.getByTestId(RESERVE_BANNER)).toBeInTheDocument();
     });
 
     it('says nothing about the reserve once the balance covers it', () => {

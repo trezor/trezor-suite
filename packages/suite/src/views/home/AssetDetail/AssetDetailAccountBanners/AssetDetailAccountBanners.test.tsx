@@ -132,7 +132,7 @@ const renderBanners = ({
 };
 
 describe('AssetDetailAccountBanners', () => {
-    it('warns about each funded account below the reserve, by its name', () => {
+    it('names every funded account below the reserve in one warning', () => {
         const belowReserveAccounts = [
             mockAssetAccount({ symbol: XLM, index: 1, balance: '50' }, STELLAR_RESERVE),
             mockAssetAccount({ symbol: XLM, index: 2, balance: '30' }, STELLAR_RESERVE),
@@ -146,11 +146,10 @@ describe('AssetDetailAccountBanners', () => {
             ],
         });
 
-        const banners = screen.getAllByTestId(RESERVE_BANNER);
+        const banner = screen.getByTestId(RESERVE_BANNER);
 
-        expect(banners).toHaveLength(belowReserveAccounts.length);
-        belowReserveAccounts.forEach((account, index) =>
-            expect(banners[index]).toHaveTextContent(getAccountLabel(account)),
+        belowReserveAccounts.forEach(account =>
+            expect(banner).toHaveTextContent(getAccountLabel(account)),
         );
     });
 
