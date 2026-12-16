@@ -2,7 +2,7 @@
  * Tor feature (toggle, configure)
  */
 import { captureException } from '@sentry/electron/main';
-import { session } from 'electron';
+import { type ProxyConfig, session } from 'electron';
 import path from 'path';
 
 import { type BootstrapTorEvent, type HandshakeTorModule } from '@suite/desktop-app-api';
@@ -76,10 +76,13 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             session.fromPartition('electron-updater'),
             session.fromPartition(SENTRY_SESSION_PARTITION),
         ];
+        // An empty rule would mean a direct connection, so without Tor restore the system proxy,
+        // Electron's default, which a fresh session starts with.
+        const proxyConfig: ProxyConfig = rule === '' ? { mode: 'system' } : { proxyRules: rule };
 
         await Promise.all(
             proxiedSessions.map(async proxiedSession => {
-                await proxiedSession.setProxy({ proxyRules: rule });
+                await proxiedSession.setProxy(proxyConfig);
                 // Otherwise a pooled keep-alive socket opened under the previous rule could be
                 // reused, e.g. a direct one from before Tor was turned on at runtime.
                 await proxiedSession.closeAllConnections();
