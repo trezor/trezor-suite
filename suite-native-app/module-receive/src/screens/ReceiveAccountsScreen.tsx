@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { AccountsList } from '@suite-native/accounts';
+import { AccountsList, AssetAccountListItem } from '@suite-native/accounts';
 import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
 import {
     type ReceiveStackParamList,
@@ -39,13 +39,16 @@ export const ReceiveAccountsScreen = ({
             <AccountsList
                 onSelectAccount={navigateToReceiveAddressScreen}
                 networkFilter={[asset.networkSymbol]}
-                asset={
+                renderAccountItem={
                     asset.isNativeToken
                         ? undefined
-                        : {
-                              networkSymbol: asset.networkSymbol,
-                              tokenContract: asset.contractAddress,
-                          }
+                        : account => (
+                              <AssetAccountListItem
+                                  account={account}
+                                  contractAddress={asset.contractAddress}
+                                  onPress={navigateToReceiveAddressScreen}
+                              />
+                          )
                 }
             />
         </Screen>

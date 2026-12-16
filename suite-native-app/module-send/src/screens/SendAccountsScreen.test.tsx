@@ -17,6 +17,7 @@ import { SendAccountsScreen } from './SendAccountsScreen';
 
 const mockNavigate = jest.fn();
 const mockAccountsListWithFilter = jest.fn();
+const mockSendAssetAccountsList = jest.fn();
 const mockTokenContract = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 const mockNetworkSymbol = asNetworkSymbol('eth');
 const account: Account = mockWalletAccount({
@@ -48,8 +49,16 @@ jest.mock('@suite-native/accounts', () => ({
     },
 }));
 
-const selectAccount = (hasAnyKnownTokens: boolean) => {
-    const { onSelectAccount } = mockAccountsListWithFilter.mock.calls[0][0];
+jest.mock('../components/SendAssetAccountsList', () => ({
+    SendAssetAccountsList: (props: object) => {
+        mockSendAssetAccountsList(props);
+
+        return null;
+    },
+}));
+
+const selectAccountFrom = (listMock: jest.Mock, hasAnyKnownTokens: boolean) => {
+    const { onSelectAccount } = listMock.mock.calls[0][0];
 
     onSelectAccount({ account, hasAnyKnownTokens });
 };
@@ -68,7 +77,7 @@ describe('SendAccountsScreen', () => {
     it('asks which asset to send once the account holds tokens', async () => {
         await renderScreen();
 
-        selectAccount(true);
+        selectAccountFrom(mockAccountsListWithFilter, true);
 
         expect(mockNavigate).toHaveBeenCalledWith(RootStackRoutes.AccountOverview, {
             accountKey: account.key,
@@ -83,7 +92,7 @@ describe('SendAccountsScreen', () => {
 
         await renderScreen();
 
-        selectAccount(true);
+        selectAccountFrom(mockSendAssetAccountsList, true);
 
         expect(mockNavigate).toHaveBeenCalledWith(SendStackRoutes.SendOutputs, {
             accountKey: account.key,
@@ -91,34 +100,38 @@ describe('SendAccountsScreen', () => {
         });
     });
 
-    it('narrows the account list to the prefiltered asset', async () => {
+    it('uses SendAssetAccountsList for a prefiltered token', async () => {
         mockRouteParams = {
             asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
         };
 
         await renderScreen();
 
-        expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
+        expect(mockAccountsListWithFilter).not.toHaveBeenCalled();
+        expect(mockSendAssetAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
-                asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
+                networkSymbol: mockNetworkSymbol,
+                tokenContract: mockTokenContract,
             }),
         );
     });
 
-    it('preselects a native asset without a token contract', async () => {
+    it('uses SendAssetAccountsList for a preselected native asset without a token contract', async () => {
         mockRouteParams = { asset: { networkSymbol: mockNetworkSymbol } };
 
         await renderScreen();
 
-        selectAccount(true);
+        selectAccountFrom(mockSendAssetAccountsList, true);
 
+        expect(mockAccountsListWithFilter).not.toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith(SendStackRoutes.SendOutputs, {
             accountKey: account.key,
             tokenContract: undefined,
         });
-        expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
+        expect(mockSendAssetAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
-                asset: { networkSymbol: mockNetworkSymbol },
+                networkSymbol: mockNetworkSymbol,
+                tokenContract: undefined,
             }),
         );
     });
@@ -126,8 +139,9 @@ describe('SendAccountsScreen', () => {
     it('keeps network filtering available outside asset detail', async () => {
         await renderScreen();
 
+        expect(mockSendAssetAccountsList).not.toHaveBeenCalled();
         expect(mockAccountsListWithFilter).toHaveBeenCalledWith(
-            expect.objectContaining({ asset: undefined }),
+            expect.objectContaining({ networkFilterType: 'send' }),
         );
     });
 });

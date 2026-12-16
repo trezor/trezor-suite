@@ -1,4 +1,3 @@
-import { type TokenAddress } from '@suite-common/tokens';
 import { renderWithBasicProvider } from '@suite-native/test-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -6,7 +5,6 @@ import { AccountsListWithFilter } from './AccountsListWithFilter';
 
 const mockAccountsList = jest.fn();
 const mockNetworkSymbol = asNetworkSymbol('eth');
-const mockTokenContract = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
@@ -39,38 +37,37 @@ describe('AccountsListWithFilter', () => {
         jest.clearAllMocks();
     });
 
-    it('hands the selected token down to the list it filters', async () => {
+    it('enables send filtering when networkFilterType is send', async () => {
         await renderWithBasicProvider(
             <AccountsListWithFilter
                 title="Send"
                 onSelectAccount={jest.fn()}
                 networkFilterType="send"
-                asset={{ networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract }}
             />,
         );
 
         expect(mockAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSendFlow: true,
-                networkFilter: [mockNetworkSymbol],
-                asset: { networkSymbol: mockNetworkSymbol, tokenContract: mockTokenContract },
+                networkFilter: [],
             }),
         );
     });
 
-    it('leaves the token out when the flow has not picked one', async () => {
+    it('passes the initial networks filter down to AccountsList', async () => {
         await renderWithBasicProvider(
             <AccountsListWithFilter
-                title="Send"
+                title="Accounts"
                 onSelectAccount={jest.fn()}
-                networkFilterType="send"
+                networkFilterType="accounts"
+                networksFilter={[mockNetworkSymbol]}
             />,
         );
 
         expect(mockAccountsList).toHaveBeenCalledWith(
             expect.objectContaining({
-                isSendFlow: true,
-                asset: undefined,
+                isSendFlow: false,
+                networkFilter: [mockNetworkSymbol],
             }),
         );
     });

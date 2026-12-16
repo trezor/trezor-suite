@@ -14,6 +14,8 @@ import {
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 
+import { SendAssetAccountsList } from '../components/SendAssetAccountsList';
+
 type NavigationProps = StackToStackCompositeNavigationProps<
     SendStackParamList,
     SendStackRoutes.SendAccounts,
@@ -56,16 +58,27 @@ export const SendAccountsScreen = () => {
         navigateToInitialScreen();
     };
 
+    const title = <Translation id="moduleSend.accountsList.title" />;
+
     return (
         <Screen isScrollable={false} noHorizontalPadding noBottomPadding hasBottomInset={false}>
-            <AccountsListWithFilter
-                title={<Translation id="moduleSend.accountsList.title" />}
-                onSelectAccount={handleSelectAccount}
-                asset={asset}
-                closeActionType="close"
-                closeAction={handleClose}
-                networkFilterType="send"
-            />
+            {asset ? (
+                <SendAssetAccountsList
+                    title={title}
+                    networkSymbol={asset.networkSymbol}
+                    tokenContract={asset.tokenContract}
+                    onSelectAccount={handleSelectAccount}
+                    closeAction={handleClose}
+                />
+            ) : (
+                <AccountsListWithFilter
+                    title={title}
+                    onSelectAccount={handleSelectAccount}
+                    closeActionType="close"
+                    closeAction={handleClose}
+                    networkFilterType="send"
+                />
+            )}
         </Screen>
     );
 };

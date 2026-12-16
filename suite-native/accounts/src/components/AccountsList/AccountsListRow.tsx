@@ -1,15 +1,16 @@
+import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import { selectAccountByKey } from '@suite-common/wallet-core';
-import { type AccountKey } from '@suite-common/wallet-types';
-import { type AssetParams } from '@suite-native/navigation';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AccountsListItem } from './AccountsListItem';
-import { AssetAccountListItem } from './AssetAccountListItem';
 import { type NativeAccountsRootState } from '../../selectors';
 import { type OnSelectAccount } from '../../types';
+
+export type RenderAccountItem = (account: Account) => ReactNode;
 
 const rowStyle = prepareNativeStyle<{
     isFirst: boolean;
@@ -46,9 +47,8 @@ type AccountsListRowProps = {
     isFirst: boolean;
     isLast: boolean;
     hasBottomSpacing: boolean;
-    asset?: AssetParams;
-    isSendFlow?: boolean;
-    onSelectAccount: OnSelectAccount;
+    onSelectAccount?: OnSelectAccount;
+    renderAccountItem?: RenderAccountItem;
 };
 
 export const AccountsListRow = ({
@@ -56,9 +56,8 @@ export const AccountsListRow = ({
     isFirst,
     isLast,
     hasBottomSpacing,
-    asset,
-    isSendFlow = false,
     onSelectAccount,
+    renderAccountItem,
 }: AccountsListRowProps) => {
     const account = useSelector((state: NativeAccountsRootState) =>
         selectAccountByKey(state, accountKey),
@@ -71,13 +70,8 @@ export const AccountsListRow = ({
 
     return (
         <View style={applyStyle(rowStyle, { isFirst, isLast, hasBottomSpacing })}>
-            {asset ? (
-                <AssetAccountListItem
-                    account={account}
-                    contractAddress={asset.tokenContract}
-                    shouldExcludeStaking={isSendFlow}
-                    onPress={onSelectAccount}
-                />
+            {renderAccountItem ? (
+                renderAccountItem(account)
             ) : (
                 <AccountsListItem account={account} onPress={onSelectAccount} />
             )}

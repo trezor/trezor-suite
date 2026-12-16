@@ -3,14 +3,16 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
+import { type RequireAtLeastOne } from 'type-fest';
 
 import { type NetworksRootState } from '@suite-common/networks';
+import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
-import { type AssetParams, useIsBottomInsetApplicable } from '@suite-native/navigation';
+import { useIsBottomInsetApplicable } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { AccountsListRow } from './AccountsListRow';
+import { AccountsListRow, type RenderAccountItem } from './AccountsListRow';
 import {
     type FilteredDeviceAccountListRow,
     type NativeAccountsRootState,
@@ -18,18 +20,24 @@ import {
 } from '../../selectors';
 import { type OnSelectAccount } from '../../types';
 
+export type { RenderAccountItem } from './AccountsListRow';
+
 const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
 
-type AccountsListProps = {
-    onSelectAccount: OnSelectAccount;
-    searchValue?: string;
-    isSendFlow?: boolean;
-    asset?: AssetParams;
-    networkFilter?: NetworkSymbol[];
-    ListHeaderComponent?: ReactElement;
-    ListEmptyComponent?: ReactElement;
-    ListFooterComponent?: ReactElement;
-};
+type AccountsListProps = RequireAtLeastOne<
+    {
+        onSelectAccount?: OnSelectAccount;
+        renderAccountItem?: RenderAccountItem;
+        searchValue?: string;
+        isSendFlow?: boolean;
+        tokenContract?: TokenAddress;
+        networkFilter?: NetworkSymbol[];
+        ListHeaderComponent?: ReactElement;
+        ListEmptyComponent?: ReactElement;
+        ListFooterComponent?: ReactElement;
+    },
+    'onSelectAccount' | 'renderAccountItem'
+>;
 
 const contentStyle = prepareNativeStyle(({ spacings }) => ({
     flexGrow: 1,
@@ -45,9 +53,10 @@ const footerStyle = prepareNativeStyle<{
 
 export const AccountsList = ({
     onSelectAccount,
+    renderAccountItem,
     searchValue = '',
     isSendFlow = false,
-    asset,
+    tokenContract,
     networkFilter = DEFAULT_NETWORK_FILTER,
     ListHeaderComponent,
     ListEmptyComponent,
@@ -65,7 +74,7 @@ export const AccountsList = ({
             searchValue,
             isSendFlow,
             networkFilter,
-            asset?.tokenContract,
+            tokenContract,
         ),
     );
 
@@ -74,12 +83,11 @@ export const AccountsList = ({
             <AccountsListRow
                 {...item}
                 hasBottomSpacing={item.isLast}
-                asset={asset}
-                isSendFlow={isSendFlow}
                 onSelectAccount={onSelectAccount}
+                renderAccountItem={renderAccountItem}
             />
         ),
-        [onSelectAccount, asset, isSendFlow],
+        [onSelectAccount, renderAccountItem],
     );
 
     return (
