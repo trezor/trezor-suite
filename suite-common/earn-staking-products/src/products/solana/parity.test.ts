@@ -58,6 +58,7 @@ const createProducts = (symbol: string): SolanaProducts => {
                 getStakingStats: () => Promise.resolve(stats),
                 getTrezorConnect: mockGetTrezorConnect,
                 getTrezorBlockchain: mockGetTrezorBlockchain,
+                getBlockchainUrl: null,
             }),
         }),
         createSolanaExternalNativeProduct({

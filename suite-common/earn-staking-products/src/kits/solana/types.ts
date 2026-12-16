@@ -18,13 +18,17 @@ import type {
 import { getOwnValue } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
+import type { GetBlockchainUrlDep } from '../../deps';
+
 export type SolanaKitBlockchainDep = GetTrezorBlockchainDep<
     'estimateFee' | 'getInfo' | 'pushTransaction'
 >;
 
 export type SolanaKitConnectDep = GetTrezorConnectDep<'solanaSignTransaction'>;
 
-export type SolanaKitDeps = SolanaKitBlockchainDep & SolanaKitConnectDep;
+export type SolanaKitBackendDeps = SolanaKitBlockchainDep & GetBlockchainUrlDep;
+
+export type SolanaKitDeps = SolanaKitBackendDeps & SolanaKitConnectDep;
 
 /** The Solana runtime, loaded on first use so its RPC client stays out of the main bundle. */
 export type SolanaRuntime = Awaited<ReturnType<typeof solana>>;
@@ -52,19 +56,6 @@ export type SolanaStakeOperation = NonNullable<
     NonNullable<StakingTransaction['solanaSpecific']>['stakeOperation']
 >['type'];
 
-// A build the chain state refuses is a fee level the form shows, under the message the legacy
-// compose showed for it; any other failure is the kit's own error.
-const SOLANA_STALE_BUILD_MESSAGE_IDS = {
-    INSUFFICIENT_ACTIVE_STAKE: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
-    NO_CLAIMABLE_STAKE: 'TR_STAKE_SOL_NOTHING_TO_CLAIM',
-    INVALID_FEE: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
-} as const satisfies Partial<Record<PrepareStakeSolTxErrorCode, string>>;
-
-const SOLANA_ACCOUNT_STALE_BUILD_CODES: readonly PrepareStakeSolTxErrorCode[] = [
-    'INSUFFICIENT_ACTIVE_STAKE',
-    'NO_CLAIMABLE_STAKE',
-];
-
 export type SolanaBuildFailure = {
     code: string;
     /** The legacy message id of a build the chain state refused, null for any other failure. */
@@ -72,12 +63,24 @@ export type SolanaBuildFailure = {
     isAccountStale: boolean;
 };
 
+// A build the chain state refuses is a fee level the form shows, under the message the legacy
+// compose showed for it, stale when the stake accounts moved under the plan; any other failure
+// is the kit's own error.
+const SOLANA_REFUSED_BUILDS = {
+    INSUFFICIENT_ACTIVE_STAKE: {
+        messageId: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
+        isAccountStale: true,
+    },
+    NO_CLAIMABLE_STAKE: { messageId: 'TR_STAKE_SOL_NOTHING_TO_CLAIM', isAccountStale: true },
+    INVALID_FEE: { messageId: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID', isAccountStale: false },
+} as const satisfies Partial<Record<PrepareStakeSolTxErrorCode, Omit<SolanaBuildFailure, 'code'>>>;
+
 export const getSolanaBuildFailure = (
     errorCode: PrepareStakeSolTxErrorCode,
 ): SolanaBuildFailure => {
-    const messageId = getOwnValue(SOLANA_STALE_BUILD_MESSAGE_IDS, errorCode);
+    const refused = getOwnValue(SOLANA_REFUSED_BUILDS, errorCode);
 
-    if (messageId === undefined) {
+    if (refused === undefined) {
         return {
             code: STAKING_PRODUCT_ERROR_CODES.buildFailed,
             messageId: null,
@@ -85,11 +88,7 @@ export const getSolanaBuildFailure = (
         };
     }
 
-    return {
-        code: errorCode,
-        messageId,
-        isAccountStale: SOLANA_ACCOUNT_STALE_BUILD_CODES.includes(errorCode),
-    };
+    return { code: errorCode, ...refused };
 };
 
 export const solanaComposedFeeSchema = z.strictObject({

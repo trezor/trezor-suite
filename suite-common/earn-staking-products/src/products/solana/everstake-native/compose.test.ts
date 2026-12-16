@@ -13,7 +13,7 @@ import { ok } from '@trezor/type-utils';
 
 import { composeSolanaEverstakeNativeStep } from './compose';
 import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_LIMITS } from './limits';
-import type { SolanaKitBlockchainDep, SolanaRuntime } from '../../../kits/solana/types';
+import type { SolanaKitBackendDeps, SolanaRuntime } from '../../../kits/solana/types';
 import type { SolanaStepPayload } from '../types';
 
 const DESCRIPTOR = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
@@ -78,21 +78,7 @@ const account = mockStakingAccount({
 
 const createDeps = () => {
     const blockchain = {
-        getInfo: mock<TrezorBlockchainApi['getInfo']>(() =>
-            Promise.resolve(
-                ok({
-                    url: 'https://sol1.trezor.io/',
-                    name: 'Solana',
-                    shortcut: 'sol',
-                    testnet: false,
-                    version: '1',
-                    decimals: 9,
-                    blockHeight: 1_000_000,
-                    blockHash: 'hash',
-                    network: 'mainnet-beta',
-                }),
-            ),
-        ),
+        getInfo: mockNotExpected<TrezorBlockchainApi['getInfo']>('getInfo'),
         estimateFee: mock<TrezorBlockchainApi['estimateFee']>(() =>
             Promise.resolve(
                 ok({
@@ -107,7 +93,10 @@ const createDeps = () => {
         pushTransaction: mockNotExpected<TrezorBlockchainApi['pushTransaction']>('pushTransaction'),
     };
 
-    return createMockDeps<SolanaKitBlockchainDep>({ getTrezorBlockchain: () => blockchain });
+    return createMockDeps<SolanaKitBackendDeps>({
+        getTrezorBlockchain: () => blockchain,
+        getBlockchainUrl: () => 'https://sol1.trezor.io/',
+    });
 };
 
 const compose = (payload: SolanaStepPayload) =>

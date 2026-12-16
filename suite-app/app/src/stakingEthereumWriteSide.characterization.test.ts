@@ -201,6 +201,7 @@ const createStore = (fees: FeesState = feesState) => {
         queryClient,
         getTrezorConnect: (): StakingConnect => connect,
         getTrezorBlockchain: (): StakingBlockchain => blockchain,
+        getBlockchainUrl: notExpected('getBlockchainUrl'),
         platform: 'desktop',
         errorReporter: mockStakingErrorReporter(),
     };
