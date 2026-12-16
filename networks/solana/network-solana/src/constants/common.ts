@@ -48,6 +48,32 @@ export const RPC_MAX_SUPPORTED_TRANSACTION_VERSION = 1;
 // `confirmed` is deprecated by Alpenglow: https://solana.com/upgrades/alpenglow
 export const RPC_COMMITMENT = 'finalized';
 
+// The codes a failed push is reported under. They carry the blockchain-link prefix because the
+// worker forwards an error's code only under it, so a caller can tell the cases apart.
+export const SOLANA_PUSH_ERROR_CODES = {
+    /** The blockhash expired with the transaction nowhere on chain: it can never land. */
+    blockhashExpired: 'blockchain_link/solana_blockhash_expired',
+    /**
+     * The backend refused the send over HTTP (a 4xx other than 408, such as 429 or 403), or refused
+     * it as expired and then could not read its ledger: this push did not send it.
+     */
+    connectionLost: 'blockchain_link/solana_connection_lost',
+    /**
+     * The transaction may have been sent: the node accepted it, or the answer to the send was lost
+     * (no answer, or an HTTP 408 or 5xx). Whether it landed could not be checked, so it may still land.
+     */
+    confirmationUnknown: 'blockchain_link/solana_confirmation_unknown',
+    /** The transaction landed and failed: its fee is paid, its instructions are not applied. */
+    transactionFailed: 'blockchain_link/solana_transaction_failed',
+} as const;
+
+export type SolanaPushErrorCode =
+    (typeof SOLANA_PUSH_ERROR_CODES)[keyof typeof SOLANA_PUSH_ERROR_CODES];
+
+export const SOLANA_CONFIRMATION_POLL_INTERVAL_MS = 2_000;
+
+export const SOLANA_CONFIRMATION_MAX_POLL_FAILURES = 5;
+
 export const MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT = 16;
 export const MAX_CLAIM_ACCOUNTS = 16;
 

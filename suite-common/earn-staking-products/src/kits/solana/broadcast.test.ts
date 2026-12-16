@@ -1,18 +1,30 @@
-import { StakingAdapterError } from '@suite-common/earn-staking-common';
+import {
+    STAKING_PRODUCT_ERROR_CODES,
+    StakingAdapterError,
+} from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
     mockSignedStakingStep,
     mockStakingAccount,
 } from '@suite-common/earn-staking-common/mocks';
 import type { TrezorBlockchainApi } from '@trezor/blockchain-core';
+import type { ERRORS } from '@trezor/connect-common';
 import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { SOLANA_PUSH_ERROR_CODES } from '@trezor/network-solana/constants';
 import { err, ok } from '@trezor/type-utils';
 
 import { broadcastSolanaTransaction } from './broadcast';
 import { type SolanaKitBlockchainDep, solanaUnsignedTxSchema } from './types';
 
 type PushTransaction = TrezorBlockchainApi['pushTransaction'];
+
+// The runtime is reduced to the signature reader the recovery of an unconfirmed push calls.
+jest.mock('@trezor/network-solana/runtime', () => ({
+    __esModule: true,
+    default: () =>
+        Promise.resolve({ getTransactionSignature: (rawTx: string) => `signature(${rawTx})` }),
+}));
 
 const DESCRIPTOR = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
 
@@ -48,6 +60,10 @@ const ownInput = {
     isOwn: true,
     isAccountOwned: true,
 };
+
+// The connect error code type lists no blockchain-link codes, which the backend forwards all the same.
+const refused = (code: string) =>
+    Promise.resolve(err({ code: code as ERRORS.ErrorCode, message: 'refused' }));
 
 const createDeps = (
     pushTransaction: PushTransaction = () => Promise.resolve(ok({ txid: 'solanaTxid' })),
@@ -164,6 +180,34 @@ describe('broadcastSolanaTransaction', () => {
         await expect(broadcast({}, deps)).rejects.toThrow(
             new StakingAdapterError('Failure_UnknownCode'),
         );
+    });
+
+    it('broadcasts a transaction the node accepted but could not confirm, with its placeholder', async () => {
+        const deps = createDeps(() => refused(SOLANA_PUSH_ERROR_CODES.confirmationUnknown));
+
+        await expect(broadcast({}, deps)).resolves.toMatchObject({
+            txid: 'signature(signed-transaction)',
+            pendingTransaction: { deadline: 1_000_550 },
+        });
+    });
+
+    it.each([
+        {
+            pushCode: SOLANA_PUSH_ERROR_CODES.blockhashExpired,
+            code: STAKING_PRODUCT_ERROR_CODES.transactionExpired,
+        },
+        {
+            pushCode: SOLANA_PUSH_ERROR_CODES.transactionFailed,
+            code: STAKING_PRODUCT_ERROR_CODES.transactionFailed,
+        },
+        {
+            pushCode: SOLANA_PUSH_ERROR_CODES.connectionLost,
+            code: STAKING_PRODUCT_ERROR_CODES.backendUnavailable,
+        },
+    ])('refuses a push failed with $pushCode with $code', async ({ pushCode, code }) => {
+        const deps = createDeps(() => refused(pushCode));
+
+        await expect(broadcast({}, deps)).rejects.toThrow(new StakingAdapterError(code));
     });
 
     it.each([

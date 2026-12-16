@@ -1,4 +1,5 @@
-import { MESSAGES, type MessageTypes, RESPONSES } from '@trezor/blockchain-link-types';
+import { CustomError, MESSAGES, type MessageTypes, RESPONSES } from '@trezor/blockchain-link-types';
+import { SOLANA_PUSH_ERROR_CODES } from '@trezor/network-solana/constants';
 import type { SolanaAPI } from '@trezor/network-solana/types';
 
 import { pushTransaction } from './pushTransaction';
@@ -70,5 +71,27 @@ describe('solana pushTransaction', () => {
             pushTransaction(createRequest({ hex: 'abcd', disableAlternativeRPC: false }), false),
         ).rejects.toThrow('relay timeout');
         expect(mockSendAndConfirmTransaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('forwards the code of a typed push failure', async () => {
+        const failure = Object.assign(new Error('confirmation unknown'), {
+            code: SOLANA_PUSH_ERROR_CODES.confirmationUnknown,
+        });
+        mockSendAndConfirmTransaction.mockRejectedValueOnce(failure);
+
+        const pushed = pushTransaction(createRequest({ hex: 'abcd' }), false);
+
+        await expect(pushed).rejects.toBeInstanceOf(CustomError);
+        await expect(pushed).rejects.toMatchObject({
+            code: SOLANA_PUSH_ERROR_CODES.confirmationUnknown,
+            message: 'confirmation unknown',
+        });
+    });
+
+    it('leaves any other failure as it is', async () => {
+        const failure = Object.assign(new Error('refused'), { code: 'other' });
+        mockSendAndConfirmTransaction.mockRejectedValueOnce(failure);
+
+        await expect(pushTransaction(createRequest({ hex: 'abcd' }), false)).rejects.toBe(failure);
     });
 });
