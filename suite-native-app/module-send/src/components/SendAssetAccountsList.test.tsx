@@ -9,13 +9,16 @@ const mockHeader = jest.fn();
 const mockNetworkSymbol = asNetworkSymbol('eth');
 const mockTokenContract = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 
-jest.mock('@suite-native/accounts', () => ({
-    AccountsListEmptyPlaceholder: () => null,
+jest.mock('@suite-native/assets', () => ({
     AssetAccountsList: (props: object) => {
         mockAssetAccountsList(props);
 
         return null;
     },
+}));
+
+jest.mock('@suite-native/accounts', () => ({
+    AccountsListEmptyPlaceholder: () => null,
     SearchableAccountsListHeader: (props: object) => {
         mockHeader(props);
 

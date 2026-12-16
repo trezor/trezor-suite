@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { AssetAccountsList } from '@suite-native/accounts';
+import { AssetAccountsList } from '@suite-native/assets';
 import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
 import {
     type ReceiveStackParamList,

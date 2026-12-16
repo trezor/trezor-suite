@@ -1,10 +1,11 @@
+import { type ReactNode } from 'react';
+
 import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type RenderAccountItem } from './AccountsListRow';
 import { AssetAccountsList } from './AssetAccountsList';
 
 const mockAssetAccountListItem = jest.fn();
@@ -14,17 +15,17 @@ const mockTokenContract = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenA
 const mockAccount: Account = mockWalletAccount({ symbol: mockNetworkSymbol });
 
 // The row filtering has its own selector tests; here only the arguments it gets matter.
-jest.mock('../../selectors', () => ({
+jest.mock('@suite-native/accounts', () => ({
     selectFilteredDeviceAccountListRows: (...args: unknown[]) => {
         mockSelectRows(...args);
 
         return [];
     },
-}));
-
-jest.mock('./AccountsListBase', () => ({
-    AccountsListBase: ({ renderAccountItem }: { renderAccountItem: RenderAccountItem }) =>
-        renderAccountItem(mockAccount),
+    AccountsListBase: ({
+        renderAccountItem,
+    }: {
+        renderAccountItem: (account: Account) => ReactNode;
+    }) => renderAccountItem(mockAccount),
 }));
 
 jest.mock('./AssetAccountListItem', () => ({

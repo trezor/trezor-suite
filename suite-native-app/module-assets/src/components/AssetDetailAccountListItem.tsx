@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { AssetAccountListItem } from '@suite-native/accounts';
+import { AssetAccountListItem } from '@suite-native/assets';
 
 type AssetDetailAccountListItemProps = {
     accountKey: AccountKey;

@@ -5,6 +5,13 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectFormattedAccountType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isAccountFailed } from '@suite-common/wallet-utils';
+import {
+    AccountLabel,
+    AccountsListItemBase,
+    type NativeAccountsRootState,
+    type OnSelectAccount,
+    selectAccountHasAnyKnownTokens,
+} from '@suite-native/accounts';
 import { Badge } from '@suite-native/atoms';
 import {
     CompactCryptoAmountFormatter,
@@ -15,11 +22,6 @@ import {
 } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 import { TokenIcon } from '@suite-native/tokens';
-
-import { type NativeAccountsRootState, selectAccountHasAnyKnownTokens } from '../../selectors';
-import { type OnSelectAccount } from '../../types';
-import { AccountLabel } from '../AccountLabel';
-import { AccountsListItemBase } from './AccountsListItemBase';
 
 type AssetAccountListItemProps = {
     account: Account;

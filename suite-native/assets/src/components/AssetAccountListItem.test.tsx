@@ -19,7 +19,8 @@ jest.mock('@suite-native/formatters', () => ({
     TokenToFiatAmountFormatter: () => null,
 }));
 
-jest.mock('../AccountLabel', () => ({
+jest.mock('@suite-native/accounts', () => ({
+    ...jest.requireActual('@suite-native/accounts'),
     AccountLabel: () => null,
 }));
 

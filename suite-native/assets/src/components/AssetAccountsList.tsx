@@ -4,12 +4,15 @@ import { useSelector } from 'react-redux';
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
+import {
+    AccountsListBase,
+    type NativeAccountsRootState,
+    type OnSelectAccount,
+    selectFilteredDeviceAccountListRows,
+} from '@suite-native/accounts';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { AccountsListBase } from './AccountsListBase';
 import { AssetAccountListItem } from './AssetAccountListItem';
-import { type NativeAccountsRootState, selectFilteredDeviceAccountListRows } from '../../selectors';
-import { type OnSelectAccount } from '../../types';
 
 type AssetAccountsListProps = {
     networkSymbol: NetworkSymbol;

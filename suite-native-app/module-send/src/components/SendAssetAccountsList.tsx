@@ -3,10 +3,10 @@ import { type ReactNode, useState } from 'react';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     AccountsListEmptyPlaceholder,
-    AssetAccountsList,
     type OnSelectAccount,
     SearchableAccountsListHeader,
 } from '@suite-native/accounts';
+import { AssetAccountsList } from '@suite-native/assets';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type SendAssetAccountsListProps = {
