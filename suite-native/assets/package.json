@@ -49,6 +49,8 @@
         "react-redux": "9.3.1"
     },
     "devDependencies": {
+        "@suite-common/earn-staking": "workspace:*",
+        "@suite-common/earn-staking-common": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*"
     }
 }
