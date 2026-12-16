@@ -10,8 +10,11 @@ import type {
 interface MapGetAccountInfoResponseParams {
     descriptor: string;
     balance: bigint;
+    /** The transaction count at the latest block, mined transactions only. */
     nonce: number;
     pendingNonce: number;
+    /** The request asked for the mined-only nonce, which Blockbook answers as `confirmedNonce`. */
+    includeConfirmedNonce?: boolean;
     tokens?: TokenInfo[];
     stakingPools?: StakingPool[];
     /** Number of known transactions, or -1 while the backend has not looked yet. */
@@ -32,6 +35,7 @@ export const mapGetAccountInfoResponse = ({
     balance,
     nonce,
     pendingNonce,
+    includeConfirmedNonce = false,
     tokens,
     stakingPools,
     historyTotal,
@@ -66,6 +70,7 @@ export const mapGetAccountInfoResponse = ({
             },
             misc: {
                 nonce: nonce.toString(),
+                confirmedNonce: includeConfirmedNonce ? nonce.toString() : undefined,
                 stakingPools: stakingPools && stakingPools.length > 0 ? stakingPools : undefined,
                 olderHistoryFrom,
                 historyCoveredSince,

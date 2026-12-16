@@ -86,8 +86,17 @@ const createRequest = ({
     tokenBalance,
     multicallReads,
     watched = true,
+    confirmedNonce,
+    minedNonce = 0,
+    pendingNonce = minedNonce,
 }: {
     details?: MessageTypes.GetAccountInfo['payload']['details'];
+    /** Asks for the mined-only nonce, as Suite does before it signs. */
+    confirmedNonce?: boolean;
+    /** The account's transaction count at the latest block. */
+    minedNonce?: number;
+    /** The account's transaction count with the node's pending ones. */
+    pendingNonce?: number;
     page?: number;
     pageSize?: number;
     contractFilter?: string;
@@ -139,6 +148,9 @@ const createRequest = ({
             logs: [],
         }),
     );
+    const getTransactionCount = jest.fn(({ blockTag }: { blockTag?: string }) =>
+        Promise.resolve(blockTag === 'pending' ? pendingNonce : minedNonce),
+    );
     const client =
         reuse?.client ??
         ({
@@ -150,7 +162,7 @@ const createRequest = ({
             call: contractCall,
             getBlock: () => Promise.resolve({ timestamp: 1n }),
             getBalance: () => Promise.resolve(0n),
-            getTransactionCount: () => Promise.resolve(0),
+            getTransactionCount,
             getBlockNumber: () => Promise.resolve(BigInt(latest)),
             getChainId: () => Promise.resolve(ARC_TESTNET_CHAIN_ID),
         } as unknown as PublicClient);
@@ -160,11 +172,12 @@ const createRequest = ({
         rpcRequest: reuse?.rpcRequest ?? request,
         contractCall: reuse?.contractCall ?? contractCall,
         txReads: () => (reuse ? reuse.txReads() : getTransaction.mock.calls.length),
+        getTransactionCount,
         state,
         payload: {
             type: 'm_get_account_info',
             id: 1,
-            payload: { descriptor: ME, details, page, pageSize, contractFilter },
+            payload: { descriptor: ME, details, page, pageSize, contractFilter, confirmedNonce },
             connect: () => Promise.resolve(client),
             post: (_data: Response) => {},
             state,
@@ -559,5 +572,32 @@ describe(`${getAccountInfo.name} discovery cost`, () => {
 
         expect(candidate.rpcRequest).toHaveBeenCalled();
         expect(info.history.total).toBe(1);
+    });
+});
+
+describe(`${getAccountInfo.name} confirmed nonce`, () => {
+    // Suite signs on the mined-only nonce and refuses without one; Blockbook answers it when asked.
+    it('answers the mined count as the confirmed nonce when asked, with no extra read', async () => {
+        const { payload, getTransactionCount } = createRequest({
+            details: 'basic',
+            confirmedNonce: true,
+            minedNonce: 7,
+            pendingNonce: 8,
+        });
+
+        const { payload: info } = await getAccountInfo(payload);
+
+        expect(info.misc).toMatchObject({ nonce: '7', confirmedNonce: '7' });
+        expect(info.history.unconfirmed).toBe(1);
+        expect(getTransactionCount).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves the confirmed nonce out when it was not asked for', async () => {
+        const { payload } = createRequest({ details: 'basic', minedNonce: 7, pendingNonce: 8 });
+
+        const { payload: info } = await getAccountInfo(payload);
+
+        expect(info.misc?.nonce).toBe('7');
+        expect(info.misc?.confirmedNonce).toBeUndefined();
     });
 });
