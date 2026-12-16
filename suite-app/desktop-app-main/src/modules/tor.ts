@@ -70,17 +70,21 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
 
     const setProxy = async (rule: string) => {
         logger.info('tor', `Setting proxy rules to "${rule}"`);
-        // Including network session of electron auto-updater in the Tor proxy.
-        const updaterSession = session.fromPartition('electron-updater');
-        const sentrySession = session.fromPartition(SENTRY_SESSION_PARTITION);
+        const proxiedSessions = [
+            session.defaultSession,
+            // Including network session of electron auto-updater in the Tor proxy.
+            session.fromPartition('electron-updater'),
+            session.fromPartition(SENTRY_SESSION_PARTITION),
+        ];
 
-        await Promise.all([
-            session.defaultSession.setProxy({ proxyRules: rule }),
-            updaterSession.setProxy({ proxyRules: rule }),
-            sentrySession.setProxy({ proxyRules: rule }),
-        ]);
-        // Otherwise a pooled keep-alive socket opened under the previous rule could be reused.
-        await sentrySession.closeAllConnections();
+        await Promise.all(
+            proxiedSessions.map(async proxiedSession => {
+                await proxiedSession.setProxy({ proxyRules: rule });
+                // Otherwise a pooled keep-alive socket opened under the previous rule could be
+                // reused, e.g. a direct one from before Tor was turned on at runtime.
+                await proxiedSession.closeAllConnections();
+            }),
+        );
     };
 
     const getProxySettings = (shouldEnableTor: boolean) => {
