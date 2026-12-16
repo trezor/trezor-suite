@@ -18,6 +18,7 @@ import {
     getTokens,
     getWalletAssetKey,
     selectAccountByKey,
+    selectAccountFormattedBalance,
     selectAccounts,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
@@ -287,12 +288,24 @@ export const selectHiddenAssetAccountKeySet = createMemoizedSelector(
     (keys): ReadonlySet<AssetAccountKey> => new Set(keys),
 );
 
+type AccountAssetCryptoBalanceOptions = {
+    shouldExcludeStaking?: boolean;
+};
+
 export const selectAccountAssetCryptoBalance = (
     state: AssetAccountsRootState,
     accountKey: AccountKey,
     contractAddress: TokenAddress | undefined,
-) =>
-    contractAddress === undefined
-        ? selectAccountCryptoBalanceWithStaking(state, accountKey)
-        : (findToken(selectAccountByKey(state, accountKey)?.tokens, contractAddress)?.balance ??
-          '0');
+    { shouldExcludeStaking = false }: AccountAssetCryptoBalanceOptions = {},
+) => {
+    if (contractAddress !== undefined) {
+        return (
+            findToken(selectAccountByKey(state, accountKey)?.tokens, contractAddress)?.balance ??
+            '0'
+        );
+    }
+
+    return shouldExcludeStaking
+        ? (selectAccountFormattedBalance(state, accountKey) ?? '0')
+        : selectAccountCryptoBalanceWithStaking(state, accountKey);
+};

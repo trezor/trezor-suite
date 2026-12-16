@@ -473,7 +473,7 @@ describe('what a write does not change', () => {
 });
 
 describe('selectAccountAssetCryptoBalance', () => {
-    it('is the coin balance with the staked amount counted in', () => {
+    it('is the coin balance with the staked amount counted in, unless asked to leave it out', () => {
         const account = mockAccount({ balance: '1' });
         const state = createState({
             accounts: [account],
@@ -488,6 +488,11 @@ describe('selectAccountAssetCryptoBalance', () => {
         });
 
         expect(selectAccountAssetCryptoBalance(state, account.key, undefined)).toBe('3');
+        expect(
+            selectAccountAssetCryptoBalance(state, account.key, undefined, {
+                shouldExcludeStaking: true,
+            }),
+        ).toBe('1');
     });
 
     it('is what the account holds of a token, and zero once it is emptied or never held', () => {

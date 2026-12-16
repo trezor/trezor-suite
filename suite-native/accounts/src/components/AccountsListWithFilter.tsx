@@ -2,7 +2,6 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type TokenAddress } from '@suite-common/tokens';
 import { type AddCoinFlowType, type CloseActionType } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -19,12 +18,10 @@ type AccountsListWithFilterProps = {
     title: ReactNode;
     flowType?: AddCoinFlowType;
     networksFilter?: NetworkSymbol[];
-    tokenContract?: TokenAddress;
     closeActionType?: CloseActionType;
     closeAction?: () => void;
     onAddAccount?: () => void;
     networkFilterType: NetworkFilterType;
-    hideNetworkFilter?: boolean;
     noHeaderPaddingTop?: boolean;
     children?: ReactNode;
 };
@@ -34,12 +31,10 @@ export const AccountsListWithFilter = ({
     title,
     flowType,
     networksFilter = EMPTY_NETWORKS_FILTER,
-    tokenContract,
     closeActionType,
     closeAction,
     onAddAccount,
     networkFilterType,
-    hideNetworkFilter = false,
     noHeaderPaddingTop,
     children,
 }: AccountsListWithFilterProps) => {
@@ -97,7 +92,6 @@ export const AccountsListWithFilter = ({
                 closeAction={closeAction}
                 onAddAccount={onAddAccount}
                 networkFilter={networkFilter}
-                hideNetworkFilter={hideNetworkFilter}
                 noPaddingTop={noHeaderPaddingTop}
             />
             <AccountsList
@@ -105,19 +99,16 @@ export const AccountsListWithFilter = ({
                 searchValue={searchValue}
                 networkFilter={filteredNetworks}
                 isSendFlow={networkFilterType === 'send'}
-                tokenContract={tokenContract}
                 ListHeaderComponent={<>{children}</>}
                 ListEmptyComponent={
                     <AccountsListEmptyPlaceholder isFilterEmpty={!searchValue.length} />
                 }
                 ListFooterComponent={
-                    hideNetworkFilter ? undefined : (
-                        <AccountsListFooter
-                            networkFilterType={networkFilterType}
-                            activeFilterCount={filteredNetworks.length}
-                            onClearFilters={() => setFilteredNetworks([])}
-                        />
-                    )
+                    <AccountsListFooter
+                        networkFilterType={networkFilterType}
+                        activeFilterCount={filteredNetworks.length}
+                        onClearFilters={() => setFilteredNetworks([])}
+                    />
                 }
             />
         </>
