@@ -216,6 +216,9 @@ export const useDeviceAuthenticityCheck = () => {
 
             if (storedResult?.valid === false) {
                 handleFailure();
+                if ('overallError' in storedResult && storedResult.overallError) {
+                    reportCheckResult('compromised', storedResult.overallError, storedResult);
+                }
                 if ('optigaResult' in storedResult && storedResult.optigaResult.error) {
                     reportCheckResult('compromised', storedResult.optigaResult.error, storedResult);
                 }

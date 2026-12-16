@@ -71,6 +71,15 @@ const verifyFailureResponseBlacklisted: Ok<AuthenticateDeviceResult> = {
     },
 };
 
+const verifyFailureResponseOverallError: Ok<AuthenticateDeviceResult> = {
+    success: true,
+    payload: {
+        ...verificationSuccessResponse.payload,
+        overallError: 'SERIAL_NUMBER_MISMATCH',
+        overallErrorDetails: 'Serial number differs from optiga: tropic',
+    },
+};
+
 const deviceWithLockedBootloader = getDevice(true);
 
 type Fixture = {
@@ -79,6 +88,7 @@ type Fixture = {
     mockedConnectResponse?: Awaited<Response<AuthenticateDeviceResult>>;
     expectedFulfilled: boolean;
     expectedToastType?: ToastPayload['type'];
+    expectedToastError?: string;
     expectedResult?: StoredAuthenticateDeviceResult;
 };
 
@@ -128,6 +138,15 @@ const fixtures: Fixture[] = [
         expectedResult: { valid: false, ...verifyFailureResponseBlacklisted.payload },
     },
     {
+        description: 'Error - overall error while all proofs are valid',
+        device: deviceWithLockedBootloader,
+        mockedConnectResponse: verifyFailureResponseOverallError,
+        expectedFulfilled: false,
+        expectedToastType: 'device-authenticity-error',
+        expectedToastError: 'Device is not authentic: SERIAL_NUMBER_MISMATCH',
+        expectedResult: { valid: false, ...verifyFailureResponseOverallError.payload },
+    },
+    {
         description: 'Error - bootloader unlocked',
         device: getDevice(false),
         mockedConnectResponse: connectCallFailResponse,
@@ -159,6 +178,9 @@ describe('Check device authenticity', () => {
                 expect(notificationsActions.addToast.match(toastAction)).toBe(true);
                 if (notificationsActions.addToast.match(toastAction)) {
                     expect(toastAction.payload.type).toBe(f.expectedToastType);
+                    if (f.expectedToastError) {
+                        expect(toastAction.payload).toHaveProperty('error', f.expectedToastError);
+                    }
                 }
             }
             // thunk is expected to fail fast if there is no device, and not emit a result, which is always bound to device
