@@ -317,14 +317,19 @@ export const fetchAndUpdateAccountThunk = createThunk<
             const devices = selectDevices(getState());
             const accountDevice = findAccountDevice(account, devices);
             analyze.newTransactions.forEach(tx => {
-                if (
-                    selectIsEarnTransactionConfirmationNotified(getState(), {
-                        descriptor: account.descriptor,
-                        symbol: account.symbol,
-                        txid: tx.txid,
-                    })
-                )
+                const notification = {
+                    device: accountDevice,
+                    descriptor: account.descriptor,
+                    symbol: account.symbol,
+                    txid: tx.txid,
+                };
+                if (selectIsEarnTransactionConfirmationNotified(getState(), notification)) return;
+
+                if (tx.type === 'failed') {
+                    dispatch(notificationsActions.addEvent({ type: 'tx-failed', ...notification }));
+
                     return;
+                }
 
                 const token = tx.tokens?.[0];
 
@@ -340,10 +345,7 @@ export const fetchAndUpdateAccountThunk = createThunk<
                         type: 'tx-confirmed',
                         amount,
                         token,
-                        device: accountDevice,
-                        descriptor: account.descriptor,
-                        symbol: account.symbol,
-                        txid: tx.txid,
+                        ...notification,
                     }),
                 );
             });

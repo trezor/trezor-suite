@@ -75,6 +75,12 @@ describe('selectIsEarnTransactionConfirmationNotified', () => {
         ).toBe(false);
     });
 
+    it('is true once the failure of the transaction is notified', () => {
+        const state = toRootState([{ context: 'event', id: 1, type: 'tx-failed', ...transaction }]);
+
+        expect(selectIsEarnTransactionConfirmationNotified(state, transaction)).toBe(true);
+    });
+
     it('ignores the generic confirmed event and earlier stages of the same transaction', () => {
         const state = toRootState([
             { context: 'event', id: 1, type: 'tx-confirmed', amount: '1', ...transaction },

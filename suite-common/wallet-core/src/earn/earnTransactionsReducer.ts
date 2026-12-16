@@ -13,6 +13,7 @@ export type TrackedEarnTransaction = {
     txid: string;
     flow: EarnTransactionFlow;
     isCancellation: boolean;
+    originalTxid?: string;
     isRbf: boolean;
 };
 
@@ -47,17 +48,22 @@ export type EarnTransactionToastType = NonNullable<
 
 export const earnTransactionsInitialState: EarnTransactionsState = {};
 
-type UntrackEarnTransactionPayload = Pick<TrackedEarnTransaction, 'accountKey' | 'txid'>;
+type EarnTransactionRef = Pick<TrackedEarnTransaction, 'accountKey' | 'txid'>;
 
-export const getEarnTransactionKey = ({ accountKey, txid }: UntrackEarnTransactionPayload) =>
+export const getEarnTransactionKey = ({ accountKey, txid }: EarnTransactionRef) =>
     `${accountKey}:${txid}`;
 
 const earnTransactionsSlice = createSlice({
     name: 'earnTransactions',
     initialState: earnTransactionsInitialState,
     reducers: {
-        untrackEarnTransaction: (state, action: PayloadAction<UntrackEarnTransactionPayload>) => {
-            delete state[getEarnTransactionKey(action.payload)];
+        settleEarnTransaction: (
+            state: EarnTransactionsState,
+            { payload }: PayloadAction<EarnTransactionRef[]>,
+        ) => {
+            payload.forEach(transaction => {
+                delete state[getEarnTransactionKey(transaction)];
+            });
         },
     },
     extraReducers: builder => {
@@ -65,10 +71,16 @@ const earnTransactionsSlice = createSlice({
             transactionsActions.transactionBroadcastStatus,
             (state: EarnTransactionsState, { payload }) => {
                 if (payload.status === 'success') {
+                    const accountKey = payload.account.key;
+                    const { prevTxid } = payload;
+                    const previous = prevTxid
+                        ? state[getEarnTransactionKey({ accountKey, txid: prevTxid })]
+                        : undefined;
                     const tracked = {
-                        accountKey: payload.account.key,
+                        accountKey,
                         txid: payload.txid,
                         flow: payload.flow,
+                        originalTxid: previous?.originalTxid ?? prevTxid,
                         isCancellation: payload.isCancellation ?? false,
                         isRbf: payload.isRbf ?? false,
                     };
@@ -97,3 +109,15 @@ export const selectTrackedEarnTransaction = (
     txid: string,
 ): TrackedEarnTransaction | undefined =>
     state.wallet.earnTransactions[getEarnTransactionKey({ accountKey, txid })];
+
+// A fee bump or cancellation can still lose to any earlier transaction with the same nonce.
+export const selectCompetingEarnTransactions = (
+    state: EarnTransactionsRootState,
+    winner: TrackedEarnTransaction,
+): TrackedEarnTransaction[] => {
+    const originalTxid = winner.originalTxid ?? winner.txid;
+
+    return Object.values(state.wallet.earnTransactions).filter(
+        tx => tx.accountKey === winner.accountKey && (tx.originalTxid ?? tx.txid) === originalTxid,
+    );
+};

@@ -567,6 +567,19 @@ export const NotificationRenderer = ({
                 />
             );
 
+        case 'tx-failed':
+            return (
+                <TransactionRenderer
+                    render={render}
+                    notification={notification}
+                    variant="error"
+                    message="TOAST_TX_FAILED"
+                    messageValues={{
+                        account: notification.descriptor,
+                    }}
+                />
+            );
+
         case 'tx-confirmed':
             return (
                 <TransactionRenderer

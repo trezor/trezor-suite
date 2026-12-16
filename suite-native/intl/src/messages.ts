@@ -5334,6 +5334,7 @@ export const messages = {
             txSent: 'Sent from {account}',
             txReceived: 'Received to {account}',
             txConfirmed: 'Transaction in {account} confirmed',
+            txFailed: 'Transaction in {account} failed',
             txStaked: 'Staked from {account}',
             txUnstaked: 'Unstaked from {account}',
             txClaimed: 'Claimed from {account}',
