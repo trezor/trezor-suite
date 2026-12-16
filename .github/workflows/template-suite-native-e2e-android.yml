@@ -202,7 +202,13 @@ jobs:
           disable-animations: true
           cores: 4
           heap-size: 512M
+          # Scrub the emulator environment at the SDK entry point so neither the initial
+          # emulator nor a replacement launched by Detox inherits secrets or runner tokens.
+          pre-emulator-launch-script: |
+            mv "$ANDROID_HOME/emulator/emulator" "$ANDROID_HOME/emulator/emulator.real"
+            install -m 755 "$GITHUB_WORKSPACE/scripts/ci/android-emulator.sh" "$ANDROID_HOME/emulator/emulator"
           script: |
+            cmp -s "$GITHUB_WORKSPACE/scripts/ci/android-emulator.sh" "$ANDROID_HOME/emulator/emulator" || { echo "::error::The emulator environment wrapper is not installed."; exit 1; }
             yarn test:e2e --config=${{ inputs.runner_config }} --shard=${{ matrix.TEST_GROUP }} --totalShards=5 --headless --quarantine
 
       - name: Post Currents link
@@ -232,17 +238,20 @@ jobs:
           set -euo pipefail
           LOG_DIR="suite-native-app/app/crash-reports"
           mkdir -p "$LOG_DIR/tombstones"
-          # Crashpad databases also exist on healthy runs; only collect those with crash dumps.
-          find /tmp "$HOME/.android/avd" -name "emu-crash*.db" -print0 2>/dev/null \
-            | while IFS= read -r -d '' db; do
-              if [[ -d "$db" && -z "$(find "$db" -type f -name '*.dmp' -print -quit)" ]]; then
-                continue
-              fi
-              cp -r "$db" "$LOG_DIR/$(basename "$db")" || true
-              if [[ -f "$db" ]]; then
-                sqlite3 "$db" "SELECT * FROM Crash;" > "$LOG_DIR/$(basename "$db" .db)-report.txt" 2>&1 || true
-              fi
-            done || true
+          # Fail closed if the pre-launch hook did not install the env-scrubbing wrapper.
+          if cmp -s "$GITHUB_WORKSPACE/scripts/ci/android-emulator.sh" "$ANDROID_HOME/emulator/emulator"; then
+            # Crashpad databases also exist on healthy runs; only collect those with crash dumps.
+            find /tmp "$HOME/.android/avd" -name "emu-crash*.db" -print0 2>/dev/null \
+              | while IFS= read -r -d '' db; do
+                if [[ -d "$db" && -z "$(find "$db" -type f -name '*.dmp' -print -quit)" ]]; then
+                  continue
+                fi
+                cp -r "$db" "$LOG_DIR/$(basename "$db")" || true
+                if [[ -f "$db" ]]; then
+                  sqlite3 "$db" "SELECT * FROM Crash;" > "$LOG_DIR/$(basename "$db" .db)-report.txt" 2>&1 || true
+                fi
+              done || true
+          fi
           # Android tombstones (only available if the emulator is still reachable via ADB)
           adb shell ls /data/tombstones/ 2>/dev/null \
             && adb pull /data/tombstones/. "$LOG_DIR/tombstones" \
