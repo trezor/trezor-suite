@@ -10,7 +10,10 @@ import { parseStaticSessionId } from '@trezor/device-utils';
 import { type Dispatch } from '@trezor/redux-utils';
 import { type Result, err, exhaustive, ok } from '@trezor/type-utils';
 
-import { type AllocateOwnerQuotaDep } from './createAllocateOwnerQuota';
+import {
+    type AllocateOwnerQuotaDep,
+    type AllocateOwnerQuotaOutcome,
+} from './createAllocateOwnerQuota';
 import { QuotaManagerCommunicationFailed } from '../errors';
 import { quotaManagerOwnerFetched } from '../quotaManagerActions';
 import { type CheckStorageByOwnerIdFetchDep } from './createCheckStorageByOwnerIdFetch';
@@ -31,7 +34,7 @@ export type EnsureOwnerHasAllocatedQuota = (
     params: EnsureOwnerHasAllocatedQuotaParams,
 ) => Promise<
     Result<
-        void,
+        AllocateOwnerQuotaOutcome | void,
         | ProofOfDelegatedSignFailedType
         | WriteModeRequiredForAllocationErrType
         | QuotaManagerCommunicationFailedErrType
@@ -67,7 +70,7 @@ export const createEnsureOwnerHasAllocatedQuota =
                 return ok();
             }
 
-            case 'NoQuota': {
+            case 'NoQuota':
                 return deps.allocateOwnerQuota({
                     ownerId,
                     delegatedKey,
@@ -75,7 +78,6 @@ export const createEnsureOwnerHasAllocatedQuota =
                     walletDescriptor,
                     isWriteMode,
                 });
-            }
 
             default:
                 return exhaustive(status);

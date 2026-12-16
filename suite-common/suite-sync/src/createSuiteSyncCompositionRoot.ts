@@ -131,21 +131,28 @@ export const createSuiteSyncCompositionRoot = (
 
     const getRelayUrl = () => selectSuiteSyncRelayUrl(deps.getState(), deps.getIsTorEnabled());
 
-    const { ensureQuota, allocateOwnerQuota, getOwnerHasAllowance } =
-        createSuiteSyncQuotaManagerCompositionRoot({
-            dispatch: deps.dispatch,
-            getState: deps.getState,
-            getDeviceForStaticSessionId,
-            getIsUsingTrezorRelay: () => isUsingTrezorServer(getRelayUrl()),
-            getIsTorEnabled: deps.getIsTorEnabled,
-            getTrezorConnect: deps.getTrezorConnect,
-            fetch: deps.fetch,
-        });
+    const {
+        ensureDeviceHasQuota,
+        ensureQuota,
+        allocateOwnerQuota,
+        getLeftDeviceQuota,
+        getOwnerHasAllowance,
+    } = createSuiteSyncQuotaManagerCompositionRoot({
+        dispatch: deps.dispatch,
+        getState: deps.getState,
+        getDeviceForStaticSessionId,
+        getIsUsingTrezorRelay: () => isUsingTrezorServer(getRelayUrl()),
+        getIsTorEnabled: deps.getIsTorEnabled,
+        getTrezorConnect: deps.getTrezorConnect,
+        fetch: deps.fetch,
+    });
 
     const suiteSyncInternalErrorHandler = createSuiteSyncInternalErrorHandler({
         getSelectedDevice: toGetter(deps.getState, selectSelectedDevice),
         suiteSyncStorageRepository,
+        ensureDeviceHasQuota,
         allocateOwnerQuota,
+        getLeftDeviceQuota,
         ensureDelegatedIdentityKey: deps.ensureDelegatedIdentityKey,
         suiteSyncUncontrolledErrorHandler: deps.suiteSyncUncontrolledErrorHandler,
     });

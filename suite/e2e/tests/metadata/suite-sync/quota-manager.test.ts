@@ -196,4 +196,75 @@ test.describe('Suite Sync - Quota Manager top-up', { tag: ['@T3W1', '@T3T1'] }, 
             });
         },
     );
+
+    test(
+        'Drained device pool stops top-up, shows banner, and does not loop device prompts',
+        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        async ({ page, evoluClient, dashboardPage, devicePrompt, metadataPage, walletPage }) => {
+            const localOnlyAccountLabel = 'Evolu local-only account';
+
+            await test.step('Create account label to trigger the first allocation', async () => {
+                await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
+                await metadataPage.account.changeLabel({
+                    accountId: AccountLabelId.BitcoinDefault1,
+                    label: expectedAccount.label,
+                    confirmSuiteSync: true,
+                });
+
+                await evoluClient.init({ ownerSecret });
+                await evoluClient.expectInTable('account', [expectedAccount], { timeout: 30_000 });
+            });
+
+            await test.step('Shrink wallet limit and drain device pool on the server', () => {
+                evoluClient.setOwnerStorageLimit({
+                    ownerId,
+                    storageLimit: shrunkenOwnerStorageLimit,
+                });
+                evoluClient.setDeviceUnspentStorageSize({ unspentStorageSize: 0 });
+            });
+
+            await test.step('Write another label so top-up refreshes drained quota without resyncing', async () => {
+                const askResponsePromise = page.waitForResponse(
+                    response =>
+                        response.url().endsWith('/storage/ask') && response.status() === 200,
+                );
+
+                await dashboardPage.openDeviceSwitcher();
+                await metadataPage.wallet.changeLabel({
+                    index: defaultWalletIndex,
+                    label: expectedWallet.label,
+                });
+                // First write after server drain still asks for keys to refresh device quota from QM
+                await devicePrompt.confirmSuiteSyncSetup();
+                await askResponsePromise;
+                await dashboardPage.deviceSwitchingCloseButton.click();
+            });
+
+            await test.step('Out-of-quota banner is shown and quota stays drained', async () => {
+                await dashboardPage.navigateTo();
+                await expect(metadataPage.outOfQuotaBanner).toContainTranslation(
+                    'TR_SUITE_SYNC_OUT_OF_QUOTA_BANNER_DESCRIPTION',
+                );
+
+                const { devices, owners } = evoluClient.readQuotaManagerData();
+                expect(owners).toEqual([{ ownerId, storageLimit: shrunkenOwnerStorageLimit }]);
+                expect(devices).toEqual([expect.objectContaining({ unspentStorageSize: 0 })]);
+            });
+
+            await test.step('Subsequent label edit stays local without syncing to relay', async () => {
+                await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
+                await metadataPage.account.changeLabel({
+                    accountId: AccountLabelId.BitcoinDefault1,
+                    label: localOnlyAccountLabel,
+                });
+                await expect(
+                    walletPage.accountLabel({ symbol: btcSymbol, type: 'normal', atIndex: 0 }),
+                ).toHaveText(localOnlyAccountLabel);
+
+                // Relay still holds only the original pre-drain account label and no wallet label
+                await evoluClient.expectInTable('account', [expectedAccount]);
+                await evoluClient.expectInTable('wallet', []);
+            });
+        },
+    );
 });

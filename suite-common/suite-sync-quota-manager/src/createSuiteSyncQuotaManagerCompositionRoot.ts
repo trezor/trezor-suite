@@ -126,8 +126,10 @@ export const createSuiteSyncQuotaManagerCompositionRoot = (
 
     return {
         allocateOwnerQuota,
+        ensureDeviceHasQuota,
         ensureQuota,
         getHasDeviceRegisteredAndOwnerHasAllowance,
+        getLeftDeviceQuota,
         getOwnerHasAllowance,
     };
 };
