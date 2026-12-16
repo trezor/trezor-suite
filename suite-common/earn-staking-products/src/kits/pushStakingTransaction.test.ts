@@ -121,4 +121,21 @@ describe('pushStakingTransaction', () => {
 
         expect(result).toEqual({ txid: TXID, pendingTransaction });
     });
+
+    it('fails as a stale account when the kit says these bytes can never land', async () => {
+        await expect(
+            push(
+                createDeps(() => Promise.resolve(refused('blockhash expired'))),
+                {
+                    resolveFailure: () => ({
+                        code: STAKING_PRODUCT_ERROR_CODES.transactionExpired,
+                        isAccountStale: true,
+                    }),
+                },
+            ),
+        ).rejects.toMatchObject({
+            code: STAKING_PRODUCT_ERROR_CODES.transactionExpired,
+            isAccountStale: true,
+        });
+    });
 });

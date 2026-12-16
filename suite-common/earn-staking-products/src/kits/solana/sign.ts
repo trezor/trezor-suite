@@ -98,9 +98,11 @@ export const signSolanaTransaction = async (
 
     built.txShim.addSignature(runtime.address(account.descriptor), signed.payload.signature);
 
+    const serializedTx = built.txShim.serialize();
     const signedPayload: SolanaSignedPayload = {
         lastValidBlockHeight: built.solanaTxMeta.lastValidBlockHeight,
+        signature: runtime.getTransactionSignature(serializedTx),
     };
 
-    return { serializedTx: built.txShim.serialize(), details: null, signedPayload };
+    return { serializedTx, details: null, signedPayload };
 };

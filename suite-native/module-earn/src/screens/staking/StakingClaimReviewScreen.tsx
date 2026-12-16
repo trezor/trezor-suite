@@ -47,7 +47,7 @@ export const StakingClaimReviewScreen = () => {
         >();
     const { accountKey, symbol, pendingTransaction } = route.params;
 
-    const { isPending, pendingModal } = useStakingPendingTransaction({
+    const { isSubmitted, isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,
         pendingTransaction,
         stakeType: 'claim',
@@ -101,7 +101,7 @@ export const StakingClaimReviewScreen = () => {
         accountKey,
         formState: claimFormState,
         formDraftPrefix: 'claim',
-        isSubmitted: !!pendingTransaction,
+        isSubmitted,
     });
 
     const { isLimitExceeded: isAccountLimitExceeded, formattedAmount: claimableLimitAmount } =

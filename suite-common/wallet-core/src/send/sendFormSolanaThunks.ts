@@ -24,9 +24,11 @@ import {
     type PrecomposedLevels,
     type PrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
-import { SOL_COMPUTE_UNIT_LIMIT } from '@trezor/network-solana/constants';
+import { SOLANA_PUSH_ERROR_CODES, SOL_COMPUTE_UNIT_LIMIT } from '@trezor/network-solana/constants';
+import solana from '@trezor/network-solana/runtime';
 import { getTokenTransferInfo } from '@trezor/network-solana-suite-common';
 import { createThunk } from '@trezor/redux-utils';
+import { ok } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
@@ -334,3 +336,29 @@ export const composeSolanaTransactionFeeLevelsThunk = createThunk<
         return resultLevels;
     },
 );
+
+type PushTransactionResult = Awaited<ReturnType<typeof TrezorBlockchain.pushTransaction>>;
+
+// The worker forwards the push code as it is; Connect's error codes do not name it.
+const isConfirmationUnknown = (code: string) =>
+    code === SOLANA_PUSH_ERROR_CODES.confirmationUnknown;
+
+/**
+ * A Solana push the node took, or may have taken, whose confirmation could not be checked: the
+ * transaction may still land, and signing again could put a second one on chain, so it counts as
+ * sent under its signature, which the signed bytes carry. The placeholder added for it drops at its
+ * deadline if it never lands. Any other result is left as it is.
+ */
+export const recoverUnconfirmedSolanaPush = async (
+    pushed: PushTransactionResult,
+    serializedTx: string,
+): Promise<PushTransactionResult> => {
+    if (pushed.success || !isConfirmationUnknown(pushed.error.code)) {
+        return pushed;
+    }
+
+    const { getTransactionSignature } = await solana();
+    const rawTx = serializedTx.startsWith('0x') ? serializedTx.slice(2) : serializedTx;
+
+    return ok({ txid: getTransactionSignature(rawTx) });
+};

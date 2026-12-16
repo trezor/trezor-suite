@@ -1,11 +1,15 @@
 import {
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     type SignedStakingStep,
     type StakingAccount,
     type StakingBroadcastResult,
     type StakingPendingTransaction,
 } from '@suite-common/earn-staking-common';
-import { SOLANA_BLOCKHASH_VALIDITY_BLOCKS } from '@trezor/network-solana/constants';
+import {
+    SOLANA_BLOCKHASH_VALIDITY_BLOCKS,
+    SOLANA_PUSH_ERROR_CODES,
+} from '@trezor/network-solana/constants';
 import { BigNumber } from '@trezor/utils';
 
 import {
@@ -13,9 +17,14 @@ import {
     type SolanaStakeOperation,
     parseSolanaSignedPayload,
     parseSolanaUnsignedTx,
+    solanaSignedPayloadSchema,
 } from './types';
 import { ZERO_STAKING_AMOUNT, toStakingAmount } from '../../utils/stakingAmounts';
-import { pushStakingTransaction } from '../pushStakingTransaction';
+import {
+    type StakingPushFailure,
+    type StakingPushFailureResolution,
+    pushStakingTransaction,
+} from '../pushStakingTransaction';
 
 export type BroadcastSolanaTransactionParams = {
     account: StakingAccount;
@@ -84,6 +93,40 @@ const toSolanaPendingTransaction = ({
     };
 };
 
+// The transport confirms a transaction the node already holds, so a push that fails is one it
+// could not confirm, under a code that says why. An outcome that is final for these bytes, the
+// blockhash expired with nothing landed or the transaction landed and failed, is stale: pushing
+// them again cannot succeed, so the step is prepared and signed anew. A lost backend keeps them.
+const resolveSolanaPushFailure =
+    (signedStep: SignedStakingStep) =>
+    ({ code }: StakingPushFailure): StakingPushFailureResolution => {
+        switch (code) {
+            // Accepted or possibly sent, it may still land: signing again could put a second
+            // transaction on chain, so the step is broadcast with its placeholder, which drops at
+            // its deadline otherwise. Without the signature the sign step recorded, the step keeps
+            // its bytes under the backend's own code.
+            case SOLANA_PUSH_ERROR_CODES.confirmationUnknown: {
+                const signedPayload = solanaSignedPayloadSchema.safeParse(signedStep.signedPayload);
+
+                return signedPayload.success ? { txid: signedPayload.data.signature } : null;
+            }
+            case SOLANA_PUSH_ERROR_CODES.blockhashExpired:
+                return {
+                    code: STAKING_PRODUCT_ERROR_CODES.transactionExpired,
+                    isAccountStale: true,
+                };
+            case SOLANA_PUSH_ERROR_CODES.transactionFailed:
+                return {
+                    code: STAKING_PRODUCT_ERROR_CODES.transactionFailed,
+                    isAccountStale: true,
+                };
+            case SOLANA_PUSH_ERROR_CODES.connectionLost:
+                return { code: STAKING_PRODUCT_ERROR_CODES.backendUnavailable };
+            default:
+                return null;
+        }
+    };
+
 export const broadcastSolanaTransaction = (
     params: BroadcastSolanaTransactionParams,
     deps: SolanaKitBlockchainDep,
@@ -95,6 +138,7 @@ export const broadcastSolanaTransaction = (
             identity: undefined,
             isMevProtectionEnabled: params.isMevProtectionEnabled,
             getPendingTransaction: () => toSolanaPendingTransaction(params),
+            resolveFailure: resolveSolanaPushFailure(params.signedStep),
         },
         deps,
     );

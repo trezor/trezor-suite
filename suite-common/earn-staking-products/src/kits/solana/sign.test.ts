@@ -47,6 +47,7 @@ const mockRuntime = {
     selectSolanaConnection: () => mockConnection,
     address: (value: string) => `address(${value})`,
     simulateSerializedTransaction: mockSimulateSerializedTransaction,
+    getTransactionSignature: (rawTx: string) => `signature(${rawTx})`,
 };
 
 jest.mock('@trezor/network-solana/runtime', () => ({
@@ -142,7 +143,10 @@ describe('signSolanaTransaction', () => {
         await expect(sign(build, deps)).resolves.toEqual({
             serializedTx: 'signed-transaction',
             details: null,
-            signedPayload: { lastValidBlockHeight: 1_000_400 },
+            signedPayload: {
+                lastValidBlockHeight: 1_000_400,
+                signature: 'signature(signed-transaction)',
+            },
         });
 
         expect(build).toHaveBeenCalledWith({

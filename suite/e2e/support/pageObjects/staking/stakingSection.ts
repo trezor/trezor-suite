@@ -288,6 +288,16 @@ export class StakingSection {
         await expect(toasts[type].messageLocator).toHaveTranslation(toasts[type].translationKey);
     }
 
+    // The account sync arms its next timer only once it finished, so a single fast forward right
+    // after a broadcast can find no timer to fire. A pending transaction withholds the unstake.
+    @step()
+    async waitForConfirmedTransaction() {
+        await expect(async () => {
+            await this.page.clock.fastForward(this.watchPeriod);
+            await expect(this.unstakeButton).toBeEnabled({ timeout: 1_000 });
+        }).toPass({ timeout: 15_000 });
+    }
+
     @step()
     async expectStakedElsewhere({ amount }: ExpectStakedElsewhereParams) {
         await expect(this.stakedElsewhereBanner).toContainTranslation(

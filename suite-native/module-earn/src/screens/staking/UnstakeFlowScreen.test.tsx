@@ -133,6 +133,7 @@ beforeEach(() => {
         },
     } as unknown as NonNullable<ReturnType<typeof useUnstakeForm>>);
     jest.mocked(useStakingPendingTransaction).mockReturnValue({
+        isSubmitted: false,
         isPending: false,
         pendingModal: null,
     });
@@ -193,6 +194,7 @@ describe('UnstakeFlowScreen pending transaction', () => {
     beforeEach(() => {
         mockRouteParams = { accountKey: 'account-key', pendingTransaction };
         jest.mocked(useStakingPendingTransaction).mockReturnValue({
+            isSubmitted: true,
             isPending: true,
             pendingModal,
         });
@@ -206,6 +208,21 @@ describe('UnstakeFlowScreen pending transaction', () => {
             pendingTransaction,
             stakeType: 'unstake',
         });
+    });
+
+    it('holds the fees of the form only until the pushed transaction expires', async () => {
+        await renderUnstakeForm();
+
+        expect(useUnstakeForm).toHaveBeenLastCalledWith('account-key', true);
+
+        jest.mocked(useStakingPendingTransaction).mockReturnValue({
+            isSubmitted: false,
+            isPending: false,
+            pendingModal: null,
+        });
+        await renderUnstakeForm();
+
+        expect(useUnstakeForm).toHaveBeenLastCalledWith('account-key', false);
     });
 
     it('blocks the form and shows the pending sheet', async () => {

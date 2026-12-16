@@ -64,6 +64,7 @@ const mockRuntime = {
     selectSolanaConnection: () => ({ kind: 'connection' }),
     address: (value: string) => value,
     simulateSerializedTransaction: () => Promise.resolve(null),
+    getTransactionSignature: () => 'signature',
     prepareStakeSolTx: mock<SolanaRuntime['prepareStakeSolTx']>(() =>
         Promise.resolve({ success: true, txShim, solanaTxMeta: stakeMeta }),
     ),
@@ -340,7 +341,7 @@ describe('createSolanaEverstakeNativeProduct', () => {
         expect(signedStep).toEqual({
             serializedTx: 'serialized',
             details: null,
-            signedPayload: { lastValidBlockHeight: 1_000_000 },
+            signedPayload: { lastValidBlockHeight: 1_000_000, signature: 'signature' },
         });
         expect(deps.blockchain.pushTransaction).toHaveBeenCalledWith({
             tx: 'serialized',

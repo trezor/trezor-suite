@@ -5,6 +5,7 @@ import {
     type NotificationsRootState,
     notificationsActions,
     selectIsEarnTransactionConfirmationNotified,
+    selectNotifications,
 } from '@suite-common/toast-notifications';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import {
@@ -53,6 +54,7 @@ import {
     type StellarContractTokensRootState,
     selectStellarContractTokens,
 } from '../token/stellarContractTokensSlice';
+import { getExpiredPlaceholderNotifications } from '../transactions/expiredPlaceholderNotifications';
 import { transactionsActions } from '../transactions/transactionsActions';
 import { type TransactionsRootState } from '../transactions/transactionsReducerTypes';
 import {
@@ -276,6 +278,17 @@ export const fetchAndUpdateAccountThunk = createThunk<
 
             if (analyze.remove.length > 0) {
                 dispatch(transactionsActions.removeTransaction({ account, txs: analyze.remove }));
+
+                // A placeholder that expired never landed: the "sent" it announced goes with it.
+                const expiredNotifications = getExpiredPlaceholderNotifications({
+                    account,
+                    removedTransactions: analyze.remove,
+                    notifications: selectNotifications(getState()),
+                });
+
+                if (expiredNotifications.length > 0) {
+                    dispatch(notificationsActions.remove(expiredNotifications));
+                }
             }
             if (analyze.add.length > 0) {
                 // Blockbook returns empty tokens for pending contract calls. Copy them

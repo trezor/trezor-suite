@@ -32,6 +32,7 @@ import { CancelEvmTransactionButton } from '../components/CancelEvmTransactionBu
 import { TransactionDetailData } from '../components/TransactionDetailData';
 import { TransactionDetailHeader } from '../components/TransactionDetailHeader';
 import { TransactionDetailTitle } from '../components/TransactionDetailTitle';
+import { useLeaveExpiredTransaction } from '../hooks/useLeaveExpiredTransaction';
 
 export const TransactionDetailScreen = ({
     route,
@@ -46,7 +47,13 @@ export const TransactionDetailScreen = ({
         tokenContract,
     });
 
-    useOnNavigationRemove({ isEnabled: source === 'send', onRemoveAttempt: askForRating });
+    const hasExpired = useLeaveExpiredTransaction({ transaction });
+
+    // A payment that never landed is no moment to ask for a rating.
+    useOnNavigationRemove({
+        isEnabled: source === 'send' && !hasExpired,
+        onRemoveAttempt: askForRating,
+    });
 
     useFetchMissingTransactionFiatRates({ accountKeys: [accountKey], isEnabled: !!transaction });
     const account = useSelector((state: AccountsRootState) =>

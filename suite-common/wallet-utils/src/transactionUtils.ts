@@ -633,16 +633,6 @@ export const analyzeTransactions = (
     let firstKnownIndex = 0;
     let sliceIndex = 0;
 
-    // No fresh info
-    // remove all known
-    if (fresh.length < 1) {
-        return {
-            newTransactions: [],
-            add: [],
-            remove: known,
-        };
-    }
-
     // The stored list is written by index (transactionsReducer `addTransaction`), so a partially
     // paginated account has empty slots and reaches here unfiltered via `getAccountTransactions`.
     const [knownPrepending, knownRest] = arrayPartition(
@@ -650,11 +640,29 @@ export const analyzeTransactions = (
         tx => 'deadline' in tx,
     );
 
-    // A fake pending record whose txid shows up in `fresh` is deliberately left out of `remove`:
-    // the `addTransaction` reducer upgrades it in place once the real record arrives, so the txid
-    // never leaves the store. Removing it here first would evict the tx for a render, which the
-    // detail modal and every other consumer of the list would see as a missing transaction.
-    const removePrepending = knownPrepending.filter(tx => tx.deadline && tx.deadline < blockHeight);
+    // A fake pending record that the fresh history adds is deliberately left out of `remove`, even
+    // past its deadline: the `addTransaction` reducer upgrades it in place once the real record
+    // arrives, so the txid never leaves the store. Removing it here first would evict the tx for a
+    // render, which the detail modal and every other consumer of the list would see as a missing
+    // transaction, and would report a transaction that landed as one that expired.
+    const getExpiredPrepending = (added: AccountTransaction[]) => {
+        const addedTxids = new Set(added.map(({ txid }) => txid));
+
+        return knownPrepending.filter(
+            tx => tx.deadline && tx.deadline < blockHeight && !addedTxids.has(tx.txid),
+        );
+    };
+
+    // No fresh info: the known history goes, but a fake pending record stays until its deadline,
+    // since a backend that has not indexed the transaction yet, or holds no history for the
+    // account, answers empty while the transaction can still land.
+    if (fresh.length < 1) {
+        return {
+            newTransactions: [],
+            add: [],
+            remove: [...knownRest, ...getExpiredPrepending([])],
+        };
+    }
     // If there are no known confirmed txs
     // remove all known and add all fresh
     const gotConfirmedTxs = knownRest.some(tx => !isPending(tx));
@@ -662,7 +670,7 @@ export const analyzeTransactions = (
         return filterAnalyzeResult({
             newTransactions: fresh.filter(tx => !isPending(tx)),
             add: fresh,
-            remove: [...knownRest, ...removePrepending],
+            remove: [...knownRest, ...getExpiredPrepending(fresh)],
         });
     }
 
@@ -730,7 +738,7 @@ export const analyzeTransactions = (
     return filterAnalyzeResult({
         newTransactions: newTxs,
         add: addTxs,
-        remove: [...knownSorted.slice(0, sliceIndex), ...removePrepending],
+        remove: [...knownSorted.slice(0, sliceIndex), ...getExpiredPrepending(addTxs)],
     });
 };
 

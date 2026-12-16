@@ -83,6 +83,9 @@ export const signSolanaStakingTransactionThunk = createThunk<
                     formState,
                     precomposedTransaction: {
                         ...precomposedTransaction,
+                        // Signing builds the transaction again on a newer blockhash than the
+                        // estimate's, and the pending entry must live as long as that one.
+                        solanaTxMeta: txData.solanaTxMeta,
                         createdTimestamp: new Date().getTime(),
                     },
                     accountKey,

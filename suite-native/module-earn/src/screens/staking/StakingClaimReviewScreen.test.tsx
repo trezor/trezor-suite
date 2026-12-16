@@ -34,6 +34,7 @@ import {
     updateEarnSelectedFeeLevelThunk,
     useComposeEarnFees,
 } from '../../hooks/earn/useComposeEarnFees';
+import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';
 
 type ClaimSymbol = 'eth' | 'sol';
 
@@ -64,9 +65,7 @@ jest.mock('../../hooks/earn/useNavigateBackAnalytics', () => ({
 jest.mock('../../hooks/staking/useSolanaStakingLimit', () => ({
     useSolanaStakingLimit: () => ({ isLimitExceeded: false }),
 }));
-jest.mock('../../hooks/staking/useStakingPendingTransaction', () => ({
-    useStakingPendingTransaction: () => ({ isPending: false, pendingModal: null }),
-}));
+jest.mock('../../hooks/staking/useStakingPendingTransaction');
 jest.mock('../../components/earn/EarnAmountCard', () => ({ EarnAmountCard: () => null }));
 jest.mock('../../components/staking/StakingPendingTransactionModal', () => ({
     StakingPendingTransactionModal: () => null,
@@ -167,7 +166,28 @@ describe('StakingClaimReviewScreen fee readiness', () => {
         jest.clearAllMocks();
         mockSymbol = 'eth';
         jest.mocked(useComposeEarnFees).mockReturnValue(createFeeState());
+        jest.mocked(useStakingPendingTransaction).mockReturnValue({
+            isSubmitted: false,
+            isPending: false,
+            pendingModal: null,
+        });
     });
+
+    it.each([true, false])(
+        'holds the fees while the pushed transaction did not expire (submitted=%s)',
+        async isSubmitted => {
+            jest.mocked(useStakingPendingTransaction).mockReturnValue({
+                isSubmitted,
+                isPending: false,
+                pendingModal: null,
+            });
+            await renderClaim().view;
+
+            expect(useComposeEarnFees).toHaveBeenLastCalledWith(
+                expect.objectContaining({ isSubmitted }),
+            );
+        },
+    );
 
     it.each(['eth', 'sol'] as const)(
         'allows a %s claim below the staking reserve when the transaction fee is ready',
