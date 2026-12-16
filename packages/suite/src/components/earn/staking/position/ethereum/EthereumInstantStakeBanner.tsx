@@ -1,5 +1,6 @@
 import { useStakingActivationDays } from '@suite-common/earn';
 import { useStakingDaysUntil, useStakingPeriods } from '@suite-common/earn-staking';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 
 import { InstantStakeBanner } from './InstantStakeBanner';
 import { useAnnouncedInstantFill } from './useAnnouncedInstantFill';
@@ -25,7 +26,11 @@ export const EthereumInstantStakeBanner = () => {
         <InstantStakeBanner
             fill={fill}
             networkSymbol={account.symbol}
-            daysToAddToPool={daysUntilActivation ?? entryPeriodDays}
+            daysToAddToPool={
+                position && isPositiveBalance(position.balances.pending)
+                    ? (daysUntilActivation ?? entryPeriodDays)
+                    : null
+            }
             daysToUnstake={daysUntilUnlock ?? exitPeriodDays}
             onClose={dismiss}
         />
