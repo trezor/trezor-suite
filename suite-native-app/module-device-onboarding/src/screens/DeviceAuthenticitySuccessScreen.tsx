@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectDeviceName, selectIsDeviceInitialized } from '@suite-common/device';
+import {
+    selectDeviceName,
+    selectDeviceUnavailableCapabilities,
+    selectIsDeviceInitialized,
+} from '@suite-common/device';
 import { Box, Button, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -19,6 +23,8 @@ export const DeviceAuthenticitySuccessScreen = ({
     DeviceOnboardingStackRoutes.DeviceAuthenticitySuccess
 >) => {
     const isDeviceInitialized = useSelector(selectIsDeviceInitialized);
+    const deviceUnavailableCapabilities = useSelector(selectDeviceUnavailableCapabilities);
+    const isDeviceTutorialSupported = !deviceUnavailableCapabilities?.tutorial;
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
     const deviceName = useSelector(selectDeviceName);
@@ -26,8 +32,10 @@ export const DeviceAuthenticitySuccessScreen = ({
     const handleContinueButtonPress = () => {
         if (isDeviceInitialized) {
             navigateToInitialScreen();
-        } else {
+        } else if (isDeviceTutorialSupported) {
             navigation.navigate(DeviceOnboardingStackRoutes.DeviceTutorial);
+        } else {
+            navigation.navigate(DeviceOnboardingStackRoutes.CreateOrRecoverCrossroads);
         }
     };
 
