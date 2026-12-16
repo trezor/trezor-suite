@@ -1,6 +1,7 @@
 import { DELEGATED_IDENTITY_KEY } from '@suite-common/delegated-identity-key-types/mocks';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { DeviceNotConnectedError } from '@trezor/device';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { err, ok } from '@trezor/type-utils';
 
@@ -8,7 +9,7 @@ import { createEnsureDeviceHasQuota } from './createEnsureDeviceHasQuota';
 import { createEnsureDeviceHasQuotaDepsMock } from './mocks/createEnsureDeviceHasQuotaDepsMock';
 
 const device = mockSuiteDevice(
-    { id: 'device-id' },
+    { id: 'device-id', connected: true },
     { internal_model: DeviceModelInternal.T2T1 },
 ) as TrezorDeviceWithState;
 
@@ -82,6 +83,23 @@ describe(createEnsureDeviceHasQuota.name, () => {
             delegatedKey: DELEGATED_IDENTITY_KEY,
             device,
         });
+    });
+
+    it('returns DeviceNotConnectedError without registering when the device is disconnected', async () => {
+        const deps = createEnsureDeviceHasQuotaDepsMock({
+            checkStorageByPublicKeyResponses: [ok({ status: 'NoQuota' })],
+            registerDeviceResponses: [],
+        });
+
+        const result = await createEnsureDeviceHasQuota(deps)({
+            delegatedKey: DELEGATED_IDENTITY_KEY,
+            device: { ...device, connected: false },
+        });
+
+        expect(result).toEqual(
+            err(DeviceNotConnectedError('Device not connected: createEnsureDeviceHasQuota')),
+        );
+        expect(deps.registerDevice).not.toHaveBeenCalled();
     });
 
     it('returns QuotaManagerCommunicationFailed when device is unknown (HTTP 404)', async () => {

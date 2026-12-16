@@ -7,6 +7,7 @@ import { asDelegatedIdentityKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
+import { DeviceNotConnectedError } from '@trezor/device';
 import { LazyLoadingError } from '@trezor/lazy-loading';
 import { err, ok } from '@trezor/type-utils';
 
@@ -239,6 +240,34 @@ describe(createEnsureStorage.name, () => {
 
         expect(result).toEqual(err(LazyLoadingError('Failed to start Evolu: network error')));
         expect(deps.ensureQuota).not.toHaveBeenCalled();
+        expect(deps.suiteSyncStorageRepository.set).not.toHaveBeenCalled();
+    });
+
+    it('returns DeviceNotConnectedError from ensureQuota without keeping the storage', async () => {
+        const device = mockSuiteDevice();
+        const error = DeviceNotConnectedError('Device not connected');
+
+        const deps = createMockDeps<EnsureStorageDeps>({
+            getRelayUrl: null,
+            getOwnerHasAllowance: null,
+            suiteSyncStorageRepository: {
+                get: () => null,
+                set: null,
+                delete: null,
+            },
+            createSuiteStorage: () => Promise.resolve(ok(createSuiteSyncStorageMock())),
+            ensureSuiteSyncKeys: () =>
+                Promise.resolve(ok({ owner: OWNER_ABCD, delegatedKey: DELEGATED_KEY })),
+            ensureQuota: () => Promise.resolve(err(error)),
+            getDeviceForStaticSessionId: () => device,
+        });
+
+        const result = await createEnsureStorage(deps)({
+            deviceStaticSessionId,
+            isWriteMode: false,
+        });
+
+        expect(result).toEqual(err(error));
         expect(deps.suiteSyncStorageRepository.set).not.toHaveBeenCalled();
     });
 
