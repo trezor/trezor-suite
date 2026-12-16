@@ -6,9 +6,7 @@ import { selectAccountByKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { AccountsListItem } from './AccountsListItem';
 import { type NativeAccountsRootState } from '../../selectors';
-import { type OnSelectAccount } from '../../types';
 
 export type RenderAccountItem = (account: Account) => ReactNode;
 
@@ -47,8 +45,7 @@ type AccountsListRowProps = {
     isFirst: boolean;
     isLast: boolean;
     hasBottomSpacing: boolean;
-    onSelectAccount?: OnSelectAccount;
-    renderAccountItem?: RenderAccountItem;
+    renderAccountItem: RenderAccountItem;
 };
 
 export const AccountsListRow = ({
@@ -56,7 +53,6 @@ export const AccountsListRow = ({
     isFirst,
     isLast,
     hasBottomSpacing,
-    onSelectAccount,
     renderAccountItem,
 }: AccountsListRowProps) => {
     const account = useSelector((state: NativeAccountsRootState) =>
@@ -70,11 +66,7 @@ export const AccountsListRow = ({
 
     return (
         <View style={applyStyle(rowStyle, { isFirst, isLast, hasBottomSpacing })}>
-            {renderAccountItem ? (
-                renderAccountItem(account)
-            ) : (
-                <AccountsListItem account={account} onPress={onSelectAccount} />
-            )}
+            {renderAccountItem(account)}
         </View>
     );
 };

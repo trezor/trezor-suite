@@ -2,9 +2,8 @@ import { type ReactNode, useState } from 'react';
 
 import { type TokenAddress } from '@suite-common/tokens';
 import {
-    AccountsList,
     AccountsListEmptyPlaceholder,
-    AssetAccountListItem,
+    AssetAccountsList,
     type OnSelectAccount,
     SearchableAccountsListHeader,
 } from '@suite-native/accounts';
@@ -38,19 +37,12 @@ export const SendAssetAccountsList = ({
                 closeActionType="close"
                 closeAction={closeAction}
             />
-            <AccountsList
+            <AssetAccountsList
+                networkSymbol={networkSymbol}
+                contractAddress={tokenContract}
+                onSelectAccount={onSelectAccount}
                 searchValue={searchValue}
-                networkFilter={[networkSymbol]}
                 isSendFlow
-                tokenContract={tokenContract}
-                renderAccountItem={account => (
-                    <AssetAccountListItem
-                        account={account}
-                        contractAddress={tokenContract}
-                        shouldExcludeStaking
-                        onPress={onSelectAccount}
-                    />
-                )}
                 ListEmptyComponent={
                     <AccountsListEmptyPlaceholder isFilterEmpty={!searchValue.length} />
                 }

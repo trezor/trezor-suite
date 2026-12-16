@@ -15315,7 +15315,6 @@ __metadata:
     react-native-reanimated: "npm:4.7.1"
     react-native-safe-area-context: "npm:~5.10.1"
     react-redux: "npm:9.3.1"
-    type-fest: "npm:5.5.0"
   languageName: unknown
   linkType: soft
 

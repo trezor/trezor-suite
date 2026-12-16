@@ -4,6 +4,7 @@ export * from './components/AccountTypeBadge';
 export * from './components/AccountsList/AccountsList';
 export * from './components/AccountsList/AccountsListEmptyPlaceholder';
 export * from './components/AccountsList/AssetAccountListItem';
+export * from './components/AccountsList/AssetAccountsList';
 export * from './components/AccountsList/AccountsListItem';
 export * from './components/AccountsList/AccountsListItemBase';
 export * from './components/AccountsList/AccountsListStakingItem';
