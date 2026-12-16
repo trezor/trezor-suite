@@ -64,7 +64,7 @@ export const RequestEnableTorModal = ({ onCancel, decision }: RequestEnableTorMo
                 margin={{ top: 16 }}
                 description={
                     <Translation
-                        id="TR_TOR_REQUEST_ENABLE_FOR_COIN_JOIN_TITLE"
+                        id="TR_TOR_REQUEST_ENABLE_FOR_PRIVACY_ACCOUNT_TITLE"
                         values={{
                             b: chunks => <strong>{chunks}</strong>,
                         }}
