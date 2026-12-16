@@ -64,7 +64,8 @@ test.describe('Onboarding - create wallet', { tag: ['@T3W1'] }, () => {
                 await test.step('Complete device onboarding', async () => {
                     await onboardingPage.optionallyDismissFwHashCheckError();
                     await analyticsSection.continueButton.click();
-                    await onboardingPage.pairTHP('onboarding');
+                    await devicePrompt.allowConnectToTrezor();
+                    await onboardingPage.enterTHPPairingCode();
                     await onboardingPage.passDeviceCheck();
                     await onboardingPage.firmware.continueThroughFirmware();
                     await page.waitForTimeout(500);

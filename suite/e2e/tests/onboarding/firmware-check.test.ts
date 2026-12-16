@@ -29,13 +29,20 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
                 stream: TestStream.Growth,
             }),
         },
-        async ({ onboardingPage, analyticsSection, dashboardPage, firmwareReleaseConfigMock }) => {
+        async ({
+            onboardingPage,
+            analyticsSection,
+            dashboardPage,
+            firmwareReleaseConfigMock,
+            devicePrompt,
+        }) => {
             await firmwareReleaseConfigMock.start(currentVersion);
             await onboardingPage.disableNecessaryFirmwareChecks();
 
             await test.step('Pass through onboarding', async () => {
                 await analyticsSection.continueButton.click();
-                await onboardingPage.pairTHP('onboarding');
+                await devicePrompt.allowConnectToTrezor();
+                await onboardingPage.enterTHPPairingCode();
                 await onboardingPage.passDeviceCheck();
                 await firmwareReleaseConfigMock.expectReleaseConfigServed();
 
@@ -65,13 +72,20 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
                 stream: TestStream.Growth,
             }),
         },
-        async ({ onboardingPage, analyticsSection, dashboardPage, firmwareReleaseConfigMock }) => {
+        async ({
+            onboardingPage,
+            analyticsSection,
+            dashboardPage,
+            firmwareReleaseConfigMock,
+            devicePrompt,
+        }) => {
             await firmwareReleaseConfigMock.start(MOCKED_FIRMWARE_UPDATE_VERSION);
             await onboardingPage.disableNecessaryFirmwareChecks();
 
             await test.step('Skip the offered update and pass through onboarding', async () => {
                 await analyticsSection.continueButton.click();
-                await onboardingPage.pairTHP('onboarding');
+                await devicePrompt.allowConnectToTrezor();
+                await onboardingPage.enterTHPPairingCode();
                 await onboardingPage.passDeviceCheck();
                 await firmwareReleaseConfigMock.expectReleaseConfigServed();
 
