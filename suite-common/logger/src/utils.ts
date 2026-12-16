@@ -202,7 +202,7 @@ const redactSerialNumber = (
 ): VerifyAuthenticityProofResult =>
     result.serialNumber === undefined ? result : { ...result, serialNumber: REDACTED_REPLACEMENT };
 
-const redactAuthenticityResult = (
+export const redactAuthenticityResult = (
     authenticityResult: StoredAuthenticateDeviceResult,
 ): StoredAuthenticateDeviceResult => {
     if (authenticityResult === undefined || !('optigaResult' in authenticityResult)) {

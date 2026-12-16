@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectSelectedDevice } from '@suite-common/device';
 import { isDeviceAuthenticityValid } from '@suite-common/device-authenticity';
+import { redactAuthenticityResult } from '@suite-common/logger';
 import {
     Feature,
     type MessageSystemRootState,
@@ -70,7 +71,7 @@ export const useDeviceAuthenticityCheck = () => {
                     scope.setTag('deviceAuthenticityResult', result);
                     scope.setTag('deviceAuthenticityError', error);
                     if (payload) {
-                        scope.setExtra('errorDetails', payload);
+                        scope.setExtra('errorDetails', redactAuthenticityResult(payload));
                     }
                     const exceptionForSentry = new Error(`Device authenticity ${result}!`);
                     exceptionForSentry.name = 'reportCheckFail'; // Custom issue title
