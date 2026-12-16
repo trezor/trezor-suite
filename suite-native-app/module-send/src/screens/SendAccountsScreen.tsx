@@ -2,6 +2,7 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 
 import { AccountsListWithFilter, type OnSelectAccount } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
+import { AssetAccountsListWithSearch } from '@suite-native/assets';
 import { Translation } from '@suite-native/intl';
 import {
     type RootStackParamList,
@@ -58,14 +59,25 @@ export const SendAccountsScreen = () => {
 
     return (
         <Screen isScrollable={false} noHorizontalPadding noBottomPadding hasBottomInset={false}>
-            <AccountsListWithFilter
-                title={<Translation id="moduleSend.accountsList.title" />}
-                onSelectAccount={handleSelectAccount}
-                asset={asset}
-                closeActionType="close"
-                closeAction={handleClose}
-                networkFilterType="send"
-            />
+            {asset !== undefined ? (
+                <AssetAccountsListWithSearch
+                    title={<Translation id="moduleSend.accountsList.title" />}
+                    networkSymbol={asset.networkSymbol}
+                    contractAddress={asset.tokenContract}
+                    isSendFlow
+                    onSelectAccount={handleSelectAccount}
+                    closeActionType="close"
+                    closeAction={handleClose}
+                />
+            ) : (
+                <AccountsListWithFilter
+                    title={<Translation id="moduleSend.accountsList.title" />}
+                    onSelectAccount={handleSelectAccount}
+                    closeActionType="close"
+                    closeAction={handleClose}
+                    networkFilterType="send"
+                />
+            )}
         </Screen>
     );
 };

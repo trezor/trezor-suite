@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect } from '@react-navigation/native';
 
-import { AccountDetailsCard } from '@suite-native/accounts';
 import { AnimatedView, BannerInline, Box } from '@suite-native/atoms';
 import { Form } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
@@ -17,6 +16,7 @@ import {
 import { ScreenPerformanceRoot } from '@suite-native/performance-metrics';
 
 import { AccountBalanceScreenHeader } from '../components/AccountBalanceScreenHeader';
+import { AccountDetailsCard } from '../components/AccountDetailsCard/AccountDetailsCard';
 import { SwitchCoinControlButton } from '../components/CoinControl/SwitchCoinControlButton';
 import { SendFeeSection } from '../components/SendFeeSection';
 import { SendOutputFields } from '../components/SendOutputFields';

@@ -20,7 +20,9 @@ jest.mock('@suite-native/navigation', () => ({
     ...jest.requireActual('@suite-native/navigation'),
     Screen: ({ children }: PropsWithChildren) => children,
 }));
-jest.mock('@suite-native/accounts', () => ({ AccountDetailsCard: () => null }));
+jest.mock('../components/AccountDetailsCard/AccountDetailsCard', () => ({
+    AccountDetailsCard: () => null,
+}));
 jest.mock('@suite-native/forms', () => ({
     ...jest.requireActual('@suite-native/forms'),
     Form: ({ children }: PropsWithChildren) => children,

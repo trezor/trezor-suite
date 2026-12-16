@@ -24,7 +24,7 @@ export const AssetDetailAccountListItem = ({
 }: AssetDetailAccountListItemProps) => {
     const account = useSelector(state => selectAccountByKey(state, accountKey));
     const cryptoBalance = useSelector(state =>
-        selectAccountAssetCryptoBalance(state, accountKey, contractAddress),
+        selectAccountAssetCryptoBalance(state, { accountKey, contractAddress }),
     );
 
     const fiatAmount = useSelector(state =>

@@ -9,7 +9,7 @@ import {
 } from '@suite-common/assets';
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
-    AccountsListItem,
+    AccountsListNativeTokenItem,
     AccountsListStakingItem,
     AccountsListTokenItem,
     type NativeAccountsRootState,
@@ -86,12 +86,13 @@ export const ActiveTokensTab = ({
             switch (item.type) {
                 case 'account':
                     return (
-                        <AccountsListItem
-                            {...item}
-                            isNativeCoinOnly
+                        <AccountsListNativeTokenItem
+                            account={item.account}
+                            isFirst={item.isFirst}
+                            isLast={item.isLast}
                             hasBackground
                             showDivider
-                            onPress={handleSelectAccount}
+                            onPress={() => onSelect({})}
                             badges={
                                 <TokenYieldRateBadge account={item.account} variant="inactive" />
                             }

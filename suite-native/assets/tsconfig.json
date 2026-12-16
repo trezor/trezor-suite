@@ -57,6 +57,15 @@
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/utils" },
+        {
+            "path": "../../suite-common/earn-staking"
+        },
+        {
+            "path": "../../suite-common/earn-staking-common"
+        },
+        {
+            "path": "../../suite-common/suite-types"
+        },
         { "path": "../test-utils-store" }
     ]
 }
