@@ -4,7 +4,7 @@ import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { useSolanaRewardsHistory } from '@suite-common/earn-staking-api';
 import { formatNetworkAmount, isTestnet } from '@suite-common/wallet-utils';
-import { Card, Column, Grid, IconCircle, Row, Text } from '@trezor/components';
+import { Banner, Card, Column, Grid, IconCircle, Row, Text } from '@trezor/components';
 import { PiggyBankIcon } from '@trezor/icons';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
@@ -57,12 +57,11 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
         sectionRef.current?.scrollIntoView();
     };
 
-    const hasNoRewards =
-        isTestnet(account.symbol) ||
-        (rewardsQueryResult.isSuccess && rewardsQueryResult.data.rewards.length === 0);
+    const hasNoRewards = isTestnet(account.symbol) || rewardsQueryResult.data?.rewards.length === 0;
 
     // A failed refetch keeps the page already shown; only a failed first request has nothing to show.
     const hasFailedToLoad = rewardsQueryResult.isError && rewardsQueryResult.data === undefined;
+    const hasFailedToRefresh = rewardsQueryResult.isError && !hasFailedToLoad;
     const isListShown = !hasNoRewards && !hasFailedToLoad;
 
     return (
@@ -74,6 +73,19 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
         >
             <Column gap={32}>
                 <SolanaRewardsWarning />
+
+                {hasFailedToRefresh && (
+                    <Banner
+                        icon
+                        intent="warning"
+                        title={<Translation id="TR_EARN_REWARDS_FAILED_TO_REFRESH" />}
+                        rightContent={
+                            <Banner.Button onClick={() => rewardsQueryResult.refetch()}>
+                                <Translation id="TR_RETRY" />
+                            </Banner.Button>
+                        }
+                    />
+                )}
 
                 {hasNoRewards && <SolanaRewardsHistoryEmpty />}
 
