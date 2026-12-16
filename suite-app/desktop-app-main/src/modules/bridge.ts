@@ -9,6 +9,7 @@ import { scheduleAction } from '@trezor/utils';
 import { ipcMain } from '../ipcMain';
 import type { Dependencies } from './module';
 import { electronOrigin } from '../config';
+import { getBridgePort } from '../libs/bridgePort';
 import { isMainWindowUsable } from '../libs/isMainWindowUsable';
 import { hasSwitch } from '../libs/process-switches';
 import { ThreadProxy } from '../libs/thread-proxy';
@@ -16,6 +17,7 @@ import { b2t } from '../libs/utils';
 
 // bridge node is intended for internal testing
 const bridgeTest = hasSwitch('bridge-test');
+const bridgePort = getBridgePort();
 
 export const SERVICE_NAME = 'bridge';
 
@@ -42,7 +44,7 @@ class TrezordNodeProcess {
         const usbImplementation =
             this.store.getBridgeSettings().usbImplementation === 'nusb' ? 'nusb' : 'legacy';
         const api = bridgeTest ? 'udp' : usbImplementation;
-        await this.proxy.run({ api });
+        await this.proxy.run({ api, port: bridgePort });
         // Call `start` again in case of respawning due to keepAlive
         this.proxy.watch('started', () => this.proxy.request(mode, []));
         await this.proxy.request(mode, []);
@@ -64,7 +66,7 @@ class TrezordNodeProcess {
 
     async status() {
         try {
-            const resp = await fetch(`http://127.0.0.1:21328/`, {
+            const resp = await fetch(`http://127.0.0.1:${bridgePort}/`, {
                 method: 'POST',
                 headers: {
                     Origin: electronOrigin,
@@ -163,7 +165,7 @@ const loadBridge = async ({ store, logger }: Pick<Dependencies, 'store' | 'logge
     }
 
     try {
-        logger.info(SERVICE_NAME, `Starting (Test: ${b2t(bridgeTest)})`);
+        logger.info(SERVICE_NAME, `Starting (Test: ${b2t(bridgeTest)}, port: ${bridgePort})`);
         await start(bridge);
     } catch (err) {
         bridge.stop();

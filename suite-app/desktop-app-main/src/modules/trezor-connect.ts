@@ -14,6 +14,7 @@ import { bluetoothModuleState } from './bluetooth';
 import { getStoredFirmwares } from './firmware';
 import type { ModuleInit, ModuleInitBackground } from './module';
 import { looselyTypedIpcMain } from '../ipcMain';
+import { getBridgePort } from '../libs/bridgePort';
 import { APP_NAME } from '../libs/constants';
 import { getComputerName } from '../libs/info';
 import { getSwitchValue } from '../libs/process-switches';
@@ -31,6 +32,12 @@ const createTransportParams = (createLogger: ConnectSettings['createLogger']) =>
     logger: createLogger?.('@trezor/transport'),
 });
 
+// The port of the bundled bridge (modules/bridge.ts).
+const bridgePort = getBridgePort();
+
+const createBridgeTransport = (createLogger: ConnectSettings['createLogger']) =>
+    new BridgeTransport({ ...createTransportParams(createLogger), port: bridgePort });
+
 export const transportFactory = (
     t: unknown,
     createLogger?: CreateLogger,
@@ -39,7 +46,7 @@ export const transportFactory = (
     if (typeof t !== 'string') return t as ConnectSettingsTransport;
     switch (t) {
         case 'BridgeTransport':
-            return new BridgeTransport(createTransportParams(createLogger));
+            return createBridgeTransport(createLogger);
         case 'NodeUsbTransport':
             // Direct-USB transport for connect running in this (main) process. Built with the
             // persisted usb implementation so the legacy escape hatch also governs the non-bridge USB
@@ -77,7 +84,7 @@ export const getTransportsParam = (
     if (bluetooth) {
         // No explicit transports: restore the Bridge default explicitly so we don't end up with a
         // Bluetooth-only list (direct USB is not added to the Bluetooth fallback - unchanged).
-        return [bluetooth, new BridgeTransport(createTransportParams(createLogger))];
+        return [bluetooth, createBridgeTransport(createLogger)];
     }
 
     // No explicit transports and no Bluetooth: supply connect's [Bridge, NodeUsbTransport] default
@@ -85,7 +92,7 @@ export const getTransportsParam = (
     // the direct-USB transport honors the persisted usbImplementation even without a picker selection
     // (the legacy escape hatch works by default).
     return [
-        new BridgeTransport(createTransportParams(createLogger)),
+        createBridgeTransport(createLogger),
         new NodeUsbTransport({ ...createTransportParams(createLogger), usbImplementation }),
     ];
 };
