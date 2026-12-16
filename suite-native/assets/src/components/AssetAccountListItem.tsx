@@ -49,7 +49,9 @@ export const AssetAccountListItem = ({
         selectAccountHasAnyKnownTokens(state, account.key),
     );
     const cryptoBalance = useSelector((state: NativeAccountsRootState) =>
-        selectAccountAssetCryptoBalance(state, account.key, contractAddress, {
+        selectAccountAssetCryptoBalance(state, {
+            accountKey: account.key,
+            contractAddress,
             shouldExcludeStaking,
         }),
     );

@@ -487,9 +487,10 @@ describe('selectAccountAssetCryptoBalance', () => {
             },
         });
 
-        expect(selectAccountAssetCryptoBalance(state, account.key, undefined)).toBe('3');
+        expect(selectAccountAssetCryptoBalance(state, { accountKey: account.key })).toBe('3');
         expect(
-            selectAccountAssetCryptoBalance(state, account.key, undefined, {
+            selectAccountAssetCryptoBalance(state, {
+                accountKey: account.key,
                 shouldExcludeStaking: true,
             }),
         ).toBe('1');
@@ -503,10 +504,23 @@ describe('selectAccountAssetCryptoBalance', () => {
         });
         const state = createState({ accounts: [holder, emptied, mockAccount({ index: 2 })] });
 
-        expect(selectAccountAssetCryptoBalance(state, holder.key, USDC_ON_ETH)).toBe('5');
-        expect(selectAccountAssetCryptoBalance(state, emptied.key, USDC_ON_ETH)).toBe('0');
         expect(
-            selectAccountAssetCryptoBalance(state, mockAccount({ index: 2 }).key, USDC_ON_ETH),
+            selectAccountAssetCryptoBalance(state, {
+                accountKey: holder.key,
+                contractAddress: USDC_ON_ETH,
+            }),
+        ).toBe('5');
+        expect(
+            selectAccountAssetCryptoBalance(state, {
+                accountKey: emptied.key,
+                contractAddress: USDC_ON_ETH,
+            }),
+        ).toBe('0');
+        expect(
+            selectAccountAssetCryptoBalance(state, {
+                accountKey: mockAccount({ index: 2 }).key,
+                contractAddress: USDC_ON_ETH,
+            }),
         ).toBe('0');
     });
 });
