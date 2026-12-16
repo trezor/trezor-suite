@@ -81,7 +81,10 @@ import {
     selectSendPrecomposedTx,
     selectSendSerializedTx,
 } from './sendFormSelectors';
-import { composeSolanaTransactionFeeLevelsThunk } from './sendFormSolanaThunks';
+import {
+    composeSolanaTransactionFeeLevelsThunk,
+    recoverUnconfirmedSolanaPush,
+} from './sendFormSolanaThunks';
 import {
     type ComposeFeeLevelsError,
     type EnhanceTransactionError,
@@ -514,7 +517,9 @@ export const pushSendFormTransactionThunk = createThunk<
             coin: asCoinSymbol(serializedTx.symbol),
             identity: tryGetAccountIdentity(selectedAccount),
             disableAlternativeRPC: !isMevProtectionEnabled,
-        }).catch((error: unknown) => err(normalizeBlockchainError(error)));
+        })
+            .catch((error: unknown) => err(normalizeBlockchainError(error)))
+            .then(pushed => recoverUnconfirmedSolanaPush(pushed, serializedTx.tx));
 
         // close modal regardless result
         dispatch(onModalCancel());

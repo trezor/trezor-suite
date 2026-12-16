@@ -76,6 +76,7 @@ export * from './send/sendFormErrorUtils';
 export * from './send/sendFormEthereumThunks';
 export * from './send/sendFormReducer';
 export * from './send/sendFormSelectors';
+export { recoverUnconfirmedSolanaPush } from './send/sendFormSolanaThunks';
 export * from './send/sendFormThunks';
 export type * from './send/sendFormTypes';
 export * from './send/tron/deriveColdRecipient';

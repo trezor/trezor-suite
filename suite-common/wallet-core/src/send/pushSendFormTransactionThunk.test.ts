@@ -9,6 +9,7 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asGetter } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { SOLANA_PUSH_ERROR_CODES } from '@trezor/network-solana/constants';
 
 import { type SendState } from './sendFormReducer';
 import {
@@ -16,6 +17,13 @@ import {
     type PushSendFormTransactionThunkState,
     pushSendFormTransactionThunk,
 } from './sendFormThunks';
+
+// The runtime is reduced to the signature reader the recovery of an unconfirmed push calls.
+jest.mock('@trezor/network-solana/runtime', () => ({
+    __esModule: true,
+    default: () =>
+        Promise.resolve({ getTransactionSignature: (rawTx: string) => `signature(${rawTx})` }),
+}));
 
 const selectedAccount = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const send: SendState = {
@@ -89,6 +97,37 @@ describe('pushSendFormTransactionThunk', () => {
         expect(store.getActions().filter(notificationsActions.addToast.match)).toEqual([
             expect.objectContaining({
                 payload: expect.objectContaining({ type: 'broadcast-tx-error', error: code }),
+            }),
+        ]);
+    });
+
+    it('counts a Solana push the node may have taken as sent under its signature', async () => {
+        const solanaAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+        jest.spyOn(TrezorBlockchain, 'pushTransaction').mockRejectedValueOnce({
+            code: SOLANA_PUSH_ERROR_CODES.confirmationUnknown,
+            message: 'The transaction may have been sent.',
+        });
+        const store = initStore({
+            ...send,
+            serializedTx: { tx: 'signedsolanatx', symbol: solanaAccount.symbol },
+        });
+
+        await expect(
+            store
+                .dispatch(
+                    pushSendFormTransactionThunk({
+                        selectedAccount: solanaAccount,
+                        isMevProtectionEnabled: false,
+                    }),
+                )
+                .unwrap(),
+        ).resolves.toMatchObject({ success: true, payload: { txid: 'signature(signedsolanatx)' } });
+        expect(store.getActions().filter(notificationsActions.addToast.match)).toEqual([
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    type: 'tx-sent',
+                    txid: 'signature(signedsolanatx)',
+                }),
             }),
         ]);
     });

@@ -32,10 +32,21 @@ jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useNavigation: () => mockNavigation,
 }));
-jest.mock('@suite-common/wallet-core', () => ({
-    ...jest.requireActual('@suite-common/wallet-core'),
-    fetchAndUpdateAccountThunk: (payload: unknown) => ({ type: 'test/fetch-account', payload }),
-}));
+// The test store has no reducers, so a transaction that leaves the store is simulated by an
+// override of its selector; undefined leaves the real selector in charge.
+let mockTransactionOverride: WalletAccountTransaction | null | undefined;
+jest.mock('@suite-common/wallet-core', () => {
+    const actual = jest.requireActual('@suite-common/wallet-core');
+
+    return {
+        ...actual,
+        fetchAndUpdateAccountThunk: (payload: unknown) => ({ type: 'test/fetch-account', payload }),
+        selectTransactionByAccountKeyAndTxid: (...args: unknown[]) =>
+            mockTransactionOverride === undefined
+                ? actual.selectTransactionByAccountKeyAndTxid(...args)
+                : mockTransactionOverride,
+    };
+});
 jest.mock('../earn/useEarnPendingTransactionSheet', () => ({
     useEarnPendingTransactionSheet: () => ({
         pendingBottomSheetRef: mockBottomSheetRef,
@@ -123,6 +134,7 @@ describe('useStakingPendingTransaction', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         jest.useFakeTimers();
+        mockTransactionOverride = undefined;
     });
 
     afterEach(() => {
@@ -133,7 +145,11 @@ describe('useStakingPendingTransaction', () => {
         const { result, actions } = await renderPendingTransaction();
         await act(() => jest.advanceTimersByTime(POLL_INTERVAL_MS));
 
-        expect(result.current).toEqual({ isPending: false, pendingModal: null });
+        expect(result.current).toEqual({
+            isSubmitted: false,
+            isPending: false,
+            pendingModal: null,
+        });
         expect(actions).toEqual([]);
         expect(mockNavigation.dispatch).not.toHaveBeenCalled();
     });
@@ -150,6 +166,7 @@ describe('useStakingPendingTransaction', () => {
             });
 
             expect(result.current).toEqual({
+                isSubmitted: true,
                 isPending: true,
                 pendingModal: {
                     bottomSheetRef: mockBottomSheetRef,
@@ -168,6 +185,28 @@ describe('useStakingPendingTransaction', () => {
         },
     );
 
+    it('ends the wait and frees the form once the placeholder it saw is gone, its deadline passed unlanded', async () => {
+        const { result, actions, rerender } = await renderPendingTransaction({
+            pendingTransaction,
+            transaction: { txid: '0xabc', blockHeight: 0, type: 'sent' },
+        });
+
+        expect(result.current.isPending).toBe(true);
+
+        // The refresh found the deadline passed with nothing landed and dropped the row.
+        mockTransactionOverride = null;
+        await rerender({});
+        await act(() => jest.advanceTimersByTime(POLL_INTERVAL_MS * 2));
+
+        expect(result.current).toEqual({
+            isSubmitted: false,
+            isPending: false,
+            pendingModal: null,
+        });
+        expect(actions).toEqual([]);
+        expect(mockNavigation.dispatch).not.toHaveBeenCalled();
+    });
+
     it('resets to the complete screen once the transaction confirms', async () => {
         const { result, actions } = await renderPendingTransaction({
             pendingTransaction,
@@ -176,7 +215,11 @@ describe('useStakingPendingTransaction', () => {
         });
         await act(() => jest.advanceTimersByTime(POLL_INTERVAL_MS));
 
-        expect(result.current).toEqual({ isPending: false, pendingModal: null });
+        expect(result.current).toEqual({
+            isSubmitted: true,
+            isPending: false,
+            pendingModal: null,
+        });
         expect(actions).toEqual([]);
         expect(mockNavigation.dispatch).toHaveBeenCalledTimes(1);
         expect(mockNavigation.dispatch).toHaveBeenCalledWith({

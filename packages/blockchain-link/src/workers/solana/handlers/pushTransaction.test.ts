@@ -1,4 +1,5 @@
-import { MESSAGES, type MessageTypes, RESPONSES } from '@trezor/blockchain-link-types';
+import { CustomError, MESSAGES, type MessageTypes, RESPONSES } from '@trezor/blockchain-link-types';
+import { SOLANA_PUSH_ERROR_CODES } from '@trezor/network-solana/constants';
 import type { SolanaAPI } from '@trezor/network-solana/types';
 
 import { pushTransaction } from './pushTransaction';
@@ -11,12 +12,23 @@ const relayApi = { clusterUrl: 'https://sol.example.com/relay' } as unknown as S
 const mockSendAndConfirmTransaction = jest.fn();
 const mockGetMevRelayApi = jest.fn();
 
+// The runtime's own push error, as the handler tells it apart from any other failure.
+class MockSolanaPushError extends Error {
+    constructor(
+        readonly code: string,
+        message: string,
+    ) {
+        super(message);
+    }
+}
+
 jest.mock('@trezor/network-solana/runtime', () => ({
     __esModule: true,
     default: () =>
         Promise.resolve({
             sendAndConfirmTransaction: mockSendAndConfirmTransaction,
             getMevRelayApi: mockGetMevRelayApi,
+            SolanaPushError: MockSolanaPushError,
         }),
 }));
 
@@ -70,5 +82,31 @@ describe('solana pushTransaction', () => {
             pushTransaction(createRequest({ hex: 'abcd', disableAlternativeRPC: false }), false),
         ).rejects.toThrow('relay timeout');
         expect(mockSendAndConfirmTransaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('forwards the code of a typed push failure', async () => {
+        mockSendAndConfirmTransaction.mockRejectedValueOnce(
+            new MockSolanaPushError(
+                SOLANA_PUSH_ERROR_CODES.confirmationUnknown,
+                'confirmation unknown',
+            ),
+        );
+
+        const pushed = pushTransaction(createRequest({ hex: 'abcd' }), false);
+
+        await expect(pushed).rejects.toBeInstanceOf(CustomError);
+        await expect(pushed).rejects.toMatchObject({
+            code: SOLANA_PUSH_ERROR_CODES.confirmationUnknown,
+            message: 'confirmation unknown',
+        });
+    });
+
+    it('leaves any other failure as it is, a coded one included', async () => {
+        const failure = Object.assign(new Error('refused'), {
+            code: SOLANA_PUSH_ERROR_CODES.connectionLost,
+        });
+        mockSendAndConfirmTransaction.mockRejectedValueOnce(failure);
+
+        await expect(pushTransaction(createRequest({ hex: 'abcd' }), false)).rejects.toBe(failure);
     });
 });

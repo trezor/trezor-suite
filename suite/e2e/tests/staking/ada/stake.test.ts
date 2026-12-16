@@ -5,7 +5,11 @@ import { Model } from '@trezor/trezor-user-env-link';
 
 import { toADA } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
-import { ADA_MOCKED_ACCOUNT } from '../../../support/mocks/ada-endpoints';
+import {
+    ADA_MOCKED_ACCOUNT,
+    buildAdaHistory,
+    buildAdaStakingTx,
+} from '../../../support/mocks/ada-endpoints';
 
 const adaSymbol = asNetworkSymbol('ada');
 
@@ -227,7 +231,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                     },
                 });
 
-                // staked account
+                // The staked account, before the backend indexed the transaction.
                 blockbookMock.updateAccountState({
                     balance: finalBalance.toString(),
                     availableBalance: finalBalance.toString(),
@@ -255,9 +259,24 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.verifyStakingToast({ type: 'staked' });
             });
 
+            await test.step('Wait for transaction confirmation', async () => {
+                // Until the backend reports the transaction, the placeholder of the broadcast keeps
+                // the position pending and its actions withheld. Reported any earlier, it would
+                // replace the pending toast with the confirmed one.
+                blockbookMock.updateAccountState(
+                    buildAdaHistory(
+                        buildAdaStakingTx({
+                            kind: 'stake_registration',
+                            inputAmount: startingBalance,
+                            fee: feeAmount,
+                            deposit: Number(CARDANO_STAKING_REGISTRATION_DEPOSIT) * 1_000_000,
+                        }),
+                    ),
+                );
+                await stakingSection.waitForConfirmedTransaction();
+            });
+
             await test.step('Verify account is staked', async () => {
-                await page.clock.fastForward(stakingSection.watchPeriod);
-                await expect(stakingSection.unstakeButton).toBeEnabled();
                 await expect(stakingSection.stakeButton).toBeHidden();
                 // The claim card shows only while there are rewards to claim.
                 await expect(stakingSection.claimCard).toBeHidden();

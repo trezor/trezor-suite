@@ -38,6 +38,7 @@ import {
     isSupportedAdaStakingNetworkSymbol,
     isSupportedSolStakingNetworkSymbol,
     notifyEarnTransactionBroadcastThunk,
+    recoverUnconfirmedSolanaPush,
     replaceTransactionThunk,
     selectAccountByKey,
     selectIsMevProtectionEnabled,
@@ -156,9 +157,16 @@ type PushTransactionThunkState = DeviceRootState &
 type PushTransactionThunkDeps = WithServices<DesktopAnalyticsDep> &
     SyncAccountsWithBlockchainThunkDeps;
 
+type PushTransactionThunkParams = {
+    stakeType: StakeType;
+    cardanoPoolDelegation?: StakingCardanoPoolDelegationPayload;
+    // Of the signed transaction, which is built again on a newer blockhash than the reviewed one.
+    solanaTxMeta?: PrecomposedTransactionFinal['solanaTxMeta'];
+};
+
 // private, called from signTransaction only
 const pushTransactionThunk =
-    (stakeType: StakeType, cardanoPoolDelegation?: StakingCardanoPoolDelegationPayload) =>
+    ({ stakeType, cardanoPoolDelegation, solanaTxMeta }: PushTransactionThunkParams) =>
     async (
         dispatch: ThunkDispatch<PushTransactionThunkState, PushTransactionThunkDeps, UnknownAction>,
         getState: () => PushTransactionThunkState,
@@ -172,12 +180,13 @@ const pushTransactionThunk =
 
         if (!serializedTx || !precomposedTx || !account) return;
 
-        const sentTx = await TrezorBlockchain.pushTransaction({
+        const pushed = await TrezorBlockchain.pushTransaction({
             tx: serializedTx.tx,
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
             disableAlternativeRPC: !isMevProtectionEnabled || !isMevProtectionFeatureEnabled,
         });
+        const sentTx = await recoverUnconfirmedSolanaPush(pushed, serializedTx.tx);
 
         const flow = stakeType === 'change-delegate' ? 'vote' : stakeType;
 
@@ -257,7 +266,10 @@ const pushTransactionThunk =
             if (account.networkType === 'solana') {
                 dispatch(
                     addFakePendingSolanaStakeTxThunk({
-                        precomposedTransaction: precomposedTx,
+                        precomposedTransaction: {
+                            ...precomposedTx,
+                            solanaTxMeta: solanaTxMeta ?? precomposedTx.solanaTxMeta,
+                        },
                         stakeType,
                         txid,
                         account,
@@ -346,6 +358,7 @@ export const signTransactionThunk =
         // signTransaction by Trezor
         let signResult: string | { message: string; code?: string } | undefined;
         let cardanoPoolDelegation: StakingCardanoPoolDelegationPayload | undefined;
+        let solanaTxMeta: PrecomposedTransactionFinal['solanaTxMeta'];
         try {
             if (isSupportedEthStakingNetworkSymbol(account.symbol)) {
                 signResult = await dispatch(
@@ -358,13 +371,20 @@ export const signTransactionThunk =
             }
 
             if (isSupportedSolStakingNetworkSymbol(account.symbol)) {
-                signResult = await dispatch(
+                const solanaResult = await dispatch(
                     stakeFormSolanaActions.signTransactionThunk({
                         account,
                         formValues,
                         transactionInfo: enhancedTxInfo,
                     }),
                 );
+
+                if (solanaResult && 'serializedTx' in solanaResult) {
+                    signResult = solanaResult.serializedTx;
+                    ({ solanaTxMeta } = solanaResult);
+                } else {
+                    signResult = solanaResult;
+                }
             }
 
             if (isSupportedAdaStakingNetworkSymbol(account.symbol)) {
@@ -438,7 +458,9 @@ export const signTransactionThunk =
                 }),
             });
 
-            return dispatch(pushTransactionThunk(formValues.stakeType, cardanoPoolDelegation));
+            return dispatch(
+                pushTransactionThunk({ stakeType: formValues.stakeType, cardanoPoolDelegation }),
+            );
         }
 
         // Open a deferred modal and get the decision
@@ -454,7 +476,9 @@ export const signTransactionThunk =
         );
         if (await reviewDecision) {
             try {
-                return await dispatch(pushTransactionThunk(formValues.stakeType));
+                return await dispatch(
+                    pushTransactionThunk({ stakeType: formValues.stakeType, solanaTxMeta }),
+                );
             } finally {
                 // A rejected transport or a wallet forgotten before push can leave this review open.
                 if (selectIsTransactionReviewActive(getState(), reviewDecision)) {

@@ -16,11 +16,12 @@ export type StakingPushFailure = {
 };
 
 /**
- * What a kit makes of a refused push: the txid when the node already holds the transaction, the
- * code the step fails with when the kit knows the reason, or null for the backend's own code.
+ * What a kit makes of a failed push: the txid when the transaction may still land (the node holds
+ * it, or may have received it), the code the step fails with when the kit knows the reason, stale
+ * when these bytes can never land so the step is prepared again, or null for the backend's own code.
  */
 export type StakingPushFailureResolution =
-    { txid: string } | { code: StakingProductErrorCode } | null;
+    { txid: string } | { code: StakingProductErrorCode; isAccountStale?: boolean } | null;
 
 export type PushStakingTransactionParams = {
     account: StakingAccount;
@@ -48,11 +49,15 @@ const getResolvedTxid = (
 ): string => {
     const resolution = resolveFailure?.(failure) ?? null;
 
-    if (resolution !== null && 'txid' in resolution) {
+    if (resolution === null) {
+        throw new StakingAdapterError(failure.code);
+    }
+
+    if ('txid' in resolution) {
         return resolution.txid;
     }
 
-    throw new StakingAdapterError(resolution?.code ?? failure.code);
+    throw new StakingAdapterError(resolution.code, { isAccountStale: resolution.isAccountStale });
 };
 
 export const pushStakingTransaction = async (

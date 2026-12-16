@@ -153,8 +153,11 @@ export type SolanaUnsignedTx = z.infer<typeof solanaUnsignedTxSchema>;
 export const parseSolanaUnsignedTx = (unsignedTx: unknown): SolanaUnsignedTx =>
     solanaUnsignedTxSchema.parse(unsignedTx);
 
+// What broadcast needs of the signed transaction and the bytes do not say outright: when its
+// blockhash expires, and its signature, so a push the node took but did not confirm is named.
 export const solanaSignedPayloadSchema = z.strictObject({
     lastValidBlockHeight: solanaTxMetaSchema.shape.lastValidBlockHeight,
+    signature: z.string().min(1),
 });
 
 export type SolanaSignedPayload = z.infer<typeof solanaSignedPayloadSchema>;

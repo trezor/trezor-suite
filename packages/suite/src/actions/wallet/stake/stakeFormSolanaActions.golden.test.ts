@@ -192,16 +192,21 @@ const runLegacyDesktopFlow = async (operation: SolanaStakingGoldenOperation) => 
         throw new Error(`The legacy ${operation} compose returned no final normal level.`);
     }
 
-    const signedTransaction = await store.dispatch(
+    const signed = await store.dispatch(
         signTransactionThunk({ account, formValues, transactionInfo }),
     );
     const sign = recorder.take();
 
-    // The placeholder stakeActions.ts adds once the push succeeded, from the reviewed level. The
-    // push itself is private to the review modal, so the thunk it calls is dispatched alone.
+    if (!signed || !('serializedTx' in signed)) {
+        throw new Error(`The legacy ${operation} sign returned no transaction.`);
+    }
+
+    // The placeholder stakeActions.ts adds once the push succeeded, from the reviewed level and
+    // the meta of the signed transaction. The push itself is private to the review modal, so the
+    // thunk it calls is dispatched alone.
     await store.dispatch(
         addFakePendingSolanaStakeTxThunk({
-            precomposedTransaction: transactionInfo,
+            precomposedTransaction: { ...transactionInfo, solanaTxMeta: signed.solanaTxMeta },
             stakeType: STAKE_TYPE_BY_OPERATION[operation],
             txid: MOCK_SOLANA_STAKING_GOLDEN_RESPONSES.txid,
             account,
@@ -215,7 +220,7 @@ const runLegacyDesktopFlow = async (operation: SolanaStakingGoldenOperation) => 
         );
 
     return {
-        signedTransaction,
+        signedTransaction: signed.serializedTx,
         compose,
         sign,
         pendingTransactions,

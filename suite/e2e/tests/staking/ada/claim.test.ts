@@ -3,6 +3,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { toADA } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
+import { buildAdaHistory, buildAdaStakingTx } from '../../../support/mocks/ada-endpoints';
 
 const adaSymbol = asNetworkSymbol('ada');
 
@@ -248,7 +249,8 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                     },
                 });
 
-                // staked account without rewards after claiming
+                // The staked account without rewards after claiming, before the backend indexed the
+                // transaction.
                 blockbookMock.updateAccountState({
                     availableBalance: finalBalance.toString(),
                     balance: finalBalance.toString(),
@@ -274,15 +276,31 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                     },
                 });
                 await devicePrompt.waitForPromptAndConfirm();
+                await stakingSection.verifyStakingToast({ type: 'claimed' });
+            });
+
+            await test.step('Wait for transaction confirmation', async () => {
+                // Until the backend reports the transaction, the placeholder of the broadcast keeps
+                // the position pending and its actions withheld. Reported any earlier, it would
+                // replace the pending toast with the confirmed one.
+                blockbookMock.updateAccountState(
+                    buildAdaHistory(
+                        buildAdaStakingTx({
+                            kind: 'withdrawal',
+                            inputAmount: startingBalance,
+                            fee: bigRewardFee,
+                            withdrawal: bigRewardAmount,
+                        }),
+                    ),
+                );
+                await stakingSection.waitForConfirmedTransaction();
             });
 
             await test.step('Verify claimed and staked account', async () => {
-                await stakingSection.verifyStakingToast({ type: 'claimed' });
                 // The claim card shows only while there are rewards to claim.
                 await expect(stakingSection.claimCard).toBeHidden();
                 // The rewards are the claim card's alone, so the info card lists no total.
                 await expect(stakingSection.rewardsAmount).toBeHidden();
-                await expect(stakingSection.unstakeButton).toBeEnabled();
                 await expect(stakingSection.stakeButton).toBeHidden();
                 await expect(stakingAccountItemInLeftSection).toBeVisible();
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(

@@ -7,6 +7,7 @@ import { mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import {
     initialWalletSettingsState,
     prepareStakeReducer,
@@ -27,6 +28,7 @@ import {
     asAccountDescriptor,
 } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { SOLANA_PUSH_ERROR_CODES } from '@trezor/network-solana/constants';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import {
@@ -39,6 +41,7 @@ import { cancelSigningModalOnDisconnectThunk } from '../suite/cancelSigningModal
 const mockCardanoSignTransactionThunk = jest.fn();
 const mockNotifyEarnTransactionBroadcastThunk = jest.fn();
 const mockAddFakePendingCardanoTxThunk = jest.fn();
+const mockAddFakePendingSolanaStakeTxThunk = jest.fn();
 const mockSyncAccountsWithBlockchainThunk = jest.fn();
 
 jest.mock('@suite-common/wallet-core', () => ({
@@ -46,6 +49,8 @@ jest.mock('@suite-common/wallet-core', () => ({
     notifyEarnTransactionBroadcastThunk: (params: unknown) =>
         mockNotifyEarnTransactionBroadcastThunk(params),
     addFakePendingCardanoTxThunk: (params: unknown) => mockAddFakePendingCardanoTxThunk(params),
+    addFakePendingSolanaStakeTxThunk: (params: unknown) =>
+        mockAddFakePendingSolanaStakeTxThunk(params),
     syncAccountsWithBlockchainThunk: (symbol: unknown) =>
         mockSyncAccountsWithBlockchainThunk(symbol),
 }));
@@ -56,6 +61,26 @@ jest.mock('./stake/stakeFormEthereumActions', () => ({
 
 jest.mock('./stake/stakeFormCardanoActions', () => ({
     signTransactionThunk: (params: unknown) => mockCardanoSignTransactionThunk(params),
+}));
+
+const mockSignedSolanaTxMeta = {
+    deviceAmountLamports: '1000000000',
+    feeLamports: '5000',
+    rentLamports: '0',
+    feeIncludingRentLamports: '5000',
+    lastValidBlockHeight: 1_200,
+};
+
+jest.mock('./stake/stakeFormSolanaActions', () => ({
+    signTransactionThunk: () => () =>
+        Promise.resolve({ serializedTx: 'signedsoltx', solanaTxMeta: mockSignedSolanaTxMeta }),
+}));
+
+// The runtime is reduced to the signature reader the recovery of an unconfirmed push calls.
+jest.mock('@trezor/network-solana/runtime', () => ({
+    __esModule: true,
+    default: () =>
+        Promise.resolve({ getTransactionSignature: (rawTx: string) => `signature(${rawTx})` }),
 }));
 
 jest.mock('@trezor/connect', () => {
@@ -103,12 +128,16 @@ const createStakeFlow = (stakeAccount = account) => {
     const stakeReducer = prepareStakeReducer(undefined);
     let actions: unknown[] = [];
 
-    // The thunks read the stake state they themselves write, so the recorded actions are reduced
-    // through the real stake reducer. There is no selected account in this state at all.
+    // The thunks read the stake and modal state they themselves write, so the recorded actions are
+    // reduced through the real reducers. There is no selected account in this state at all.
     const getState = () =>
         ({
             device: { ...deviceInitialState, selectedDevice: mockSuiteDevice() },
             messageSystem: messageSystemInitialState,
+            modal: (actions as UnknownAction[]).reduce(
+                modalReducer,
+                modalReducer(undefined, { type: 'init' }),
+            ),
             wallet: {
                 accounts: [stakeAccount],
                 settings: initialWalletSettingsState,
@@ -133,6 +162,29 @@ const createStakeFlow = (stakeAccount = account) => {
     return { ...mockDispatch, getState, extra };
 };
 
+const signSolanaStakeTransaction = async () => {
+    const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+    const flow = createStakeFlow(solAccount);
+    const reviewed = flow.onDispatch((action, resolve) => {
+        if (openModal.match(action) && action.payload.type === 'review-transaction') {
+            action.payload.decision.resolve(true);
+            resolve();
+        }
+    });
+
+    await signTransactionThunk({
+        accountKey: solAccount.key,
+        formValues,
+        transactionInfo: {
+            ...transactionInfo,
+            solanaTxMeta: { ...mockSignedSolanaTxMeta, lastValidBlockHeight: 1_000 },
+        },
+    })(flow.dispatch, flow.getState, flow.extra);
+    await reviewed;
+
+    return { ...flow, solAccount };
+};
+
 const signStakeTransaction = async (stakeForm = formValues) => {
     const flow = createStakeFlow();
 
@@ -153,6 +205,7 @@ describe('signTransactionThunk', () => {
         );
         mockNotifyEarnTransactionBroadcastThunk.mockReturnValue({ type: 'mock/notify' });
         mockAddFakePendingCardanoTxThunk.mockReturnValue({ type: 'mock/addFakePendingTx' });
+        mockAddFakePendingSolanaStakeTxThunk.mockReturnValue({ type: 'mock/addFakePendingTx' });
         mockSyncAccountsWithBlockchainThunk.mockReturnValue({ type: 'mock/sync' });
         pushTransactionMock.mockResolvedValue({ success: true, payload: { txid: TXID } });
     });
@@ -272,6 +325,61 @@ describe('signTransactionThunk', () => {
                 payload: expect.objectContaining({
                     type: 'sign-tx-error',
                     error: 'TR_STAKE_TX_PREPARATION_FAILED',
+                }),
+            }),
+        );
+    });
+
+    it('tracks a Solana stake the node may have taken instead of offering another signature', async () => {
+        pushTransactionMock.mockResolvedValue({
+            success: false,
+            error: {
+                code: SOLANA_PUSH_ERROR_CODES.confirmationUnknown,
+                message: 'The transaction may have been sent.',
+            },
+        });
+
+        const { actions, solAccount } = await signSolanaStakeTransaction();
+        const txid = 'signature(signedsoltx)';
+
+        expect(mockNotifyEarnTransactionBroadcastThunk).toHaveBeenCalledWith(
+            expect.objectContaining({ account: solAccount, txid, flow: 'stake', stage: 'pending' }),
+        );
+        expect(mockAddFakePendingSolanaStakeTxThunk).toHaveBeenCalledWith(
+            expect.objectContaining({ account: solAccount, txid, stakeType: 'stake' }),
+        );
+        expect(actions).not.toContainEqual(
+            expect.objectContaining({
+                payload: expect.objectContaining({ type: 'broadcast-tx-error' }),
+            }),
+        );
+        expect(actions).not.toContainEqual(
+            expect.objectContaining({ payload: expect.objectContaining({ type: 'stake' }) }),
+        );
+    });
+
+    it('reopens stake for a Solana push the node refused', async () => {
+        pushTransactionMock.mockResolvedValue({
+            success: false,
+            error: { code: SOLANA_PUSH_ERROR_CODES.connectionLost, message: 'Refused' },
+        });
+
+        const { actions, solAccount } = await signSolanaStakeTransaction();
+
+        expect(mockAddFakePendingSolanaStakeTxThunk).not.toHaveBeenCalled();
+        expect(actions).toContainEqual(
+            openModal({ type: 'stake', flow: EarnFlow.Stake, account: solAccount }),
+        );
+    });
+
+    it('keeps a pending Solana stake as long as the transaction that was signed', async () => {
+        await signSolanaStakeTransaction();
+
+        expect(mockAddFakePendingSolanaStakeTxThunk).toHaveBeenCalledWith(
+            expect.objectContaining({
+                txid: TXID,
+                precomposedTransaction: expect.objectContaining({
+                    solanaTxMeta: mockSignedSolanaTxMeta,
                 }),
             }),
         );

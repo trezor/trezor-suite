@@ -49,6 +49,7 @@ export const STAKING_PRODUCT_ERROR_CODES = {
     operationUnavailable: 'operation-unavailable',
     poolStateUnavailable: 'pool-state-unavailable',
     replacementUnderpriced: 'replacement-underpriced',
+    transactionExpired: 'transaction-expired',
     transactionFailed: 'transaction-failed',
     unstakeAboveStaked: 'unstake-above-staked',
     unstakeSplitInvalid: 'unstake-split-invalid',

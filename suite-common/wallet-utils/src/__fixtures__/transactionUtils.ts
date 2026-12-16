@@ -378,6 +378,35 @@ export const analyzeTransactionsPrepending = [
         },
     },
     {
+        description: 'pre-pending confirms past its deadline, upgraded in place (no confirmed)',
+        fresh: [{ blockHeight: 1, blockHash: '1', txid: '1' }],
+        known: [{ blockHeight: undefined, blockHash: '1', txid: '1', deadline: 2 }],
+        blockHeight: 3,
+        result: {
+            newTransactions: [{ blockHeight: 1, blockHash: '1', txid: '1' }],
+            add: [{ blockHeight: 1, blockHash: '1', txid: '1' }],
+            remove: [],
+        },
+    },
+    {
+        description: 'pre-pending confirms past its deadline, upgraded in place (has confirmed tx)',
+        fresh: [
+            { blockHeight: 3, blockHash: '3', txid: '3' },
+            { blockHeight: 1, blockHash: '2', txid: '2' },
+        ],
+        known: [
+            { blockHeight: undefined, blockHash: '3', txid: '3', deadline: 3 },
+            { blockHeight: undefined, blockHash: '4', txid: '4', deadline: 3 },
+            { blockHeight: 1, blockHash: '2', txid: '2' },
+        ],
+        blockHeight: 4,
+        result: {
+            newTransactions: [{ blockHeight: 3, blockHash: '3', txid: '3' }],
+            add: [{ blockHeight: 3, blockHash: '3', txid: '3' }],
+            remove: [{ blockHeight: undefined, blockHash: '4', txid: '4', deadline: 3 }],
+        },
+    },
+    {
         description: 'pre-pending reaches mempool, upgraded in place without eviction',
         fresh: [{ blockHeight: undefined, blockHash: '1', txid: '1' }],
         known: [
@@ -424,7 +453,7 @@ export const analyzeTransactionsPrepending = [
         },
     },
     {
-        description: 'pre-pending is removed with the known history when there is no history',
+        description: 'pre-pending stays until its deadline when there is no history, which goes',
         fresh: [],
         known: [
             { blockHeight: undefined, blockHash: '1', txid: '1', deadline: 2 },
@@ -434,9 +463,23 @@ export const analyzeTransactionsPrepending = [
         result: {
             newTransactions: [],
             add: [],
+            remove: [{ blockHeight: 1, blockHash: '2', txid: '2' }],
+        },
+    },
+    {
+        description: 'pre-pending is removed with the known history once its deadline passed',
+        fresh: [],
+        known: [
+            { blockHeight: undefined, blockHash: '1', txid: '1', deadline: 2 },
+            { blockHeight: 1, blockHash: '2', txid: '2' },
+        ],
+        blockHeight: 3,
+        result: {
+            newTransactions: [],
+            add: [],
             remove: [
-                { blockHeight: undefined, blockHash: '1', txid: '1', deadline: 2 },
                 { blockHeight: 1, blockHash: '2', txid: '2' },
+                { blockHeight: undefined, blockHash: '1', txid: '1', deadline: 2 },
             ],
         },
     },

@@ -45,13 +45,14 @@ export const UnstakeFlowScreen = () => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.UnstakeFlow>>();
 
-    const unstakeForm = useUnstakeForm(accountKey, !!pendingTransaction);
-
-    const { isPending, pendingModal } = useStakingPendingTransaction({
+    const { isSubmitted, isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,
         pendingTransaction,
         stakeType: 'unstake',
     });
+
+    const unstakeForm = useUnstakeForm(accountKey, isSubmitted);
+
     const networkSymbol = useSelector((state: AccountsRootState) =>
         selectAccountNetworkSymbol(state, accountKey),
     );

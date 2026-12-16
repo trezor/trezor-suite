@@ -47,13 +47,14 @@ export const StakingFormScreen = () => {
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.StakingForm>>();
 
-    const stakingForm = useStakingForm(accountKey, !!pendingTransaction);
-
-    const { isPending, pendingModal } = useStakingPendingTransaction({
+    const { isSubmitted, isPending, pendingModal } = useStakingPendingTransaction({
         accountKey,
         pendingTransaction,
         stakeType: 'stake',
     });
+
+    const stakingForm = useStakingForm(accountKey, isSubmitted);
+
     const isOnboardingConfirmed = useSelector((state: EarnOnboardingRootState) =>
         selectIsEarnOnboardingConfirmed(
             state,
@@ -82,7 +83,7 @@ export const StakingFormScreen = () => {
     }, []);
     const showNoBalance =
         !!stakingForm &&
-        !pendingTransaction &&
+        !isSubmitted &&
         isBalanceBelowStakingMinimum({
             availableBalance: stakingForm.account.availableBalance,
             limits: stakingLimits,

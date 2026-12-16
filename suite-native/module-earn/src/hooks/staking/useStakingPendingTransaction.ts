@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { CommonActions, useNavigation } from '@react-navigation/native';
@@ -82,6 +82,7 @@ type UseStakingPendingTransactionParams = {
 };
 
 type UseStakingPendingTransactionResult = {
+    isSubmitted: boolean;
     isPending: boolean;
     pendingModal: StakingPendingModal | null;
 };
@@ -106,9 +107,20 @@ export const useStakingPendingTransaction = ({
         networkSymbol ? selectConvertedNetworkFeeInfo(state, networkSymbol) : null,
     );
 
+    // The placeholder the push added may not be in the store yet when the screen mounts, so a
+    // missing transaction counts as pending until it has shown once. Gone after that, the refresh
+    // found its deadline passed with nothing landed: the wait is over and the form opens again.
+    const [seenTxid, setSeenTxid] = useState<string | undefined>(undefined);
+
+    if (transaction !== null && txid !== undefined && seenTxid !== txid) {
+        setSeenTxid(txid);
+    }
+    const hasTransactionGone = seenTxid === txid && transaction === null;
+
     const isTransactionConfirmed = !!transaction && !isTransactionDataPending(transaction);
     const isTransactionFailed = transaction?.type === 'failed';
-    const isPending = !!txid && !isTransactionConfirmed;
+    const isSubmitted = !!txid && !hasTransactionGone;
+    const isPending = isSubmitted && !isTransactionConfirmed;
     const pollIntervalMs = getPollIntervalMs(feeInfo?.blockTime);
 
     useEffect(() => {
@@ -157,5 +169,5 @@ export const useStakingPendingTransaction = ({
               }
             : null;
 
-    return { isPending, pendingModal };
+    return { isSubmitted, isPending, pendingModal };
 };

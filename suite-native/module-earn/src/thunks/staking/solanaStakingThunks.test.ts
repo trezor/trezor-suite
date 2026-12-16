@@ -273,6 +273,36 @@ describe('signSolanaStakingTransactionThunk', () => {
         );
     });
 
+    it('stores the validity of the transaction it signed, not of the estimate', async () => {
+        const estimatedMeta = {
+            deviceAmountLamports: '1000000001',
+            feeLamports: '5000',
+            rentLamports: '0',
+            feeIncludingRentLamports: '5000',
+            lastValidBlockHeight: 1_000,
+        };
+        prepareStakeSolTxMock.mockResolvedValueOnce({
+            success: true,
+            txShim: solanaTxShim,
+            solanaTxMeta: { ...estimatedMeta, lastValidBlockHeight: 1_200 },
+        });
+        const store = buildStore();
+
+        const result = await dispatchSign(store, {
+            accountKey: SOL_ACCOUNT_KEY,
+            stakeType: 'stake',
+            precomposedTransaction: {
+                ...mockSolanaStakingTransaction(solAccount.descriptor),
+                solanaTxMeta: estimatedMeta,
+            },
+        });
+
+        expect(result).toEqual({ ok: true });
+        expect(store.getState().wallet.send.precomposedTx).toMatchObject({
+            solanaTxMeta: { lastValidBlockHeight: 1_200 },
+        });
+    });
+
     it('rejects when the blockchain backend URL cannot be resolved', async () => {
         const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const store = buildStore({ blockchain: { dsol: { url: 'http://localhost:8899' } } });

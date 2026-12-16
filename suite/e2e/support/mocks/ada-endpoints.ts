@@ -5,6 +5,101 @@ const FIRST_ACCOUNT_DESCRIPTOR =
     '124ae1de317623ddc8fc91f3c0e67d01f519710df091bc13713548cf2e69d903e52877fc869c6128a63cedb64449499cc04ec2cd5e17f79f0909d96b7efb9046';
 const isFirstAccount = (descriptor: string) => descriptor === FIRST_ACCOUNT_DESCRIPTOR;
 
+/** The txid the mocked backend answers every broadcast with. */
+export const ADA_BROADCAST_TXID =
+    'f67d0ba095ab897c388c07f6911a70fb48ab4927652c7def353184eb3a4fe8a5';
+
+/** The height the mocked backend reports; a transaction it indexes is in a block at it. */
+export const ADA_BLOCK_HEIGHT = 12822637;
+
+type BuildAdaStakingTxParams = {
+    kind: 'stake_registration' | 'stake_delegation' | 'withdrawal';
+    /** The lovelace the account's input carries. */
+    inputAmount: number;
+    fee: number;
+    /** The key deposit a registration pays, in lovelace. */
+    deposit?: number;
+    /** The rewards a withdrawal brings in, in lovelace. */
+    withdrawal?: number;
+    txid?: string;
+};
+
+// A confirmed, self-addressed staking transaction as Blockfrost reports it, spending the account's
+// first change address into its second: the backend classifies it by its certificate and
+// withdrawal counts. Once the mocked history holds it, Suite upgrades the placeholder of the
+// broadcast in place, as it does against a real backend once the transaction is indexed.
+export const buildAdaStakingTx = ({
+    kind,
+    inputAmount,
+    fee,
+    deposit = 0,
+    withdrawal = 0,
+    txid = ADA_BROADCAST_TXID,
+}: BuildAdaStakingTxParams) => {
+    const [from, to] = addressJSON.change;
+    if (from === undefined || to === undefined) {
+        throw new Error('The ADA address fixture needs two change addresses');
+    }
+    const outputAmount = inputAmount - fee - deposit + withdrawal;
+    const lovelace = (quantity: number) => [{ unit: 'lovelace', quantity: String(quantity) }];
+
+    return {
+        address: from.address,
+        txHash: txid,
+        txData: {
+            hash: txid,
+            block: 'c72853c702204bdab20016627b379fcbf4c5bc28564a3d6379be248aa1623754',
+            block_height: ADA_BLOCK_HEIGHT,
+            block_time: 1765880722,
+            slot: 175000000,
+            index: 1,
+            output_amount: lovelace(outputAmount),
+            fees: String(fee),
+            deposit: String(deposit),
+            size: 400,
+            invalid_before: null,
+            invalid_hereafter: null,
+            utxo_count: 2,
+            withdrawal_count: kind === 'withdrawal' ? 1 : 0,
+            mir_cert_count: 0,
+            delegation_count: kind === 'withdrawal' ? 0 : 1,
+            stake_cert_count: kind === 'stake_registration' ? 1 : 0,
+            pool_update_count: 0,
+            pool_retire_count: 0,
+            asset_mint_or_burn_count: 0,
+            redeemer_count: 0,
+            valid_contract: true,
+        },
+        txUtxos: {
+            hash: txid,
+            inputs: [
+                {
+                    address: from.address,
+                    amount: lovelace(inputAmount),
+                    tx_hash: '48df2ef4a46c6df38818273d5d63b3b8251c3c3d032954763fdf1fa5f90a17a8',
+                    output_index: 1,
+                    collateral: false,
+                    data_hash: null,
+                },
+            ],
+            outputs: [
+                {
+                    address: to.address,
+                    amount: lovelace(outputAmount),
+                    output_index: 0,
+                    data_hash: null,
+                },
+            ],
+        },
+    };
+};
+
+/** The account history once the mocked backend indexed one transaction. */
+export const buildAdaHistory = (transaction: ReturnType<typeof buildAdaStakingTx>) => ({
+    history: { total: 1, unconfirmed: 0, transactions: [transaction] },
+    page: { index: 1, size: 8, total: 1 },
+});
+
 export const ADA_MOCKED_ACCOUNT = {
     descriptor: FIRST_ACCOUNT_DESCRIPTOR,
     empty: false,
@@ -120,9 +215,6 @@ export const fixtures = [
     {
         method: 'PUSH_TRANSACTION',
         default: true,
-        response: {
-            type: 'message',
-            data: 'f67d0ba095ab897c388c07f6911a70fb48ab4927652c7def353184eb3a4fe8a5',
-        },
+        response: { type: 'message', data: ADA_BROADCAST_TXID },
     },
 ];

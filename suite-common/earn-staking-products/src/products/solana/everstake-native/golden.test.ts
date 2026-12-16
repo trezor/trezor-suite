@@ -238,6 +238,7 @@ describe('solana delegation golden payloads', () => {
                 details: null,
                 signedPayload: {
                     lastValidBlockHeight: MOCK_SOLANA_STAKING_GOLDEN_RPC.lastValidBlockHeight,
+                    signature: expect.any(String),
                 },
             });
             expect(push).toEqual(golden.push);
@@ -259,6 +260,7 @@ describe('solana delegation golden payloads', () => {
                 details: null,
                 signedPayload: {
                     lastValidBlockHeight: MOCK_SOLANA_STAKING_GOLDEN_RPC.lastValidBlockHeight,
+                    signature: expect.any(String),
                 },
             });
             // The desktop push is not recorded: it sent the same fields as the mobile one.

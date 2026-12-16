@@ -62,7 +62,7 @@ const broadcast = (payload: SolanaStepPayload) =>
             feeLevel: 'normal',
             signedStep: mockSignedStakingStep({
                 serializedTx: 'signed',
-                signedPayload: { lastValidBlockHeight: 1_000_000 },
+                signedPayload: { lastValidBlockHeight: 1_000_000, signature: 'signature' },
             }),
             isMevProtectionEnabled: true,
         },

@@ -203,8 +203,8 @@ export const getApi = (url: string, userAgent: string, timeout = DEFAULT_REQUEST
 export const getMevRelayUrl = (clusterUrl: string) =>
     `${removeTrailingSlashes(clusterUrl)}${MEV_RELAY_PATH}`;
 
-// `sendAndConfirmTransaction` also polls `getEpochInfo` and `getSignatureStatuses` through this
-// RPC, so only the broadcast is routed to the relay and everything else stays on the backend.
+// `sendAndConfirmTransaction` confirms through the backend's own RPC, and the relay serves only the
+// broadcast, so only `sendTransaction` is routed to the relay and everything else stays on the backend.
 export const getMevRelayApi = (
     api: SolanaAPI,
     userAgent: string,

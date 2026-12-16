@@ -139,9 +139,11 @@ export const signTransactionThunk =
 
         if (!signedTx.success) return signedTx.error;
 
-        return applySolanaStakingSignature({
+        const serializedTx = await applySolanaStakingSignature({
             txShim: txData.txShim,
             descriptor: account.descriptor,
             signature: signedTx.payload.signature,
         });
+
+        return { serializedTx, solanaTxMeta: txData.solanaTxMeta };
     };
