@@ -15955,6 +15955,7 @@ __metadata:
     "@suite-common/earn-staking": "workspace:*"
     "@suite-common/firmware": "workspace:*"
     "@suite-common/firmware-authenticity": "workspace:*"
+    "@suite-common/logger": "workspace:*"
     "@suite-common/message-system": "workspace:*"
     "@suite-common/persistent-device-data": "workspace:*"
     "@suite-common/suite-sync-types": "workspace:*"

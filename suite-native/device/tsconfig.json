@@ -19,6 +19,7 @@
         {
             "path": "../../suite-common/firmware-authenticity"
         },
+        { "path": "../../suite-common/logger" },
         {
             "path": "../../suite-common/message-system"
         },
