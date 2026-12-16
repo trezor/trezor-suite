@@ -54,6 +54,7 @@ import {
     selectAccountTransactionsFetchStatus,
     selectAccountsByDeviceState,
     selectAccountsTransactions,
+    selectBlockchainUrlBySymbol,
     selectWalletSettings,
 } from '@suite-common/wallet-core';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
@@ -172,6 +173,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             queryClient,
             getTrezorConnect: deps.getTrezorConnect,
             getTrezorBlockchain: () => TrezorBlockchain,
+            getBlockchainUrl: toGetter(deps.getState, selectBlockchainUrlBySymbol),
             platform: 'desktop',
             errorReporter: createTaggedSentryReporter(),
         }),

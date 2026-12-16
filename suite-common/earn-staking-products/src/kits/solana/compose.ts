@@ -18,10 +18,12 @@ import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { getSolanaConnection, loadSolanaRuntime } from './connection';
+import { getInsufficientBalanceFeeLevel } from '../feeLevels';
 import { getSolanaDisplaySymbol } from './network';
 import {
     type SolanaBuiltTransaction,
     type SolanaComposedFee,
+    type SolanaKitBackendDeps,
     type SolanaKitBlockchainDep,
     type SolanaRuntime,
     type SolanaStakingBuild,
@@ -42,7 +44,7 @@ export type ComposeSolanaTransactionParams = {
 
 // The chain state refused the transaction: the form shows why, and when the stake accounts moved
 // the engine refreshes the account and the form plans again from it. Any other failure is the kit's.
-const toStaleBuildStep = (
+const toRefusedBuildStep = (
     errorCode: PrepareStakeSolTxErrorCode,
     outputs: readonly StakingStepOutput[],
 ): ComposedStakingStep => {
@@ -65,14 +67,10 @@ const toStaleBuildStep = (
 const getTotalSpent = (spentFromBalance: StakingAmount, meta: SolanaTxMeta): StakingAmount =>
     toStakingAmount(new BigNumber(spentFromBalance).plus(meta.feeIncludingRentLamports));
 
-const toNotEnoughFeeLevel = (account: StakingAccount): StakingFeeLevel => ({
-    type: 'error',
-    error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
-    errorMessage: {
-        id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
-        values: { networkDisplaySymbol: getSolanaDisplaySymbol(account.symbol) },
-    },
-});
+const toNotEnoughFeeLevel = (account: StakingAccount): StakingFeeLevel =>
+    getInsufficientBalanceFeeLevel({
+        networkDisplaySymbol: getSolanaDisplaySymbol(account.symbol),
+    });
 
 type PriceLevelParams = {
     account: StakingAccount;
@@ -210,11 +208,11 @@ const toUnestimatedStep = ({
     outputs,
     spentFromBalance,
 }: ToUnestimatedStepParams): ComposedStakingStep => {
-    const leastSpent = new BigNumber(spentFromBalance)
+    const minSpent = new BigNumber(spentFromBalance)
         .plus(SOL_BASE_FEE.toString())
         .plus(draftMeta.rentLamports);
 
-    if (leastSpent.lte(account.availableBalance)) {
+    if (minSpent.lte(account.availableBalance)) {
         throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.feeEstimateFailed);
     }
 
@@ -228,7 +226,7 @@ const toUnestimatedStep = ({
 
 export const composeSolanaTransaction = async (
     { account, build, outputs, spentFromBalance }: ComposeSolanaTransactionParams,
-    deps: SolanaKitBlockchainDep,
+    deps: SolanaKitBackendDeps,
 ): Promise<ComposedStakingStep> => {
     const runtime = await loadSolanaRuntime();
     const connection = await getSolanaConnection({ account, runtime }, deps);
@@ -240,7 +238,7 @@ export const composeSolanaTransaction = async (
 
     switch (priced.status) {
         case 'refused':
-            return toStaleBuildStep(priced.errorCode, outputs);
+            return toRefusedBuildStep(priced.errorCode, outputs);
         case 'unestimated':
             return toUnestimatedStep({
                 account,

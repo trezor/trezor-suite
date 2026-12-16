@@ -19,6 +19,7 @@ import type { GetTrezorConnectDep } from '@trezor/connect-common';
 import { EVERSTAKE_SDK_SOURCE } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import type { GetBlockchainUrlDep } from './deps';
 import type { EvmKitDeps } from './kits/evm/types';
 import type { SolanaKitDeps } from './kits/solana/types';
 import { createCardanoEverstakeNativeProduct } from './products/cardano/everstake-native/product';
@@ -143,6 +144,7 @@ export type StakingProductsBlockchainMethod =
 export type StakingProductsCompositionRootDeps = QueryClientDep &
     GetTrezorConnectDep<StakingProductsConnectMethod> &
     GetTrezorBlockchainDep<StakingProductsBlockchainMethod> &
+    GetBlockchainUrlDep &
     StakingErrorReporterDep & {
         platform: StakingPlatform;
     };
@@ -161,6 +163,7 @@ export const createStakingProductsCompositionRoot = (
         ...createSolanaStakingApi(deps),
         getTrezorConnect: deps.getTrezorConnect,
         getTrezorBlockchain: deps.getTrezorBlockchain,
+        getBlockchainUrl: deps.getBlockchainUrl,
         sdkSource: EVERSTAKE_SDK_SOURCE[deps.platform],
     }),
     ...createCardanoStakingProducts(createCardanoStakingApi(deps)),

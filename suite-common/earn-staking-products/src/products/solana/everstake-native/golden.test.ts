@@ -28,7 +28,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import type { TrezorBlockchainApi } from '@trezor/blockchain-core';
 import { type TrezorConnectCoreMethods, asDeviceUniquePath } from '@trezor/connect-common';
-import { createMockDeps, mock } from '@trezor/dependency-injection';
+import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import type * as solanaRuntime from '@trezor/network-solana/runtime';
 import { ok } from '@trezor/type-utils';
@@ -43,8 +43,8 @@ import { everstakeProvider } from '../../../providers/everstake';
 // The oracle: the calls the legacy desktop actions and mobile thunks made, recorded on the same
 // inputs with the same runtime builders, the same scripted chain and the same clock. The two
 // platforms differ in the SDK source alone, so every call of each is matched in full. What the
-// kit does differently is named below: it reads the backend URL through getInfo, where desktop
-// read the reducer, and opens one connection per compose where legacy opened one per build.
+// kit does differently is named below: it opens one connection per compose where legacy opened
+// one per build.
 type SolanaRuntime = typeof solanaRuntime;
 
 const OPERATIONS: SolanaStakingGoldenOperation[] = [
@@ -99,23 +99,7 @@ const runProduct = async ({ platform, operation }: RunParams) => {
     const account = mockSolanaStakingGoldenAccount(operation);
     const recorder = createSolanaStakingGoldenRecorder();
     const blockchain = {
-        // Not recorded: the kit's way to the backend URL, which the legacy desktop compose read
-        // from the blockchain reducer and the mobile one from the same call.
-        getInfo: mock<TrezorBlockchainApi['getInfo']>(() =>
-            Promise.resolve(
-                ok({
-                    url: MOCK_SOLANA_STAKING_GOLDEN_BACKEND.url,
-                    name: 'Solana',
-                    shortcut: 'sol',
-                    testnet: false,
-                    version: '1',
-                    decimals: 9,
-                    blockHeight: MOCK_SOLANA_STAKING_GOLDEN_BACKEND.blockHeight,
-                    blockHash: MOCK_SOLANA_STAKING_GOLDEN_RPC.blockhash,
-                    network: 'mainnet-beta',
-                }),
-            ),
-        ),
+        getInfo: mockNotExpected<TrezorBlockchainApi['getInfo']>('getInfo'),
         estimateFee: mock<TrezorBlockchainApi['estimateFee']>(
             recorder.record(
                 'estimateFee',
@@ -152,6 +136,7 @@ const runProduct = async ({ platform, operation }: RunParams) => {
             getStakingStats: null,
             getTrezorConnect: () => connect,
             getTrezorBlockchain: () => blockchain,
+            getBlockchainUrl: () => MOCK_SOLANA_STAKING_GOLDEN_BACKEND.url,
         }),
     });
 
