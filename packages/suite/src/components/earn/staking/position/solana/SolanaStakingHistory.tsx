@@ -37,7 +37,7 @@ export const SolanaStakingHistory = () => {
         offset: 0,
         enabled: !hasNeverStaked,
     });
-    const hasRewards = rewardsQueryResult.isSuccess && rewardsQueryResult.data.rewards.length > 0;
+    const hasRewards = (rewardsQueryResult.data?.rewards.length ?? 0) > 0;
 
     const stakingTransactions = useSelector(state =>
         selectStakingPositionTransactions(state, account.key, descriptor.id),
@@ -46,11 +46,9 @@ export const SolanaStakingHistory = () => {
 
     // A failed request cannot tell whether an account that left earned rewards. One with staking
     // transactions keeps the section, so its error offers a retry.
-    const hasRewardsFailed = rewardsQueryResult.isError && rewardsQueryResult.data === undefined;
-
     const isRewardsShown =
         !isTestnet(account.symbol) &&
-        (position !== null || hasRewards || (hasRewardsFailed && hasTransactions));
+        (position !== null || hasRewards || (rewardsQueryResult.isError && hasTransactions));
 
     if (!isRewardsShown && !hasTransactions) {
         return null;
