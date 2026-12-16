@@ -8,8 +8,6 @@ export const AccountAddress = ({ value }: AccountAddressProps) => (
     <Address
         value={value}
         isTruncated
-        truncatedFormat="short"
-        isChunked={false}
         typographyStyle="body-sm"
         intent="neutral"
         priority="secondary"

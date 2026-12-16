@@ -128,14 +128,16 @@ describe('the address in the header of an account page', () => {
         renderPageName({ routeName: 'wallet-index', isAssetFirstHome: true });
 
         expect(screen.getByTestId('@wallet/account/address')).toHaveTextContent(
-            '0x73d0...212736A8',
+            '0x 73d0 385F ... 2127 36A8',
         );
     });
 
     it('is the next fresh receive address for a UTXO account', () => {
         renderPageName({ routeName: 'wallet-index', isAssetFirstHome: true, account: btcAccount });
 
-        expect(screen.getByTestId('@wallet/account/address')).toHaveTextContent('bc1q...g8x38q');
+        expect(screen.getByTestId('@wallet/account/address')).toHaveTextContent(
+            'bc1q ktmh ... g8x3 8q',
+        );
     });
 
     it('is left out on the other tabs of the account', () => {
