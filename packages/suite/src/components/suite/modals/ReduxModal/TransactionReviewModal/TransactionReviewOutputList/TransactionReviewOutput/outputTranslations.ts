@@ -9,7 +9,7 @@ import {
     isEvmApprovalTxByTextSignature,
 } from '@trezor/network-ethereum-suite-common';
 
-type OutputTranslation = Record<'value' | 'label', TranslationKey>;
+export type OutputTranslation = Record<'value' | 'label', TranslationKey>;
 
 const getStakeTranslations = (
     stakeType: StakeType,
