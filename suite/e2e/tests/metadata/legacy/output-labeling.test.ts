@@ -104,9 +104,12 @@ test.describe('Metadata - Output labeling', { tag: ['@webOnly', '@T3W1', '@T3T1'
 
             await test.step('Export transactions and verify CSV contains label', async () => {
                 await onboardingPage.completeTransactionOnboarding();
+                // The export no longer refetches a fully loaded account, so the download can start
+                // before the click resolves: listen for it first.
+                const downloadPromise = page.waitForEvent('download');
                 await walletPage.exportTransactions('csv');
 
-                const download = await page.waitForEvent('download');
+                const download = await downloadPromise;
                 const downloadPath = await download.path();
                 const fileContent = fs.readFileSync(downloadPath, 'utf8');
                 const expectedSubstr = '1PmVvr5DNVYJygtDT7J312qmxpa5pceu9E,submitted by button';

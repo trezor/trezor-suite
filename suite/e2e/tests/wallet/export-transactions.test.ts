@@ -38,8 +38,11 @@ test.describe('Export transactions', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, ()
             const typesOfExport: ExportType[] = ['pdf', 'csv', 'json'];
             await onboardingPage.completeTransactionOnboarding();
             for (const type of typesOfExport) {
+                // The export no longer refetches a fully loaded account, so the download can start
+                // before the click resolves: listen for it first.
+                const downloadPromise = page.waitForEvent('download');
                 await walletPage.exportTransactions(type);
-                const download = await page.waitForEvent('download');
+                const download = await downloadPromise;
                 expect(await download.failure()).toBeNull();
 
                 const fileName = download.suggestedFilename();
