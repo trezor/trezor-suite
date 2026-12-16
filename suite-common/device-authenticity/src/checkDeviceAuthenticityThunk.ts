@@ -4,7 +4,11 @@ import {
     type MessageSystemRootState,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
-import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import {
+    type PersistentDeviceDataRootState,
+    persistentDeviceDataActions,
+    selectPersistentDeviceDataById,
+} from '@suite-common/persistent-device-data';
 import { type StoredAuthenticateDeviceResult } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect from '@trezor/connect';
@@ -19,7 +23,9 @@ type CheckDeviceAuthenticityThunkParams = {
     skipSuccessToast?: boolean;
 };
 
-export type CheckDeviceAuthenticityThunkState = DeviceRootState & MessageSystemRootState;
+export type CheckDeviceAuthenticityThunkState = DeviceRootState &
+    MessageSystemRootState &
+    PersistentDeviceDataRootState;
 
 export const checkDeviceAuthenticityThunk = createThunk<
     StoredAuthenticateDeviceResult,
@@ -39,8 +45,26 @@ export const checkDeviceAuthenticityThunk = createThunk<
             throw new Error('device is not connected');
         }
 
+        // The model persisted on the first connection of this device id is the one that DAC verifies.
+        const expectedDeviceModel = selectPersistentDeviceDataById(
+            getState(),
+            device.id,
+        )?.internal_model;
+        // Without it, nothing is stored, so the model stays unverified.
+        if (expectedDeviceModel === undefined) {
+            dispatch(
+                notificationsActions.addToast({
+                    type: 'error',
+                    error: 'Unable to validate device: missing device data',
+                }),
+            );
+
+            return rejectWithValue(undefined);
+        }
+
         const result = await TrezorConnect.authenticateDevice({
             device: { path: device.path },
+            expectedDeviceModel,
             allowDebugKeys,
         });
 

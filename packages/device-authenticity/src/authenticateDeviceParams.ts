@@ -1,3 +1,4 @@
+import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { type Static, type TUnsafe, Type } from '@trezor/schema-utils';
 
 import { DeviceAuthenticityBlacklistConfig } from './config/deviceAuthenticityBlacklistConfigTypes';
@@ -16,6 +17,8 @@ const deviceAuthenticityBlacklistConfigSchema: DeviceAuthenticityBlacklistConfig
 
 export type AuthenticateDeviceParams = Static<typeof AuthenticateDeviceParams>;
 export const AuthenticateDeviceParams = Type.Object({
+    // Model the client knows the device as. The check fails unless the device reports the same model.
+    expectedDeviceModel: Type.KeyOfEnum(PROTO.DeviceModelInternal),
     config: Type.Optional(deviceAuthenticityConfigSchema),
     blacklistConfig: Type.Optional(deviceAuthenticityBlacklistConfigSchema),
     allowDebugKeys: Type.Optional(Type.Boolean()),

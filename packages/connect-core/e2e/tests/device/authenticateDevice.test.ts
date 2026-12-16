@@ -8,11 +8,18 @@ import { conditionalTest, getController, initTrezorConnect, setup } from '../../
 const controller = getController();
 
 describe('TrezorConnect.authenticateDevice', () => {
+    let expectedDeviceModel: DeviceModelInternal;
+
     beforeAll(async () => {
         await setup(controller, {
             mnemonic: 'mnemonic_all',
         });
         await initTrezorConnect(controller);
+
+        // Suite is expected to persist the device model and verify its integrity (see deviceInvariabilityCheck), but for E2E purposes we can simply feed it back from features.
+        const features = await TrezorConnect.getFeatures();
+        if (!features.success) throw new Error(features.error.message);
+        expectedDeviceModel = features.payload.internal_model;
     });
 
     afterAll(() => {
@@ -42,6 +49,7 @@ describe('TrezorConnect.authenticateDevice', () => {
 
     conditionalTest(['*T3W1', '<2.12.3'], 'validation successful - tropic and mcu', async () => {
         const result = await TrezorConnect.authenticateDevice({
+            expectedDeviceModel,
             config,
         });
 
@@ -57,6 +65,7 @@ describe('TrezorConnect.authenticateDevice', () => {
 
     conditionalTest(['*T3T1', '*T3B1', '*T2B1'], 'validation successful - optiga', async () => {
         const result = await TrezorConnect.authenticateDevice({
+            expectedDeviceModel,
             config,
         });
 
@@ -74,6 +83,7 @@ describe('TrezorConnect.authenticateDevice', () => {
         'validation unsuccessful (rootPubKey not found)',
         async () => {
             const result = await TrezorConnect.authenticateDevice({
+                expectedDeviceModel,
                 config: {
                     ...config,
                     ...Object.fromEntries(
@@ -108,6 +118,7 @@ describe('TrezorConnect.authenticateDevice', () => {
         'sanity check unsuccessful (caPubkey is on blacklist)',
         async () => {
             const result = await TrezorConnect.authenticateDevice({
+                expectedDeviceModel,
                 config,
                 blacklistConfig: {
                     version: 1,
