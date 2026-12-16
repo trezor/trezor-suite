@@ -2917,7 +2917,7 @@ export const messages = {
         stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
-                title: 'Staking is disabled in the portfolio tracker',
+                title: 'Earn is disabled in the portfolio tracker.',
                 description: 'Connect your device for full functionality or use our desktop app.',
                 copyLabel: 'Tap to copy',
             },
