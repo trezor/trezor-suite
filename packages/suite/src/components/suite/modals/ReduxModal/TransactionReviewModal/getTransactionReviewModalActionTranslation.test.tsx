@@ -3,7 +3,7 @@ import { toTokenAddress } from '@suite-common/tokens';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getTransactionReviewModalActionTranslation } from './transactionReview';
+import { getTransactionReviewModalActionTranslation } from './getTransactionReviewModalActionTranslation';
 
 const TOKEN_CONTRACT = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 

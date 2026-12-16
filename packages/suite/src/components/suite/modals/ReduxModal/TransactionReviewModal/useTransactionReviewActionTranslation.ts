@@ -1,11 +1,10 @@
 import { isRbfCancelTransaction } from '@suite-common/wallet-utils';
 
-import { getTransactionReviewModalActionTranslation } from '#src/utils/suite/transactionReview';
-
 import {
     useTransactionReviewContext,
     useTransactionReviewFlow,
 } from './TransactionReviewContext/useTransactionReviewContext';
+import { getTransactionReviewModalActionTranslation } from './getTransactionReviewModalActionTranslation';
 
 /** What the review calls its action, in the modal's heading and on its confirming button. */
 export const useTransactionReviewActionTranslation = (source: 'heading' | 'button') => {
