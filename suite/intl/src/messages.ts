@@ -4955,6 +4955,10 @@ export const messages = defineMessages({
         id: 'TOAST_TX_CONFIRMED',
         defaultMessage: 'Transaction in {account} confirmed',
     },
+    TOAST_TX_FAILED: {
+        id: 'TOAST_TX_FAILED',
+        defaultMessage: 'Transaction in {account} failed',
+    },
     TOAST_TX_BUTTON: {
         id: 'TOAST_TX_BUTTON',
         defaultMessage: 'View details',

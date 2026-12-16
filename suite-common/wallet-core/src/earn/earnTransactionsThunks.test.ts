@@ -70,7 +70,7 @@ describe('notifyEarnTransactionBroadcastThunk', () => {
         ]);
     });
 
-    it('moves the record to the new txid and shows the sped-up toast for a fee bump', () => {
+    it('keeps the original in contention when a fee bump is broadcast', () => {
         const store = initStore();
         store.dispatch(
             notifyEarnTransactionBroadcastThunk({ account, txid: 'tx1', flow: 'stake' }),
@@ -86,7 +86,7 @@ describe('notifyEarnTransactionBroadcastThunk', () => {
             }),
         );
 
-        expect(selectTrackedEarnTransaction(store.getState(), account.key, 'tx1')).toBeUndefined();
+        expect(selectTrackedEarnTransaction(store.getState(), account.key, 'tx1')).toBeDefined();
         expect(selectTrackedEarnTransaction(store.getState(), account.key, 'tx2')).toMatchObject({
             flow: 'stake',
             isRbf: true,

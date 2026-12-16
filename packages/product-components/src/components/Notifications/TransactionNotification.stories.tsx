@@ -43,6 +43,15 @@ const transactionNotificationConfig: Record<
             symbol: asNetworkSymbol('eth'),
         },
     },
+    'tx-failed': {
+        intent: 'critical',
+        message: 'Transaction in Ethereum #1 failed',
+        amount: '',
+        transaction: {
+            notificationType: 'tx-failed',
+            symbol: asNetworkSymbol('eth'),
+        },
+    },
     'tx-confirmed': {
         intent: 'info',
         message: 'Transaction in Ethereum #1 confirmed',

@@ -6,7 +6,7 @@ import {
     selectIsEarnTransactionConfirmationNotified,
 } from '@suite-common/toast-notifications';
 import { type Account } from '@suite-common/wallet-types';
-import { isRbfBumpFeeTransaction, isRbfCancelTransaction } from '@suite-common/wallet-utils';
+import { isRbfCancelTransaction } from '@suite-common/wallet-utils';
 import {
     type PrecomposedTransactionFinalBumpFeeRbf,
     type PrecomposedTransactionFinalCancelRbf,
@@ -17,7 +17,6 @@ import {
     EARN_TRANSACTION_TOAST_TYPE,
     type EarnTransactionFlow,
     type EarnTransactionsRootState,
-    earnTransactionsActions,
     selectTrackedEarnTransaction,
 } from './earnTransactionsReducer';
 import { transactionsActions } from '../transactions/transactionsActions';
@@ -46,20 +45,11 @@ export const notifyEarnTransactionBroadcastThunk = createThunk<
         { account, txid, flow, isCancellation = false, device, stage = 'pending', prevTxid },
         { dispatch, getState },
     ) => {
-        if (prevTxid) {
-            dispatch(
-                earnTransactionsActions.untrackEarnTransaction({
-                    accountKey: account.key,
-                    txid: prevTxid,
-                }),
-            );
-        }
-
         const previousStages = selectEarnTransactionNotifications(getState(), {
             descriptor: account.descriptor,
             symbol: account.symbol,
             txid: prevTxid ?? txid,
-        });
+        }).filter(notification => 'stage' in notification);
         if (previousStages.length > 0) {
             dispatch(notificationsActions.remove(previousStages));
         }
@@ -72,6 +62,7 @@ export const notifyEarnTransactionBroadcastThunk = createThunk<
                 status: 'success',
                 isCancellation,
                 isRbf: !!prevTxid,
+                prevTxid,
             }),
         );
 
@@ -141,7 +132,7 @@ export const handleEarnTransactionReplacementThunk = createThunk<
             return false;
         }
 
-        if (isRbfBumpFeeTransaction(precomposedTransaction)) {
+        if (!isCancellation) {
             dispatch(
                 notifyEarnTransactionBroadcastThunk({
                     ...transaction,
@@ -152,13 +143,14 @@ export const handleEarnTransactionReplacementThunk = createThunk<
                 }),
             );
 
-            return !isCancellation && !!EARN_TRANSACTION_TOAST_TYPE[previous.flow];
+            return !!EARN_TRANSACTION_TOAST_TYPE[previous.flow];
         }
 
         dispatch(
             transactionsActions.transactionBroadcastStatus({
                 ...transaction,
                 txid,
+                prevTxid: previous.txid,
                 status: 'success',
                 isRbf: true,
             }),

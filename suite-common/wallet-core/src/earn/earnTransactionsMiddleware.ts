@@ -17,6 +17,7 @@ import {
     EARN_TRANSACTION_TOAST_TYPE,
     type EarnTransactionsRootState,
     earnTransactionsActions,
+    selectCompetingEarnTransactions,
     selectTrackedEarnTransaction,
 } from './earnTransactionsReducer';
 import { transactionsActions } from '../transactions/transactionsActions';
@@ -48,12 +49,8 @@ export const prepareEarnTransactionsMiddleware = createMiddlewareWithExtraDeps<
         if (!tracked) return;
 
         const status = tx.type === 'failed' ? 'error' : 'success';
-        dispatch(
-            earnTransactionsActions.untrackEarnTransaction({
-                accountKey: account.key,
-                txid: tx.txid,
-            }),
-        );
+        const competing = selectCompetingEarnTransactions(getState(), tracked);
+        dispatch(earnTransactionsActions.settleEarnTransaction(competing));
         extra.services.analytics.report({
             type: events.transactionBroadcastStatusEvent.name,
             payload: {
@@ -67,23 +64,28 @@ export const prepareEarnTransactionsMiddleware = createMiddlewareWithExtraDeps<
         });
 
         const toastType = EARN_TRANSACTION_TOAST_TYPE[tracked.flow];
-        if (isNative() || status === 'error' || tracked.isCancellation || !toastType) return;
+        if (isNative() || !toastType) return;
 
         const previousStages = selectEarnTransactionNotifications(getState(), {
             descriptor: account.descriptor,
             symbol: account.symbol,
-            txid: tx.txid,
+            txids: new Set(competing.map(transaction => transaction.txid)),
         });
         if (previousStages.length > 0) dispatch(notificationsActions.remove(previousStages));
+        if (tracked.isCancellation) return;
+
+        const notification = {
+            device: findAccountDevice(account, selectDevices(getState()) ?? []),
+            descriptor: account.descriptor,
+            symbol: account.symbol,
+            txid: tx.txid,
+        };
         dispatch(
-            notificationsActions.addToast({
-                type: toastType,
-                stage: 'confirmed',
-                device: findAccountDevice(account, selectDevices(getState()) ?? []),
-                descriptor: account.descriptor,
-                symbol: account.symbol,
-                txid: tx.txid,
-            }),
+            notificationsActions.addToast(
+                status === 'error'
+                    ? { type: 'tx-failed', ...notification }
+                    : { type: toastType, stage: 'confirmed', ...notification },
+            ),
         );
     };
 

@@ -9,6 +9,13 @@ export const toastMiddleware = createMiddleware((action, { next }) => {
         dismissToast(action.payload);
     }
 
+    if (notificationsActions.remove.match(action)) {
+        const entries = Array.isArray(action.payload) ? action.payload : [action.payload];
+        entries.forEach(entry => {
+            if (entry.context === 'toast') dismissToast(entry.id);
+        });
+    }
+
     if (notificationsActions.addToast.match(action)) {
         showToast(action.payload as NotificationEntry<TranslationKey>);
     }

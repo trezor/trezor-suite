@@ -31,7 +31,10 @@ import {
     earnTransactionsReducer,
     selectTrackedEarnTransaction,
 } from './earnTransactionsReducer';
-import { notifyEarnTransactionBroadcastThunk } from './earnTransactionsThunks';
+import {
+    handleEarnTransactionReplacementThunk,
+    notifyEarnTransactionBroadcastThunk,
+} from './earnTransactionsThunks';
 import { mockEarnTransactionsState, mockTrackedEarnTransaction } from '../../mocks';
 import { transactionsActions } from '../transactions/transactionsActions';
 import { prepareTransactionsReducer } from '../transactions/transactionsReducer';
@@ -197,20 +200,133 @@ describe('prepareEarnTransactionsMiddleware', () => {
         });
     });
 
-    it('untracks a failed transaction without a toast', () => {
-        const store = initStore([
-            mockTrackedEarnTransaction({ accountKey: account.key, txid: 'tx1', flow: 'claim' }),
-        ]);
+    it.each([
+        ['after the broadcast', true],
+        ['before the broadcast is reported', false],
+    ])('reports a failure seen %s once', (_, broadcastFirst) => {
+        const store = initStore();
+        const failed = transactionsActions.addTransaction({
+            account,
+            transactions: [createTransaction('tx1', { type: 'failed' })],
+        });
+        if (!broadcastFirst) store.dispatch(failed);
+        store.dispatch(
+            notifyEarnTransactionBroadcastThunk({
+                account,
+                txid: 'tx1',
+                flow: 'yield-deposit',
+            }),
+        );
+        store.dispatch(failed);
 
+        expect(selectNotifications(store.getState())).toEqual([
+            expect.objectContaining({ type: 'tx-failed', txid: 'tx1' }),
+        ]);
+        expect(store.getState().wallet.earnTransactions).toEqual({});
+    });
+
+    it.each([
+        ['desktop', false],
+        ['mobile', true],
+    ])('keeps the failure the account sync reported before the broadcast on %s', (_, native) => {
+        jest.mocked(isNative).mockReturnValue(native);
+        const store = initStore();
         store.dispatch(
             transactionsActions.addTransaction({
                 account,
                 transactions: [createTransaction('tx1', { type: 'failed' })],
             }),
         );
+        store.dispatch(
+            notificationsActions.addEvent({
+                type: 'tx-failed',
+                descriptor: account.descriptor,
+                symbol: account.symbol,
+                txid: 'tx1',
+            }),
+        );
+        store.dispatch(
+            notifyEarnTransactionBroadcastThunk({ account, txid: 'tx1', flow: 'stake' }),
+        );
 
-        expect(getToastPayloads(store)).toEqual([]);
-        expect(selectTrackedEarnTransaction(store.getState(), account.key, 'tx1')).toBeUndefined();
+        expect(selectNotifications(store.getState())).toEqual([
+            expect.objectContaining({ type: 'tx-failed', txid: 'tx1' }),
+        ]);
+    });
+
+    it.each([
+        { bump: false, winner: 'original' },
+        { bump: false, winner: 'cancel' },
+        { bump: true, winner: 'original' },
+        { bump: true, winner: 'bump' },
+        { bump: true, winner: 'cancel' },
+    ])('settles competing deposits when $winner wins (fee bump: $bump)', ({ bump, winner }) => {
+        const store = initStore();
+        const rbfTransaction = {
+            type: 'final' as const,
+            inputs: [],
+            outputs: [],
+            fee: '0',
+            totalSpent: '0',
+            feePerByte: '1',
+            bytes: 1,
+            outputsPermutation: [],
+        };
+        store.dispatch(
+            notifyEarnTransactionBroadcastThunk({
+                account,
+                txid: 'original',
+                flow: 'yield-deposit',
+            }),
+        );
+        if (bump) {
+            store.dispatch(
+                handleEarnTransactionReplacementThunk({
+                    account,
+                    txid: 'bump',
+                    precomposedTransaction: {
+                        ...rbfTransaction,
+                        rbfType: 'bump-fee',
+                        prevTxid: 'original',
+                        feeDifference: '1',
+                        useNativeRbf: false,
+                    },
+                }),
+            );
+        }
+        const pendingTxid = bump ? 'bump' : 'original';
+        store.dispatch(
+            handleEarnTransactionReplacementThunk({
+                account,
+                txid: 'cancel',
+                precomposedTransaction: {
+                    ...rbfTransaction,
+                    rbfType: 'cancel',
+                    prevTxid: pendingTxid,
+                },
+            }),
+        );
+        expect(selectNotifications(store.getState())).toEqual([
+            expect.objectContaining({ stage: bump ? 'sped-up' : 'pending', txid: pendingTxid }),
+        ]);
+        store.dispatch(
+            transactionsActions.addTransaction({
+                account,
+                transactions: [createTransaction(winner)],
+            }),
+        );
+        expect(store.getState().wallet.earnTransactions).toEqual({});
+        expect(selectNotifications(store.getState())).toEqual(
+            winner === 'cancel'
+                ? []
+                : [
+                      expect.objectContaining({
+                          type: 'tx-yield-deposit',
+                          stage: 'confirmed',
+                          txid: winner,
+                      }),
+                  ],
+        );
     });
 
     it('shows the toast only once when the same confirmed transaction is written again', () => {

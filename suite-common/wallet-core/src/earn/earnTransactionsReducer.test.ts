@@ -80,25 +80,19 @@ describe('earnTransactionsReducer', () => {
         expect(state).toEqual(mockEarnTransactionsState([{ ...stakeTx1, flow: 'claim' }]));
     });
 
-    it('keeps other tracked transactions when one is untracked', () => {
+    it('keeps unrelated transactions when a group settles', () => {
         const state = earnTransactionsReducer(
             mockEarnTransactionsState([stakeTx1, claimTx2, otherAccountTx1]),
-            earnTransactionsActions.untrackEarnTransaction({
-                accountKey: account.key,
-                txid: 'tx1',
-            }),
+            earnTransactionsActions.settleEarnTransaction([stakeTx1]),
         );
 
         expect(state).toEqual(mockEarnTransactionsState([claimTx2, otherAccountTx1]));
     });
 
-    it('ignores untracking of an unknown transaction', () => {
+    it('ignores settlement of an unknown transaction', () => {
         const state = earnTransactionsReducer(
             mockEarnTransactionsState([stakeTx1]),
-            earnTransactionsActions.untrackEarnTransaction({
-                accountKey: account.key,
-                txid: 'nope',
-            }),
+            earnTransactionsActions.settleEarnTransaction([claimTx2]),
         );
 
         expect(state).toEqual(mockEarnTransactionsState([stakeTx1]));

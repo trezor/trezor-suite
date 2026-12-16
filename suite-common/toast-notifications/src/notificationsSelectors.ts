@@ -21,23 +21,24 @@ export const selectTransactionNotifications = createMemoizedSelector(
 export const selectHasUnseenTransactionNotifications = (state: NotificationsRootState): boolean =>
     selectNotifications(state)?.some(n => !n.seen && isTransactionNotification(n)) ?? false;
 
-type EarnTransactionNotification = Extract<NotificationEntry, { stage: EarnTransactionStage }>;
-
-type EarnTransactionNotificationRef = Pick<
-    EarnTransactionNotification,
-    'descriptor' | 'symbol' | 'txid'
+type EarnTransactionNotification = Extract<
+    NotificationEntry,
+    { stage: EarnTransactionStage } | { type: 'tx-failed' }
 >;
+
+type EarnTransactionNotificationRef = Pick<EarnTransactionNotification, 'descriptor' | 'symbol'> &
+    ({ txid: string } | { txids: ReadonlySet<string> });
 
 export const selectEarnTransactionNotifications = (
     state: NotificationsRootState,
-    { descriptor, symbol, txid }: EarnTransactionNotificationRef,
+    ref: EarnTransactionNotificationRef,
 ): EarnTransactionNotification[] =>
     selectNotifications(state)?.filter(
         (notification): notification is EarnTransactionNotification =>
-            'stage' in notification &&
-            notification.txid === txid &&
-            notification.descriptor === descriptor &&
-            notification.symbol === symbol,
+            ('stage' in notification || notification.type === 'tx-failed') &&
+            notification.descriptor === ref.descriptor &&
+            notification.symbol === ref.symbol &&
+            ('txids' in ref ? ref.txids.has(notification.txid) : notification.txid === ref.txid),
     ) ?? [];
 
 export const selectIsEarnTransactionConfirmationNotified = (
@@ -45,7 +46,7 @@ export const selectIsEarnTransactionConfirmationNotified = (
     ref: EarnTransactionNotificationRef,
 ): boolean =>
     selectEarnTransactionNotifications(state, ref).some(
-        notification => notification.stage === 'confirmed',
+        notification => notification.type === 'tx-failed' || notification.stage === 'confirmed',
     );
 
 export const selectVisibleNotificationsByType = createMemoizedSelector(
