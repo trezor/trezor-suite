@@ -97,21 +97,7 @@ const createDeps = (
         solanaSignTransaction: mock<SolanaSignTransaction>(solanaSignTransaction),
     };
     const blockchain = {
-        getInfo: mock<TrezorBlockchainApi['getInfo']>(() =>
-            Promise.resolve(
-                ok({
-                    url: 'https://sol1.trezor.io/',
-                    name: 'Solana',
-                    shortcut: 'sol',
-                    testnet: false,
-                    version: '1',
-                    decimals: 9,
-                    blockHeight: 1_000_000,
-                    blockHash: 'hash',
-                    network: 'mainnet-beta',
-                }),
-            ),
-        ),
+        getInfo: mockNotExpected<TrezorBlockchainApi['getInfo']>('getInfo'),
         estimateFee: mockNotExpected<TrezorBlockchainApi['estimateFee']>('estimateFee'),
         pushTransaction: mockNotExpected<TrezorBlockchainApi['pushTransaction']>('pushTransaction'),
     };
@@ -120,6 +106,7 @@ const createDeps = (
         ...createMockDeps<SolanaKitDeps>({
             getTrezorConnect: () => connect,
             getTrezorBlockchain: () => blockchain,
+            getBlockchainUrl: () => 'https://sol1.trezor.io/',
         }),
         connect,
     };

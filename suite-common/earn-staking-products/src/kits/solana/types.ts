@@ -7,6 +7,7 @@ import {
 } from '@suite-common/earn-staking-common';
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import type solana from '@trezor/network-solana/runtime';
 import type {
     Connection,
@@ -24,7 +25,16 @@ export type SolanaKitBlockchainDep = GetTrezorBlockchainDep<
 
 export type SolanaKitConnectDep = GetTrezorConnectDep<'solanaSignTransaction'>;
 
-export type SolanaKitDeps = SolanaKitBlockchainDep & SolanaKitConnectDep;
+/** The URL of the backend the app syncs the network's accounts from; none while it is not connected. */
+export type GetBlockchainUrl = (symbol: NetworkSymbol) => string | undefined;
+
+export type GetBlockchainUrlDep = {
+    getBlockchainUrl: GetBlockchainUrl;
+};
+
+export type SolanaKitBackendDeps = SolanaKitBlockchainDep & GetBlockchainUrlDep;
+
+export type SolanaKitDeps = SolanaKitBackendDeps & SolanaKitConnectDep;
 
 /** The Solana runtime, loaded on first use so its RPC client stays out of the main bundle. */
 export type SolanaRuntime = Awaited<ReturnType<typeof solana>>;

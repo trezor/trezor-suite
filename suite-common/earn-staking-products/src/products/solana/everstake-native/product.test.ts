@@ -13,7 +13,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import type { TrezorBlockchainApi } from '@trezor/blockchain-core';
 import type { TrezorConnectCoreMethods } from '@trezor/connect-common';
-import { createMockDeps, mock } from '@trezor/dependency-injection';
+import { createMockDeps, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import {
     mockGetTrezorBlockchain,
@@ -82,26 +82,13 @@ const createDeps = () =>
         getStakingStats: () => Promise.resolve(stats),
         getTrezorConnect: mockGetTrezorConnect,
         getTrezorBlockchain: mockGetTrezorBlockchain,
+        getBlockchainUrl: null,
     });
 
 // A device and a backend answering every call of a stake, so the product runs end to end.
 const createScriptedDeps = () => {
     const blockchain = {
-        getInfo: mock<TrezorBlockchainApi['getInfo']>(() =>
-            Promise.resolve(
-                ok({
-                    url: 'https://sol1.trezor.io/',
-                    name: 'Solana',
-                    shortcut: 'sol',
-                    testnet: false,
-                    version: '1',
-                    decimals: 9,
-                    blockHeight: 1_000_000,
-                    blockHash: 'hash',
-                    network: 'mainnet-beta',
-                }),
-            ),
-        ),
+        getInfo: mockNotExpected<TrezorBlockchainApi['getInfo']>('getInfo'),
         estimateFee: mock<TrezorBlockchainApi['estimateFee']>(() =>
             Promise.resolve(
                 ok({
@@ -128,6 +115,7 @@ const createScriptedDeps = () => {
             getStakingStats: () => Promise.resolve(stats),
             getTrezorConnect: () => connect,
             getTrezorBlockchain: () => blockchain,
+            getBlockchainUrl: () => 'https://sol1.trezor.io/',
         }),
         blockchain,
         connect,

@@ -8,7 +8,7 @@ import type {
 
 import { type CreateSolanaStepBuildParams, createSolanaStepBuild } from './build';
 import { composeSolanaTransaction } from '../../../kits/solana/compose';
-import { type SolanaKitBlockchainDep, parseSolanaUnsignedTx } from '../../../kits/solana/types';
+import { type SolanaKitBackendDeps, parseSolanaUnsignedTx } from '../../../kits/solana/types';
 import { withMaxStakeAmounts } from '../../../utils/getMaxStakeAmount';
 import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
 import { type SolanaStepPayload, parseSolanaStepPayload } from '../types';
@@ -32,7 +32,7 @@ export const composeSolanaEverstakeNativeStep = async (
         sdkSource,
         limits,
     }: ComposeSolanaEverstakeNativeStepParams,
-    deps: SolanaKitBlockchainDep,
+    deps: SolanaKitBackendDeps,
 ): Promise<ComposedStakingStep> => {
     const payload = parseSolanaStepPayload(step);
 

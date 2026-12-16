@@ -63,7 +63,7 @@ import {
 } from '@suite-common/wallet-types/mocks';
 import type { GetTrezorBlockchain } from '@trezor/blockchain-core';
 import type { GetTrezorConnect } from '@trezor/connect';
-import { mock } from '@trezor/dependency-injection';
+import { mock, mockNotExpected } from '@trezor/dependency-injection';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_BLOCKHASH_VALIDITY_BLOCKS } from '@trezor/network-solana/constants';
 import type * as solanaRuntime from '@trezor/network-solana/runtime';
@@ -145,21 +145,7 @@ const transactionsReducer = (
 const createStore = () => {
     const recorder = createSolanaStakingGoldenRecorder();
     const blockchain = {
-        getInfo: mock<StakingBlockchain['getInfo']>(() =>
-            Promise.resolve(
-                ok({
-                    url: MOCK_SOLANA_STAKING_GOLDEN_BACKEND.url,
-                    name: 'Solana',
-                    shortcut: 'sol',
-                    testnet: false,
-                    version: '1',
-                    decimals: 9,
-                    blockHeight: MOCK_SOLANA_STAKING_GOLDEN_BACKEND.blockHeight,
-                    blockHash: MOCK_SOLANA_STAKING_GOLDEN_RPC.blockhash,
-                    network: 'mainnet-beta',
-                }),
-            ),
-        ),
+        getInfo: mockNotExpected<StakingBlockchain['getInfo']>('getInfo'),
         estimateFee: mock<StakingBlockchain['estimateFee']>(
             recorder.record(
                 'estimateFee',
@@ -198,6 +184,7 @@ const createStore = () => {
         queryClient,
         getTrezorConnect: (): StakingConnect => connect,
         getTrezorBlockchain: (): StakingBlockchain => blockchain,
+        getBlockchainUrl: () => MOCK_SOLANA_STAKING_GOLDEN_BACKEND.url,
         platform: 'desktop',
         errorReporter: mockStakingErrorReporter(),
     };

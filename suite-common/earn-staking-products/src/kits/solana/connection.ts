@@ -8,7 +8,7 @@ import { getSuiteVersion } from '@trezor/env-utils';
 import solana from '@trezor/network-solana/runtime';
 import type { Connection } from '@trezor/network-solana/types';
 
-import { type SolanaKitBlockchainDep, type SolanaRuntime } from './types';
+import { type SolanaKitBackendDeps, type SolanaRuntime } from './types';
 
 export const loadSolanaRuntime = (): Promise<SolanaRuntime> => solana();
 
@@ -19,17 +19,32 @@ export type GetSolanaConnectionParams = {
     runtime: SolanaRuntime;
 };
 
-// The RPC client the runtime builders read the chain through, on the backend the account is
-// synced from: the one the blockchain client holds for the network.
-export const getSolanaConnection = async (
-    { account, runtime }: GetSolanaConnectionParams,
-    deps: SolanaKitBlockchainDep,
-): Promise<Connection> => {
+const getSolanaBackendUrl = async (
+    account: StakingAccount,
+    deps: SolanaKitBackendDeps,
+): Promise<string> => {
+    const connectedUrl = deps.getBlockchainUrl(account.symbol);
+
+    if (connectedUrl !== undefined && connectedUrl !== '') {
+        return connectedUrl;
+    }
+
     const info = await deps.getTrezorBlockchain().getInfo({ coin: asCoinSymbol(account.symbol) });
 
-    if (!info.success || info.payload.url === '') {
+    return info.success ? info.payload.url : '';
+};
+
+// The RPC client the runtime builders read the chain through, on the backend the account is
+// synced from.
+export const getSolanaConnection = async (
+    { account, runtime }: GetSolanaConnectionParams,
+    deps: SolanaKitBackendDeps,
+): Promise<Connection> => {
+    const url = await getSolanaBackendUrl(account, deps);
+
+    if (url === '') {
         throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.backendUnavailable);
     }
 
-    return runtime.selectSolanaConnection(info.payload.url, getSolanaStakingUserAgent());
+    return runtime.selectSolanaConnection(url, getSolanaStakingUserAgent());
 };

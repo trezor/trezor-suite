@@ -22,6 +22,7 @@ import { getSolanaDisplaySymbol } from './network';
 import {
     type SolanaBuiltTransaction,
     type SolanaComposedFee,
+    type SolanaKitBackendDeps,
     type SolanaKitBlockchainDep,
     type SolanaRuntime,
     type SolanaStakingBuild,
@@ -228,7 +229,7 @@ const toUnestimatedStep = ({
 
 export const composeSolanaTransaction = async (
     { account, build, outputs, spentFromBalance }: ComposeSolanaTransactionParams,
-    deps: SolanaKitBlockchainDep,
+    deps: SolanaKitBackendDeps,
 ): Promise<ComposedStakingStep> => {
     const runtime = await loadSolanaRuntime();
     const connection = await getSolanaConnection({ account, runtime }, deps);

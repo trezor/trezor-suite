@@ -19,6 +19,7 @@ import { createTaggedSentryReporter } from '@suite-common/sentry';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
+import { selectBlockchainUrlBySymbol } from '@suite-common/wallet-core';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -117,6 +118,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             queryClient,
             getTrezorConnect: deps.getTrezorConnect,
             getTrezorBlockchain: () => TrezorBlockchain,
+            getBlockchainUrl: toGetter(deps.getState, selectBlockchainUrlBySymbol),
             platform: 'mobile',
             errorReporter: createTaggedSentryReporter(),
         }),

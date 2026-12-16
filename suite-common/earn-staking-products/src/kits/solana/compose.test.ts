@@ -19,7 +19,7 @@ import { err, ok } from '@trezor/type-utils';
 
 import { composeSolanaTransaction } from './compose';
 import {
-    type SolanaKitBlockchainDep,
+    type SolanaKitBackendDeps,
     type SolanaStakingBuild,
     type SolanaStakingBuildParams,
 } from './types';
@@ -99,27 +99,16 @@ const createDeps = (
         ),
 ) => {
     const blockchain = {
-        getInfo: mock<TrezorBlockchainApi['getInfo']>(() =>
-            Promise.resolve(
-                ok({
-                    url: 'https://sol1.trezor.io/',
-                    name: 'Solana',
-                    shortcut: 'sol',
-                    testnet: false,
-                    version: '1',
-                    decimals: 9,
-                    blockHeight: 1_000_000,
-                    blockHash: 'hash',
-                    network: 'mainnet-beta',
-                }),
-            ),
-        ),
+        getInfo: mockNotExpected<TrezorBlockchainApi['getInfo']>('getInfo'),
         estimateFee: mock<EstimateFee>(estimateFee),
         pushTransaction: mockNotExpected<TrezorBlockchainApi['pushTransaction']>('pushTransaction'),
     };
 
     return {
-        ...createMockDeps<SolanaKitBlockchainDep>({ getTrezorBlockchain: () => blockchain }),
+        ...createMockDeps<SolanaKitBackendDeps>({
+            getTrezorBlockchain: () => blockchain,
+            getBlockchainUrl: () => 'https://sol1.trezor.io/',
+        }),
         blockchain,
     };
 };
