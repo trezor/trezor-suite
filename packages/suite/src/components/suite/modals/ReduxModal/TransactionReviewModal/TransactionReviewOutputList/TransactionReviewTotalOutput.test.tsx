@@ -2,6 +2,7 @@ import '@suite-common/test-utils/globalOverrides';
 
 import { screen, within } from '@testing-library/react';
 
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type FormState, type FormStateTrading } from '@suite-common/wallet-types';
@@ -58,10 +59,15 @@ const buildFormState = (trading?: FormStateTrading): FormState => ({
     trading,
 });
 
-const renderTotalOutput = (symbol: NetworkSymbol, trading?: FormStateTrading) => {
+const renderTotalOutput = (
+    symbol: NetworkSymbol,
+    trading?: FormStateTrading,
+    isDiscreet = false,
+) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: {
             ...mockInitialAppState,
+            discreetMode: { isActive: isDiscreet },
             device: { ...mockInitialAppState.device, selectedDevice: device },
         },
     });
@@ -102,5 +108,17 @@ describe('TransactionReviewTotalOutput', () => {
 
         expect(screen.getByTestId('@modal/output-total')).toBeInTheDocument();
         expect(feeHeadline()).toHaveTextContent(/^Including fee$/);
+    });
+
+    it('masks the maximum fee in discreet mode for a swap', () => {
+        renderTotalOutput(
+            asNetworkSymbol('eth'),
+            { activeSection: 'exchange', isSlip24Active: true },
+            true,
+        );
+
+        expect(
+            within(screen.getByTestId('@modal/output-fee')).getByTestId('@modal/crypto-amount'),
+        ).toHaveTextContent(maskedAmount);
     });
 });

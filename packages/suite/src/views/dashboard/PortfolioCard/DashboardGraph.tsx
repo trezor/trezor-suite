@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { getUnixTime } from 'date-fns';
 import styled from 'styled-components';
 
-import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import { calcTicks, calcTicksFromData } from '@suite-common/suite-utils';
@@ -17,6 +16,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
 
 import { updateGraphDataThunk } from '#src/actions/wallet/graphActions';
+import { GraphPlaceholder } from '#src/components/suite/graph/GraphPlaceholder';
 import { TransactionsGraphLoader } from '#src/components/suite/graph/TransactionsGraph/TransactionsGraphLoader';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
@@ -35,16 +35,11 @@ const Wrapper = styled.div`
     flex-direction: column;
 `;
 
-const GraphWrapper = styled(HiddenPlaceholder)`
-    display: flex;
-    flex: 1 1 auto;
-    height: 320px;
-`;
-
 const ErrorMessage = styled.div`
     display: flex;
     flex-direction: column;
     width: 100%;
+    height: 320px;
     padding: 20px;
     align-items: center;
     justify-content: center;
@@ -127,20 +122,20 @@ export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
 
     return (
         <Wrapper data-testid="@dashboard/graph">
-            <GraphWrapper>
-                {allFailed ? (
-                    <ErrorMessage>
-                        <Translation id="TR_COULD_NOT_RETRIEVE_DATA" />
-                        <Button
-                            onClick={onRefresh}
-                            iconLeft={RepeatIcon}
-                            intent="neutral"
-                            priority="secondary"
-                        >
-                            <Translation id="TR_RETRY" />
-                        </Button>
-                    </ErrorMessage>
-                ) : (
+            {allFailed ? (
+                <ErrorMessage>
+                    <Translation id="TR_COULD_NOT_RETRIEVE_DATA" />
+                    <Button
+                        onClick={onRefresh}
+                        iconLeft={RepeatIcon}
+                        intent="neutral"
+                        priority="secondary"
+                    >
+                        <Translation id="TR_RETRY" />
+                    </Button>
+                </ErrorMessage>
+            ) : (
+                <GraphPlaceholder>
                     <Box width="100%" height="100%">
                         <TransactionsGraphLoader
                             variant="all-assets"
@@ -156,8 +151,8 @@ export const DashboardGraph = memo(({ accounts }: DashboardGraphProps) => {
                             balanceValueFn={balanceValueFn}
                         />
                     </Box>
-                )}
-            </GraphWrapper>
+                </GraphPlaceholder>
+            )}
         </Wrapper>
     );
 });

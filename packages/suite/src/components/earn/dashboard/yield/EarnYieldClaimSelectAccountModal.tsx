@@ -25,6 +25,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { EarnYieldClaimRewardAmount } from './EarnYieldClaimRewardAmount';
 import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 const getRewardTokenAmounts = ({ rewards }: YieldAccountRewards) => {
@@ -47,19 +48,21 @@ const getRewardTokenAmounts = ({ rewards }: YieldAccountRewards) => {
         });
     }
 
-    return [...tokenAmounts.values()].map(({ amount, decimals, symbol }) => ({
-        amount: subunitsToUnits({ value: asAmountSubunit(amount), decimals }).toString(),
-        decimals,
-        symbol: toTokenSymbol(symbol),
-    }));
+    return [...tokenAmounts.values()].map(({ amount, decimals, symbol }) => {
+        const value = subunitsToUnits({ value: asAmountSubunit(amount), decimals }).toFixed();
+
+        return {
+            value,
+            symbol: toTokenSymbol(symbol),
+            decimals,
+            compact: getCompactAmount({
+                value,
+                maximumSignificantDigits: 4,
+                minimumDisplayedValue: '0.0001',
+            }),
+        };
+    });
 };
-
-type RewardTokenAmount = ReturnType<typeof getRewardTokenAmounts>[number];
-
-const COMPACT_REWARD_AMOUNT_OPTIONS = {
-    maximumSignificantDigits: 4,
-    minimumDisplayedValue: '0.0001',
-} as const;
 
 const RewardAmountsText = styled.span`
     ${typography['body-xs']}
@@ -72,59 +75,42 @@ const RewardAmountsText = styled.span`
 `;
 
 type RewardTokenAmountsProps = {
-    rewardTokenAmounts: RewardTokenAmount[];
+    rewardTokenAmounts: ReturnType<typeof getRewardTokenAmounts>;
 };
 
 const RewardTokenAmounts = ({ rewardTokenAmounts }: RewardTokenAmountsProps) => {
-    const { CryptoAmountFormatter } = useFormatters();
-
-    const formatAmount = ({ amount, decimals, symbol }: RewardTokenAmount, isCompact: boolean) => {
-        const compactAmount = isCompact
-            ? getCompactAmount({ value: amount, ...COMPACT_REWARD_AMOUNT_OPTIONS })
-            : null;
-
-        const formattedAmount = CryptoAmountFormatter.format(compactAmount?.value ?? amount, {
-            symbol,
-            isBalance: true,
-            maxDisplayedDecimals: decimals,
-            isEllipsisAppended: false,
-        });
-
-        return compactAmount?.isLessThanMinimum ? `<${formattedAmount}` : formattedAmount;
-    };
-
-    const compactRewardAmounts = rewardTokenAmounts
-        .map(rewardTokenAmount => formatAmount(rewardTokenAmount, true))
-        .join('\n');
-
-    const fullRewardAmounts = rewardTokenAmounts
-        .map(rewardTokenAmount => formatAmount(rewardTokenAmount, false))
-        .join('\n');
+    const hasRoundedAmount = rewardTokenAmounts.some(
+        ({ value, compact }) => compact.value !== value,
+    );
 
     return (
         <Tooltip
             as="span"
             display="inline-flex"
-            isActive={compactRewardAmounts !== fullRewardAmounts}
+            isActive={hasRoundedAmount}
             content={
                 <Column>
-                    {rewardTokenAmounts.map(rewardTokenAmount => (
-                        <HiddenPlaceholder
-                            key={`${rewardTokenAmount.amount} ${rewardTokenAmount.symbol}`}
-                        >
-                            {formatAmount(rewardTokenAmount, false)}
+                    {rewardTokenAmounts.map(({ value, symbol, decimals }) => (
+                        <HiddenPlaceholder key={`${value} ${symbol}`}>
+                            <EarnYieldClaimRewardAmount
+                                value={value}
+                                symbol={symbol}
+                                decimals={decimals}
+                            />
                         </HiddenPlaceholder>
                     ))}
                 </Column>
             }
         >
             <Column data-testid="@earn/claim-select-account/reward-amounts">
-                {rewardTokenAmounts.map(rewardTokenAmount => (
-                    <RewardAmountsText
-                        key={`${rewardTokenAmount.amount} ${rewardTokenAmount.symbol}`}
-                    >
+                {rewardTokenAmounts.map(({ value, compact, symbol, decimals }) => (
+                    <RewardAmountsText key={`${value} ${symbol}`}>
                         <HiddenPlaceholder>
-                            {formatAmount(rewardTokenAmount, true)}
+                            <EarnYieldClaimRewardAmount
+                                {...compact}
+                                symbol={symbol}
+                                decimals={decimals}
+                            />
                         </HiddenPlaceholder>
                     </RewardAmountsText>
                 ))}
@@ -239,9 +225,9 @@ export const EarnYieldClaimSelectAccountModal = ({
                                         >
                                             {!accountRewards.isTotalClaimableFiatAmountComplete &&
                                                 '≈ '}
-                                            {BaseCurrencyAmountFormatter.format(
-                                                accountRewards.totalClaimableFiatAmount,
-                                            )}
+                                            <BaseCurrencyAmountFormatter
+                                                value={accountRewards.totalClaimableFiatAmount}
+                                            />
                                         </Text>
                                     </HiddenPlaceholder>
                                 </Tooltip>

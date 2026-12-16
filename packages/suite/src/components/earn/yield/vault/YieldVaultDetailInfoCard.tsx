@@ -1,13 +1,14 @@
 import { useSelector } from 'react-redux';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { toTokenSymbol } from '@suite-common/tokens';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { Column, Row, Text } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
+import { YieldVaultRewardsAmount } from './YieldVaultRewardsAmount';
 import { useYieldVaultDetail } from './useYieldVaultDetail';
 import { EarnPositionInfoCard } from '../../common/position/EarnPositionInfoCard';
 import { EarnYieldApyTooltip } from '../../dashboard/yield/EarnYieldApyTooltip';
@@ -17,7 +18,6 @@ import { isEarnProviderId } from '../../providers/providerMetadata';
 export const YieldVaultDetailInfoCard = () => {
     const baseCurrency = useSelector(selectBaseCurrency);
     const { BaseCurrencyAmountFormatter, CryptoAmountFormatter } = useFormatters();
-    const { translationString } = useTranslation();
 
     const {
         account,
@@ -28,31 +28,6 @@ export const YieldVaultDetailInfoCard = () => {
         positionInUnderlying,
         hasPositionInUnderlying,
     } = useYieldVaultDetail();
-
-    const formattedYearlyRewards = CryptoAmountFormatter.format(yearlyRewards.crypto, {
-        symbol: toTokenSymbol(underlyingToken.symbol),
-        isBalance: true,
-        withSymbol: true,
-        formatStyle: 'compact-balance',
-        tokenDecimals: underlyingToken.decimals,
-    });
-
-    const formattedYearlyRewardsWithBonus = yearlyRewards.bonus.reduce(
-        (rewards, { token: bonusToken, crypto }) =>
-            crypto === null
-                ? rewards
-                : translationString('TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS', {
-                      rewards,
-                      bonusRewards: CryptoAmountFormatter.format(crypto, {
-                          symbol: bonusToken.symbol,
-                          isBalance: true,
-                          withSymbol: true,
-                          formatStyle: 'compact-balance',
-                          tokenDecimals: bonusToken.decimals,
-                      }),
-                  }),
-        formattedYearlyRewards,
-    );
 
     return (
         <EarnPositionInfoCard
@@ -82,25 +57,25 @@ export const YieldVaultDetailInfoCard = () => {
                             ) : (
                                 <Column alignItems="flex-end" gap={0}>
                                     {yearlyRewards.fiat !== null && (
-                                        <HiddenPlaceholder>
-                                            <Text typographyStyle="body-sm-strong">
+                                        <Text typographyStyle="body-sm-strong">
+                                            <HiddenPlaceholder>
                                                 <BaseCurrencyAmountFormatter
                                                     currency={baseCurrency.toUpperCase()}
                                                     value={yearlyRewards.fiat}
                                                 />
-                                            </Text>
-                                        </HiddenPlaceholder>
+                                            </HiddenPlaceholder>
+                                        </Text>
                                     )}
 
-                                    <HiddenPlaceholder>
-                                        <Text
-                                            typographyStyle="body-xs"
-                                            intent="neutral"
-                                            priority="secondary"
-                                        >
-                                            {formattedYearlyRewardsWithBonus}
-                                        </Text>
-                                    </HiddenPlaceholder>
+                                    <Text
+                                        typographyStyle="body-xs"
+                                        intent="neutral"
+                                        priority="secondary"
+                                    >
+                                        <HiddenPlaceholder>
+                                            <YieldVaultRewardsAmount rewards={yearlyRewards} />
+                                        </HiddenPlaceholder>
+                                    </Text>
                                 </Column>
                             )}
                         </>

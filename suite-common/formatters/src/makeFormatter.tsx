@@ -1,6 +1,6 @@
-import { type JSX } from 'react';
+import { type JSX, useContext } from 'react';
 
-import { useShouldRedactNumbers } from '@suite-common/discreet-mode';
+import { DISCREET_PLACEHOLDER, RedactNumbersContext } from '@suite-common/discreet-mode';
 
 export type DataContext = Record<string, unknown>;
 
@@ -47,9 +47,24 @@ export const makeFormatter = <TInput, TOutput, TDataContext extends DataContext 
     format: FormatDefinition<TInput, TOutput, TDataContext>,
     displayName = 'Formatter',
 ): Formatter<TInput, TOutput, TDataContext> => {
-    const FormatterComponent: Formatter<TInput, TOutput, TDataContext> = props => (
-        <>{format(props.value, props, useShouldRedactNumbers({ strict: false }))}</>
-    );
+    const FormatterComponent: Formatter<TInput, TOutput, TDataContext> = props => {
+        const context = useContext(RedactNumbersContext);
+        const result = format(props.value, props, context?.shouldRedactNumbers ?? false);
+        const AmountMask = context?.AmountMask;
+
+        if (
+            context?.shouldRedactNumbers &&
+            AmountMask &&
+            typeof result === 'string' &&
+            result.includes(DISCREET_PLACEHOLDER)
+        ) {
+            return (
+                <AmountMask getValue={() => String(format(props.value, props))} template={result} />
+            );
+        }
+
+        return <>{result}</>;
+    };
     FormatterComponent.displayName = displayName;
 
     FormatterComponent.format = (value, dataContext = {}) => format(value, dataContext);

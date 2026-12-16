@@ -1,7 +1,7 @@
 import { memo } from 'react';
 
 import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
-import { Translation } from '@suite/intl';
+import { useTranslation } from '@suite/intl';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { Badge, IconCircle, Link, type Padding, Row, Text } from '@trezor/components';
 import { PictureFrameIcon } from '@trezor/icons';
@@ -21,7 +21,7 @@ export const NftItemRow = memo(
     ({ assetKey, item: { id, amount, explorerUrl } }: NftItemRowProps) => {
         const itemId = (
             <HiddenPlaceholder>
-                #<RedactNumericalValue value={id} />
+                #<RedactNumericalValue wholeValue value={id} />
             </HiddenPlaceholder>
         );
 
@@ -58,12 +58,16 @@ type NftMoreItemsRowProps = {
     count: number;
 };
 
-export const NftMoreItemsRow = ({ count }: NftMoreItemsRowProps) => (
-    <Row padding={NFT_ROW_PADDING}>
-        <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-            <HiddenPlaceholder>
-                <Translation id="TR_HOME_ASSET_NFT_MORE_ITEMS" values={{ count }} />
-            </HiddenPlaceholder>
-        </Text>
-    </Row>
-);
+export const NftMoreItemsRow = ({ count }: NftMoreItemsRowProps) => {
+    const { translationString } = useTranslation();
+
+    return (
+        <Row padding={NFT_ROW_PADDING}>
+            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                <HiddenPlaceholder>
+                    {translationString('TR_HOME_ASSET_NFT_MORE_ITEMS', { count })}
+                </HiddenPlaceholder>
+            </Text>
+        </Row>
+    );
+};

@@ -224,7 +224,7 @@ const NftsRow = ({
                     >
                         <Table.Cell colSpan={2}>
                             <Text typographyStyle="body-sm">
-                                <HiddenPlaceholder>
+                                <HiddenPlaceholder hideContent>
                                     <Row gap={8}>
                                         <IconCircle
                                             icon={PictureFrameIcon}
@@ -255,7 +255,7 @@ const NftsRow = ({
                     >
                         <Table.Cell colSpan={2}>
                             <Text typographyStyle="body-sm">
-                                <HiddenPlaceholder>
+                                <HiddenPlaceholder hideContent>
                                     <Row gap={8}>
                                         <IconCircle
                                             icon={PictureFrameIcon}

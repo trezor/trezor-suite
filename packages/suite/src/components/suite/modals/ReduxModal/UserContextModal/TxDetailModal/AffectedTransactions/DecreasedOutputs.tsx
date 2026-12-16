@@ -182,7 +182,7 @@ export const DecreasedOutputs = () => {
                                         >
                                             <Translation id="TR_RECIPIENT_ADDRESS" />
                                         </Text>
-                                        <HiddenPlaceholder>
+                                        <HiddenPlaceholder hideContent>
                                             <Address value={output.address} isTruncated />
                                         </HiddenPlaceholder>
                                     </Column>

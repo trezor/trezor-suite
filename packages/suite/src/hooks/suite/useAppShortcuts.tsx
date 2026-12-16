@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { selectSelectedAccount } from '@suite/account';
 import { useToggleDebugMode } from '@suite/debug';
 import { injectDesktopApi } from '@suite/desktop-app-api';
+import { useDiscreetModeToggle } from '@suite/discreet-mode';
 import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import {
@@ -14,7 +15,6 @@ import {
 } from '@suite/router';
 import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
-import { useDiscreetMode } from '@suite-common/discreet-mode';
 import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -55,7 +55,7 @@ export const useAppShortcuts = () => {
     const isOnboardingRoute = useSelector(selectRouterApp) === 'onboarding';
     const isOnboardingSettings = useSelector(selectIsOnboardingSettings);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
-    const { isDiscreetMode, setIsDiscreetMode } = useDiscreetMode();
+    const { toggleDiscreetMode } = useDiscreetModeToggle();
     const toggleDebugMode = useToggleDebugMode();
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -156,7 +156,7 @@ export const useAppShortcuts = () => {
         // press ALT + H to toggle balances visibility (discreet mode)
         if (altOnly && e.code === KEYBOARD_CODE.KEY_H) {
             e.preventDefault();
-            setIsDiscreetMode(!isDiscreetMode);
+            toggleDiscreetMode();
         }
 
         // press ALT + L to lock the app with biometric auth (desktop only)

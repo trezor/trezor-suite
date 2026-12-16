@@ -1,5 +1,6 @@
 import { Sign } from '@suite/amount';
-import { redactNumericalSubstring, useShouldRedactNumbers } from '@suite-common/discreet-mode';
+import { RedactNumericalValue } from '@suite/discreet-mode';
+import { useShouldRedactNumbers } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Row, Text } from '@trezor/components';
@@ -33,9 +34,11 @@ export const FiatChangeAmount = ({
         <Row data-testid={dataTestId} gap={0} alignItems="center">
             {!change.isZero() && <Sign value={change} />}
             <Text typographyStyle="body-md">
-                {shouldRedactNumbers && changed !== null
-                    ? redactNumericalSubstring(changed)
-                    : changed}
+                {shouldRedactNumbers && changed !== null ? (
+                    <RedactNumericalValue value={changed} />
+                ) : (
+                    changed
+                )}
             </Text>
         </Row>
     );

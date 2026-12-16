@@ -3,8 +3,10 @@ import '@suite-common/test-utils/globalOverrides';
 import { screen } from '@testing-library/react';
 import { type CryptoId } from 'invity-api';
 
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type FormStateTradingCryptoCurrency } from '@suite-common/wallet-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -35,9 +37,12 @@ const cryptoReceive: FormStateTradingCryptoCurrency = {
     amount: '0.5',
 };
 
-const renderAssets = (receive: TransactionReviewOutputAssetsProps['receive']) => {
+const renderAssets = (
+    receive: TransactionReviewOutputAssetsProps['receive'],
+    isDiscreet = false,
+) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
-        preloadedState: mockInitialAppState,
+        preloadedState: { ...mockInitialAppState, discreetMode: { isActive: isDiscreet } },
     });
 
     renderWithProviders(
@@ -48,6 +53,7 @@ const renderAssets = (receive: TransactionReviewOutputAssetsProps['receive']) =>
             send={send}
             receive={receive}
         />,
+        { queryClient: mockTradingQueryClient({ infoCatalog: mockTradingInfoCatalog() }) },
     );
 };
 
@@ -67,5 +73,16 @@ describe('TransactionReviewOutputAssets', () => {
 
         expect(screen.getByTestId('@modal/assets/receive/crypto')).toHaveTextContent('0.5 ETH');
         expect(screen.queryByTestId('@modal/assets/receive/label')).not.toBeInTheDocument();
+    });
+
+    it('masks both swap amounts while preserving the tickers', () => {
+        renderAssets(cryptoReceive, true);
+
+        expect(screen.getByTestId('@modal/assets/send/crypto')).toHaveTextContent(
+            new RegExp(`^-\\s*${maskedAmount.source} BTC$`, 'u'),
+        );
+        expect(screen.getByTestId('@modal/assets/receive/crypto')).toHaveTextContent(
+            new RegExp(`^[+]\\s*${maskedAmount.source} ETH$`, 'u'),
+        );
     });
 });

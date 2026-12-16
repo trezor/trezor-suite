@@ -4,11 +4,11 @@ import { type StakingAmount } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 
+import { CompactCryptoAmount } from '#src/components/earn/common/CompactCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StakingPositionDetailMinimumBalanceRow } from './StakingPositionDetailMinimumBalanceRow';
 import { StakingPositionDetailOfferRow } from './StakingPositionDetailOfferRow';
-import { useFormatCompactAmount } from './useFormatCompactAmount';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 import { useStakingPositionEarnMore } from './useStakingPositionEarnMore';
 
@@ -22,7 +22,6 @@ export const StakingPositionDetailEarnMore = () => {
 
     const { symbol } = account;
     const { limits } = descriptor;
-    const formatAmount = useFormatCompactAmount(symbol);
 
     // A limit reads exactly, where a balance reads compact: 1.02 SOL must not round to 1.
     const formatLimit = (amount: StakingAmount) =>
@@ -82,7 +81,9 @@ export const StakingPositionDetailEarnMore = () => {
             description={
                 <Translation
                     id="TR_EARN_STAKING_DETAIL_EARN_MORE_AVAILABLE"
-                    values={{ amount: formatAmount(stakeableBalance) }}
+                    values={{
+                        amount: <CompactCryptoAmount value={stakeableBalance} symbol={symbol} />,
+                    }}
                 />
             }
             value={
@@ -93,7 +94,7 @@ export const StakingPositionDetailEarnMore = () => {
                                 ? 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR'
                                 : 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR'
                         }
-                        values={{ amount: BaseCurrencyAmountFormatter.format(fiatAmount) }}
+                        values={{ amount: <BaseCurrencyAmountFormatter value={fiatAmount} /> }}
                     />
                 )
             }
@@ -101,10 +102,12 @@ export const StakingPositionDetailEarnMore = () => {
                 isEarningMore ? (
                     <Translation
                         id="TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO"
-                        values={{ amount: formatAmount(yearlyRewards) }}
+                        values={{
+                            amount: <CompactCryptoAmount value={yearlyRewards} symbol={symbol} />,
+                        }}
                     />
                 ) : (
-                    formatAmount(yearlyRewards)
+                    <CompactCryptoAmount value={yearlyRewards} symbol={symbol} />
                 )
             }
         />

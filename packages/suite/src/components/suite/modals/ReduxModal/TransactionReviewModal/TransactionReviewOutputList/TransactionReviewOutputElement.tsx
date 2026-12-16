@@ -100,12 +100,22 @@ type ValueProps = {
     type: OutputElementLine['type'];
     symbol: NetworkSymbol;
     isFiatVisible: boolean;
+    isSwap: boolean;
     state: TransactionReviewOutputElementProps['state'];
     token?: TokenInfo;
     isChunked?: boolean;
 };
 
-const Value = ({ value, type, symbol, token, isFiatVisible, state, isChunked }: ValueProps) => {
+const Value = ({
+    value,
+    type,
+    symbol,
+    token,
+    isFiatVisible,
+    isSwap,
+    state,
+    isChunked,
+}: ValueProps) => {
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
 
     switch (type) {
@@ -132,7 +142,7 @@ const Value = ({ value, type, symbol, token, isFiatVisible, state, isChunked }: 
                 <Column alignItems="flex-end">
                     <FormattedCryptoAmount
                         data-testid="@modal/crypto-amount"
-                        disableHiddenPlaceholder
+                        disableHiddenPlaceholder={!isSwap}
                         value={formattedValue}
                         networkSymbol={symbol}
                         contractAddress={token?.contract}
@@ -145,7 +155,7 @@ const Value = ({ value, type, symbol, token, isFiatVisible, state, isChunked }: 
                             data-testid="@modal/fiat-amount"
                         >
                             <BaseCurrencyValue
-                                disableHiddenPlaceholder
+                                disableHiddenPlaceholder={!isSwap}
                                 amount={formattedValue}
                                 tokenAddress={token?.contract as TokenAddress}
                                 symbol={symbol}
@@ -177,12 +187,14 @@ export type TransactionReviewOutputElementProps = {
     account: Pick<Account, 'networkType' | 'symbol' | 'tokens'>;
     state: TransactionReviewOutputState;
     fiatVisible?: boolean;
+    isSwap?: boolean;
 };
 
 export const TransactionReviewOutputElement = ({
     title,
     lines,
     fiatVisible = false,
+    isSwap = false,
     account,
     state,
 }: TransactionReviewOutputElementProps) => {
@@ -213,6 +225,7 @@ export const TransactionReviewOutputElement = ({
                             symbol={symbol}
                             token={line.token}
                             isFiatVisible={fiatVisible}
+                            isSwap={isSwap}
                             state={state}
                             isChunked={line.isChunked}
                         />

@@ -48,7 +48,7 @@ export const DropdownRow = ({
                 </IconWrapper>
             )}
             {nftName ? (
-                <HiddenPlaceholder>
+                <HiddenPlaceholder hideContent>
                     <Row gap={8}>
                         <Text textWrap="nowrap">{nftName}</Text>
                         {nftItemsCount && <Badge size="small">{nftItemsCount}</Badge>}

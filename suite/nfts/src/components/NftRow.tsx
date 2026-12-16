@@ -1,7 +1,7 @@
 import { shallowEqual, useSelector } from 'react-redux';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { Translation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -57,6 +57,7 @@ export const NftRow = ({
     const explorerUrl = useSelector((state: NftState) =>
         selectNftCollectionExplorerUrl(state, assetKey, isHidden, accountKey),
     );
+    const { translationString } = useTranslation();
     const { NetworkNameFormatter } = useFormatters();
 
     if (collection === undefined) {
@@ -97,10 +98,7 @@ export const NftRow = ({
                         textWrap="nowrap"
                     >
                         <HiddenPlaceholder>
-                            <Translation
-                                id="TR_HOME_ASSET_NFT_ITEMS"
-                                values={{ count: itemCount }}
-                            />
+                            {translationString('TR_HOME_ASSET_NFT_ITEMS', { count: itemCount })}
                         </HiddenPlaceholder>
                     </Text>
                 </Row>

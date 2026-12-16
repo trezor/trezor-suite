@@ -31,7 +31,7 @@ export const AffectedTransactionItem = ({ tx, isAccountOwned }: AffectedTransact
             {tx.blockTime && <FormattedDate value={new Date(tx.blockTime * 1000)} date time />}
 
             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                <HiddenPlaceholder>
+                <HiddenPlaceholder hideContent>
                     <Address value={tx.txid} isTruncated isChunked={false} />
                 </HiddenPlaceholder>
             </Text>

@@ -51,9 +51,10 @@ export const TradingTransactionSideAmount = ({
             return (
                 <Row gap={8}>
                     {flag && <Flag country={flag} size={32} />}
-                    <HiddenPlaceholder data-testid={dataTestId}>
-                        {side.amount} {side.fiatCurrency}
-                    </HiddenPlaceholder>
+                    <HiddenPlaceholder
+                        data-testid={dataTestId}
+                        value={`${side.amount} ${side.fiatCurrency}`}
+                    />
                 </Row>
             );
         }

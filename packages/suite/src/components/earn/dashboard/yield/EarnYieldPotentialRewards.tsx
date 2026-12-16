@@ -1,4 +1,4 @@
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { type TokenSymbol } from '@suite-common/tokens';
 import { Column, Paragraph } from '@trezor/components';
@@ -53,7 +53,15 @@ export const EarnYieldPotentialRewards = ({
                 <HiddenPlaceholder>
                     <Translation
                         id="TR_EARN_STAKING_DASHBOARD_IF_YOU_ADD"
-                        values={{ amount: formattedAdditionalDepositAmount, displaySymbol }}
+                        values={{
+                            amount: (
+                                <RedactNumericalValue
+                                    wholeValue
+                                    value={formattedAdditionalDepositAmount}
+                                />
+                            ),
+                            displaySymbol,
+                        }}
                     />
                 </HiddenPlaceholder>
             </Paragraph>

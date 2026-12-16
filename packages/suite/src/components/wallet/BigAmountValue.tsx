@@ -1,7 +1,8 @@
 import styled from 'styled-components';
 
+import { RedactNumericalValue } from '@suite/discreet-mode';
 import { selectLanguage } from '@suite/settings';
-import { redactNumericalSubstring, useShouldRedactNumbers } from '@suite-common/discreet-mode';
+import { useShouldRedactNumbers } from '@suite-common/discreet-mode';
 import { type Locale } from '@suite-common/locale';
 import { Row, Text } from '@trezor/components';
 
@@ -44,7 +45,11 @@ export const BigAmountValue = ({
         <Row alignItems="baseline" data-testid={dataTestId}>
             <Text typographyStyle={size === 'large' ? 'headline-lg' : 'headline-md'}>
                 <WholeValue>
-                    {shouldRedactNumbers ? redactNumericalSubstring(whole) : whole}
+                    {shouldRedactNumbers ? (
+                        <RedactNumericalValue value={formattedStringAmount} />
+                    ) : (
+                        whole
+                    )}
                 </WholeValue>
             </Text>
             {!shouldRedactNumbers && (

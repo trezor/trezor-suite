@@ -12,6 +12,7 @@
     },
     "dependencies": {
         "@suite-common/discreet-mode": "workspace:*",
+        "@suite/intl": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1",
         "styled-components": "^6.6.0"

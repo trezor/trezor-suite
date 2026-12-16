@@ -17808,6 +17808,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/assets@workspace:suite/assets"
   dependencies:
+    "@suite-common/discreet-mode": "workspace:*"
     "@suite-common/formatters": "workspace:*"
     "@suite-common/networks": "workspace:*"
     "@suite-common/token": "workspace:*"
@@ -18104,6 +18105,7 @@ __metadata:
   resolution: "@suite/discreet-mode@workspace:suite/discreet-mode"
   dependencies:
     "@suite-common/discreet-mode": "workspace:*"
+    "@suite/intl": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
     styled-components: "npm:^6.6.0"

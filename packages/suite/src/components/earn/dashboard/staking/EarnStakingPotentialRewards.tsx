@@ -1,5 +1,5 @@
 import { AssetSymbol } from '@suite/assets';
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { Column, Paragraph } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -30,7 +30,9 @@ export const EarnStakingPotentialRewards = ({
                     <Translation
                         id="TR_EARN_STAKING_DASHBOARD_IF_YOU_ADD"
                         values={{
-                            amount: formattedAccountBalance,
+                            amount: (
+                                <RedactNumericalValue wholeValue value={formattedAccountBalance} />
+                            ),
                             displaySymbol: <AssetSymbol networkSymbol={symbol} />,
                         }}
                     />

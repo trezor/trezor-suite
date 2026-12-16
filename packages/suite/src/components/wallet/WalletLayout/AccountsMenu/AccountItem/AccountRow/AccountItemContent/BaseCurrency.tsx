@@ -66,6 +66,7 @@ export const BaseCurrency = ({
         </HiddenPlaceholder>
     ) : (
         <BaseCurrencyValue
+            disableHiddenPlaceholder
             amount={formattedBalance}
             symbol={symbol}
             fiatAmountFormatterOptions={
@@ -81,12 +82,16 @@ export const BaseCurrency = ({
                 hooks: the React Compiler caches the call, and a cache hit would drop the hooks
                 from the render, crashing with "Rendered fewer hooks than expected". */}
             {({ value }) =>
-                isDiscreetModeActive || value === null ? (
-                    value
-                ) : (
-                    <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
-                        {value}
-                    </TruncateWithTooltip>
+                value === null ? null : (
+                    <HiddenPlaceholder>
+                        {isDiscreetModeActive ? (
+                            value
+                        ) : (
+                            <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
+                                {value}
+                            </TruncateWithTooltip>
+                        )}
+                    </HiddenPlaceholder>
                 )
             }
         </BaseCurrencyValue>

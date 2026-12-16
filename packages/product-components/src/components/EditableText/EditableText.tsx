@@ -12,6 +12,7 @@ import {
     pickAndPrepareFrameProps,
     withFrameProps,
 } from '@trezor/components';
+import { useAsyncClickHandler } from '@trezor/react-utils';
 import { type SpacingValue, zIndices } from '@trezor/theme';
 
 import { ActionsContainer } from './ActionsContainer';
@@ -35,6 +36,11 @@ export type EditableTextProps = AllowedFrameProps & {
     onSubmit?: (value: string) => Promise<boolean>;
     onEdit?: () => Promise<any>;
     onCancel?: () => void;
+    /**
+     * Reports whether an edit is in progress, from the click until the value is saved or the edit
+     * is cancelled. A failed save does not end it, because the user can still retry.
+     */
+    onEditingChange?: (isEditing: boolean) => void;
     isLoading?: boolean;
     isDisabled?: boolean;
     isAlwaysActive?: boolean;
@@ -179,6 +185,7 @@ export const EditableText = ({
     onSubmit,
     onEdit,
     onCancel,
+    onEditingChange,
     isLoading = false,
     isDisabled = false,
     isAlwaysActive = false,
@@ -191,6 +198,7 @@ export const EditableText = ({
     ...rest
 }: EditableTextProps) => {
     const [isEditable, setIsEditable] = useState(false);
+    const { handleClick: requestEdit, disabled: isEditRequested } = useAsyncClickHandler<void>();
     const [isHovered, setIsHovered] = useState(false);
     const [savingStatus, setSavingStatus] = useState<SavingStatus>('idle');
     const [defaultValueTextContent, setDefaultValueTextContent] = useState<string>('');
@@ -215,6 +223,8 @@ export const EditableText = ({
     );
     const isActive = isHovered || isEditable || isAlwaysActive;
     const isDirty = currentValueTextContent !== savedValueRef.current;
+    const isEditing =
+        isEditRequested || isEditable || savingStatus === 'saving' || savingStatus === 'error';
     const zIndex = isDisabled ? undefined : zIndices.labeling;
 
     useEffect(() => {
@@ -227,6 +237,10 @@ export const EditableText = ({
     useEffect(() => {
         setDefaultValueTextContent(extractTextFromNode(defaultValue));
     }, [defaultValue]);
+
+    useEffect(() => {
+        onEditingChange?.(isEditing);
+    }, [isEditing, onEditingChange]);
 
     const focus = (select: boolean = true) => {
         requestAnimationFrame(() => {
@@ -271,17 +285,16 @@ export const EditableText = ({
         onCancel?.();
     }, [onCancel, isDirty]);
 
-    const handleEdit = useCallback(async () => {
-        const result = await onEdit?.();
+    const handleEdit = useCallback(
+        () =>
+            requestEdit(async () => {
+                if ((await onEdit?.()) === false) return;
 
-        // Needed in case onEdit is undefined
-        if (result === false) {
-            return;
-        }
-
-        setIsEditable(true);
-        focus();
-    }, [onEdit]);
+                setIsEditable(true);
+                focus();
+            }),
+        [onEdit, requestEdit],
+    );
 
     const handleDelete = useCallback(async () => {
         setSavingStatus('saving');

@@ -4,6 +4,7 @@
     "references": [
         {
             "path": "../../suite-common/discreet-mode"
-        }
+        },
+        { "path": "../intl" }
     ]
 }

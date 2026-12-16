@@ -1,7 +1,11 @@
 import { useSelector } from 'react-redux';
 
 import { type TranslationKey, useTranslation } from '@suite/intl';
-import { redactNumericalSubstring, selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
+import {
+    DISCREET_PLACEHOLDER,
+    redactNumericalSubstring,
+    selectIsDiscreteModeActive,
+} from '@suite-common/discreet-mode';
 import {
     type StakingPositionNotice,
     type StakingRootState,
@@ -104,7 +108,14 @@ export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeP
         >
             <div
                 role="img"
-                aria-label={isDiscreetMode ? redactNumericalSubstring(tooltipLabel) : tooltipLabel}
+                aria-label={
+                    isDiscreetMode
+                        ? redactNumericalSubstring(tooltipLabel).replaceAll(
+                              DISCREET_PLACEHOLDER,
+                              translationString('TR_HIDDEN'),
+                          )
+                        : tooltipLabel
+                }
                 data-testid="@account-menu/staking/badge"
                 style={{ minWidth: 0, maxWidth: '100%' }}
             >

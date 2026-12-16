@@ -13,6 +13,7 @@ import {
     type StakingProductDescriptor,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -445,7 +446,11 @@ describe('compact account sidebar', () => {
             label: messages.TR_STAKING_EXTERNAL_POOL.defaultMessage,
         },
         { ...tronVotingNotice, isDiscreetMode: false, label: twoVotesLeft },
-        { ...tronVotingNotice, isDiscreetMode: true, label: twoVotesLeft.replace('2', '###') },
+        {
+            ...tronVotingNotice,
+            isDiscreetMode: true,
+            label: twoVotesLeft.replace('2', messages.TR_HIDDEN.defaultMessage),
+        },
     ])(
         'shows the staking notice "$label" inline and in the tooltip for $account.symbol',
         async ({ account, position, label, isDiscreetMode }) => {
@@ -456,11 +461,14 @@ describe('compact account sidebar', () => {
             });
             const badge = screen.getByRole('img', { name: label });
 
-            expect(badge.textContent).toBe(label);
+            const displayed = isDiscreetMode
+                ? new RegExp(twoVotesLeft.replace('2', maskedAmount.source), 'u')
+                : label;
+            expect(badge).toHaveTextContent(displayed);
 
             await userEvent.hover(badge);
 
-            expect(await screen.findByRole('tooltip')).toHaveTextContent(label);
+            expect(await screen.findByRole('tooltip')).toHaveTextContent(displayed);
         },
     );
 

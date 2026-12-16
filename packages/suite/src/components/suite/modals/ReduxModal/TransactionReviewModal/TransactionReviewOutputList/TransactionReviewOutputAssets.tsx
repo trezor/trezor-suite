@@ -4,6 +4,7 @@ import { type CryptoId } from 'invity-api';
 
 import { Address } from '@suite/address';
 import { BaseCurrencyValue } from '@suite/amount';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { getFiatCurrencyFlag } from '@suite-common/flags';
 import { useFormatters } from '@suite-common/formatters';
@@ -32,6 +33,7 @@ export type TransactionReviewOutputAssetsProps = {
 
 type TransactionReviewOutputAssetsCryptoCurrencyProps = {
     type: 'send' | 'receive';
+    isSwap: boolean;
     cryptoCurrency: FormStateTradingCryptoCurrency;
 };
 
@@ -40,6 +42,7 @@ type TransactionReviewOutputAssetsToProps = {
 };
 
 const TransactionReviewOutputAssetsCryptoCurrency = ({
+    isSwap,
     cryptoCurrency,
     type,
 }: TransactionReviewOutputAssetsCryptoCurrencyProps) => {
@@ -84,7 +87,12 @@ const TransactionReviewOutputAssetsCryptoCurrency = ({
                         data-testid={`@modal/assets/${type}/crypto`}
                     >
                         {type === 'receive' ? ' + ' : ' - '}
-                        {formattedAmount} {displaySymbol}
+                        {isSwap ? (
+                            <HiddenPlaceholder value={formattedAmount} />
+                        ) : (
+                            formattedAmount
+                        )}{' '}
+                        {displaySymbol}
                     </Text>
                 </Row>
             }
@@ -103,7 +111,7 @@ const TransactionReviewOutputAssetsCryptoCurrency = ({
                     amount={amount}
                     symbol={symbol}
                     tokenAddress={isTokenAmount ? (contractAddress as TokenAddress) : undefined}
-                    disableHiddenPlaceholder
+                    disableHiddenPlaceholder={!isSwap}
                 />
             </Text>
         </InfoItem>
@@ -137,7 +145,13 @@ const TransactionReviewOutputAssetsTo = ({ receive }: TransactionReviewOutputAss
         );
     }
 
-    return <TransactionReviewOutputAssetsCryptoCurrency cryptoCurrency={receive} type="receive" />;
+    return (
+        <TransactionReviewOutputAssetsCryptoCurrency
+            cryptoCurrency={receive}
+            type="receive"
+            isSwap
+        />
+    );
 };
 
 export const TransactionReviewOutputAssets = ({
@@ -167,6 +181,7 @@ export const TransactionReviewOutputAssets = ({
                 <Column padding={12}>
                     <TransactionReviewOutputAssetsCryptoCurrency
                         cryptoCurrency={send}
+                        isSwap={!receive || !('fiatCurrency' in receive)}
                         type="send"
                     />
                 </Column>

@@ -2,6 +2,7 @@ import '@suite-common/test-utils/globalOverrides';
 
 import { screen } from '@testing-library/react';
 
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -39,7 +40,7 @@ describe('TradingDetailFiatRow', () => {
 
         const fiatAmount = screen.getByTestId('@trading/form/info/fiat-amount');
 
-        expect(fiatAmount).toHaveTextContent('###');
+        expect(fiatAmount).toHaveTextContent(maskedAmount);
         expect(fiatAmount).not.toHaveTextContent('1,234');
     });
 });

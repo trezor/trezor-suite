@@ -1,3 +1,4 @@
+import { maskedAmount, maskedNumber, maskedRatio } from '@suite-common/formatters/mocks';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
@@ -164,20 +165,24 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
 
                 await tronStakingSection.representativesRow.click();
                 await page.mouse.move(0, 0);
-                await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText('###/###');
+                await expect(tronStakingSection.voteAllocationAssignedVotes).toHaveText(
+                    maskedRatio,
+                );
                 await expect(
                     tronStakingSection.voteAllocationRowVotes(TRON_LUGANODES_ADDRESS),
-                ).toHaveText('###');
+                ).toHaveText(maskedNumber);
 
                 await page.keyboard.press('Escape');
                 await expect(tronStakingSection.voteAllocationModal).toBeHidden();
-                await expect(tronStakingSection.resourceValue('energy')).toHaveText('###/###');
-                await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText('###/###');
+                await expect(tronStakingSection.resourceValue('energy')).toHaveText(maskedRatio);
+                await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText(maskedRatio);
                 await tronStakingSection.resourceValue('energy').click();
                 await page.mouse.move(0, 0);
-                await expect(tronStakingSection.resourceTotal).toHaveText('###');
-                await expect(tronStakingSection.resourceAvailable).toHaveText('###');
-                await expect(tronStakingSection.delegatedAmount).toHaveText('### TRX');
+                await expect(tronStakingSection.resourceTotal).toHaveText(maskedNumber);
+                await expect(tronStakingSection.resourceAvailable).toHaveText(maskedNumber);
+                await expect(tronStakingSection.delegatedAmount).toHaveText(
+                    new RegExp(`^${maskedAmount.source} TRX$`, 'u'),
+                );
                 await page.keyboard.press('Escape');
                 await expect(tronStakingSection.resourceModal).toBeHidden();
 

@@ -69,7 +69,7 @@ type YieldVaultBonusRewardRate = {
     fiatRateKey: CryptoBaseCurrencyPair | null;
 };
 
-type YieldVaultRewards = {
+export type YieldVaultRewards = {
     crypto: string;
     fiat: BaseCurrencyAmount | null;
     bonus: YieldVaultBonusReward[];

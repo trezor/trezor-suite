@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { type ComponentType, createContext, useContext } from 'react';
 
 export const DISCREET_PLACEHOLDER = '###';
 
@@ -59,7 +59,11 @@ export const splitNumericalSubstrings = (value: string): NumericalSubstringPart[
     return parts;
 };
 
-type RedactNumbersContextData = { shouldRedactNumbers: boolean };
+type RedactNumbersContextData = {
+    shouldRedactNumbers: boolean;
+    /** A platform can replace the fixed placeholder in formatted amounts. */
+    AmountMask?: ComponentType<{ getValue: () => string; template: string }>;
+};
 
 /**
  * Context to inform all components in a tree below that they should redact numbers in the displayed output.

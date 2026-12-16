@@ -74,7 +74,6 @@ export const TradingNetworkFeeInfoItem = ({
                         data-testid="@trading/offer/info/network-fee"
                     >
                         <BaseCurrencyValue
-                            disableHiddenPlaceholder
                             amount={amount}
                             symbol={symbol}
                             rateType="current"
@@ -84,20 +83,13 @@ export const TradingNetworkFeeInfoItem = ({
                 )}
                 {!isLoading && !edit && (
                     <Tooltip
-                        content={
-                            <FormattedCryptoAmount
-                                disableHiddenPlaceholder
-                                value={amount}
-                                networkSymbol={symbol}
-                            />
-                        }
+                        content={<FormattedCryptoAmount value={amount} networkSymbol={symbol} />}
                     >
                         <Text
                             typographyStyle="body-sm"
                             data-testid="@trading/offer/info/network-fee"
                         >
                             <BaseCurrencyValue
-                                disableHiddenPlaceholder
                                 amount={amount}
                                 symbol={symbol}
                                 rateType="current"

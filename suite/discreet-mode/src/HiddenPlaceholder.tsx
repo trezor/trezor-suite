@@ -1,113 +1,125 @@
-import { type MouseEventHandler, type ReactNode, useRef, useState } from 'react';
+import {
+    type MouseEvent as ReactMouseEvent,
+    type ReactNode,
+    useLayoutEffect,
+    useState,
+} from 'react';
 import { useSelector } from 'react-redux';
 
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
 import { RedactNumbersContext, selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 
+import { AmountMask } from './AmountMask';
 import { RedactNumericalValue } from './RedactNumericalValue';
+import { ScrambledValue } from './ScrambledValue';
+import { type ScrambleAnimation, createAnimation, onToggle } from './scramble';
+import { ScrambleContext } from './useScramble';
 
-type MouseCoords = { clientX: number; clientY: number };
+const hidden = { shouldRedactNumbers: true, AmountMask };
+const visible = { shouldRedactNumbers: false };
 
-const PIXELS_TOLERANCE = 0.5;
-const approxEqual = (a: number, b: number) => Math.abs(a - b) < PIXELS_TOLERANCE;
+const containsPoint = (rect: DOMRect, { clientX, clientY }: MouseEvent) =>
+    clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom;
 
-type WrapperProps = {
-    $intensity?: number;
-    $discreetMode: boolean;
-};
-
-const Wrapper = styled.span<WrapperProps>`
+const Wrapper = styled.span`
     font-variant-numeric: tabular-nums;
     display: inline;
-
-    ${({ $intensity, $discreetMode }: WrapperProps) =>
-        $discreetMode &&
-        css`
-            transition: filter 0.1s ease;
-            filter: blur(${$intensity !== undefined ? `${$intensity}px` : '0.2em'});
-
-            &:hover {
-                filter: none;
-            }
-        `}
 `;
 
 export type HiddenPlaceholderProps = {
-    enforceIntensity?: number;
+    /** Replace opaque content such as an address or graph, which cannot redact itself. */
+    hideContent?: boolean;
+    /** Keep the content visible and mounted without hovering, for example while the user edits it. */
+    isRevealed?: boolean;
     className?: string;
-    disableKeepingWidth?: boolean;
     'data-testid'?: string;
 } & ({ children: ReactNode; value?: never } | { children?: never; value: string | number });
 
-/**
- * Wrapper for sensitive information, which should be hidden in discreet mode.
- * Pass a numeric value to redact it, or children that consume RedactNumbersContext.
- *
- * HiddenPlaceholder does following:
- * 1) applies CSS blur, which is removed on hover
- * 2) through RedactNumbersContext it passes information downstream, so the content itself can be redacted
- * 3) to prevent flickering on hover, it upholds min-width of redacted content when it is uncovered
- */
 export const HiddenPlaceholder = ({
     children,
     value,
-    enforceIntensity,
+    hideContent,
+    isRevealed = false,
     className,
-    disableKeepingWidth,
     'data-testid': dataTestId,
 }: HiddenPlaceholderProps) => {
-    const ref = useRef<HTMLSpanElement>(null);
-    const [wrapperMinWidth, setWrapperMinWidth] = useState<undefined | number>(undefined);
-    const [isHovered, setIsHovered] = useState(false);
-    const [mouseEnteredAtCoords, setmouseEnteredAtCoords] = useState<MouseCoords | null>(null);
-
+    const [hover, setHover] = useState<{ element: HTMLSpanElement; bounds: DOMRect }>();
+    const [animation, setAnimation] = useState<ScrambleAnimation>(null);
     const discreetMode = useSelector(selectIsDiscreteModeActive);
-    const shouldRedactNumbers = discreetMode && !isHovered;
+    // Keep the masked renderers mounted until the reveal finishes, even after Redux switches off.
+    const shouldRedactNumbers = !isRevealed && (animation !== null || (discreetMode && !hover));
 
-    // we only need to handle the case when revealed content is smaller than redacted, not vice versa.
-    // in such case, onMouseEnter shrinks content, and it may immediately onMouseLeave even when cursor is still.
-    const onMouseEnter: MouseEventHandler<HTMLSpanElement> = ({ clientX, clientY }) => {
-        setIsHovered(true);
-        setmouseEnteredAtCoords({ clientX, clientY });
-        if (ref?.current) {
-            setWrapperMinWidth(ref.current.getBoundingClientRect().width);
-        }
-    };
-    const onMouseLeave: MouseEventHandler<HTMLSpanElement> = ({ clientX, clientY }) => {
-        // prevent flickering that may happen when mouse cursor stands still exactly at the element edge
-        if (
-            mouseEnteredAtCoords !== null &&
-            approxEqual(clientX, mouseEnteredAtCoords.clientX) &&
-            approxEqual(clientY, mouseEnteredAtCoords.clientY)
-        ) {
-            return;
-        }
+    useLayoutEffect(
+        () =>
+            onToggle(next => {
+                setHover(undefined);
+                setAnimation(next);
+            }),
+        [],
+    );
 
-        setIsHovered(false);
-        setWrapperMinWidth(undefined);
+    useLayoutEffect(() => animation?.onFinish(() => setAnimation(null)), [animation]);
+
+    const reveal = ({ currentTarget }: ReactMouseEvent<HTMLSpanElement>) => {
+        setHover({ element: currentTarget, bounds: currentTarget.getBoundingClientRect() });
+        setAnimation(createAnimation('reveal'));
     };
 
-    // edge case: user enters the element, and then leaves through the same pixel. onMouseLeave would then return
-    const onMouseMove = () => setmouseEnteredAtCoords(null);
+    const hide = () => {
+        setHover(undefined);
+        setAnimation(createAnimation('hide'));
+    };
 
-    const minWidth = discreetMode && !disableKeepingWidth ? wrapperMinWidth : undefined;
+    // The value can shrink away from a stationary pointer. Keep the original hit area
+    // without reserving layout space or intercepting clicks on neighboring elements.
+    useLayoutEffect(() => {
+        if (!hover) return;
+
+        const onMove = (event: MouseEvent) => {
+            if (containsPoint(hover.bounds, event)) return;
+            if (event.target instanceof Node && hover.element.contains(event.target)) return;
+            hide();
+        };
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        window.addEventListener('mousemove', onMove, { signal, capture: true });
+        window.addEventListener('scroll', hide, { signal, capture: true });
+        window.addEventListener('blur', hide, { signal });
+        document.documentElement.addEventListener('mouseleave', hide, { signal });
+
+        return () => controller.abort();
+    }, [hover]);
+
+    let content = value ?? children;
+    if (shouldRedactNumbers && hideContent) {
+        content = <ScrambledValue />;
+    } else if (
+        shouldRedactNumbers &&
+        (typeof content === 'string' || typeof content === 'number')
+    ) {
+        content = <RedactNumericalValue value={content} />;
+    }
 
     return (
         <Wrapper
-            onMouseEnter={onMouseEnter}
-            onMouseLeave={onMouseLeave}
-            onMouseMove={onMouseMove}
-            $discreetMode={discreetMode}
-            $intensity={enforceIntensity}
-            style={minWidth ? { display: 'inline-block', minWidth } : undefined}
+            onMouseEnter={discreetMode && !hover ? reveal : undefined}
+            onMouseLeave={
+                hover
+                    ? event => {
+                          if (!containsPoint(hover.bounds, event.nativeEvent)) hide();
+                      }
+                    : undefined
+            }
             className={className}
-            ref={ref}
             data-testid={dataTestId}
         >
-            <RedactNumbersContext.Provider value={{ shouldRedactNumbers }}>
-                {value === undefined ? children : <RedactNumericalValue value={value} />}
-            </RedactNumbersContext.Provider>
+            <ScrambleContext.Provider value={animation}>
+                <RedactNumbersContext.Provider value={shouldRedactNumbers ? hidden : visible}>
+                    {content}
+                </RedactNumbersContext.Provider>
+            </ScrambleContext.Provider>
         </Wrapper>
     );
 };

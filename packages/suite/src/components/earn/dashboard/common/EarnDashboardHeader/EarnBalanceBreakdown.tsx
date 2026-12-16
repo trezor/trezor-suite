@@ -53,7 +53,7 @@ export const EarnBalanceBreakdown = () => {
                 </Text>
 
                 {isFiatTotalUnavailable ? (
-                    <HiddenPlaceholder enforceIntensity={10}>
+                    <HiddenPlaceholder>
                         <Text typographyStyle="headline-lg">
                             <Translation id="TR_EARN_N_A" />
                         </Text>
