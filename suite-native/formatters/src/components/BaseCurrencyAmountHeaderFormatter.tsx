@@ -1,18 +1,20 @@
+import { type TokenAddress } from '@suite-common/tokens';
 import { type BaseCurrencyAmount as BaseCurrencyAmountValue } from '@suite-common/wallet-types';
-import { Text } from '@suite-native/atoms';
+import { Discreet, Text } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type NativeTypographyStyle } from '@trezor/theme';
 
 import { type FormatterProps } from '../types';
 import { AmountText } from './AmountText';
 import { BaseCurrencyAmount, type FormattedBaseCurrencyAmount } from './BaseCurrencyAmount';
-import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
-import { UnavailableAmountIcon } from './UnavailableAmountIcon';
+import { MissingFiatAmount } from './MissingFiatAmount';
 
 type BaseCurrencyAmountHeaderFormatterProps = FormatterProps<BaseCurrencyAmountValue | null> & {
     variant?: NativeTypographyStyle;
     isExact?: boolean;
-    isLoading?: boolean;
-    isUnavailable?: boolean;
+    isDiscreet?: boolean;
+    symbol?: NetworkSymbol;
+    tokenAddress?: TokenAddress;
 };
 
 type BaseCurrencyAmountContentProps = FormattedBaseCurrencyAmount & {
@@ -59,26 +61,21 @@ export const BaseCurrencyAmountHeaderFormatter = ({
     value,
     variant = 'headline-md',
     isExact,
-    isLoading = false,
-    isUnavailable = false,
+    isDiscreet = false,
+    symbol,
+    tokenAddress,
 }: BaseCurrencyAmountHeaderFormatterProps) => {
-    if (isLoading) {
-        return <EmptyAmountSkeleton variant={variant} />;
-    }
-
-    if (isUnavailable) {
-        return <UnavailableAmountIcon variant={variant} />;
-    }
-
     if (value === null) {
-        return <EmptyAmountSkeleton variant={variant} />;
+        return <MissingFiatAmount symbol={symbol} tokenAddress={tokenAddress} variant={variant} />;
     }
 
-    return (
+    const amount = (
         <BaseCurrencyAmount value={value} isExact={isExact}>
             {formattedAmount => (
                 <BaseCurrencyAmountContent {...formattedAmount} variant={variant} />
             )}
         </BaseCurrencyAmount>
     );
+
+    return isDiscreet ? <Discreet textVariant={variant}>{amount}</Discreet> : amount;
 };

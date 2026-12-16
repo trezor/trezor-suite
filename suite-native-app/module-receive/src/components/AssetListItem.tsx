@@ -98,6 +98,8 @@ export const AssetListItem = ({ item, onSelect }: AssetListItemProps) => {
                         <BaseCurrencyAmountFormatter
                             numberOfLines={1}
                             adjustsFontSizeToFit
+                            symbol={asset.networkSymbol}
+                            tokenAddress={tokenContract}
                             value={balance.fiatAmount}
                         />
                     )

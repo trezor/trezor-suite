@@ -1,17 +1,17 @@
 import { type BaseCurrencyAmount as BaseCurrencyAmountValue } from '@suite-common/wallet-types';
-import { Box, HStack, Text } from '@suite-native/atoms';
+import { Box, Discreet, HStack, Text } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { type FormatterProps } from '../types';
 import { AmountText } from './AmountText';
 import { BaseCurrencyAmount, type FormattedBaseCurrencyAmount } from './BaseCurrencyAmount';
-import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
-import { UnavailableAmountIcon } from './UnavailableAmountIcon';
+import { MissingFiatAmount } from './MissingFiatAmount';
 
 type BalanceFormatterProps = FormatterProps<BaseCurrencyAmountValue | null> & {
     testID?: string;
-    isLoading?: boolean;
-    isUnavailable?: boolean;
+    isDiscreet?: boolean;
+    symbol?: NetworkSymbol;
 };
 
 const wholeNumberStyle = prepareNativeStyle(utils => ({
@@ -70,22 +70,20 @@ const BaseCurrencyAmountLargeContent = ({
 export const BaseCurrencyAmountLargeFormatter = ({
     value,
     testID,
-    isLoading = false,
-    isUnavailable = false,
+    isDiscreet = false,
+    symbol,
 }: BalanceFormatterProps) => {
-    if (isLoading) {
-        return <EmptyAmountSkeleton variant="headline-lg" />;
+    if (value === null) {
+        return <MissingFiatAmount symbol={symbol} variant="headline-lg" testID={testID} />;
     }
 
-    if (isUnavailable) {
-        return <UnavailableAmountIcon variant="headline-lg" testID={testID} />;
-    }
-
-    return (
+    const amount = (
         <BaseCurrencyAmount value={value}>
             {formattedAmount => (
                 <BaseCurrencyAmountLargeContent {...formattedAmount} testID={testID} />
             )}
         </BaseCurrencyAmount>
     );
+
+    return isDiscreet ? <Discreet textVariant="headline-lg">{amount}</Discreet> : amount;
 };

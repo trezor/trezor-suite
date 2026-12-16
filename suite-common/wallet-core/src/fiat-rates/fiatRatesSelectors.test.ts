@@ -14,11 +14,13 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import {
     selectCurrentFiatRatesByFiatRateKeys,
     selectHistoricFiatRatesByTimestamp,
+    selectIsAssetFiatRateUnavailable,
     selectIsTokenFiatRateDisallowed,
     selectTickerFromAccounts,
 } from './fiatRatesSelectors';
 import { type FiatRatesRootState } from './fiatRatesTypes';
 import { type AccountsRootState } from '../accounts/accountsReducer';
+import { type WalletSettingsRootState } from '../settings/walletSettingsReducer';
 
 const STANDARD_WALLET_SSID = 'standardWallet@device_id:0' as const;
 const STANDARD_WALLET = mockSuiteDevice({ state: { staticSessionId: STANDARD_WALLET_SSID } });
@@ -164,6 +166,62 @@ describe('selectIsTokenFiatRateDisallowed', () => {
         expect(selectIsTokenFiatRateDisallowed(getState(STANDARD_WALLET), ETH, undefined)).toBe(
             false,
         );
+    });
+});
+
+describe('selectIsAssetFiatRateUnavailable', () => {
+    const ETH = asNetworkSymbol('eth');
+    const TESTNET = asNetworkSymbol('tsep');
+
+    const createRateState = (current: Record<string, Partial<Rate>>) =>
+        ({
+            wallet: {
+                settings: { localCurrency: 'usd' },
+                fiat: { current, lastWeek: {}, historic: {} },
+            },
+        }) as unknown as FiatRatesRootState & WalletSettingsRootState;
+
+    it('returns true when a rate fetch failed and no rate is cached', () => {
+        const state = createRateState({
+            'eth-usd': { isLoading: false, error: 'Error: Failed to fetch' },
+        });
+
+        expect(selectIsAssetFiatRateUnavailable(state, ETH)).toBe(true);
+    });
+
+    it('returns false when a stale rate is still cached despite a refresh error', () => {
+        const state = createRateState({
+            'eth-usd': { rate: 3000, isLoading: false, error: 'Error: Failed to fetch' },
+        });
+
+        expect(selectIsAssetFiatRateUnavailable(state, ETH)).toBe(false);
+    });
+
+    it('returns false while the rate is loading or not yet fetched', () => {
+        const loadingState = createRateState({
+            'eth-usd': { isLoading: true, error: null },
+        });
+        const absentState = createRateState({});
+
+        expect(selectIsAssetFiatRateUnavailable(loadingState, ETH)).toBe(false);
+        expect(selectIsAssetFiatRateUnavailable(absentState, ETH)).toBe(false);
+    });
+
+    it('returns false for testnets', () => {
+        const state = createRateState({
+            'tsep-usd': { isLoading: false, error: 'Error: Testnet' },
+        });
+
+        expect(selectIsAssetFiatRateUnavailable(state, TESTNET)).toBe(false);
+    });
+
+    it('matches token rates case-insensitively', () => {
+        const checksummedUsdt = '0xdAC17F958D2ee523a2206206994597C13D831ec7' as TokenAddress;
+        const state = createRateState({
+            [`eth-${USDT}-usd`]: { isLoading: false, error: 'Error: Failed to fetch' },
+        });
+
+        expect(selectIsAssetFiatRateUnavailable(state, ETH, checksummedUsdt)).toBe(true);
     });
 });
 

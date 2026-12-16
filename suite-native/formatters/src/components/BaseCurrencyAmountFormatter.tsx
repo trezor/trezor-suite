@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { useFormatters } from '@suite-common/formatters';
+import { type TokenAddress } from '@suite-common/tokens';
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { type TextProps } from '@suite-native/atoms';
@@ -10,25 +11,25 @@ import { type DiscreetMode, type FormatterProps } from '../types';
 import { DiscreetAmountText } from './DiscreetAmountText';
 import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
 import { EmptyAmountText } from './EmptyAmountText';
-import { UnavailableAmountIcon } from './UnavailableAmountIcon';
+import { MissingFiatAmount } from './MissingFiatAmount';
 
 type FiatAmountFormatterProps = FormatterProps<BaseCurrencyAmount | null> &
     TextProps & {
         symbol?: NetworkSymbol;
+        tokenAddress?: TokenAddress;
         discreetMode?: DiscreetMode;
         isLoading?: boolean;
-        isUnavailable?: boolean;
         maximumFractionDigits?: number;
     };
 
 export const BaseCurrencyAmountFormatter = React.memo(
     ({
         symbol,
+        tokenAddress,
         value,
         variant,
         discreetMode = 'auto',
         isLoading = false,
-        isUnavailable = false,
         maximumFractionDigits,
         ...otherProps
     }: FiatAmountFormatterProps) => {
@@ -40,11 +41,15 @@ export const BaseCurrencyAmountFormatter = React.memo(
         if (isLoading) {
             return <EmptyAmountSkeleton variant={variant} />;
         }
-        if (isUnavailable) {
-            return <UnavailableAmountIcon variant={variant} testID={otherProps.testID} />;
-        }
         if (value === null) {
-            return <EmptyAmountSkeleton variant={variant} />;
+            return (
+                <MissingFiatAmount
+                    symbol={symbol}
+                    tokenAddress={tokenAddress}
+                    variant={variant}
+                    testID={otherProps.testID}
+                />
+            );
         }
 
         const formattedValue = (

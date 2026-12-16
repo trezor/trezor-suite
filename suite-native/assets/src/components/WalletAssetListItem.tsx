@@ -135,6 +135,7 @@ export const WalletAssetListItem = ({ assetKey }: WalletAssetListItemProps) => {
                         <BaseCurrencyAmountFormatter
                             value={fiatValue ?? null}
                             symbol={networkSymbol}
+                            tokenAddress={contractAddress}
                             variant="body-sm"
                         />
                     )}

@@ -121,13 +121,26 @@ export const selectFiatRateByAsset = (
     state: FiatRatesRootState & WalletSettingsRootState,
     networkSymbol: NetworkSymbol,
     tokenAddress?: TokenAddress,
-    rateType?: RateTypeWithoutHistoric,
-): Rate | undefined =>
-    selectFiatRatesByFiatRateKey(
-        state,
-        getFiatRateKey(networkSymbol, selectBaseCurrency(state), tokenAddress),
-        rateType,
-    );
+    rateType: RateTypeWithoutHistoric = 'current',
+): Rate | undefined => {
+    const fiatRateKey = getFiatRateKey(networkSymbol, selectBaseCurrency(state), tokenAddress);
+
+    return rateType === 'current'
+        ? selectCurrentFiatRateByKey(state, fiatRateKey)
+        : selectFiatRatesByFiatRateKey(state, fiatRateKey, rateType);
+};
+
+export const selectIsAssetFiatRateUnavailable = (
+    state: FiatRatesRootState & WalletSettingsRootState,
+    networkSymbol: NetworkSymbol,
+    tokenAddress?: TokenAddress,
+): boolean => {
+    if (isTestnet(networkSymbol)) return false;
+
+    const rate = selectFiatRateByAsset(state, networkSymbol, tokenAddress);
+
+    return !!rate?.error && rate.rate === undefined && !rate.isLoading;
+};
 
 const getStableFiatAmount = createStableBigNumbers<BaseCurrencyAmount>();
 
