@@ -19,6 +19,11 @@ import { TorExternalProcess } from '../libs/processes/TorExternalProcess';
 import { TorProcess, type TorProcessStatus } from '../libs/processes/TorProcess';
 import { app } from '../typed-electron';
 
+// @sentry/electron >= 7.15 sends every envelope, including from renderers, through its own session instead of default session.
+// Unfortunately, it is not exported, it's hardcoded: https://github.com/getsentry/sentry-electron/blob/d1b000e78fd86476f49e6fec4207385a60196b09/src/main/transports/electron-net.ts#L36-L49
+// Must be kept in sync on SDK upgrades, otherwise Sentry reporting might break.
+const SENTRY_SESSION_PARTITION = 'sentry-electron';
+
 const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Dependencies) => {
     const initialSettings = store.getTorSettings();
 
@@ -63,14 +68,19 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         store.setTorSettings({ ...store.getTorSettings(), port });
     };
 
-    const setProxy = (rule: string) => {
+    const setProxy = async (rule: string) => {
         logger.info('tor', `Setting proxy rules to "${rule}"`);
         // Including network session of electron auto-updater in the Tor proxy.
         const updaterSession = session.fromPartition('electron-updater');
-        updaterSession.setProxy({ proxyRules: rule });
-        session.defaultSession.setProxy({
-            proxyRules: rule,
-        });
+        const sentrySession = session.fromPartition(SENTRY_SESSION_PARTITION);
+
+        await Promise.all([
+            session.defaultSession.setProxy({ proxyRules: rule }),
+            updaterSession.setProxy({ proxyRules: rule }),
+            sentrySession.setProxy({ proxyRules: rule }),
+        ]);
+        // Otherwise a pooled keep-alive socket opened under the previous rule could be reused.
+        await sentrySession.closeAllConnections();
     };
 
     const getProxySettings = (shouldEnableTor: boolean) => {
@@ -185,7 +195,7 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             const port = target.getPort();
             updateTorPort(port);
             const proxyRule = `socks5://${host}:${port}`;
-            setProxy(proxyRule);
+            await setProxy(proxyRule);
             target.torController.on('bootstrap/event', handleBootstrapEvent);
 
             try {
@@ -215,7 +225,7 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             mainWindowProxy.getInstance()?.webContents.send('tor/status', {
                 type: TorStatus.Disabling,
             });
-            setProxy('');
+            await setProxy('');
             target.torController.stop();
             await target.stop();
         }
