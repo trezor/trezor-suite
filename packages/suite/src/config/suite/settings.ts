@@ -4,6 +4,7 @@ const IMPORTANT_NOTIFICATION_TYPES: Array<NotificationEntry['type']> = [
     'tx-sent',
     'tx-received',
     'tx-confirmed',
+    'tx-failed',
     'clear-storage',
     'pin-changed',
     'wipe-code-changed',

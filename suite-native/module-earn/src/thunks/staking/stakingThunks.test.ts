@@ -451,6 +451,7 @@ describe('pending Earn replacements', () => {
                 account: ethAccount,
                 flow,
                 isCancellation: true,
+                cancelledTxid: 'original',
                 isRbf: true,
                 status: 'success',
                 txid: '0xpushedtxid',

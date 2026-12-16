@@ -13,6 +13,7 @@ export type TrackedEarnTransaction = {
     txid: string;
     flow: EarnTransactionFlow;
     isCancellation: boolean;
+    cancelledTxid?: string;
     isRbf: boolean;
 };
 
@@ -55,6 +56,17 @@ const earnTransactionsSlice = createSlice({
     name: 'earnTransactions',
     initialState: earnTransactionsInitialState,
     reducers: {
+        settleEarnTransaction: (state, { payload }: PayloadAction<TrackedEarnTransaction>) => {
+            // The original and all cancellation attempts compete for the same nonce.
+            const { accountKey } = payload;
+            const txid = payload.cancelledTxid ?? payload.txid;
+            delete state[getEarnTransactionKey({ accountKey, txid })];
+            Object.entries(state).forEach(([key, tracked]) => {
+                if (tracked.accountKey === accountKey && tracked.cancelledTxid === txid) {
+                    delete state[key];
+                }
+            });
+        },
         untrackEarnTransaction: (state, action: PayloadAction<UntrackEarnTransactionPayload>) => {
             delete state[getEarnTransactionKey(action.payload)];
         },
@@ -68,6 +80,7 @@ const earnTransactionsSlice = createSlice({
                         accountKey: payload.account.key,
                         txid: payload.txid,
                         flow: payload.flow,
+                        cancelledTxid: payload.cancelledTxid,
                         isCancellation: payload.isCancellation ?? false,
                         isRbf: payload.isRbf ?? false,
                     };
