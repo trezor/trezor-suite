@@ -1,8 +1,14 @@
+import type { MessagesSchema as PROTO } from '@trezor/protobuf';
+
 import type { DeviceAuthenticityOverallError, ResultsToValidate } from './types';
 import { validateSerialNumbers } from './validateSerialNumbers';
 
+type DeviceModel = keyof typeof PROTO.DeviceModelInternal;
+
 type GetOverallErrorParams = {
     results: ResultsToValidate;
+    expectedDeviceModel: DeviceModel;
+    reportedDeviceModel: DeviceModel;
     isSerialNumberCheckRequired: boolean;
 };
 
@@ -12,8 +18,17 @@ type GetOverallErrorParams = {
  */
 export const getOverallError = ({
     results,
+    expectedDeviceModel,
+    reportedDeviceModel,
     isSerialNumberCheckRequired,
 }: GetOverallErrorParams): DeviceAuthenticityOverallError | null => {
+    if (expectedDeviceModel !== reportedDeviceModel) {
+        return {
+            overallError: 'DEVICE_MODEL_MISMATCH',
+            overallErrorDetails: `Expected ${expectedDeviceModel}, reported ${reportedDeviceModel}`,
+        };
+    }
+
     if (isSerialNumberCheckRequired) {
         return validateSerialNumbers(results);
     }

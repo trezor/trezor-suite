@@ -62,6 +62,6 @@ export type ResultsToValidate = {
  * Failure of Device Authenticity Check as a whole, regardless of the results of individual proof types.
  */
 export type DeviceAuthenticityOverallError = {
-    overallError: 'SERIAL_NUMBER_MISMATCH';
+    overallError: 'DEVICE_MODEL_MISMATCH' | 'SERIAL_NUMBER_MISMATCH';
     overallErrorDetails?: string;
 };
