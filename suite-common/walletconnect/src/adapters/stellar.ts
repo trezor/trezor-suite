@@ -2,7 +2,7 @@ import { type WalletKitTypes } from '@reown/walletkit';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -10,7 +10,9 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import loadStellar from '@trezor/network-stellar/runtime';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { throwError } from '@trezor/utils';
 
+import { pickSigningAccountAndDevice } from './pickSigningAccountAndDevice';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -60,14 +62,17 @@ const stellarSignXDRThunk = createThunk<
 
         const transaction = parseTransactionFromXDR(xdrBase64, testnet);
 
-        const device = selectSelectedDevice(getState());
-        const accounts = selectAccounts(getState());
-        const account = accounts.find(
-            a => a.networkType === 'stellar' && a.visible && a.descriptor === transaction.source,
-        );
-        if (!account) {
-            throw new Error('Account not found');
-        }
+        const { account, device } =
+            pickSigningAccountAndDevice(
+                selectDevices(getState()),
+                selectAccounts(getState()).filter(
+                    a =>
+                        a.networkType === 'stellar' &&
+                        a.visible &&
+                        a.descriptor === transaction.source,
+                ),
+                selectSelectedDevice(getState()),
+            ) ?? throwError('Account not found');
 
         const response = await extra.services.requestPopupCall({
             method: 'stellarSignTransaction',

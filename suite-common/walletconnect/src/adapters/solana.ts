@@ -3,13 +3,15 @@ import { base58 } from '@scure/base';
 import type { ProposalTypes } from '@walletconnect/types';
 
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { throwError } from '@trezor/utils';
 
+import { pickSigningAccountAndDevice } from './pickSigningAccountAndDevice';
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
 import { type WalletConnectStateRootState, selectSessionByTopic } from '../walletConnectReducer';
 import {
@@ -48,8 +50,6 @@ const solanaSignTransactionThunk = createThunk<
         const transactionBuffer = Buffer.from(transaction, 'base64');
         const serializedTx = transactionBuffer.toString('hex');
 
-        const device = selectSelectedDevice(getState());
-        const accounts = selectAccounts(getState());
         const estimatedFee = await TrezorBlockchain.estimateFee({
             coin: isDevnet ? 'dsol' : 'sol',
             request: {
@@ -66,12 +66,14 @@ const solanaSignTransactionThunk = createThunk<
         // @ts-expect-error: indexing with noUncheckedIndexedAccess
         const firstLevel: (typeof levels)[number] = levels[0];
         feePayer = feePayer || firstLevel.feePayer;
-        const account = accounts.find(
-            a => a.networkType === 'solana' && a.visible && a.descriptor === feePayer,
-        );
-        if (!account) {
-            throw new Error('Account not found');
-        }
+        const { account, device } =
+            pickSigningAccountAndDevice(
+                selectDevices(getState()),
+                selectAccounts(getState()).filter(
+                    a => a.networkType === 'solana' && a.visible && a.descriptor === feePayer,
+                ),
+                selectSelectedDevice(getState()),
+            ) ?? throwError('Account not found');
 
         const response = await extra.services.requestPopupCall({
             method: 'solanaSignTransaction',
