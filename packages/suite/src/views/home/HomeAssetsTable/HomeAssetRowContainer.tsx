@@ -38,7 +38,6 @@ export const HomeAssetRowContainer = ({
     const hasFailedAccount = useSelector(
         state =>
             networkSymbol !== undefined &&
-            contractAddress === undefined &&
             selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
     );
 
@@ -61,7 +60,10 @@ export const HomeAssetRowContainer = ({
             balance={
                 amount === undefined
                     ? null
-                    : { cryptoAmount: amount, fiatAmount: fiatAmount ?? null }
+                    : {
+                          cryptoAmount: amount,
+                          fiatAmount: hasFailedAccount ? null : (fiatAmount ?? null),
+                      }
             }
             hasFailedAccount={hasFailedAccount}
             onOpen={() => openAsset({ networkSymbol, contractAddress })}
