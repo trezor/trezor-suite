@@ -97,4 +97,26 @@ export const validateTrezorOutputs = [
         ],
         error: 'Parameter "script_type" has invalid type. "string" expected.',
     },
+    {
+        description: 'external output keeps payment_req_index',
+        params: [
+            {
+                address: '1BitcoinEaterAddressDontSendf59kuE',
+                amount: '100000',
+                payment_req_index: 0,
+            },
+        ],
+        result: [{ address: '1BitcoinEaterAddressDontSendf59kuE', payment_req_index: 0 }],
+    },
+    {
+        description: 'negative payment_req_index throws at param validation',
+        params: [
+            {
+                address: '1BitcoinEaterAddressDontSendf59kuE',
+                amount: '100000',
+                payment_req_index: -1,
+            },
+        ],
+        error: 'Parameter "payment_req_index" has invalid value "-1". Integer representation expected.',
+    },
 ];
