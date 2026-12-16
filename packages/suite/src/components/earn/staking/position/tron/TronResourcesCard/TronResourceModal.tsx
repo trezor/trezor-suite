@@ -1,15 +1,14 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { formatStakingAmount, getStakingPositionDetails } from '@suite-common/earn-staking';
 import { type TronResourceType } from '@suite-common/wallet-types';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Button, Card, Column, Divider, Icon, Modal, Row, Text } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
-import { getTronAccountResources, getTronResourceGain } from '@trezor/network-tron-suite-common';
+import { getTronAccountResources } from '@trezor/network-tron-suite-common';
 
-import {
-    TronResourceModalBreakdownRow,
-    type TronResourceModalBreakdownRowProps,
-} from './TronResourceModalBreakdownRow';
+import { TronResourceModalBreakdownRow } from './TronResourceModalBreakdownRow';
 import { useStakingPositionDetail } from '../../useStakingPositionDetail';
 
 type TronResourceModalProps = {
@@ -19,68 +18,17 @@ type TronResourceModalProps = {
 
 export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalProps) => {
     const { account, position } = useStakingPositionDetail();
-
-    const resources = getTronAccountResources(account);
+    const stakingDetails = getStakingPositionDetails(position, 'tron-staking');
+    const delegatedAmount = stakingDetails?.delegated[resourceType];
+    const { energy, bandwidth } = getTronAccountResources(account);
+    const { free, staked } = bandwidth;
     const isEnergy = resourceType === 'energy';
 
-    const stakingDetails = getStakingPositionDetails(position, 'tron-staking');
+    const formatBandwidth = (key: 'total' | 'available') =>
+        staked.total > 0 ? `${free[key]} + ${staked[key]}` : `${free[key]}`;
 
-    const freeBandwidth = resources.bandwidth.free.total;
-    const stakedBandwidth = resources.bandwidth.staked.total;
-    const availableFreeBandwidth = resources.bandwidth.free.available;
-    const availableStakedBandwidth = resources.bandwidth.staked.available;
-
-    const totalEnergy = resources.energy.total;
-    const availableEnergy = resources.energy.available;
-
-    const delegatedTrx =
-        stakingDetails === null
-            ? '0'
-            : formatStakingAmount({
-                  amount: isEnergy
-                      ? stakingDetails.delegated.energy
-                      : stakingDetails.delegated.bandwidth,
-                  networkSymbol: account.symbol,
-              });
-
-    // The TRX delegated to others earns them the resource at the network's rate.
-    const delegatedToOthers = Math.round(
-        getTronResourceGain({ amountTrx: delegatedTrx, resource: resourceType, resources }) ?? 0,
-    );
-
-    const rows: TronResourceModalBreakdownRowProps[] = isEnergy
-        ? [
-              { label: 'TR_EARN_TRON_RESOURCE_FROM_STAKING', value: totalEnergy },
-              {
-                  label: 'TR_EARN_TRON_RESOURCE_DELEGATED_TO_OTHERS',
-                  value: delegatedToOthers,
-                  isDeduction: true,
-              },
-          ]
-        : [
-              {
-                  label: 'TR_EARN_TRON_RESOURCE_FREE',
-                  value: freeBandwidth,
-                  tooltip: 'TR_EARN_TRON_FREE_BANDWIDTH_TOOLTIP',
-              },
-              { label: 'TR_EARN_TRON_RESOURCE_FROM_STAKING', value: stakedBandwidth },
-              {
-                  label: 'TR_EARN_TRON_RESOURCE_DELEGATED_TO_OTHERS',
-                  value: delegatedToOthers,
-                  isDeduction: true,
-              },
-          ];
-
-    const hasStakedBandwidth = stakedBandwidth > 0;
-    const formatBandwidthValue = (free: number, staked: number) =>
-        hasStakedBandwidth ? `${free} + ${staked}` : `${free}`;
-
-    const total = isEnergy
-        ? `${totalEnergy}`
-        : formatBandwidthValue(freeBandwidth, stakedBandwidth);
-    const available = isEnergy
-        ? `${availableEnergy}`
-        : formatBandwidthValue(availableFreeBandwidth, availableStakedBandwidth);
+    const total = isEnergy ? `${energy.total}` : formatBandwidth('total');
+    const available = isEnergy ? `${energy.available}` : formatBandwidth('available');
 
     return (
         <Modal
@@ -106,11 +54,20 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
             <Column gap={12} alignItems="stretch">
                 <Card>
                     <Column gap={12} alignItems="stretch">
-                        {rows.map(row => (
-                            <TronResourceModalBreakdownRow key={row.label} {...row} />
-                        ))}
-
-                        <Divider margin={{}} />
+                        {!isEnergy && (
+                            <>
+                                <TronResourceModalBreakdownRow
+                                    label="TR_EARN_TRON_RESOURCE_FREE"
+                                    tooltip="TR_EARN_TRON_FREE_BANDWIDTH_TOOLTIP"
+                                >
+                                    <HiddenPlaceholder value={free.total} />
+                                </TronResourceModalBreakdownRow>
+                                <TronResourceModalBreakdownRow label="TR_EARN_TRON_RESOURCE_FROM_STAKING">
+                                    <HiddenPlaceholder value={staked.total} />
+                                </TronResourceModalBreakdownRow>
+                                <Divider margin={{}} />
+                            </>
+                        )}
 
                         <Column gap={4} alignItems="stretch">
                             <Row justifyContent="space-between">
@@ -153,6 +110,21 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                         </Column>
                     </Column>
                 </Card>
+
+                {delegatedAmount !== undefined && isPositiveBalance(delegatedAmount) && (
+                    <Card>
+                        <TronResourceModalBreakdownRow label="TR_EARN_TRON_RESOURCE_DELEGATED_TO_OTHERS">
+                            <FormattedCryptoAmount
+                                data-testid="@modal/tron-resource/delegated"
+                                value={formatStakingAmount({
+                                    amount: delegatedAmount,
+                                    networkSymbol: account.symbol,
+                                })}
+                                networkSymbol={account.symbol}
+                            />
+                        </TronResourceModalBreakdownRow>
+                    </Card>
+                )}
 
                 <Row gap={8} alignItems="center">
                     <Icon as={InfoIcon} size={20} intent="neutral" priority="secondary" />

@@ -199,6 +199,11 @@ export class TronStakingSection {
     readonly resourceValue = (resource: 'bandwidth' | 'energy') =>
         this.page.getByTestId(`${POSITION}/tron-resources-card/${resource}`);
 
+    readonly resourceModal: Locator;
+    readonly resourceTotal: Locator;
+    readonly resourceAvailable: Locator;
+    readonly delegatedAmount: Locator;
+
     // vote allocation modal opened from the dashboard
     readonly voteAllocationModal: Locator;
     readonly voteAllocationAssignedVotes: Locator;
@@ -383,6 +388,11 @@ export class TronStakingSection {
         this.rewardsCard = this.page.getByTestId(`${POSITION}/claim-card`);
         this.rewardsAmount = this.page.getByTestId(`${POSITION}/claim-card/amount/crypto`);
         this.claimButton = this.page.getByTestId(`${POSITION}/claim-card/button`);
+
+        this.resourceModal = this.page.getByTestId('@modal/tron-resource');
+        this.resourceTotal = this.page.getByTestId('@modal/tron-resource/total');
+        this.resourceAvailable = this.page.getByTestId('@modal/tron-resource/available');
+        this.delegatedAmount = this.page.getByTestId('@modal/tron-resource/delegated-with-symbol');
 
         this.voteAllocationModal = this.page.getByTestId('@modal/tron-vote-allocation');
         this.voteAllocationAssignedVotes = this.voteAllocationModal.getByTestId(
