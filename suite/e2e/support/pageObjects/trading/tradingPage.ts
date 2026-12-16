@@ -79,6 +79,7 @@ export class TradingPage {
     readonly pendingApprovalTransactionId: Locator;
     readonly swapButton: Locator;
     readonly manageApprovalButton: Locator;
+    readonly allowanceContinueSwapButton: Locator;
     readonly allowanceDebugInfo: Locator;
     readonly allowanceDebugTooltip: Locator;
     readonly backToAccountButton = (type: 'Buy' | 'Sell' | 'Swap') =>
@@ -139,6 +140,9 @@ export class TradingPage {
         );
         this.swapButton = this.page.getByTestId('@trading/form/swap-button');
         this.manageApprovalButton = this.page.getByTestId('@trading/form/manage-approval-button');
+        this.allowanceContinueSwapButton = this.page.getByTestId(
+            '@trading/allowance/continue-swap-button',
+        );
         this.allowanceDebugInfo = this.page.getByTestId('@trading/form/allowance-debug-info');
         this.allowanceDebugTooltip = this.page.getByTestId('@tooltip');
 
