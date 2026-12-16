@@ -91,6 +91,7 @@ export const checkDeviceAuthenticityThunk = createThunk<
         if (!isOverallValid) {
             // to keep the notification short, display only the first error that failed
             const error =
+                result.payload.overallError ??
                 result.payload.optigaResult.error ??
                 result.payload.tropicResult?.error ??
                 result.payload.mcuResult?.error;
