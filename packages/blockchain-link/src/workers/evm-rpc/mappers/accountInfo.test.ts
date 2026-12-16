@@ -54,6 +54,14 @@ describe(mapGetAccountInfoResponse.name, () => {
         expect(map({ nonce: 4, pendingNonce: 6 }).history.unconfirmed).toBe(2);
     });
 
+    it('reports the mined count as the confirmed nonce only when it was asked for', () => {
+        expect(map({ nonce: 7, pendingNonce: 8, includeConfirmedNonce: true }).misc).toMatchObject({
+            nonce: '7',
+            confirmedNonce: '7',
+        });
+        expect(map({ nonce: 7, pendingNonce: 8 }).misc?.confirmedNonce).toBeUndefined();
+    });
+
     it('collapses an empty token list so it reads as absent', () => {
         expect(map({ tokens: [] }).tokens).toBeUndefined();
     });

@@ -164,6 +164,7 @@ export const getAccountInfo = async (
         balance,
         nonce,
         pendingNonce,
+        includeConfirmedNonce: payload.confirmedNonce,
         tokens,
         stakingPools,
         // Entries the live watcher ingested count even on a request that did not scan, so a cheap

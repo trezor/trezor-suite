@@ -67,6 +67,6 @@ export interface AccountInfoParams {
     stellarContractTokens?: string[]; // stellar only, contract ids of SEP-41 tokens the user watches
     stellarClassicTokens?: string[]; // stellar only, "CODE-ISSUER" of classic assets already known for the account
     protocols?: 'erc4626'[]; // protocols to include in the response (e.g. 'erc4626')
-    confirmedNonce?: boolean; // blockbook only (EVM), additionally fetch the confirmed (mined-only) nonce
+    confirmedNonce?: boolean; // EVM (blockbook, evm-rpc), additionally return the confirmed (mined-only) nonce
     privatePending?: PrivatePendingParams; // blockbook only (EVM), wallet's in-flight (locally pending) txs
 }
