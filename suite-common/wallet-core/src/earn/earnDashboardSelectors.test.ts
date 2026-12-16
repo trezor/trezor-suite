@@ -397,6 +397,14 @@ describe('selectYieldClaimListItems', () => {
 });
 
 describe('selectYieldListItems', () => {
+    it('rounds midpoint rates consistently for positions and offers', () => {
+        const state = createState([createEthAccount('ethposition', '1000000')]);
+        const opportunities = [{ ...vault, rewardRate: { ...vault.rewardRate, total: 0.01005 } }];
+
+        expect(selectYieldListItems(state, opportunities)[0]?.apy).toBe(1.01);
+        expect(selectYieldPromoListItems(state, opportunities)[0]?.apy).toBe(1.01);
+    });
+
     it('lists accounts holding the vault receipt token', () => {
         const positionAccount = createEthAccount('ethposition', '1000000');
         const state = createState([createEthAccount('ethempty'), positionAccount]);
