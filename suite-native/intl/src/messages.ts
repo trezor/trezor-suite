@@ -1178,6 +1178,8 @@ export const messages = {
                     subtitleInactive: 'Confirm your country of residence',
                     title: 'Trading',
                     subtitle: 'Country of residence',
+                    subtitleExport: 'Export trade history',
+                    subtitleResidenceAndExport: 'Country of residence, export history',
                 },
             },
             features: {
@@ -1547,6 +1549,9 @@ export const messages = {
                     successToast: 'Wallets eject when your Trezor disconnects',
                 },
             },
+        },
+        trading: {
+            residence: 'Country of residence',
         },
         security: {
             title: 'Security',
@@ -4475,6 +4480,10 @@ export const messages = {
                 title: 'No trades yet',
                 description: 'Your trades will appear here and you can track their status.',
                 button: 'Back to trade form',
+            },
+            settings: {
+                description: 'Download a record of all your trades, including swap, buy and sell.',
+                exportButton: 'Export history',
             },
             export: {
                 button: 'Export previous trades',

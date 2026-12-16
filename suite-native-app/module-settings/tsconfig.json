@@ -33,6 +33,7 @@
             "path": "../../suite-common/suite-types"
         },
         { "path": "../../suite-common/support" },
+        { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-config"
         },
@@ -81,6 +82,9 @@
         },
         { "path": "../../suite-native/theme" },
         { "path": "../../suite-native/toasts" },
+        {
+            "path": "../../suite-native/trading-history"
+        },
         {
             "path": "../../suite-native/trading-residence"
         },
