@@ -13,7 +13,7 @@ export const DesktopSettingsGeneralPage = () => {
     const isExternalPortVisible = useSelector(selectHasExperimentalFeature('tor-external'));
     const { dispatch } = useServices(injectDispatch);
 
-    // Disabling Tor stops any active coinjoin; warn the user before switching Tor off.
+    // Disabling Tor stops Privacy account syncing and any active coinjoin; warn the user before switching Tor off.
     const handleBeforeTorDisable = async () => {
         if (coinjoinAccounts.length === 0) {
             return false;

@@ -5236,14 +5236,15 @@ export const messages = defineMessages({
         defaultMessage:
             'With this setting enabled, all trezor.io links will be opened as .onion links.',
     },
-    TR_TOR_REQUEST_ENABLE_FOR_COIN_JOIN_TITLE: {
-        id: 'TR_TOR_REQUEST_ENABLE_FOR_COIN_JOIN_TITLE',
-        defaultMessage: '<b>Tor</b> must be enabled to remain private when running coinjoin.',
-    },
-    TR_TOR_KEEP_RUNNING_FOR_COIN_JOIN_SUBTITLE: {
-        id: 'TR_TOR_KEEP_RUNNING_FOR_COIN_JOIN_SUBTITLE',
+    TR_TOR_REQUEST_ENABLE_FOR_PRIVACY_ACCOUNT_TITLE: {
+        id: 'TR_TOR_REQUEST_ENABLE_FOR_PRIVACY_ACCOUNT_TITLE',
         defaultMessage:
-            'Select "Keep running Tor" to continue or "Stop Tor" to quit the coinjoin process.',
+            '<b>Tor</b> must be enabled to remain private when using a Privacy account.',
+    },
+    TR_TOR_KEEP_RUNNING_FOR_PRIVACY_ACCOUNT_SUBTITLE: {
+        id: 'TR_TOR_KEEP_RUNNING_FOR_PRIVACY_ACCOUNT_SUBTITLE',
+        defaultMessage:
+            'Select "Keep running Tor" to continue using your Privacy account, or "Stop Tor" to disable Tor.',
     },
     TR_TRANSACTIONS_NOT_AVAILABLE: {
         id: 'TR_TRANSACTIONS_NOT_AVAILABLE',
