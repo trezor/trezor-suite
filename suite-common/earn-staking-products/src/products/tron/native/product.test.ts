@@ -30,6 +30,8 @@ const createDeps = () =>
         getTronStakingStats: () => Promise.resolve(trxStats),
         getTrezorConnect: null,
         getTrezorBlockchain: null,
+        reportStakingTxIds: null,
+        errorReporter: { captureMessage: null, captureException: null },
     });
 
 const createCuratedProduct = (deps = createDeps()) =>

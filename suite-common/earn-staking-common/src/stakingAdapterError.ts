@@ -59,6 +59,7 @@ export const STAKING_PRODUCT_ERROR_CODES = {
     planNotFinal: 'plan-not-final',
     poolStateUnavailable: 'pool-state-unavailable',
     replacementUnderpriced: 'replacement-underpriced',
+    reportFailed: 'report-failed',
     resourceRequired: 'resource-required',
     stakeKeyNotRegistered: 'stake-key-not-registered',
     tooManyVotes: 'too-many-votes',

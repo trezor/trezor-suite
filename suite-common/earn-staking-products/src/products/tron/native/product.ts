@@ -13,7 +13,7 @@ import type {
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { getTronNativeProductAmountBounds } from './amountBounds';
-import { broadcastTronNativeStep } from './broadcast';
+import { type TronVoteReportDeps, broadcastTronNativeStep } from './broadcast';
 import { composeTronNativeStep } from './compose';
 import { createTronNativeProductDescriptor } from './descriptor';
 import { planTronNativeOperation } from './plan';
@@ -23,7 +23,7 @@ import { signTronNativeStep } from './sign';
 import { getTronNativeProductTransactions, getTronSuperRepresentatives } from './utils';
 import type { TronKitDeps } from '../../../kits/tron/types';
 
-export type TronNativeProductDeps = TronNativeProductInfoDeps & TronKitDeps;
+export type TronNativeProductDeps = TronNativeProductInfoDeps & TronKitDeps & TronVoteReportDeps;
 
 export type CreateTronNativeProductParams = TronNativeProductDeps & {
     networkSymbol: NetworkSymbol;

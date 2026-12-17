@@ -1,8 +1,10 @@
+import { earnStakingWorkerBaseUrl, type reportStakingTxIds } from '@suite-common/earn-staking-api';
 import {
     type BroadcastStepParams,
     STAKING_PRODUCT_ERROR_CODES,
     StakingAdapterError,
     type StakingBroadcastResult,
+    type StakingErrorReporterDep,
 } from '@suite-common/earn-staking-common';
 import { tronHexToAddress } from '@trezor/network-tron/utils';
 import { exhaustive } from '@trezor/type-utils';
@@ -16,9 +18,16 @@ import {
     type TronKitBlockchainDep,
     type TronStakingTransactionSpecific,
     type TronUnsignedTx,
+    parseTronSignedPayload,
     parseTronUnsignedTx,
 } from '../../../kits/tron/types';
 import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
+
+export type TronVoteReportDeps = StakingErrorReporterDep & {
+    reportStakingTxIds: typeof reportStakingTxIds;
+};
+
+export type BroadcastTronNativeStepDeps = TronKitBlockchainDep & TronVoteReportDeps;
 
 type TronPendingTransactionInputs = Pick<BroadcastTronContractParams, 'target' | 'tronSpecific'>;
 
@@ -105,7 +114,10 @@ const getPendingTransactionInputs = ({
     }
 };
 
-export const broadcastTronNativeStep = (
+// The vote's txid reaches the Earn API before the push, so the provider can attribute the vote;
+// a report that fails stops the push, and what goes wrong after it is reported with the legacy
+// tags, never with an upstream message.
+export const broadcastTronNativeStep = async (
     {
         account,
         step,
@@ -115,22 +127,82 @@ export const broadcastTronNativeStep = (
         transactions,
         isMevProtectionEnabled,
     }: BroadcastStepParams,
-    deps: TronKitBlockchainDep,
-): Promise<StakingBroadcastResult> =>
-    broadcastTronContract(
-        {
-            account,
-            composedStep,
-            feeLevel,
-            signedStep,
-            transactions,
-            isMevProtectionEnabled,
-            ...getPendingTransactionInputs({
-                payload: parseTronStepPayload(step),
-                unsignedTx: parseTronUnsignedTx(composedStep.unsignedTx),
-                descriptor: account.descriptor,
-                composedAmount: composedStep.outputs[0]?.amount,
-            }),
-        },
-        deps,
-    );
+    deps: BroadcastTronNativeStepDeps,
+): Promise<StakingBroadcastResult> => {
+    const payload = parseTronStepPayload(step);
+
+    const inputs = getPendingTransactionInputs({
+        payload,
+        unsignedTx: parseTronUnsignedTx(composedStep.unsignedTx),
+        descriptor: account.descriptor,
+        composedAmount: composedStep.outputs[0]?.amount,
+    });
+
+    const voteTags = { 'error.kind': 'vote', 'network.symbol': account.symbol };
+    let isReported = false;
+
+    const reportVote = async (txid: string) => {
+        try {
+            await deps.reportStakingTxIds({ body: { txid, network: 'tron', kind: 'vote' } });
+        } catch {
+            deps.errorReporter.captureException(
+                'Failed to report Tron staking txid to the Earn API.',
+                {
+                    tags: {
+                        'error.code': 'tron_staking_txid_report_failed',
+                        'error.source': await earnStakingWorkerBaseUrl.get(),
+                        'error.kind': 'vote',
+                    },
+                },
+            );
+
+            throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.reportFailed);
+        }
+
+        isReported = true;
+    };
+
+    let result: StakingBroadcastResult;
+
+    try {
+        result = await broadcastTronContract(
+            {
+                account,
+                composedStep,
+                feeLevel,
+                signedStep,
+                transactions,
+                isMevProtectionEnabled,
+                ...inputs,
+                ...(payload.kind === 'vote' ? { beforePush: reportVote } : {}),
+            },
+            deps,
+        );
+    } catch (error) {
+        if (isReported) {
+            deps.errorReporter.captureException(
+                'TRON vote broadcast failed after successful txid report.',
+                {
+                    tags: {
+                        'error.code': 'tron_staking_broadcast_failed_after_report',
+                        ...voteTags,
+                    },
+                },
+            );
+        }
+
+        throw error;
+    }
+
+    if (isReported && result.txid !== parseTronSignedPayload(signedStep.signedPayload).txid) {
+        deps.errorReporter.captureException(
+            'TRON vote broadcast txid differs from the reported signed txid.',
+            {
+                tags: { 'error.code': 'tron_staking_broadcast_txid_mismatch', ...voteTags },
+                level: 'fatal',
+            },
+        );
+    }
+
+    return result;
+};
