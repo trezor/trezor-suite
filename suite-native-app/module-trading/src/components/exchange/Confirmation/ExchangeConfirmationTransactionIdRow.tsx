@@ -39,7 +39,7 @@ export const ExchangeConfirmationTransactionIdRow = ({
                         {txid}
                     </Text>
                 </Box>
-                <Icon name="caretDown" size="mediumLarge" color="contentPrimary" />
+                <Icon name="caretRight" size="mediumLarge" color="contentPrimary" />
             </HStack>
         </TradeInfoRow>
     );
