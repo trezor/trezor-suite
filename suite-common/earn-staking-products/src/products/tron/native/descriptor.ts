@@ -8,7 +8,11 @@ import {
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type PartialRecord } from '@trezor/type-utils';
 
-import { TRON_STAKING_MIN_FIRMWARE } from './constants';
+import {
+    TRON_RESOURCE_OPTION_KEY,
+    TRON_STAKING_MIN_FIRMWARE,
+    TRON_VOTES_OPTION_KEY,
+} from './constants';
 import { TRON_NATIVE_PRODUCT_LIMITS } from './limits';
 import { curatedProvider } from '../../../providers/curated';
 
@@ -49,7 +53,10 @@ export const createTronNativeProductDescriptor = ({
         rateKind: 'apr',
         rewardsKind: 'claimable',
         limits: TRON_NATIVE_PRODUCT_LIMITS,
-        options: [{ key: 'resource', kind: 'choice' }],
+        options: [
+            { key: TRON_RESOURCE_OPTION_KEY, kind: 'choice' },
+            { key: TRON_VOTES_OPTION_KEY, kind: 'allocation' },
+        ],
         consentKey: `staking:${curatedProvider.id}`,
         platforms: {
             desktop: { access: 'manage' },

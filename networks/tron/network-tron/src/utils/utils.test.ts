@@ -1,4 +1,9 @@
-import { tronAddressToBytes, tronAddressToHex, tronTxIdFromRawData } from './index';
+import {
+    tronAddressToBytes,
+    tronAddressToHex,
+    tronHexToAddress,
+    tronTxIdFromRawData,
+} from './index';
 
 describe('tron/tronAddressToBytes', () => {
     it('decodes a valid mainnet address', () => {
@@ -26,6 +31,19 @@ describe('tron/tronAddressToHex', () => {
 
     it('returns null for an invalid address', () => {
         expect(tronAddressToHex('TKWJhMU8NAviZ9TN5hroaFQPZ83FNctzz5')).toBeNull();
+    });
+});
+
+describe('tron/tronHexToAddress', () => {
+    it('converts the hex of an address back to it', () => {
+        expect(tronHexToAddress('41689ac7d52363bedfae8d478f8fa80becc6d00b59')).toBe(
+            'TKWJhMU8NAviZ9TN5hroaFQPZ83FNctzz4',
+        );
+    });
+
+    it('returns null for a string that is no address in hex', () => {
+        expect(tronHexToAddress('689ac7d52363bedfae8d478f8fa80becc6d00b59')).toBeNull();
+        expect(tronHexToAddress('41689ac7d52363bedfae8d478f8fa80becc6d00b5g')).toBeNull();
     });
 });
 

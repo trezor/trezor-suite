@@ -339,6 +339,7 @@ export type TronStakingScenario =
     | 'votedExternal'
     | 'unstakingPending'
     | 'unstakingWithdrawable'
+    | 'unstakingAtLimit'
     | 'rewardsOnCooldown';
 
 const mockTronStakingInfo = (stakingInfo: Partial<TronStakingInfo>): TronStakingInfo => ({
@@ -391,6 +392,17 @@ const TRON_STAKING_INFO: Record<TronStakingScenario, TronStakingInfo | undefined
             { amount: '300000000', expireTime: MOCK_STAKING_NOW_SECONDS - SECONDS_IN_DAY },
             { amount: '200000000', expireTime: MOCK_STAKING_NOW_SECONDS + 7 * SECONDS_IN_DAY },
         ],
+    }),
+    // The most unstakes the chain lets an account hold while they unlock.
+    unstakingAtLimit: mockTronStakingInfo({
+        stakedBalance: '500000000',
+        stakedBalanceEnergy: '500000000',
+        totalVotingPower: '500',
+        votes: [{ address: MOCK_TRON_LUGANODES_SR, voteCount: '500' }],
+        unstakingBatches: Array.from({ length: 32 }, (_, index) => ({
+            amount: '1000000',
+            expireTime: MOCK_STAKING_NOW_SECONDS + (index + 1) * SECONDS_IN_DAY,
+        })),
     }),
     rewardsOnCooldown: mockTronStakingInfo({
         unclaimedReward: '2000000',

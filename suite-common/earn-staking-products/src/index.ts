@@ -33,6 +33,11 @@ export {
     type CreateSolanaExternalNativeProductParams,
 } from './products/solana/external-native/product';
 export {
+    type TronVoteAllocation,
+    toTronResourceOptions,
+    toTronVoteOptions,
+} from './products/tron/native/options';
+export {
     createTronNativeProduct,
     type CreateTronNativeProductParams,
     type TronNativeProductDeps,
