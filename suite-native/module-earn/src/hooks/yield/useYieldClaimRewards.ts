@@ -28,6 +28,7 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
     const {
         data: chainsRewards,
         isLoading: isMerklRewardsLoading,
+        isLoadingError: isMerklRewardsLoadingError,
         refetch: refetchMerklRewards,
         waitForMerklToResolveClaim,
     } = useGetMerklRewards(merklRewardsQueryEntries);
@@ -64,12 +65,16 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
     return useMemo(
         () => ({
             accountRewards,
+            isClaimRewardsLoadingError: isMerklRewardsLoadingError,
+            refetchClaimRewards: refetchMerklRewards,
             isClaimRewardsFiatLoading: missingRateTickersQuery.isLoading,
             isClaimRewardsLoading: merklRewardsQueryEntries.length > 0 && isMerklRewardsLoading,
             waitForMerklToResolveClaim: waitForClaimRewardsToResolve,
         }),
         [
             accountRewards,
+            isMerklRewardsLoadingError,
+            refetchMerklRewards,
             isMerklRewardsLoading,
             merklRewardsQueryEntries.length,
             missingRateTickersQuery.isLoading,

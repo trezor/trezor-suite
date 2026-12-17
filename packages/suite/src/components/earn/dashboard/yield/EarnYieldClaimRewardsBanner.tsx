@@ -13,6 +13,7 @@ import { EarnYieldClaimRewardsBannerAccountsTooltip } from './EarnYieldClaimRewa
 import { EarnYieldClaimRewardsBannerTokensTooltip } from './EarnYieldClaimRewardsBannerTokensTooltip';
 import { useYieldClaimRewardsData } from './hooks/useYieldClaimRewardsData';
 import { type useMerklRewards } from '../../yield/claim/hooks/useMerklRewards';
+import { YieldClaimRewardsErrorBanner } from '../../yield/common/YieldClaimRewardsErrorBanner';
 import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 const Summary = styled.span`
@@ -50,6 +51,11 @@ export const EarnYieldClaimRewardsBanner = ({
     const { isLoading } = rewards;
 
     const { accountRewards, tokenRewards } = useYieldClaimRewardsData({ rewards });
+
+    if (rewards.isLoadingError) {
+        return <YieldClaimRewardsErrorBanner onRetry={() => rewards.refetch()} />;
+    }
+
     const areRewardsLoading = isLoading || isFiatRateLoading || isDiscoveryRunning;
     const amountContent = (
         <HiddenPlaceholder>

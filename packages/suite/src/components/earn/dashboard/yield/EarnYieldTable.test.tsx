@@ -22,6 +22,7 @@ const mockRewardsQueryState: ReturnType<typeof useGetMerklRewards> = {
     data: undefined,
     error: null,
     isLoading: false,
+    isLoadingError: false,
     isError: false,
     isSuccess: false,
     refetch: mock<ReturnType<typeof useGetMerklRewards>['refetch']>(),

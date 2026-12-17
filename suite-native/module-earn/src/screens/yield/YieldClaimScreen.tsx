@@ -37,6 +37,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { YieldClaimFlowFooter } from '../../components/yield/YieldClaimFlowFooter';
 import { YieldClaimRewardsCard } from '../../components/yield/YieldClaimRewardsCard';
+import { YieldClaimRewardsErrorBanner } from '../../components/yield/YieldClaimRewardsErrorBanner';
 import { YieldPendingTransactionModal } from '../../components/yield/YieldPendingTransactionModal';
 import { YieldTxSimulationBottomSheet } from '../../components/yield/YieldTxSimulationBottomSheet';
 import { useEarnDeviceStatus } from '../../hooks/earn/useEarnDeviceStatus';
@@ -99,6 +100,8 @@ export const YieldClaimScreen = () => {
     });
     const {
         accountRewards,
+        isClaimRewardsLoadingError,
+        refetchClaimRewards,
         isClaimRewardsFiatLoading,
         isClaimRewardsLoading,
         waitForMerklToResolveClaim,
@@ -322,13 +325,18 @@ export const YieldClaimScreen = () => {
                             variant={claimDisabledVariant}
                         />
                     )}
-                    <YieldClaimRewardsCard
-                        accountRewards={accountRewards}
-                        isFiatLoading={isClaimRewardsFiatLoading}
-                        isLoading={isClaimRewardsLoading}
-                    />
-
-                    <EarnFeeSection accountKey={account.key} fees={claimFee} />
+                    {isClaimRewardsLoadingError ? (
+                        <YieldClaimRewardsErrorBanner onRetry={() => refetchClaimRewards()} />
+                    ) : (
+                        <>
+                            <YieldClaimRewardsCard
+                                accountRewards={accountRewards}
+                                isFiatLoading={isClaimRewardsFiatLoading}
+                                isLoading={isClaimRewardsLoading}
+                            />
+                            <EarnFeeSection accountKey={account.key} fees={claimFee} />
+                        </>
+                    )}
 
                     {shouldShowFeeWarning && (
                         <BannerFull

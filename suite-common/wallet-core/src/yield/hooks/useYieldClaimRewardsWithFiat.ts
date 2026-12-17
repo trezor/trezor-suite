@@ -30,6 +30,8 @@ export const useYieldClaimRewardsWithFiat = () => {
         data: chainsRewards,
         isLoading: isMerklRewardsLoading,
         isError: isMerklRewardsError,
+        isLoadingError: isMerklRewardsLoadingError,
+        refetch: refetchClaimRewards,
     } = useGetMerklRewards(merklRewardsQueryEntries);
 
     const rewardFiatRateKeys = useMemo(() => {
@@ -67,7 +69,9 @@ export const useYieldClaimRewardsWithFiat = () => {
 
     return {
         claimRewardsWithFiat: chainsRewardsWithFiat,
+        refetchClaimRewards,
         isClaimLoading: merklRewardsQueryEntries.length > 0 && isMerklRewardsLoading,
         isClaimError: merklRewardsQueryEntries.length > 0 && isMerklRewardsError,
+        isClaimLoadingError: merklRewardsQueryEntries.length > 0 && isMerklRewardsLoadingError,
     };
 };
