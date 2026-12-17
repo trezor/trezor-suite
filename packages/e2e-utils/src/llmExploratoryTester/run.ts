@@ -27,6 +27,9 @@ function buildPrContextPrompt(context: PrContext): string {
 
 async function main(): Promise<void> {
     loadDotenv({ path: join(REPO_ROOT, 'packages/e2e-utils/.env'), quiet: true });
+    for (const key of Object.keys(process.env)) {
+        if (/MNEMONIC|PASSPHRASE/.test(key)) delete process.env[key];
+    }
     registerHarnessBrowserCleanup();
     try {
         const budgetUsd = Number(
