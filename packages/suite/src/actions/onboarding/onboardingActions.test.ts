@@ -71,7 +71,7 @@ const createStore = (initialState: GoToNextStepThunkState) =>
         preloadedState: initialState,
         services: () => ({
             analytics: mockDesktopAnalytics(),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),

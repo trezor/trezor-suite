@@ -10,7 +10,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type DiscoveryStatus } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import TrezorConnect, {
     type StaticSessionId,
@@ -190,7 +190,7 @@ const createState = (
 const createExtra = (): RunDiscoveryThunkDeps => ({
     services: {
         analytics: mockAnalytics<AnalyticsSharedEvents>(),
-        getTradedAccountKeys: mockGetTradedAccountKeys(),
+        getIsAccountTraded: mockGetIsAccountTraded(),
         reportSecurityCheck: jest.fn(),
     },
     thunks: { fetchAndSaveMetadata: jest.fn() },

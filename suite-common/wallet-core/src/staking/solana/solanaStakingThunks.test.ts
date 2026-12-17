@@ -3,7 +3,7 @@ import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 
@@ -120,7 +120,7 @@ const buildStore = ({
         }),
         services: () => ({
             analytics: mockAnalytics<AnalyticsSharedEvents>(),
-            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            getIsAccountTraded: mockGetIsAccountTraded(),
         }),
     }).services.store;
 

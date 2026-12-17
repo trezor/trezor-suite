@@ -80,7 +80,7 @@ const createSigningStore = (isReviewModalConfirmed: boolean) => {
             analytics: mockDesktopAnalytics(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
         }),
         serializableCheck: {
             ignoredActions: [MODAL_OPEN_USER_CONTEXT],

@@ -1,6 +1,6 @@
 export { mockAccountKey } from './mockAccountKey';
 export { mockAccountToken } from './mockAccountToken';
-export { mockGetTradedAccountKeys } from './mockGetTradedAccountKeys';
+export { mockGetIsAccountTraded } from './mockGetIsAccountTraded';
 export {
     MOCK_CARDANO_EVERSTAKE_DREP_ID,
     MOCK_CARDANO_EVERSTAKE_OTHER_POOL,

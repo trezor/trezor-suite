@@ -35,7 +35,7 @@ import {
     type DiscoveryOutcome,
     type DiscoveryStatus,
     type DiscoveryTrigger,
-    type GetTradedAccountKeysDep,
+    type GetIsAccountTradedDep,
 } from '@suite-common/wallet-types';
 import TrezorConnect, {
     type AccountInfo,
@@ -85,7 +85,7 @@ type DiscoveryReportingThunkState = TokenDefinitionsRootState &
     WalletCoreCompoundRootState &
     NetworksRootState &
     PersistentDeviceDataRootState;
-type DiscoveryReportingDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
+type DiscoveryReportingDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep>;
 
 type ProgressEvent = UiEventBundleProgress<DiscoverAccountsProgress>['payload'];
 
@@ -376,7 +376,7 @@ type RunDiscoveryParams = {
 
 export type RunDiscoveryThunkState = DiscoveryReportingThunkState;
 
-export type RunDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> &
+export type RunDiscoveryThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep> &
     ProcessDiscoveryEntropyCheckThunkDeps & {
         thunks: FetchAndSaveMetadataDep;
     };
@@ -772,7 +772,7 @@ type StartDiscoveryThunkParams = {
 
 export type StartDiscoveryThunkState = RunDiscoveryThunkState;
 
-export type StartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
+export type StartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep> & {
     thunks: FetchAndSaveMetadataDep;
 };
 
@@ -822,7 +822,7 @@ type RunAdditionalDiscoveryThunkParams = {
 
 export type RunAdditionalDiscoveryThunkState = RunDiscoveryThunkState;
 
-export type RunAdditionalDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> &
+export type RunAdditionalDiscoveryThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep> &
     ProcessDiscoveryEntropyCheckThunkDeps;
 
 export const runAdditionalDiscoveryThunk = createThunk<
@@ -1052,7 +1052,7 @@ type StartOrRestartDiscoveryThunkParams = {
 
 type StartOrRestartDiscoveryThunkState = RunDiscoveryThunkState;
 
-type StartOrRestartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
+type StartOrRestartDiscoveryThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep> & {
     thunks: FetchAndSaveMetadataDep;
 };
 

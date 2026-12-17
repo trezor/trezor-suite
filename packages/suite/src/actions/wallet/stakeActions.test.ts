@@ -124,7 +124,7 @@ const createStakeFlow = (stakeAccount = account) => {
             queryClient: mockStakingQueryClient(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
         },
     };
 

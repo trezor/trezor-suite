@@ -44,10 +44,10 @@ import {
 import { type SendState } from '@suite-common/wallet-core';
 import {
     type FormState,
-    type GetTradedAccountKeysDep,
+    type GetIsAccountTradedDep,
     type SelectedAccountLoaded,
 } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type PROTO } from '@trezor/connect';
 import { asProtocol } from '@trezor/network-module-suite-common-types';
@@ -122,7 +122,7 @@ const TrezorConnect = testMocks.getTrezorConnectMock();
 type SendFormTestServices = SuiteRouterHistoryDep &
     DesktopAnalyticsDep &
     GetIsWindowVisibleDep &
-    GetTradedAccountKeysDep &
+    GetIsAccountTradedDep &
     MigrateSuiteSyncLabelsForRbfTransactionDep &
     StakingDep &
     SuiteSyncDep & {
@@ -133,7 +133,7 @@ const extraServices: SendFormTestServices = {
     suiteRouterHistory: mockSuiteRouterHistory(),
     analytics: mockDesktopAnalytics(),
     getIsWindowVisible: mockGetIsWindowVisible(),
-    getTradedAccountKeys: mockGetTradedAccountKeys(),
+    getIsAccountTraded: mockGetIsAccountTraded(),
     migrateSuiteSyncLabelsForRbfTransaction: mockMigrateSuiteSyncLabelsForRbfTransaction(),
     networks: {
         addressValidator: mockAddressValidator({

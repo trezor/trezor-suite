@@ -18,7 +18,7 @@ import {
     transactionsInitialState,
 } from '@suite-common/wallet-core';
 import type { WalletAccountTransaction } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -117,7 +117,7 @@ const initStore = (
                 }),
                 queryClient,
                 analytics: mockAnalytics<AnalyticsSharedEvents>(),
-                getTradedAccountKeys: mockGetTradedAccountKeys(),
+                getIsAccountTraded: mockGetIsAccountTraded(),
             };
 
             getExtra = () => ({ services });

@@ -165,7 +165,7 @@ const mockStore = (preloadedState: State) =>
                 analytics: mockAnalytics<AnalyticsSharedEvents>(),
                 networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
                 getIsWindowVisible: asGetter(() => true),
-                getTradedAccountKeys: asGetter(() => []),
+                getIsAccountTraded: asGetter(() => false),
                 getDebugSettings: asGetter(() => ({ showConnectLogs: false })),
             }),
         },

@@ -68,7 +68,7 @@ const setup = () => {
         preloadedState: getInitialState(),
         services: () => ({
             analytics: mockDesktopAnalytics(report),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),

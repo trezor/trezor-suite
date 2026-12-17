@@ -28,7 +28,7 @@ import {
     type FormState,
     type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
-import { mockAccountKey, mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { mockAccountKey, mockGetIsAccountTraded } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
@@ -203,7 +203,7 @@ const buildStore = ({
             analytics: mockNativeAnalytics(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: mockGetIsWindowVisible(),
-            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            getIsAccountTraded: mockGetIsAccountTraded(),
         }),
     }).services.store;
 

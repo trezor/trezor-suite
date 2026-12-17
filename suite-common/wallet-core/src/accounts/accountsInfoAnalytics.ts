@@ -5,7 +5,7 @@ import {
     selectCoinDefinitions,
 } from '@suite-common/token-definitions';
 import { getNetworkFeatures } from '@suite-common/wallet-config';
-import { type Account, type GetTradedAccountKeysDep } from '@suite-common/wallet-types';
+import { type Account, type GetIsAccountTradedDep } from '@suite-common/wallet-types';
 import { getAccountsWithSomeTransactionHistory } from '@suite-common/wallet-utils';
 
 import {
@@ -34,12 +34,8 @@ export const getAccountInfoAnalyticsPayload = (
 export const reportAccountsInfo = (
     accounts: Account[],
     state: TokenDefinitionsRootState,
-    services: AnalyticsDep & GetTradedAccountKeysDep,
+    services: AnalyticsDep & GetIsAccountTradedDep,
 ) => {
-    if (accounts.length === 0) return;
-
-    const tradedAccountKeys = new Set(services.getTradedAccountKeys());
-
     accounts.forEach(account => {
         if (!isAccountActiveForAnalytics(account)) return;
 
@@ -56,7 +52,7 @@ export const reportAccountsInfo = (
             payload: getAccountInfoAnalyticsPayload(
                 account,
                 tokenDefinitions,
-                tradedAccountKeys.has(account.key),
+                services.getIsAccountTraded(account.key),
             ),
         });
     });
