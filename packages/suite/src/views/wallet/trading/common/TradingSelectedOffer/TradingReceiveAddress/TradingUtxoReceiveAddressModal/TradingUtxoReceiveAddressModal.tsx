@@ -55,7 +55,8 @@ export const TradingUtxoReceiveAddressModal = () => {
         normalizeForSearch(path).includes(query) ||
         normalizeForSearch(addressLabels[address] ?? '').includes(query);
 
-    const usedAddresses = addresses?.used.filter(matchesQuery) ?? [];
+    // Used addresses come oldest first; list the newest first, like the receive history.
+    const usedAddresses = addresses?.used.filter(matchesQuery).toReversed() ?? [];
     const unusedAddresses =
         addresses?.unused.slice(0, MAX_UNUSED_ADDRESSES).filter(matchesQuery) ?? [];
 
