@@ -15,6 +15,7 @@ import { selectLocale } from '@suite-native/intl';
 import { useLocalizedAmountInput } from '@suite-native/localized-amount-input';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type NativeTypographyStyle, typographyStylesBase } from '@trezor/theme';
+import { clamp } from '@trezor/utils';
 
 type AmountInputSizeConfig = {
     typography: NativeTypographyStyle;
@@ -137,7 +138,7 @@ const useInputLayoutControls = (value: string | undefined, sizeConfig: AmountInp
     const [measuredFontSize, setFontSize] = useState(maxFontSize);
     const [contentHeight, setContentHeight] = useState<number>();
 
-    const fontSize = Math.min(Math.max(measuredFontSize, minFontSize), maxFontSize);
+    const fontSize = clamp(measuredFontSize, minFontSize, maxFontSize);
 
     const handleAvailableWith = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
         const { width } = nativeEvent.layout;
