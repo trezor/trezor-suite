@@ -1,21 +1,16 @@
 import { Translation } from '@suite/intl';
-import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
 import { ConfirmOnDevicePill } from '@trezor/product-components';
 
-import {
-    useTransactionReviewContext,
-    useTransactionReviewTotal,
-} from '../TransactionReviewContext/useTransactionReviewContext';
+import { useTransactionReviewContext } from '../TransactionReviewContext/useTransactionReviewContext';
 
 export const TransactionReviewModalConfirmOnDevice = () => {
-    const { device, precomposedTx, serializedTx, outputs, reviewStep, isSending, onCancel } =
+    const { subject, device, serializedTx, reviewStep, isSending, onCancel } =
         useTransactionReviewContext();
-    const total = useTransactionReviewTotal();
 
     // A review Suite cannot break down into rows has no steps to count.
-    const steps = isDeviceReviewOnlyTransaction(precomposedTx)
+    const steps = subject.isDeviceReviewOnly
         ? undefined
-        : outputs.length + (total ? 1 : 0);
+        : subject.rows.length + (subject.total ? 1 : 0);
     // The pill counts from one, and shows every step as done once the transaction is signed.
     const getActiveStep = () => {
         if (steps === undefined) return undefined;

@@ -1,5 +1,4 @@
 import { Translation } from '@suite/intl';
-import { isRbfTransaction } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
 
 import { useTransactionReviewContext } from './TransactionReviewContext/useTransactionReviewContext';
@@ -12,7 +11,8 @@ import { ReplaceByFeeFailedOriginalTxConfirmed } from '../UserContextModal/TxDet
  * there is nothing left to sign.
  */
 export const TransactionReviewReplaceByFeeFailed = () => {
-    const { account, precomposedTx, onCancel } = useTransactionReviewContext();
+    const { subject, onCancel } = useTransactionReviewContext();
+    const { rbfType } = subject.flow;
 
     return (
         <TransactionReviewModalFrame
@@ -22,10 +22,10 @@ export const TransactionReviewReplaceByFeeFailed = () => {
                 </Modal.Button>
             }
         >
-            {isRbfTransaction(precomposedTx) ? (
+            {rbfType ? (
                 <ReplaceByFeeFailedOriginalTxConfirmed
-                    type={precomposedTx.rbfType}
-                    networkType={account.networkType}
+                    type={rbfType}
+                    networkType={subject.account.networkType}
                 />
             ) : (
                 <TransactionReviewOutputList />

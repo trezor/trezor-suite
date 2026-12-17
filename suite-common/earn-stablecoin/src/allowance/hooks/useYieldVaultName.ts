@@ -7,7 +7,7 @@ import { getMatchAddress } from '../utils/getMatchAddress';
 
 type UseYieldVaultNameParams = {
     account?: Account;
-    precomposedForm?: FormState;
+    precomposedForm?: Pick<FormState, 'transactionData'> & Partial<Pick<FormState, 'outputs'>>;
     enabled?: boolean;
 };
 

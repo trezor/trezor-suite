@@ -13512,6 +13512,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-common/transaction-review@workspace:suite-common/transaction-review"
   dependencies:
+    "@suite-common/connect-popup": "workspace:*"
     "@suite-common/device": "workspace:*"
     "@suite-common/earn-stablecoin": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
@@ -13524,7 +13525,6 @@ __metadata:
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
-    "@trezor/redux-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@types/invity-api": "npm:^1.1.24"
     react: "npm:19.3.0"

@@ -5,8 +5,8 @@ import { WRAPPED_NATIVE_MIN_FIRMWARE } from '@suite-common/wallet-constants';
 import {
     type Account,
     type FormState,
-    type StakeFormState,
     type StakeType,
+    type TransactionReviewForm,
     type TransactionReviewOutput,
     type TransactionReviewOutputState,
     type YieldClaimReward,
@@ -146,7 +146,7 @@ type ConstructOutputsParams = {
     precomposedTx: GeneralPrecomposedTransactionFinal;
     decreaseOutputId: number | undefined;
     account: Account;
-    precomposedForm: FormState | StakeFormState;
+    precomposedForm: TransactionReviewForm;
     vaultName?: string;
     availableRewards?: YieldClaimReward[];
     swapSlippage?: string;

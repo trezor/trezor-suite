@@ -5,7 +5,7 @@ import {
     type StakingNetworkSymbol,
     type StakingNetworkType,
 } from '@suite-common/wallet-config';
-import { type Account, type FormState, type StakeFormState } from '@suite-common/wallet-types';
+import { type Account, type TransactionReviewForm } from '@suite-common/wallet-types';
 import { type TronAccountExtraData, type TronStakingInfo } from '@trezor/blockchain-link-types';
 import { getTxStakeNameByDataHex } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -39,10 +39,5 @@ export const getTronResources = (account?: Account): TronAccountExtraData | unde
 export const getTronStakingInfo = (account?: Account): TronStakingInfo | undefined =>
     getTronResources(account)?.stakingInfo;
 
-const isStakeForm = (form: FormState | StakeFormState): form is StakeFormState =>
-    'stakeType' in form;
-
-export const getStakeType = (precomposedForm: FormState) =>
-    isStakeForm(precomposedForm)
-        ? precomposedForm.stakeType
-        : getTxStakeNameByDataHex(precomposedForm.transactionData);
+export const getStakeType = (precomposedForm: TransactionReviewForm) =>
+    precomposedForm.stakeType ?? getTxStakeNameByDataHex(precomposedForm.transactionData);

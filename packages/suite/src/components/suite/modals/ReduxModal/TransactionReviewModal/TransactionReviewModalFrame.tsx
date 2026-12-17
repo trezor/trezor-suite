@@ -2,7 +2,6 @@ import { type ReactNode, useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
@@ -29,7 +28,7 @@ export const TransactionReviewModalFrame = ({
     footer,
     children,
 }: TransactionReviewModalFrameProps) => {
-    const { account, precomposedTx, serializedTx } = useTransactionReviewContext();
+    const { subject, serializedTx } = useTransactionReviewContext();
     const [areDetailsVisible, setAreDetailsVisible] = useState(false);
     const { analytics } = useServices(injectDesktopAnalytics);
     const headingTranslation = useTransactionReviewActionTranslation('heading');
@@ -37,7 +36,7 @@ export const TransactionReviewModalFrame = ({
     const handleDetailsClick = () => {
         analytics.report({
             type: events.sendDetailOpenedEvent.name,
-            payload: { assetSymbol: account.symbol },
+            payload: { assetSymbol: subject.account.symbol },
         });
         setAreDetailsVisible(true);
     };
@@ -58,10 +57,10 @@ export const TransactionReviewModalFrame = ({
                     )
                 }
                 bottomContent={areDetailsVisible ? null : footer}
-                width={isDeviceReviewOnlyTransaction(precomposedTx) ? 480 : 600}
+                width={subject.isDeviceReviewOnly ? 480 : 600}
             >
                 {areDetailsVisible ? (
-                    <TransactionReviewDetails tx={precomposedTx} txHash={serializedTx?.tx} />
+                    <TransactionReviewDetails tx={subject.tx} txHash={serializedTx?.tx} />
                 ) : (
                     children
                 )}

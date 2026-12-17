@@ -3,10 +3,7 @@ import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import {
-    getIsVerifyAddressStep,
-    getTransactionReviewRowState,
-} from '@suite-common/transaction-review';
+import { getTransactionReviewRowState } from '@suite-common/transaction-review';
 import { selectAccounts } from '@suite-common/wallet-core';
 import { findAccountsByAddress } from '@suite-common/wallet-utils';
 import { Column, H4 } from '@trezor/components';
@@ -16,11 +13,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { TransactionReviewOutput } from './TransactionReviewOutput/TransactionReviewOutput';
 import { TransactionReviewTotalOutput } from './TransactionReviewTotalOutput';
 import { TransactionReviewVerifyAddress } from './TransactionReviewVerifyAddress';
-import {
-    useTransactionReviewContext,
-    useTransactionReviewFlow,
-    useTransactionReviewTotal,
-} from '../TransactionReviewContext/useTransactionReviewContext';
+import { useTransactionReviewContext } from '../TransactionReviewContext/useTransactionReviewContext';
 
 const Wrapper = styled.div`
     scroll-margin-top: 48px;
@@ -28,17 +21,9 @@ const Wrapper = styled.div`
 
 /** The rows of the review in the order the device confirms them, ending with its summary. */
 export const TransactionReviewOutputList = () => {
-    const {
-        account,
-        precomposedForm,
-        serializedTx,
-        outputs,
-        reviewStep,
-        isFirstStep,
-        lastButtonRequestCode,
-    } = useTransactionReviewContext();
-    const flow = useTransactionReviewFlow();
-    const total = useTransactionReviewTotal();
+    const { subject, serializedTx, reviewStep, isFirstStep, lastButtonRequestCode } =
+        useTransactionReviewContext();
+    const { account, rows: outputs, total } = subject;
     const accounts = useSelector(selectAccounts);
     const outputRefs = useRef<(HTMLDivElement | null)[]>([]);
     const totalOutputRef = useRef<HTMLDivElement | null>(null);
@@ -55,19 +40,13 @@ export const TransactionReviewOutputList = () => {
         }
     }, [reviewStep, outputs.length, hasSignedTx]);
 
-    const [firstOutput] = outputs;
-    const isVerifyAddressStep = getIsVerifyAddressStep({
-        ...flow,
-        outputs,
-        isFirstStep,
-        hasSignedTx,
-        isRecipientOwnAccount:
-            firstOutput?.type === 'address' &&
-            findAccountsByAddress(account.symbol, firstOutput.value, accounts).length > 0,
-        transactionData: precomposedForm.transactionData,
-    });
+    // A recipient that is an address of any account Suite knows needs no comparing.
+    const [recipient] = outputs;
+    const isRecipientOwnAccount =
+        recipient?.type === 'address' &&
+        findAccountsByAddress(account.symbol, recipient.value, accounts).length > 0;
 
-    if (isVerifyAddressStep) {
+    if (subject.isAddressVerifiedFirst && isFirstStep && !hasSignedTx && !isRecipientOwnAccount) {
         return <TransactionReviewVerifyAddress />;
     }
 

@@ -1,5 +1,5 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { type Account, type FormState } from '@suite-common/wallet-types';
+import { type Account, type TransactionReviewForm } from '@suite-common/wallet-types';
 import {
     getIsUpdatedEthereumSendFlow,
     getIsUpdatedSendFlow,
@@ -41,7 +41,7 @@ type GetTransactionReviewTotalParams = {
     account: Account;
     device: TrezorDevice;
     precomposedTx: GeneralPrecomposedTransactionFinal;
-    precomposedForm: FormState;
+    precomposedForm: TransactionReviewForm;
 };
 
 type GetLinesParams = GetTransactionReviewTotalParams & {

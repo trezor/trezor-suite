@@ -14,7 +14,8 @@ export const TransactionReviewClaimFlowOutput = ({
     output,
     state,
 }: TransactionReviewOutputProps) => {
-    const { account, device } = useTransactionReviewContext();
+    const { subject, device } = useTransactionReviewContext();
+    const { account } = subject;
 
     switch (output.type) {
         case 'address':

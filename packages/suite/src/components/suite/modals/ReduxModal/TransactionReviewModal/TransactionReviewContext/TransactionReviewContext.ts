@@ -1,25 +1,17 @@
 import { createContext } from 'react';
 
+import { type TransactionCreatedEventAction } from '@suite/analytics';
 import { type ButtonRequest, type TrezorDevice } from '@suite-common/suite-types';
-import { type TransactionReview } from '@suite-common/transaction-review';
+import { type TransactionReviewSubject } from '@suite-common/transaction-review';
 import { type SerializedTx } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type TransactionReviewOutput,
-} from '@suite-common/wallet-types';
-import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type Deferred } from '@trezor/utils';
 
 /** The state of one review, shared by everything the modal renders. */
 export type TransactionReviewContextValue = {
-    review: TransactionReview;
-    account: Account;
+    /** What is being signed. */
+    subject: TransactionReviewSubject;
     device: TrezorDevice;
-    precomposedTx: GeneralPrecomposedTransactionFinal;
-    precomposedForm: FormState;
     serializedTx: SerializedTx | undefined;
-    outputs: TransactionReviewOutput[];
     reviewStep: number;
     isFirstStep: boolean;
     lastButtonRequestCode: ButtonRequest['code'] | null;
@@ -28,6 +20,8 @@ export type TransactionReviewContextValue = {
     isSending: boolean;
     decision: Deferred<boolean, string | number | undefined> | undefined;
     setIsSending: (isSending: boolean) => void;
+    /** Present when the source reports its transactions to analytics. */
+    reportCreated?: (action: TransactionCreatedEventAction) => void;
     onTryAgain: (shouldCancel: boolean) => void;
     onCancel: () => void;
 };

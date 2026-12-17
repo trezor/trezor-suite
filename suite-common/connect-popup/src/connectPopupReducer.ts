@@ -165,6 +165,11 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
                     };
                 }
             })
+            .addCase(connectPopupActions.setTransactionReview, (state, { payload }) => {
+                if (state.activeCall?.state === 'ongoing') {
+                    state.activeCall.transactionReview = payload;
+                }
+            })
             .addCase(connectPopupActions.finishCall, state => {
                 if (state.activeCall) state.activeCall.state = 'finished';
             })

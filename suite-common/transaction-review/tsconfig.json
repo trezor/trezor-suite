@@ -2,6 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../connect-popup" },
         { "path": "../device" },
         { "path": "../earn-stablecoin" },
         { "path": "../suite-types" },
@@ -22,7 +23,6 @@
         {
             "path": "../../networks/network-module/network-module-types"
         },
-        { "path": "../../packages/redux-utils" },
         { "path": "../../packages/utils" }
     ]
 }

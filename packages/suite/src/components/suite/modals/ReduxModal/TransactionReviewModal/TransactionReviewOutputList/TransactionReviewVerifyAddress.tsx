@@ -8,14 +8,13 @@ import { useTransactionReviewContext } from '../TransactionReviewContext/useTran
 
 /** The first step of a payment: a prompt to compare the recipient address with the device. */
 export const TransactionReviewVerifyAddress = () => {
-    const { account, precomposedForm, deadline, isSending, onTryAgain } =
-        useTransactionReviewContext();
+    const { subject, deadline, isSending, onTryAgain } = useTransactionReviewContext();
     const { getNamedAddressSupport } = useServices(injectGetNamedAddressSupport);
+    const { account } = subject;
 
-    // If the user typed an ENS name, the form keeps the original input on `address` and the
-    // resolved hex on `resolvedAddress`. Both are shown so the user can cross-check what they
-    // entered against what the device shows.
-    const { address, resolvedAddress } = precomposedForm.outputs?.[0] ?? {};
+    // If the user typed an ENS name, both the name and the address it resolved to are shown, so
+    // the user can cross-check what they entered against what the device shows.
+    const { address, resolvedAddress } = subject.enteredRecipient ?? {};
     const isNameResolved =
         !!address &&
         !!resolvedAddress &&

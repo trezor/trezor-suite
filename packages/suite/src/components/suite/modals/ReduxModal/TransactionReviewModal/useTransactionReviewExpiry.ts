@@ -15,7 +15,7 @@ type UseTransactionReviewExpiryParams = {
     serializedTx: SerializedTx | undefined;
     isSending: boolean;
     setIsSending: (isSending: boolean) => void;
-    tryAgainSignTx: () => void;
+    tryAgainSignTx: (() => void) | undefined;
 };
 
 /**
@@ -74,7 +74,7 @@ export const useTransactionReviewExpiry = ({
         }
 
         setHasTxReviewExpired(false);
-        tryAgainSignTx();
+        tryAgainSignTx?.();
 
         analytics.report({
             type: events.transactionTimeoutRetryEvent.name,

@@ -1,21 +1,7 @@
-import { useSelector } from 'react-redux';
-
-import {
-    type TransactionCreatedEventAction,
-    events,
-    injectDesktopAnalytics,
-} from '@suite/analytics';
+import { type TransactionCreatedEventAction } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
-import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import {
-    hasTxValidityExpired,
-    selectTransactionReviewTxType,
-} from '@suite-common/transaction-review';
-import { type YieldRootState } from '@suite-common/wallet-core';
-import { type TransactionReviewOutput } from '@suite-common/wallet-types';
-import { isRbfCancelTransaction, isRbfTransaction } from '@suite-common/wallet-utils';
+import { hasTxValidityExpired } from '@suite-common/transaction-review';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { copyToClipboard, download } from '@trezor/dom-utils';
@@ -30,49 +16,28 @@ const mapRbfTypeToReporting: Record<RbfTransactionType, TransactionCreatedEventA
     cancel: 'canceled',
 };
 
-/** The buttons of the review: send, or copy and download when the transaction is not broadcast. */
+/**
+ * The buttons of the review: send, or copy and download when the transaction is not broadcast.
+ * None when the signature goes back to the app that asked for it.
+ */
 export const TransactionReviewModalBottomContent = () => {
     const {
-        review,
-        account,
-        precomposedTx,
-        precomposedForm,
+        subject,
         serializedTx,
-        outputs,
         decision,
         deadline,
         shouldCheckTxTimeValidity,
         isSending,
         setIsSending,
+        reportCreated,
     } = useTransactionReviewContext();
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const connectPopupCall = useSelector(selectConnectPopupCall);
+    const { dispatch } = useServices(injectDispatch);
     const actionTranslation = useTransactionReviewActionTranslation('button');
 
+    const { account, flow, afterSigning } = subject;
     const { networkType } = account;
-    const txType = useSelector((state: YieldRootState) =>
-        selectTransactionReviewTxType(state, review.source, precomposedForm),
-    );
 
     const hasTxDeadlineExpired = shouldCheckTxTimeValidity && hasTxValidityExpired(deadline);
-
-    const reportTransactionCreatedEvent = (action: TransactionCreatedEventAction) =>
-        analytics.report({
-            type: events.transactionCreatedEvent.name,
-            payload: getTransactionCreatedEventPayload({
-                action,
-                account,
-                precomposedForm,
-                tokens:
-                    txType === 'yield'
-                        ? (precomposedTx.token?.symbol ?? '')
-                        : outputs
-                              .filter((output: TransactionReviewOutput) => output.token?.symbol)
-                              .map((output: TransactionReviewOutput) => output.token?.symbol)
-                              .join(','),
-                txType,
-            }),
-        });
 
     const handleSend = () => {
         if (networkType === 'solana' || networkType === 'stellar' || networkType === 'tron') {
@@ -81,11 +46,7 @@ export const TransactionReviewModalBottomContent = () => {
 
         if (decision) {
             decision.resolve(true);
-            reportTransactionCreatedEvent(
-                isRbfTransaction(precomposedTx)
-                    ? mapRbfTypeToReporting[precomposedTx.rbfType]
-                    : 'sent',
-            );
+            reportCreated?.(flow.rbfType ? mapRbfTypeToReporting[flow.rbfType] : 'sent');
         }
     };
 
@@ -102,27 +63,27 @@ export const TransactionReviewModalBottomContent = () => {
             dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
         }
 
-        reportTransactionCreatedEvent('copied');
+        reportCreated?.('copied');
     };
 
     const handleDownload = () => {
         if (!serializedTx) return;
 
         download(serializedTx.tx, 'signed-transaction.txt');
-        reportTransactionCreatedEvent('downloaded');
+        reportCreated?.('downloaded');
     };
 
-    if (connectPopupCall?.state === 'ongoing') {
+    if (afterSigning === 'return') {
         return null;
     }
 
-    if (precomposedForm.options.includes('broadcast')) {
+    if (afterSigning === 'broadcast') {
         return (
             <Modal.Button
                 data-testid="@modal/send"
                 isDisabled={!serializedTx || hasTxDeadlineExpired}
                 isLoading={isSending}
-                intent={isRbfCancelTransaction(precomposedTx) ? 'critical' : 'brand'}
+                intent={flow.rbfType === 'cancel' ? 'critical' : 'brand'}
                 onClick={handleSend}
             >
                 <Translation {...actionTranslation} />

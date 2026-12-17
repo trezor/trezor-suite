@@ -1,152 +1,46 @@
-import { selectFullSelectedAccount } from '@suite/account';
-import { gotoThunk } from '@suite/router';
-import { selectTransactionReview } from '@suite-common/transaction-review';
-import {
-    cancelSignSendFormTransactionThunk,
-    selectPrecomposedSendForm,
-    selectSendPrecomposedTx,
-    selectStake,
-    selectStakeAccount,
-    selectStakePrecomposedForm,
-    sendFormActions,
-    stakeActions,
-} from '@suite-common/wallet-core';
-import { useServices } from '@trezor/dependency-injection';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
-import { injectDispatch } from '@trezor/redux-utils';
-import { exhaustive } from '@trezor/type-utils';
+import { type ComponentType } from 'react';
 
 import {
-    removeSendFormDraftThunk,
-    signAndPushSendFormTransactionThunk,
-} from '#src/actions/wallet/send/sendFormThunks';
-import { cancelSignYieldTxThunk } from '#src/actions/wallet/stablecoin-yield/cancelSignYieldTx';
-import {
-    cancelSignTxThunk as cancelSignStakingTx,
-    signTransactionThunk,
-} from '#src/actions/wallet/stakeActions';
-import { cancelSignTronFreezeTxThunk } from '#src/actions/wallet/tron-stake/cancelSignTronFreezeTx';
+    type TransactionReviewSource,
+    selectTransactionReviewSource,
+} from '@suite-common/transaction-review';
+
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { TransactionReviewModalBody } from './TransactionReviewModalBody';
-import { TransactionReviewModalExchange } from './TransactionReviewModalExchange';
 import { TransactionReviewModalLayout } from './TransactionReviewModalLayout';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
-import { TransactionReviewModalSell } from './TransactionReviewModalSell';
 import { TransactionReviewReplaceByFeeFailed } from './TransactionReviewReplaceByFeeFailed';
+import { TransactionReviewConnect } from './TransactionReviewSource/TransactionReviewConnect';
+import { TransactionReviewSend } from './TransactionReviewSource/TransactionReviewSend';
+import { type TransactionReviewSourceProps } from './TransactionReviewSource/TransactionReviewSourceProps';
+import { TransactionReviewStake } from './TransactionReviewSource/TransactionReviewStake';
+import { TransactionReviewTronStake } from './TransactionReviewSource/TransactionReviewTronStake';
+import { TransactionReviewYield } from './TransactionReviewSource/TransactionReviewYield';
+
+/**
+ * Each source brings its own transaction to the review, and its own way to cancel the signing and
+ * to sign again. The review itself does not know where the transaction comes from.
+ */
+const SOURCES: Record<TransactionReviewSource, ComponentType<TransactionReviewSourceProps>> = {
+    connect: TransactionReviewConnect,
+    tronStake: TransactionReviewTronStake,
+    yield: TransactionReviewYield,
+    send: TransactionReviewSend,
+    stake: TransactionReviewStake,
+};
 
 // This modal is opened either in Device (button request) or User (push tx) context
 // contexts are distinguished by `type` prop
 export const TransactionReviewModal = ({ type, decision }: TransactionReviewModalProps) => {
-    const review = useSelector(selectTransactionReview);
-    const stake = useSelector(selectStake);
-    const sendPrecomposedForm = useSelector(selectPrecomposedSendForm);
-    const sendPrecomposedTx = useSelector(selectSendPrecomposedTx);
-    const stakePrecomposedForm = useSelector(selectStakePrecomposedForm);
-    const stakeAccount = useSelector(selectStakeAccount);
-    const selectedAccount = useSelector(selectFullSelectedAccount);
-    const { dispatch } = useServices(injectDispatch);
-
-    const { precomposedForm } = review.txInfoState;
-
-    const cancelSignTx = () => {
-        switch (review.source) {
-            case 'tronStake':
-                return dispatch(cancelSignTronFreezeTxThunk());
-            case 'yield':
-                return dispatch(cancelSignYieldTxThunk());
-            case 'send':
-                return dispatch(cancelSignSendFormTransactionThunk());
-            case 'stake':
-                return dispatch(cancelSignStakingTx());
-            default:
-                return exhaustive(review);
-        }
-    };
-
-    const content =
-        type === 'review-transaction-rbf-previous-transaction-mined-error' ? (
-            <TransactionReviewReplaceByFeeFailed />
-        ) : (
-            <TransactionReviewModalLayout />
-        );
-    const isExchange = precomposedForm?.trading?.activeSection === 'exchange';
-    const isSell = precomposedForm?.trading?.activeSection === 'sell';
-
-    const handleSignAndPushSendTx = async () => {
-        try {
-            const result = await dispatch(
-                signAndPushSendFormTransactionThunk({
-                    formState: sendPrecomposedForm!,
-                    precomposedTransaction: sendPrecomposedTx!,
-                    selectedAccount: selectedAccount.account,
-                }),
-            ).unwrap();
-
-            if (result?.success) {
-                dispatch(removeSendFormDraftThunk());
-                dispatch(gotoThunk({ routeName: 'wallet-index', preserveParams: true }));
-            }
-        } catch {
-            // Error state is handled by signAndPushSendFormTransactionThunk.
-        }
-    };
-
-    const handleStakeTx = async () => {
-        if (!stakeAccount) return;
-
-        dispatch(stakeActions.dispose());
-
-        await dispatch(
-            signTransactionThunk({
-                accountKey: stakeAccount.key,
-                formValues: stakePrecomposedForm!,
-                transactionInfo: stake.precomposedTx as PrecomposedTransactionFinal,
-            }),
-        );
-    };
-
-    const handleTryAgainSignTx = async () => {
-        if (sendPrecomposedForm && sendPrecomposedTx) {
-            dispatch(sendFormActions.clearSignedTransactionData());
-            await handleSignAndPushSendTx();
-        } else if (stakePrecomposedForm && stake.precomposedTx) {
-            await handleStakeTx();
-        }
-    };
-
-    if (isExchange) {
-        return (
-            <TransactionReviewModalExchange
-                decision={decision}
-                review={review}
-                cancelSignTx={cancelSignTx}
-            >
-                {content}
-            </TransactionReviewModalExchange>
-        );
-    }
-
-    if (isSell) {
-        return (
-            <TransactionReviewModalSell
-                decision={decision}
-                review={review}
-                cancelSignTx={cancelSignTx}
-            >
-                {content}
-            </TransactionReviewModalSell>
-        );
-    }
+    const Source = SOURCES[useSelector(selectTransactionReviewSource)];
 
     return (
-        <TransactionReviewModalBody
-            decision={decision}
-            review={review}
-            tryAgainSignTx={handleTryAgainSignTx}
-            cancelSignTx={cancelSignTx}
-        >
-            {content}
-        </TransactionReviewModalBody>
+        <Source decision={decision}>
+            {type === 'review-transaction-rbf-previous-transaction-mined-error' ? (
+                <TransactionReviewReplaceByFeeFailed />
+            ) : (
+                <TransactionReviewModalLayout />
+            )}
+        </Source>
     );
 };
