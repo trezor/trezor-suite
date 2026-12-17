@@ -18,6 +18,12 @@ type FlagWrapperStyleProps = {
 
 type FlagContentStyleProps = {
     borderRadius: number;
+    hasBackdrop: boolean;
+};
+
+type FlagOutlineStyleProps = {
+    borderRadius: number;
+    outlineWidth: number;
 };
 
 export type FlagProps = {
@@ -33,20 +39,27 @@ const flagWrapperStyle = prepareNativeStyle<FlagWrapperStyleProps>((_, { size })
     flexShrink: 0,
 }));
 
-const flagContentStyle = prepareNativeStyle<FlagContentStyleProps>((utils, { borderRadius }) => ({
-    width: '100%',
-    aspectRatio: FLAG_ASPECT_RATIO,
-    overflow: 'hidden',
-    borderRadius,
-    backgroundColor: utils.colors.elementFillOnDarkContrast,
-}));
+const flagContentStyle = prepareNativeStyle<FlagContentStyleProps>(
+    (utils, { borderRadius, hasBackdrop }) => ({
+        width: '100%',
+        aspectRatio: FLAG_ASPECT_RATIO,
+        overflow: 'hidden',
+        borderRadius,
+        extend: {
+            condition: hasBackdrop,
+            style: {
+                backgroundColor: utils.colors.elementFillOnDarkContrast,
+            },
+        },
+    }),
+);
 
 const flagImageStyle = prepareNativeStyle(() => ({
     width: '100%',
     height: '100%',
 }));
 
-const flagOutlineStyle = prepareNativeStyle<FlagContentStyleProps & { outlineWidth: number }>(
+const flagOutlineStyle = prepareNativeStyle<FlagOutlineStyleProps>(
     (utils, { borderRadius, outlineWidth }) => ({
         position: 'absolute',
         top: 0,
@@ -63,6 +76,7 @@ export const Flag = ({ country, size = 24 }: FlagProps) => {
     const { applyStyle } = useNativeStyles();
     const borderRadius = mapSizeToBorderRadius(size);
     const outlineWidth = mapSizeToOutlineWidth(size);
+    const hasBackdrop = country === 'UNKNOWN';
 
     return (
         <Box
@@ -76,6 +90,7 @@ export const Flag = ({ country, size = 24 }: FlagProps) => {
             <Box
                 style={applyStyle(flagContentStyle, {
                     borderRadius,
+                    hasBackdrop,
                 })}
                 testID="@atom/flag/content"
             >
