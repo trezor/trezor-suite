@@ -1,5 +1,4 @@
 import type {
-    BroadcastStepParams,
     ComposeStepParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
@@ -13,7 +12,7 @@ import type {
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { getTronNativeProductAmountBounds } from './amountBounds';
-import { broadcastTronNativeStep } from './broadcast';
+import { type TronVoteReportDeps, createBroadcastTronNativeStep } from './broadcast';
 import { composeTronNativeStep } from './compose';
 import { createTronNativeProductDescriptor } from './descriptor';
 import { planTronNativeOperation } from './plan';
@@ -23,7 +22,7 @@ import { signTronNativeStep } from './sign';
 import { getTronNativeProductTransactions, getTronSuperRepresentatives } from './utils';
 import type { TronKitDeps } from '../../../kits/tron/types';
 
-export type TronNativeProductDeps = TronNativeProductInfoDeps & TronKitDeps;
+export type TronNativeProductDeps = TronNativeProductInfoDeps & TronKitDeps & TronVoteReportDeps;
 
 export type CreateTronNativeProductParams = TronNativeProductDeps & {
     networkSymbol: NetworkSymbol;
@@ -58,12 +57,12 @@ export const createTronNativeProduct = ({
         planTronNativeOperation({ ...params, descriptor, superRepresentatives });
 
     const composeStep = (params: ComposeStepParams) =>
-        composeTronNativeStep({ ...params, getPosition }, deps);
+        composeTronNativeStep({ ...params, getPosition, limits: descriptor.limits }, deps);
 
     const signStep = (params: SignStepParams) =>
-        signTronNativeStep({ ...params, getPosition }, deps);
+        signTronNativeStep({ ...params, getPosition, limits: descriptor.limits }, deps);
 
-    const broadcastStep = (params: BroadcastStepParams) => broadcastTronNativeStep(params, deps);
+    const broadcastStep = createBroadcastTronNativeStep(deps);
 
     return {
         descriptor,

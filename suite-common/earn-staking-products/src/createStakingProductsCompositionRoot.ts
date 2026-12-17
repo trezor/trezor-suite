@@ -7,6 +7,7 @@ import {
     createEthereumStakingApi,
     createSolanaStakingApi,
     createTronStakingApi,
+    reportTronVoteTxid,
 } from '@suite-common/earn-staking-api';
 import type {
     StakingErrorReporterDep,
@@ -35,6 +36,7 @@ import { createEthereumEverstakePooledProduct } from './products/ethereum/everst
 import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/solana/everstake-native/messageSystemFeatures';
 import { createSolanaEverstakeNativeProduct } from './products/solana/everstake-native/product';
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
+import type { TronVoteReportDeps } from './products/tron/native/broadcast';
 import { TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/tron/native/messageSystemFeatures';
 import { createTronNativeProduct } from './products/tron/native/product';
 import { everstakeProvider } from './providers/everstake';
@@ -126,7 +128,7 @@ const createCardanoStakingProducts = (deps: CardanoStakingProductsDeps): Cardano
     return [...managedProducts, externalProduct];
 };
 
-type TronStakingProductsDeps = TronStakingApi & TronKitDeps;
+type TronStakingProductsDeps = TronStakingApi & TronKitDeps & TronVoteReportDeps;
 
 type TronStakingProducts = readonly StakingProductAdapter[];
 
@@ -150,7 +152,6 @@ export type StakingProductsConnectMethod =
 export type StakingProductsBlockchainMethod =
     'estimateFee' | 'getAccountInfo' | 'getInfo' | 'pushTransaction';
 
-/* eslint-disable local-rules/no-unused-intersection-members -- temporary until the Tron product (P3.4) consumes the error reporter */
 export type StakingProductsCompositionRootDeps = QueryClientDep &
     GetTrezorConnectDep<StakingProductsConnectMethod> &
     GetTrezorBlockchainDep<StakingProductsBlockchainMethod> &
@@ -158,7 +159,6 @@ export type StakingProductsCompositionRootDeps = QueryClientDep &
     StakingErrorReporterDep & {
         platform: StakingPlatform;
     };
-/* eslint-enable local-rules/no-unused-intersection-members */
 
 export const createStakingProductsCompositionRoot = (
     deps: StakingProductsCompositionRootDeps,
@@ -185,5 +185,7 @@ export const createStakingProductsCompositionRoot = (
         ...createTronStakingApi(deps),
         getTrezorConnect: deps.getTrezorConnect,
         getTrezorBlockchain: deps.getTrezorBlockchain,
+        reportTronVoteTxid,
+        errorReporter: deps.errorReporter,
     }),
 ];
