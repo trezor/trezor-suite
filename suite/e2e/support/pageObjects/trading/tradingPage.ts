@@ -83,7 +83,9 @@ export class TradingPage {
 
     // Send fields and buttons
     readonly sendAddressInput: Locator;
-    readonly sendAddressHint: Locator;
+    readonly sendAddressError: Locator;
+    readonly sendAddressNamedAddress: Locator;
+    readonly sendAddressCorrection: Locator;
     readonly sendAddressRecipientHistoryNote: Locator;
     readonly sendAmountInput: Locator;
     readonly sendButton: Locator;
@@ -138,9 +140,11 @@ export class TradingPage {
 
         // Swap
         this.sendAddressInput = this.page.getByTestId('outputs.0.address');
-        const sendAddressBottomText = this.page.getByTestId('outputs.0.address/bottom-text');
-        this.sendAddressHint = sendAddressBottomText.getByTestId('@send/address/hint');
-        this.sendAddressRecipientHistoryNote = sendAddressBottomText.getByTestId(
+        this.sendAddressError = this.page.getByTestId('outputs.0.address/bottom-text');
+        const sendAddressHints = this.page.getByTestId('outputs.0.address/hints');
+        this.sendAddressNamedAddress = sendAddressHints.getByTestId('@send/address/named-address');
+        this.sendAddressCorrection = sendAddressHints.getByTestId('@send/address/correction');
+        this.sendAddressRecipientHistoryNote = sendAddressHints.getByTestId(
             '@send/address/recipient-history-note',
         );
         this.sendAmountInput = this.page.getByTestId('outputs.0.amount');
