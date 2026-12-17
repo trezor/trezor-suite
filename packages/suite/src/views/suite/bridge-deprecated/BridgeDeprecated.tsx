@@ -26,16 +26,14 @@ export const BridgeDeprecated = () => {
     return (
         <Modal
             bottomContent={
-                <>
-                    <Modal.Button
-                        intent="neutral"
-                        priority="secondary"
-                        onClick={onClose}
-                        data-testid="@bridge/goto/wallet-index"
-                    >
-                        <Translation id="TR_TAKE_ME_BACK_TO_WALLET" />
-                    </Modal.Button>
-                </>
+                <Modal.Button
+                    intent="neutral"
+                    priority="secondary"
+                    onClick={onClose}
+                    data-testid="@bridge/goto/wallet-index"
+                >
+                    <Translation id="TR_TAKE_ME_BACK_TO_WALLET" />
+                </Modal.Button>
             }
             width={600}
             intent="warning"

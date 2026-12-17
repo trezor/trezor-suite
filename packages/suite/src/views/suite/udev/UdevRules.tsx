@@ -98,15 +98,13 @@ export const UdevRules = ({ onCancel }: ForegroundAppProps) => {
                     <Translation id="TR_UDEV_DOWNLOAD_DESC" />
                 </Paragraph>
                 {target ? (
-                    <>
-                        <Select
-                            isSearchable={false}
-                            isClearable={false}
-                            value={target}
-                            onChange={setSelectedTarget}
-                            options={installers}
-                        />
-                    </>
+                    <Select
+                        isSearchable={false}
+                        isClearable={false}
+                        value={target}
+                        onChange={setSelectedTarget}
+                        options={installers}
+                    />
                 ) : (
                     <>
                         <Spinner size={24} isDisabled={true} />

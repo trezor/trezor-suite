@@ -147,62 +147,57 @@ export const TransactionReviewOutputAssets = ({
     receiveAddress,
     state,
 }: TransactionReviewOutputAssetsProps) => (
-    <>
-        <Card
-            paddingType="none"
-            type={state === 'confirmed' ? 'contrast' : 'raised'}
-            header={
-                <Row gap={12} padding={12}>
-                    <TransactionReviewOutputStatus state={state} />
-                    <H4
-                        margin={{ left: 4 }}
-                        typographyStyle={state !== 'unconfirmed' ? 'body-sm-strong' : 'body-sm'}
-                    >
-                        {title}
-                    </H4>
-                </Row>
-            }
-        >
-            <Column>
-                <Column padding={12}>
-                    <TransactionReviewOutputAssetsCryptoCurrency
-                        cryptoCurrency={send}
-                        type="send"
-                    />
-                </Column>
-                {receive && (
-                    <>
-                        <Divider margin={{}} />
-                        <Column padding={12}>
-                            <TransactionReviewOutputAssetsTo receive={receive} />
-                        </Column>
-                    </>
-                )}
-                {receiveAddress && (
-                    <>
-                        <Divider margin={{}} />
-                        <Column padding={12}>
-                            <InfoItem
-                                label={
-                                    <Text intent="neutral" padding={{ left: 32 }}>
-                                        <Translation id="TR_RECIPIENT" />
-                                    </Text>
-                                }
-                                direction="row"
-                                verticalAlignment="start"
-                            >
-                                <Address
-                                    typographyStyle="body-sm"
-                                    value={receiveAddress}
-                                    isChunked={false}
-                                    isDeviceRendered
-                                    data-testid="@modal/assets/receive/address"
-                                />
-                            </InfoItem>
-                        </Column>
-                    </>
-                )}
+    <Card
+        paddingType="none"
+        type={state === 'confirmed' ? 'contrast' : 'raised'}
+        header={
+            <Row gap={12} padding={12}>
+                <TransactionReviewOutputStatus state={state} />
+                <H4
+                    margin={{ left: 4 }}
+                    typographyStyle={state !== 'unconfirmed' ? 'body-sm-strong' : 'body-sm'}
+                >
+                    {title}
+                </H4>
+            </Row>
+        }
+    >
+        <Column>
+            <Column padding={12}>
+                <TransactionReviewOutputAssetsCryptoCurrency cryptoCurrency={send} type="send" />
             </Column>
-        </Card>
-    </>
+            {receive && (
+                <>
+                    <Divider margin={{}} />
+                    <Column padding={12}>
+                        <TransactionReviewOutputAssetsTo receive={receive} />
+                    </Column>
+                </>
+            )}
+            {receiveAddress && (
+                <>
+                    <Divider margin={{}} />
+                    <Column padding={12}>
+                        <InfoItem
+                            label={
+                                <Text intent="neutral" padding={{ left: 32 }}>
+                                    <Translation id="TR_RECIPIENT" />
+                                </Text>
+                            }
+                            direction="row"
+                            verticalAlignment="start"
+                        >
+                            <Address
+                                typographyStyle="body-sm"
+                                value={receiveAddress}
+                                isChunked={false}
+                                isDeviceRendered
+                                data-testid="@modal/assets/receive/address"
+                            />
+                        </InfoItem>
+                    </Column>
+                </>
+            )}
+        </Column>
+    </Card>
 );

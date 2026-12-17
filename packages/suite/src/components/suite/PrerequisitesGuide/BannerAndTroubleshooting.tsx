@@ -59,7 +59,7 @@ const getComponent = (prerequisite: PrerequisiteType | null) => {
         case 'multi-share-backup-in-progress':
             return <MultiShareBackupInProgress />;
         default:
-            return <></>;
+            return null;
     }
 };
 

@@ -157,11 +157,7 @@ export const SelectFeeModal = ({ data }: SelectAccountModalProps) => {
                 onBackClick={onChangeAccount}
                 intent="brand"
                 heading={<Translation id="TR_SELECT_FEE" />}
-                description={
-                    <>
-                        <ConnectCallSource />
-                    </>
-                }
+                description={<ConnectCallSource />}
                 bottomContent={
                     <>
                         <Button onClick={onSend} isDisabled={!errors} intent="brand">

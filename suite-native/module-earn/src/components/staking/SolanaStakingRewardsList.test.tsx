@@ -1,4 +1,4 @@
-import { RefreshControl } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 
 import { type SolRewardsHistoryRewardsItem } from '@suite-common/earn-staking-api';
 import { type Account } from '@suite-common/wallet-types';
@@ -57,7 +57,7 @@ const renderList = async (account: Account) => {
         <SolanaStakingRewardsList
             key={account.key}
             account={account}
-            listHeaderComponent={<></>}
+            listHeaderComponent={<View />}
             onRefresh={onRefresh}
         />,
     );
@@ -110,7 +110,7 @@ describe('SolanaStakingRewardsList', () => {
             <SolanaStakingRewardsList
                 key={devnetAccount.key}
                 account={devnetAccount}
-                listHeaderComponent={<></>}
+                listHeaderComponent={<View />}
             />,
         );
 

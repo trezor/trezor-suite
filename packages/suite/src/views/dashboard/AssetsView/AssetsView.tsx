@@ -190,9 +190,7 @@ export const AssetsView = () => {
                 </LoadingContent>
             }
             actions={
-                isBelowTablet ? (
-                    <></>
-                ) : (
+                isBelowTablet ? undefined : (
                     <Row justifyContent="space-around" gap={12}>
                         {hasMainnetNetworksToEnable && (
                             <Button

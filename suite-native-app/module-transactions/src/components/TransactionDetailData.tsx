@@ -185,20 +185,16 @@ export const TransactionDetailData = ({
                         </Box>
                     </TransactionDetailRow>
                     {transactionBlockTime && (
-                        <>
-                            <TransactionDetailRow
-                                title={translate('transactions.detail.dateLabel')}
-                            >
-                                <Box alignItems="flex-end">
-                                    <Text variant="body-sm">
-                                        <DateFormatter value={transactionBlockTime} />
-                                    </Text>
-                                    <Text variant="body-sm" color="contentSecondary">
-                                        <TimeFormatter value={transactionBlockTime} />
-                                    </Text>
-                                </Box>
-                            </TransactionDetailRow>
-                        </>
+                        <TransactionDetailRow title={translate('transactions.detail.dateLabel')}>
+                            <Box alignItems="flex-end">
+                                <Text variant="body-sm">
+                                    <DateFormatter value={transactionBlockTime} />
+                                </Text>
+                                <Text variant="body-sm" color="contentSecondary">
+                                    <TimeFormatter value={transactionBlockTime} />
+                                </Text>
+                            </Box>
+                        </TransactionDetailRow>
                     )}
                 </VStack>
             </Card>

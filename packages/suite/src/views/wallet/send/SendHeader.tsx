@@ -160,28 +160,26 @@ export const SendHeader = () => {
     ];
 
     return (
-        <>
-            <WalletSubpageHeading data-testid="@wallet/send-header" title="TR_NAV_SEND">
-                {isDirty && (
-                    <ClearButtonWrapper>
-                        <Button
-                            intent="neutral"
-                            priority="secondary"
-                            onClick={resetContext}
-                            data-testid="clear-form"
-                        >
-                            <Translation id="TR_CLEAR_ALL" />
-                        </Button>
-                    </ClearButtonWrapper>
-                )}
+        <WalletSubpageHeading data-testid="@wallet/send-header" title="TR_NAV_SEND">
+            {isDirty && (
+                <ClearButtonWrapper>
+                    <Button
+                        intent="neutral"
+                        priority="secondary"
+                        onClick={resetContext}
+                        data-testid="clear-form"
+                    >
+                        <Translation id="TR_CLEAR_ALL" />
+                    </Button>
+                </ClearButtonWrapper>
+            )}
 
-                <Dropdown
-                    placement={{ position: 'bottom', alignment: 'start' }}
-                    data-testid="@send/header-dropdown"
-                    tooltip={{ content: <Translation id="TR_SHOW_MORE" />, placement: 'left' }}
-                    items={options}
-                />
-            </WalletSubpageHeading>
-        </>
+            <Dropdown
+                placement={{ position: 'bottom', alignment: 'start' }}
+                data-testid="@send/header-dropdown"
+                tooltip={{ content: <Translation id="TR_SHOW_MORE" />, placement: 'left' }}
+                items={options}
+            />
+        </WalletSubpageHeading>
     );
 };
