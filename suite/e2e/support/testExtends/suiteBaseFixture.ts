@@ -13,6 +13,7 @@ import { PlaywrightTarget, SuiteTestOptions } from './suiteTestOptions';
 import { Watcher, jsExceptionWatcher, toastErrorWatcher } from './watchers';
 import { DeviceFixture } from '../device';
 import { wipeAndRestartEvoluServer } from '../helpers/evoluClient';
+import { FirmwareReleaseConfigMock } from '../mocks/firmwareReleaseConfigMock';
 import { electronSetup, electronTeardown, trezorUserEnvStuckProtection, webSetup } from '../setup';
 import { ElectronConf, TrezorUserEnv } from '../types';
 
@@ -21,6 +22,7 @@ type SuiteBaseFixture = {
     wipeEvoluRelayExecution: void;
     startEmulator: boolean;
     setupEmulator: boolean;
+    mockFirmwareRelease: boolean;
     deviceSetup: SetupEmu;
     electronConf: ElectronConf;
     /** Installs the performance instrumentation `perf.measure` reads, on desktop and web alike. */
@@ -32,6 +34,7 @@ type SuiteBaseFixture = {
     trezorUserEnv: TrezorUserEnv;
     electronApp: ElectronApplication | undefined;
     page: Page;
+    firmwareReleaseConfigMock: FirmwareReleaseConfigMock;
     jsExceptionWatcher: Watcher | undefined;
     toastErrorWatcher: Watcher | undefined;
     coverageMapCollector: void;
@@ -59,6 +62,7 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
     webClipboardRead: [false, { option: true }],
     startEmulator: true,
     setupEmulator: true,
+    mockFirmwareRelease: true,
     deviceSetup: {},
     trezorUserEnv: async ({}, use) => {
         // This proxy limits the exposed methods from TrezorUserEnvLink and wraps the calls with test.step
@@ -195,6 +199,22 @@ const suiteBaseTest = currentsTest.extend<SuiteTestOptions & SuiteBaseFixture>({
             await use(page);
         }
     },
+
+    firmwareReleaseConfigMock: [
+        // device connects trezor-user-env, which sends the firmware list getLatestReleaseVersion reads.
+        async ({ page, model, mockFirmwareRelease, device: _device }, use) => {
+            const firmwareReleaseConfigMock = new FirmwareReleaseConfigMock(page);
+            if (model && mockFirmwareRelease) {
+                await firmwareReleaseConfigMock.start(
+                    model,
+                    TrezorUserEnvLink.getLatestReleaseVersion(model),
+                );
+            }
+            await use(firmwareReleaseConfigMock);
+            await firmwareReleaseConfigMock.stop();
+        },
+        { auto: true },
+    ],
 
     jsExceptionWatcher: [jsExceptionWatcher, { auto: true }],
 
