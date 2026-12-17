@@ -1,7 +1,10 @@
 import { bytesToHex } from '@noble/hashes/utils.js';
 
 import { TronComposeTransaction as TronComposeTransactionSchema } from '@trezor/connect-common';
-import { TRON_BANDWIDTH_FORMULA_OVERHEAD } from '@trezor/network-tron/constants';
+import {
+    TRON_BANDWIDTH_FORMULA_OVERHEAD,
+    TRON_TX_EXPIRATION_MS,
+} from '@trezor/network-tron/constants';
 import { Assert } from '@trezor/schema-utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
@@ -29,7 +32,7 @@ export default class TronComposeTransaction extends AbstractMethod<
         const ref_block_hash = blockHash.replace(/^0x/, '').slice(16, 32);
 
         const timestamp = Date.now();
-        const expiration = timestamp + 60 * 60 * 1000; // 1 hour
+        const expiration = timestamp + TRON_TX_EXPIRATION_MS;
 
         const rawData = encodeTronContractRawData(contract, {
             ref_block_bytes,

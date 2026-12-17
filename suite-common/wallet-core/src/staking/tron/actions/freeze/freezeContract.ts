@@ -2,33 +2,8 @@ import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type FormState, type TronResourceType } from '@suite-common/wallet-types';
 import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import * as tronUtils from '@trezor/network-tron/utils';
+import { buildFreezeBalanceV2Contract } from '@trezor/network-tron-suite-common';
 import { BigNumber } from '@trezor/utils';
-
-import { tronResourceTypeToCode } from '../../shared/tronResourceCode';
-
-interface BuildFreezeBalanceV2ContractParams {
-    ownerHex: string;
-    balance: number;
-    resourceType: TronResourceType;
-}
-
-export const buildFreezeBalanceV2Contract = ({
-    ownerHex,
-    balance,
-    resourceType,
-}: BuildFreezeBalanceV2ContractParams) =>
-    ({
-        type: 'FreezeBalanceV2Contract' as const,
-        parameter: {
-            value: {
-                owner_address: ownerHex,
-                balance,
-                resource: tronResourceTypeToCode(resourceType),
-            },
-        },
-    }) as const;
-
-export type TronFreezeContract = ReturnType<typeof buildFreezeBalanceV2Contract>;
 
 export const buildFreezeContract = (
     account: Account,

@@ -1,24 +1,18 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account, type TronResourceType } from '@suite-common/wallet-types';
-import {
-    asAmountUnit,
-    computeBandwidthFeeLevel,
-    unitsToSubunits,
-} from '@suite-common/wallet-utils';
+import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import TrezorConnect from '@trezor/connect';
 import {
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
 } from '@trezor/network-module-suite-common-types';
+import { TRON_DUMMY_BLOCK_HASH, TRON_DUMMY_BLOCK_HEIGHT } from '@trezor/network-tron/constants';
+import { computeBandwidthFeeLevel } from '@trezor/network-tron/utils';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { buildFreezeContract } from './freezeContract';
-import {
-    TRON_DUMMY_BLOCK_HASH,
-    TRON_DUMMY_BLOCK_HEIGHT,
-    TRON_STAKE_MODULE,
-} from '../../shared/constants';
+import { TRON_STAKE_MODULE } from '../../shared/constants';
 import { type TronStakeError } from '../../tronStakingTypes';
 
 export interface FreezeThunkArguments {

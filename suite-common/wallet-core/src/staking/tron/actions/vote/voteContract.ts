@@ -1,5 +1,9 @@
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import * as tronUtils from '@trezor/network-tron/utils';
+import {
+    type TronHexVoteAllocation,
+    buildVoteWitnessContract,
+} from '@trezor/network-tron-suite-common';
 import { BigNumber } from '@trezor/utils';
 
 import { getTronVotes } from '../../tronStakingUtils';
@@ -8,29 +12,6 @@ export type TronVoteAllocation = {
     address: string;
     count: number;
 };
-
-interface TronHexVoteAllocation {
-    addressHex: string;
-    count: number;
-}
-
-interface BuildVoteWitnessContractParams {
-    ownerHex: string;
-    votes: TronHexVoteAllocation[];
-}
-
-export const buildVoteWitnessContract = ({ ownerHex, votes }: BuildVoteWitnessContractParams) =>
-    ({
-        type: 'VoteWitnessContract' as const,
-        parameter: {
-            value: {
-                owner_address: ownerHex,
-                votes: votes.map(({ addressHex, count }) => ({ address: addressHex, count })),
-            },
-        },
-    }) as const;
-
-export type TronVoteContract = ReturnType<typeof buildVoteWitnessContract>;
 
 const toWholeVotes = (votingPower: string): number =>
     new BigNumber(votingPower).integerValue(BigNumber.ROUND_FLOOR).toNumber();

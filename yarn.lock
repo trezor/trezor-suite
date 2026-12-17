@@ -21062,6 +21062,7 @@ __metadata:
     "@trezor/network-tron": "workspace:*"
     "@trezor/network-tron-assets": "workspace:*"
     "@trezor/network-tron-types": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown

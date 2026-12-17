@@ -1,46 +1,15 @@
 import { type ResponseTypes, type TronAccountExtraData } from '@trezor/blockchain-link-types';
 import { type GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import {
-    TRON_BANDWIDTH_SUN_PRICE,
-    TRON_CREATE_ACCOUNT_FEE_SUN,
-} from '@trezor/network-tron/constants';
+import { TRON_BANDWIDTH_SUN_PRICE } from '@trezor/network-tron/constants';
 import { BigNumber, type BigNumberValue } from '@trezor/utils';
 
 import { asAmountSubunit } from './AmountTypes';
 import { subunitsToUnits } from './amountUtils';
 
 export type TronFeeLevel = ResponseTypes.EstimateFee['payload'][number];
-type ComputeBandwidthFeeLevelParams = {
-    availableStakedBandwidth: number;
-    availableFreeBandwidth: number;
-    bytes: number;
-    isNewAccount?: boolean;
-};
 
-export const computeBandwidthFeeLevel = ({
-    availableStakedBandwidth,
-    availableFreeBandwidth,
-    bytes,
-    isNewAccount = false,
-}: ComputeBandwidthFeeLevelParams): TronFeeLevel => {
-    if (isNewAccount) {
-        const feeInSun = availableStakedBandwidth < bytes ? TRON_CREATE_ACCOUNT_FEE_SUN : 0;
-
-        return {
-            feePerTx: String(feeInSun),
-            feePerUnit: String(TRON_BANDWIDTH_SUN_PRICE),
-        };
-    }
-
-    const availableBandwidth = Math.max(availableStakedBandwidth, availableFreeBandwidth);
-    const feeInSun = availableBandwidth < bytes ? bytes * TRON_BANDWIDTH_SUN_PRICE : 0;
-
-    return {
-        feePerTx: String(feeInSun),
-        feePerUnit: String(TRON_BANDWIDTH_SUN_PRICE),
-    };
-};
+export { computeBandwidthFeeLevel } from '@trezor/network-tron/utils';
 
 export type TronFeeBreakdown = {
     burnedFeeSun: BigNumber;
