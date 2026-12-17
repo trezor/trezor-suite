@@ -1,6 +1,6 @@
 import { TransactionReviewAmountOutput } from '../TransactionReviewAmountOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
-import { type TransactionReviewOutputProps } from '../TransactionReviewOutput';
+import { type TransactionReviewOutputProps } from '../TransactionReviewOutputProps';
 import { TransactionReviewRecipientOutput } from '../TransactionReviewRecipientOutput';
 
 /** Tron staking for a resource, which goes to the account's own address, not to a recipient. */

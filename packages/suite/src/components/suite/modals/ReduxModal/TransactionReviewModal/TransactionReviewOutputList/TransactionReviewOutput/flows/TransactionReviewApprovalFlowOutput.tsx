@@ -4,7 +4,7 @@ import { useTransactionReviewFlow } from '../../../TransactionReviewContext/useT
 import { TransactionReviewAmountOutput } from '../TransactionReviewAmountOutput';
 import { TransactionReviewDataOutput } from '../TransactionReviewDataOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
-import { type TransactionReviewOutputProps } from '../TransactionReviewOutput';
+import { type TransactionReviewOutputProps } from '../TransactionReviewOutputProps';
 import { TransactionReviewTextOutput } from '../TransactionReviewTextOutput';
 
 const COPY = {

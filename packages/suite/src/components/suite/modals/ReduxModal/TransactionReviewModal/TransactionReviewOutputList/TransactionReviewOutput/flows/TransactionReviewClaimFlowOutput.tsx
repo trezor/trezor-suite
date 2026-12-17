@@ -3,7 +3,7 @@ import { getIsClearSignedEvmClaimFlow } from '@suite-common/wallet-utils';
 import { useTransactionReviewContext } from '../../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewAmountOutput } from '../TransactionReviewAmountOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
-import { type TransactionReviewOutputProps } from '../TransactionReviewOutput';
+import { type TransactionReviewOutputProps } from '../TransactionReviewOutputProps';
 import { TransactionReviewRecipientOutput } from '../TransactionReviewRecipientOutput';
 import { TransactionReviewTextOutput } from '../TransactionReviewTextOutput';
 

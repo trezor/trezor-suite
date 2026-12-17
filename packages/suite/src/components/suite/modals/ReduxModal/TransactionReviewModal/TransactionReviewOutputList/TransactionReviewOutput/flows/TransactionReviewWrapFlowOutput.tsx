@@ -10,8 +10,8 @@ import {
 } from '../../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewDataOutput } from '../TransactionReviewDataOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
-import { type TransactionReviewOutputProps } from '../TransactionReviewOutput';
 import { TransactionReviewOutputCard } from '../TransactionReviewOutputCard';
+import { type TransactionReviewOutputProps } from '../TransactionReviewOutputProps';
 
 /** Wrapping the native currency into its token, or unwrapping it. */
 export const TransactionReviewWrapFlowOutput = ({

@@ -1,12 +1,9 @@
 import { type ComponentType } from 'react';
 
-import {
-    type TransactionReviewFlowKind,
-    type TransactionReviewRowState,
-} from '@suite-common/transaction-review';
-import { type TransactionReviewOutput as TransactionReviewOutputType } from '@suite-common/wallet-types';
+import { type TransactionReviewFlowKind } from '@suite-common/transaction-review';
 
 import { TransactionReviewDefaultOutput } from './TransactionReviewDefaultOutput';
+import { type TransactionReviewOutputProps } from './TransactionReviewOutputProps';
 import { TransactionReviewApprovalFlowOutput } from './flows/TransactionReviewApprovalFlowOutput';
 import { TransactionReviewClaimFlowOutput } from './flows/TransactionReviewClaimFlowOutput';
 import { TransactionReviewStakingFlowOutput } from './flows/TransactionReviewStakingFlowOutput';
@@ -14,11 +11,6 @@ import { TransactionReviewTronResourceFlowOutput } from './flows/TransactionRevi
 import { TransactionReviewVaultFlowOutput } from './flows/TransactionReviewVaultFlowOutput';
 import { TransactionReviewWrapFlowOutput } from './flows/TransactionReviewWrapFlowOutput';
 import { useTransactionReviewFlow } from '../../TransactionReviewContext/useTransactionReviewContext';
-
-export type TransactionReviewOutputProps = {
-    output: TransactionReviewOutputType;
-    state: TransactionReviewRowState;
-};
 
 // The rows of each flow. A flow words the rows it cares about and renders the default ones for
 // the rest, so a new flow is one component and one entry here.

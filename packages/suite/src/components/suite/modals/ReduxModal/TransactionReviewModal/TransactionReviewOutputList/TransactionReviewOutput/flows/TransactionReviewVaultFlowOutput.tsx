@@ -5,8 +5,8 @@ import { TransactionReviewData } from '../../../TransactionReviewCard/Transactio
 import { TransactionReviewLine } from '../../../TransactionReviewCard/TransactionReviewLine';
 import { useTransactionReviewFlow } from '../../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
-import { type TransactionReviewOutputProps } from '../TransactionReviewOutput';
 import { TransactionReviewOutputCard } from '../TransactionReviewOutputCard';
+import { type TransactionReviewOutputProps } from '../TransactionReviewOutputProps';
 import { TransactionReviewRecipientOutput } from '../TransactionReviewRecipientOutput';
 import { TransactionReviewTextOutput } from '../TransactionReviewTextOutput';
 

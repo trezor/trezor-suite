@@ -22,14 +22,15 @@ export const TransactionReviewRecipientOutput = ({
     type,
     value,
     state,
-    title = type === 'data' ? 'DATA' : 'TR_RECIPIENT_ADDRESS',
+    title,
 }: TransactionReviewRecipientOutputProps) => {
     const { device } = useTransactionReviewContext();
     // Firmware before the updated send flow shows the address on its first screen.
     const isShownOnFirstScreen = type === 'regular_legacy' && !getIsUpdatedSendFlow(device);
+    const defaultTitle = type === 'data' ? 'DATA' : 'TR_RECIPIENT_ADDRESS';
 
     return (
-        <TransactionReviewOutputCard title={title} state={state}>
+        <TransactionReviewOutputCard title={title ?? defaultTitle} state={state}>
             <TransactionReviewLine id={type}>
                 {type === 'data' && <TransactionReviewData value={value} />}
                 {isShownOnFirstScreen && <TransactionReviewAddress value={value} isTrusted />}

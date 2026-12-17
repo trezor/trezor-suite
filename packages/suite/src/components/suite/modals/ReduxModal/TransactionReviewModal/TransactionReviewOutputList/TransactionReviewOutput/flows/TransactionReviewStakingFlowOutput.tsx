@@ -8,7 +8,7 @@ import {
 } from '../../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewAmountOutput } from '../TransactionReviewAmountOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
-import { type TransactionReviewOutputProps } from '../TransactionReviewOutput';
+import { type TransactionReviewOutputProps } from '../TransactionReviewOutputProps';
 import { TransactionReviewTextOutput } from '../TransactionReviewTextOutput';
 
 const TITLES: Record<StakeType, TranslationKey> = {
