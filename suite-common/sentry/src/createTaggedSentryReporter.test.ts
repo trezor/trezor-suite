@@ -2,7 +2,7 @@ import { type Scope, captureException, captureMessage, withScope } from '@sentry
 
 import { createTaggedSentryReporter } from './createTaggedSentryReporter';
 
-const mockScope = { setTags: jest.fn() } as unknown as Scope;
+const mockScope = { setTags: jest.fn(), setLevel: jest.fn() } as unknown as Scope;
 
 jest.mock('@sentry/core', () => ({
     withScope: jest.fn((callback: (scope: Scope) => void) => callback(mockScope)),
@@ -35,5 +35,15 @@ describe(createTaggedSentryReporter.name, () => {
         expect(mockScope.setTags).toHaveBeenCalledWith(tags);
         expect(captureException).toHaveBeenCalledWith(new Error(message), mockScope);
         expect(captureMessage).not.toHaveBeenCalled();
+        expect(mockScope.setLevel).not.toHaveBeenCalled();
+    });
+
+    it('sets the level a report names on its scope', () => {
+        createTaggedSentryReporter().captureException('Tron txid mismatch', {
+            tags: { 'error.code': 'tron_staking_broadcast_txid_mismatch' },
+            level: 'fatal',
+        });
+
+        expect(mockScope.setLevel).toHaveBeenCalledWith('fatal');
     });
 });

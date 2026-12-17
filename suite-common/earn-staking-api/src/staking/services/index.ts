@@ -97,3 +97,19 @@ export const reportStakingTxIds = ({
     ...options
 }: ReportStakingTxIdsOptions): Promise<unknown> =>
     postStakingTxIdsReport({ ...options, body: { ...body, suite: getSuiteInfo() } });
+
+export type TronVoteReportResult = { success: true } | { success: false; source: string };
+
+/** Reports a vote's signed txid to the Earn API; a failure names the API it was sent to. */
+export type ReportTronVoteTxid = (txid: string) => Promise<TronVoteReportResult>;
+
+// The Tron staking product's one Earn API call, which the app wires into it.
+export const reportTronVoteTxid: ReportTronVoteTxid = async txid => {
+    try {
+        await reportStakingTxIds({ body: { txid, network: 'tron', kind: 'vote' } });
+
+        return { success: true };
+    } catch {
+        return { success: false, source: await earnStakingWorkerBaseUrl.get() };
+    }
+};
