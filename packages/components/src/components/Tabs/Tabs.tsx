@@ -20,10 +20,11 @@ type AllowedFrameProps = Pick<FrameProps, (typeof allowedTabsFrameProps)[number]
 
 type ContainerProps = TransientProps<AllowedFrameProps> & {
     $hasBorder?: boolean;
-    $indicatorWidth: number;
     $size: TabsSize;
-    $indicatorPosition: number;
 };
+
+// Scaling a 1px line magnifies pixel rounding at fractional browser zoom levels.
+const INDICATOR_BASE_WIDTH = 100;
 
 const Container = styled.div<ContainerProps>`
     width: 100%;
@@ -38,11 +39,10 @@ const Container = styled.div<ContainerProps>`
         position: absolute;
         bottom: 0;
         left: 0;
-        width: 1px;
+        width: ${INDICATOR_BASE_WIDTH}px;
         height: 2px;
         background: ${({ theme }) => theme.contentPrimary};
-        transform: ${({ $indicatorWidth, $indicatorPosition }) =>
-            `translateX(${$indicatorPosition}px) scaleX(${$indicatorWidth})`};
+        transform: translateX(var(--indicator-x)) scaleX(var(--indicator-scale));
         transform-origin: left;
         transition: transform ${TRANSFORM_OPTIONS};
     }
@@ -110,8 +110,10 @@ const Tabs = ({
                 ref={containerRef}
                 data-component="Tabs"
                 $hasBorder={hasBorder}
-                $indicatorWidth={indicatorWidth}
-                $indicatorPosition={indicatorPosition}
+                style={{
+                    '--indicator-x': `${indicatorPosition}px`,
+                    '--indicator-scale': indicatorWidth / INDICATOR_BASE_WIDTH,
+                }}
                 $size={size}
                 {...frameProps}
             >

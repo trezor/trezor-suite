@@ -16,7 +16,7 @@ const StyledSliderInput = styled(SliderInput)<{ $width?: number }>`
 interface SetupSliderProps
     extends
         Pick<SliderInputProps, 'isDisabled' | 'max' | 'min' | 'onChange' | 'unit'>,
-        Pick<RangeProps, 'labels' | 'onLabelClick' | 'trackStyle'> {
+        Pick<RangeProps, 'labels' | 'onLabelClick' | 'trackBackground'> {
     children?: ReactNode;
     description: ReactNode;
     heading: ReactNode;
@@ -37,7 +37,7 @@ export const SetupSlider = ({
     modifyPosition,
     onChange,
     sliderValue,
-    trackStyle,
+    trackBackground,
     unit,
     value,
 }: SetupSliderProps) => {
@@ -99,7 +99,7 @@ export const SetupSlider = ({
                 max={max}
                 value={sliderValue ?? inputValue}
                 onChange={handleSliderChange}
-                trackStyle={trackStyle}
+                trackBackground={trackBackground}
                 labels={labels}
                 onLabelClick={handleChange}
                 onKeyDown={modifyPosition && handleKeyDown}

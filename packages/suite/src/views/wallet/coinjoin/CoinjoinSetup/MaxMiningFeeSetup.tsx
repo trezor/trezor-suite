@@ -49,16 +49,13 @@ export const MaxMiningFeeSetup = ({ accountKey, maxMiningFee }: MaxMiningFeeSetu
     const feeRateMedianPercentage = getPercentage(feeRateMedian);
     const defaultMaxMiningFeePercentage = getPercentage(defaultMaxMiningFee);
 
-    const trackStyle = {
-        background: `\
-            linear-gradient(90deg,\
-                ${GRADIENT_SLIDER_RED_END} 0%,\
-                ${GRADIENT_SLIDER_YELLOW_END} ${feeRateMedianPercentage / 1.1}%,\
-                ${GRADIENT_SLIDER_YELLOW_START} ${feeRateMedianPercentage}%,\
-                ${GRADIENT_SLIDER_GREEN_END} ${defaultMaxMiningFeePercentage}%,\
-                ${GRADIENT_SLIDER_GREEN_START} 100%\
-            );`,
-    };
+    const trackBackground = `linear-gradient(90deg,
+            ${GRADIENT_SLIDER_RED_END} 0%,
+            ${GRADIENT_SLIDER_YELLOW_END} ${feeRateMedianPercentage / 1.1}%,
+            ${GRADIENT_SLIDER_YELLOW_START} ${feeRateMedianPercentage}%,
+            ${GRADIENT_SLIDER_GREEN_END} ${defaultMaxMiningFeePercentage}%,
+            ${GRADIENT_SLIDER_GREEN_START} 100%
+        )`;
 
     return (
         <SetupSlider
@@ -70,7 +67,7 @@ export const MaxMiningFeeSetup = ({ accountKey, maxMiningFee }: MaxMiningFeeSetu
             max={max}
             unit={unit}
             inputWidth={112}
-            trackStyle={trackStyle}
+            trackBackground={trackBackground}
             labels={labels}
         />
     );
