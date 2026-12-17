@@ -36,7 +36,9 @@ export const reportAccountsInfo = (
     state: TokenDefinitionsRootState,
     services: AnalyticsDep & GetTradedAccountKeysDep,
 ) => {
-    const tradedAccountKeys = services.getTradedAccountKeys();
+    if (accounts.length === 0) return;
+
+    const tradedAccountKeys = new Set(services.getTradedAccountKeys());
 
     accounts.forEach(account => {
         if (!isAccountActiveForAnalytics(account)) return;
@@ -54,7 +56,7 @@ export const reportAccountsInfo = (
             payload: getAccountInfoAnalyticsPayload(
                 account,
                 tokenDefinitions,
-                tradedAccountKeys.includes(account.key),
+                tradedAccountKeys.has(account.key),
             ),
         });
     });
