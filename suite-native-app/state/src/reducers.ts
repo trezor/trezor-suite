@@ -122,6 +122,8 @@ type PrepareRootReducersDeps = MMKVStorageDep & {
     getSupportedNetworks: () => readonly NetworkSymbol[];
 };
 
+const PERSIST_THROTTLE_MS = 2_000;
+
 export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
     const appSettingsPersistedReducer = preparePersistReducer({
         reducer: appSettingsReducer,
@@ -345,6 +347,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         // it is retrieved from storage and migrated. Subsequently, the 'wallet' key is cleared because
         // the data is now stored under the 'root' key.
         storage: deps.mmkvStorage,
+        throttle: PERSIST_THROTTLE_MS,
     });
 
     const analyticsPersistedReducer = preparePersistReducer({
@@ -674,6 +677,7 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             },
         },
         storage: deps.mmkvStorage,
+        throttle: PERSIST_THROTTLE_MS,
     });
 
     return rootReducer;

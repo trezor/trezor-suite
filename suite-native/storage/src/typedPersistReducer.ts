@@ -18,6 +18,7 @@ export const preparePersistReducer = <TReducer extends Reducer<any, any>>({
     transforms,
     mergeLevel = 1,
     storage,
+    throttle,
 }: {
     reducer: TReducer;
     persistedKeys: ReadonlyArray<keyof ReducerState<TReducer>>;
@@ -27,6 +28,7 @@ export const preparePersistReducer = <TReducer extends Reducer<any, any>>({
     transforms?: Array<Transform<any, any>>;
     mergeLevel?: 1 | 2;
     storage: MMKVStorage;
+    throttle?: number;
 }): TReducer => {
     const persistConfig = {
         key,
@@ -37,6 +39,7 @@ export const preparePersistReducer = <TReducer extends Reducer<any, any>>({
         transforms,
         stateReconciler: (mergeLevel === 2 ? autoMergeLevel2 : autoMergeLevel1) as any,
         timeout: 0, // Disable default 5s timeout to prevent occasional data loss.
+        throttle,
     };
 
     return persistReducer(persistConfig, reducer) as TReducer;
