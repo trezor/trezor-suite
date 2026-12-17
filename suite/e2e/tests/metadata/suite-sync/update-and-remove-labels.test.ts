@@ -83,7 +83,7 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
     test(
         'Update and remove labels syncs correctly to relay',
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ evoluClient, dashboardPage, walletPage, metadataPage }) => {
+        async ({ evoluClient, dashboardPage, walletPage, metadataPage, sidebarBannersSection }) => {
             await test.step('Enable Suite Sync and sync labels from relay', async () => {
                 await metadataPage.enableSuiteSync();
                 await expect
@@ -128,7 +128,7 @@ test.describe('Suite Sync - Update and Remove Labels', { tag: ['@T3W1', '@T3T1']
                 await expect
                     .soft(metadataPage.address.label(addressSeed.address))
                     .toHaveText(updatedAddressLabel);
-                await metadataPage.closeSuiteSyncNotification();
+                await sidebarBannersSection.closeSuiteSyncNotification();
             });
 
             await test.step('Update output label', async () => {

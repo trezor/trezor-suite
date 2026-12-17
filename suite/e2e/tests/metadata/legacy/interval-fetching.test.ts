@@ -28,7 +28,7 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1', '@option
             async ({
                 page,
                 onboardingPage,
-                dashboardPage,
+                sidebarBannersSection,
                 metadataPage,
                 metadataMock,
                 settingsPage,
@@ -44,7 +44,7 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1', '@option
                 await onboardingPage.completeOnboarding();
                 await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
                 await metadataPage.enableLegacyLabeling(p.provider);
-                await dashboardPage.closeLegacyNotification();
+                await sidebarBannersSection.closeLegacyNotification();
                 await page.getByTestId('@account-menu/btc/normal/0/label').click();
                 await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toHaveText(
                     'already existing label',

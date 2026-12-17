@@ -24,14 +24,16 @@ const expectedAddress = mnemonic12Fixtures.buildExpectedAddress({
 test.describe('Labeling migration', { tag: ['@T3W1', '@T3T1', '@desktopOnly'] }, () => {
     test.use({ wipeEvoluRelay: true });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, metadataPage, dashboardPage }) => {
-        await onboardingPage.completeOnboarding();
-        await settingsPage.navigateTo('application');
-        await settingsPage.toggleDebugModeInSettings();
-        await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
-        await metadataPage.enableLegacyLabeling(MetadataProvider.LOCAL);
-        await dashboardPage.closeLegacyNotification();
-    });
+    test.beforeEach(
+        async ({ onboardingPage, settingsPage, metadataPage, sidebarBannersSection }) => {
+            await onboardingPage.completeOnboarding();
+            await settingsPage.navigateTo('application');
+            await settingsPage.toggleDebugModeInSettings();
+            await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
+            await metadataPage.enableLegacyLabeling(MetadataProvider.LOCAL);
+            await sidebarBannersSection.closeLegacyNotification();
+        },
+    );
 
     test(
         'Migration from local file',

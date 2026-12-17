@@ -27,7 +27,7 @@ test.describe(
                 onboardingPage,
                 metadataPage,
                 settingsPage,
-                dashboardPage,
+                sidebarBannersSection,
                 metadataMock,
                 walletPage,
             }) => {
@@ -36,7 +36,7 @@ test.describe(
                     await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
                     await metadataMock.start(MetadataProvider.DROPBOX);
                     await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
-                    await dashboardPage.closeLegacyNotification();
+                    await sidebarBannersSection.closeLegacyNotification();
                     await walletPage.openAccount();
                     await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toHaveText(
                         defaultLabel,

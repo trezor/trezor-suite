@@ -33,6 +33,7 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             onboardingPage,
             analyticsSection,
             dashboardPage,
+            sidebarBannersSection,
             firmwareReleaseConfigMock,
             devicePrompt,
         }) => {
@@ -56,7 +57,7 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             await test.step('Land in Suite without an update notification', async () => {
                 await expect(onboardingPage.suiteLoadedIndicator).toBeVisible({ timeout: 30_000 });
                 await dashboardPage.verifyDiscoveryEmpty();
-                await expect(dashboardPage.updateNotificationBanner).toBeHidden();
+                await expect(sidebarBannersSection.updateNotificationBanner).toBeHidden();
             });
         },
     );
@@ -76,6 +77,7 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             onboardingPage,
             analyticsSection,
             dashboardPage,
+            sidebarBannersSection,
             firmwareReleaseConfigMock,
             devicePrompt,
         }) => {
@@ -103,9 +105,9 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             await test.step('Land in Suite with an update notification', async () => {
                 await expect(onboardingPage.suiteLoadedIndicator).toBeVisible({ timeout: 30_000 });
                 await dashboardPage.verifyDiscoveryEmpty();
-                await expect(dashboardPage.updateNotificationBannerHeading).toHaveTranslation(
-                    'TR_QUICK_ACTION_UPDATE_POPOVER_TREZOR_UPDATE_AVAILABLE',
-                );
+                await expect(
+                    sidebarBannersSection.updateNotificationBannerHeading,
+                ).toHaveTranslation('TR_QUICK_ACTION_UPDATE_POPOVER_TREZOR_UPDATE_AVAILABLE');
             });
         },
     );
