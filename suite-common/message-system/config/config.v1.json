@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-12-16T16:00:00+00:00",
-    "sequence": 185,
+    "timestamp": "2026-12-17T15:48:45+00:00",
+    "sequence": 186,
     "actions": [
         {
             "conditions": [
@@ -1583,6 +1583,10 @@
         {
             "conditions": [
                 {
+                    "duration": {
+                        "from": "2027-01-05T23:00:00.000Z",
+                        "to": "2099-12-31T23:59:59.000Z"
+                    },
                     "environment": {
                         "desktop": ">=25.10.2",
                         "mobile": "!",
@@ -1818,86 +1822,6 @@
                     {
                         "domain": "dashboard.promoBanner",
                         "visibleBanner": "defi-yield",
-                        "flag": true
-                    }
-                ]
-            }
-        },
-        {
-            "conditions": [
-                {
-                    "environment": {
-                        "desktop": ">=26.8.1",
-                        "mobile": "!",
-                        "web": "*"
-                    }
-                }
-            ],
-            "message": {
-                "id": "aa95f6d2-647d-42c6-a250-6900f2a957d0",
-                "priority": 4,
-                "dismissible": true,
-                "variant": "info",
-                "category": "feature",
-                "content": {
-                    "en-GB": "Placehodler",
-                    "en": "Placehodler",
-                    "es": "Placehodler",
-                    "cs": "Placehodler",
-                    "de": "Placehodler",
-                    "fr": "Placehodler",
-                    "it": "Placehodler",
-                    "pt": "Placehodler",
-                    "tr": "Placehodler",
-                    "ru": "Placehodler",
-                    "ja": "Placehodler",
-                    "uk": "Placehodler",
-                    "hu": "Placehodler"
-                },
-                "feature": [
-                    {
-                        "domain": "dashboard.promoBanner",
-                        "visibleBanner": "eth-vault",
-                        "flag": true
-                    }
-                ]
-            }
-        },
-        {
-            "conditions": [
-                {
-                    "environment": {
-                        "desktop": ">=26.10.1",
-                        "mobile": ">=26.10.1",
-                        "web": ">=26.10.1"
-                    }
-                }
-            ],
-            "message": {
-                "id": "7589ccfa-553e-4614-bb3d-c4d259593139",
-                "priority": 6,
-                "dismissible": true,
-                "variant": "info",
-                "category": "feature",
-                "content": {
-                    "en-GB": "Placehodler",
-                    "en": "Placehodler",
-                    "es": "Placehodler",
-                    "cs": "Placehodler",
-                    "de": "Placehodler",
-                    "fr": "Placehodler",
-                    "it": "Placehodler",
-                    "pt": "Placehodler",
-                    "tr": "Placehodler",
-                    "ru": "Placehodler",
-                    "ja": "Placehodler",
-                    "uk": "Placehodler",
-                    "hu": "Placehodler"
-                },
-                "feature": [
-                    {
-                        "domain": "dashboard.promoBanner",
-                        "visibleBanner": "trading-experience",
                         "flag": true
                     }
                 ]
