@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { fireEvent, renderWithBasicProvider, screen, userEvent } from '@suite-native/test-utils';
 import { palette } from '@trezor/theme';
@@ -185,6 +186,16 @@ describe('AmountInput', () => {
 
         expect(screen.getByTestId(AMOUNT_INPUT_TEST_ID)).toHaveProp('hitSlop', hitSlop);
         expect(getByLabelText('INPUT')).not.toHaveProp('hitSlop');
+    });
+
+    it('should change the input props when the displayed amount changes to make it measure again', async () => {
+        const { getByLabelText } = await renderAmountInput({ value: '123' });
+        const { minWidth } = StyleSheet.flatten(getByLabelText('INPUT').props.style);
+
+        await userEvent.type(getByLabelText('INPUT'), '4');
+
+        expect(getByLabelText('INPUT')).toHaveDisplayValue('1,234');
+        expect(getByLabelText('INPUT')).not.toHaveStyle({ minWidth });
     });
 
     it('should have font size of 34 before layout events', async () => {

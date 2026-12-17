@@ -1,4 +1,11 @@
-import { type Ref, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import {
+    type Ref,
+    useCallback,
+    useImperativeHandle,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import {
     type Insets,
     type LayoutChangeEvent,
@@ -76,6 +83,8 @@ export type AmountInputProps = {
 export const AMOUNT_INPUT_TEST_ID = '@trading/amountInput/wrapper';
 export const AMOUNT_INPUT_CONTENT_TEST_ID = '@trading/amountInput/content';
 
+const REMEASURE_MIN_WIDTH_OFFSET = 0.01;
+
 const getLineHeight = (fontSize: number, sizeConfig: AmountInputSizeConfig) =>
     Math.floor(fontSize * sizeConfig.lineHeightRatio);
 
@@ -117,11 +126,18 @@ const textStyle = prepareNativeStyle<TextStyleParams>(
     }),
 );
 
-const inputStyle = prepareNativeStyle<TextStyleParams>((_, { sizeConfig }) => ({
-    minWidth: sizeConfig.minWidth,
-    padding: 0,
-    textAlignVertical: 'center',
-}));
+type InputStyleParams = {
+    sizeConfig: AmountInputSizeConfig;
+    isRemeasureToggled: boolean;
+};
+
+const inputStyle = prepareNativeStyle<InputStyleParams>(
+    (_, { sizeConfig, isRemeasureToggled }) => ({
+        minWidth: sizeConfig.minWidth + (isRemeasureToggled ? REMEASURE_MIN_WIDTH_OFFSET : 0),
+        padding: 0,
+        textAlignVertical: 'center',
+    }),
+);
 
 const placeholderContainerStyle = prepareNativeStyle(() => ({
     position: 'absolute',
@@ -137,6 +153,14 @@ const useInputLayoutControls = (value: string | undefined, sizeConfig: AmountInp
     const [availableWidth, setAvailableWidth] = useState(minWidth + shrinkThreshold);
     const [measuredFontSize, setFontSize] = useState(maxFontSize);
     const [contentHeight, setContentHeight] = useState<number>();
+    const [isRemeasureToggled, setIsRemeasureToggled] = useState(false);
+
+    // When JS replaces the typed text with the formatted one, Fabric measures the TextInput from its previous
+    // text and stores the formatted text only after that layout pass, so the content layout lags one value
+    // behind. Changing the TextInput props makes it measure the formatted text before the frame is drawn.
+    useLayoutEffect(() => {
+        setIsRemeasureToggled(isToggled => !isToggled);
+    }, [value]);
 
     const fontSize = clamp(measuredFontSize, minFontSize, maxFontSize);
 
@@ -188,6 +212,7 @@ const useInputLayoutControls = (value: string | undefined, sizeConfig: AmountInp
     return {
         fontSize,
         contentHeight,
+        isRemeasureToggled,
         onBoxLayout: handleAvailableWith,
         onContentLayout: handleFontSizeOnContentChange,
     };
@@ -258,10 +283,6 @@ export const AmountInput = ({
 
     const sizeConfig = amountInputSizes[size];
     const { applyStyle } = useNativeStyles();
-    const { fontSize, contentHeight, onBoxLayout, onContentLayout } = useInputLayoutControls(
-        value,
-        sizeConfig,
-    );
 
     const localizedAmountInputProps = useLocalizedAmountInput({
         rawAmount: value,
@@ -271,6 +292,8 @@ export const AmountInput = ({
         onRawAmountChange: onChangeText,
         onSelectionChange,
     });
+    const { fontSize, contentHeight, isRemeasureToggled, onBoxLayout, onContentLayout } =
+        useInputLayoutControls(localizedAmountInputProps.value, sizeConfig);
 
     const focusInputCallback = useCallback(() => {
         innerRef.current?.focus();
@@ -343,7 +366,10 @@ export const AmountInput = ({
                     )}
                     <TextInput
                         ref={innerRef}
-                        style={applyStyle([textStyle, inputStyle], textStyleParams)}
+                        style={[
+                            applyStyle(textStyle, textStyleParams),
+                            applyStyle(inputStyle, { sizeConfig, isRemeasureToggled }),
+                        ]}
                         maxFontSizeMultiplier={TEXT_MAX_FONT_MULTIPLIER}
                         keyboardType="decimal-pad"
                         inputMode="decimal"
