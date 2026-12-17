@@ -220,4 +220,5 @@ export function isCanonicalScriptSignature(buffer: Buffer) {
 export const number = scriptNumber;
 export const signature = scriptSignature;
 
+export { decodeOpReturn, encodeOpReturn } from './opReturn';
 export { OPS } from './ops';
