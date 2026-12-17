@@ -7,18 +7,16 @@ import {
     type StakingOptionValue,
     type StakingPosition,
     type StakingProductLimits,
+    TRON_RESOURCES,
 } from '@suite-common/earn-staking-common';
 import { exhaustive } from '@trezor/type-utils';
-import { BigNumber } from '@trezor/utils';
 
-import { TRON_RESOURCES, TRON_STAKE_RESERVE } from './constants';
-import { isTronResource } from './utils';
+import { getTronMaxStakeAmount, isTronResource } from './utils';
 import {
     NO_STAKING_AMOUNT_BOUNDS,
     SMALLEST_STAKING_AMOUNT,
     ZERO_STAKING_AMOUNT,
     sumStakingAmounts,
-    toStakingAmount,
 } from '../../../utils/stakingAmounts';
 
 type GetUnstakeableAmountParams = {
@@ -48,15 +46,6 @@ const getUnstakeableAmount = ({
     return ZERO_STAKING_AMOUNT;
 };
 
-// The legacy freeze form's Max; the fee is checked when the transaction is composed.
-const getMaxStakeAmount = (availableBalance: string, limits: StakingProductLimits): StakingAmount =>
-    toStakingAmount(
-        BigNumber.min(
-            BigNumber.max(new BigNumber(availableBalance).minus(TRON_STAKE_RESERVE), 0),
-            limits.maxStakeAmount,
-        ),
-    );
-
 const getExactBounds = (amount: StakingAmount | undefined): StakingAmountBounds => {
     const exactAmount = amount ?? ZERO_STAKING_AMOUNT;
 
@@ -84,7 +73,7 @@ export const getTronNativeProductAmountBounds = ({
         case 'stake':
             return {
                 min: limits.minStakeAmount,
-                max: getMaxStakeAmount(account.availableBalance, limits),
+                max: getTronMaxStakeAmount({ availableBalance: account.availableBalance, limits }),
             };
         case 'unstake':
             return {

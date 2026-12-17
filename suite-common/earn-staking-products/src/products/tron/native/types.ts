@@ -1,14 +1,40 @@
 import {
     type StakingAmount,
     type StakingProvider,
+    type StakingStep,
+    TRON_RESOURCES,
     type TronResourceAmounts,
+    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { tronAddressToBytes } from '@trezor/network-tron/utils';
 import { z } from '@trezor/zod';
 
-import { type TRON_RESOURCES } from './constants';
+/** The vote allocation as the option carries it: the representative's address to its votes in sun. */
+export const tronVoteAllocationRecordSchema = z.record(z.string(), stakingAmountSchema);
 
-export type TronResource = (typeof TRON_RESOURCES)[number];
+export type TronVoteAllocationRecord = z.infer<typeof tronVoteAllocationRecordSchema>;
+
+export const tronStepPayloadSchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        kind: z.literal('freeze'),
+        amount: stakingAmountSchema,
+        resource: z.enum(TRON_RESOURCES),
+    }),
+    // The stake plan's vote takes its allocation when it is composed, once the freeze confirmed.
+    z.strictObject({ kind: z.literal('vote'), votes: tronVoteAllocationRecordSchema.nullable() }),
+    z.strictObject({
+        kind: z.literal('unstake'),
+        amount: stakingAmountSchema,
+        resource: z.enum(TRON_RESOURCES),
+    }),
+    z.strictObject({ kind: z.literal('withdraw') }),
+    z.strictObject({ kind: z.literal('claim') }),
+]);
+
+export type TronStepPayload = z.infer<typeof tronStepPayloadSchema>;
+
+export const parseTronStepPayload = (step: StakingStep): TronStepPayload =>
+    tronStepPayloadSchema.parse(step.payload);
 
 export type TronSuperRepresentative = {
     address: string;

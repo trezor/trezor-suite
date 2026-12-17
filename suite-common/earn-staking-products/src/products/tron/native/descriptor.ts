@@ -2,6 +2,8 @@ import {
     type FirmwareVersion,
     type StakingOperation,
     type StakingProductDescriptor,
+    TRON_RESOURCE_OPTION_KEY,
+    TRON_VOTES_OPTION_KEY,
     getStakingProductId,
     stakingProductDescriptorSchema,
 } from '@suite-common/earn-staking-common';
@@ -49,7 +51,10 @@ export const createTronNativeProductDescriptor = ({
         rateKind: 'apr',
         rewardsKind: 'claimable',
         limits: TRON_NATIVE_PRODUCT_LIMITS,
-        options: [{ key: 'resource', kind: 'choice' }],
+        options: [
+            { key: TRON_RESOURCE_OPTION_KEY, kind: 'choice' },
+            { key: TRON_VOTES_OPTION_KEY, kind: 'allocation' },
+        ],
         consentKey: `staking:${curatedProvider.id}`,
         platforms: {
             desktop: { access: 'manage' },

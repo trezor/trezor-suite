@@ -1,4 +1,5 @@
 import type { TrxStats } from '@suite-common/earn-staking-api';
+import { stakingAmountSchema, toTronResourceOptions } from '@suite-common/earn-staking-common';
 import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import {
     MOCK_STAKING_NOW_SECONDS,
@@ -26,6 +27,8 @@ const trxStats: TrxStats = [
 const createDeps = () =>
     createMockDeps<TronNativeProductDeps>({
         getTronStakingStats: () => Promise.resolve(trxStats),
+        getTrezorConnect: null,
+        getTrezorBlockchain: null,
     });
 
 const createCuratedProduct = (deps = createDeps()) =>
@@ -82,6 +85,26 @@ describe('createTronNativeProduct', () => {
             productId: 'trx:trx:curated:native',
             status: 'active',
             balances: { staked: '1000000000' },
+        });
+    });
+
+    it('plans a stake through its write members: a freeze that confirms, then the vote', async () => {
+        const account = mockTronStakingAccount('none');
+
+        await expect(
+            createCuratedProduct().planOperation({
+                account,
+                position: null,
+                productInfo: null,
+                operation: 'stake',
+                amount: stakingAmountSchema.parse('100000000'),
+                options: toTronResourceOptions('bandwidth'),
+            }),
+        ).resolves.toMatchObject({
+            steps: [
+                { id: 'freeze', awaitConfirmation: true },
+                { id: 'vote', awaitConfirmation: false },
+            ],
         });
     });
 

@@ -1,7 +1,11 @@
 import type {
+    BroadcastStepParams,
+    ComposeStepParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,
+    PlanOperationParams,
+    SignStepParams,
     StakingProductAdapter,
     StakingProductDescriptor,
     StakingProvider,
@@ -9,13 +13,17 @@ import type {
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { getTronNativeProductAmountBounds } from './amountBounds';
+import { broadcastTronNativeStep } from './broadcast';
+import { composeTronNativeStep } from './compose';
 import { createTronNativeProductDescriptor } from './descriptor';
+import { planTronNativeOperation } from './plan';
 import { getTronNativeProductPosition } from './position';
 import { type TronNativeProductInfoDeps, fetchTronNativeProductInfo } from './productInfo';
+import { signTronNativeStep } from './sign';
 import { getTronNativeProductTransactions, getTronSuperRepresentatives } from './utils';
-import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
+import type { TronKitDeps } from '../../../kits/tron/types';
 
-export type TronNativeProductDeps = TronNativeProductInfoDeps;
+export type TronNativeProductDeps = TronNativeProductInfoDeps & TronKitDeps;
 
 export type CreateTronNativeProductParams = TronNativeProductDeps & {
     networkSymbol: NetworkSymbol;
@@ -46,7 +54,16 @@ export const createTronNativeProduct = ({
     const getAmountBounds = (params: GetAmountBoundsParams) =>
         getTronNativeProductAmountBounds({ ...params, limits: descriptor.limits });
 
-    const operations = createUnimplementedStakingOperations();
+    const planOperation = (params: PlanOperationParams) =>
+        planTronNativeOperation({ ...params, descriptor, superRepresentatives });
+
+    const composeStep = (params: ComposeStepParams) =>
+        composeTronNativeStep({ ...params, getPosition }, deps);
+
+    const signStep = (params: SignStepParams) =>
+        signTronNativeStep({ ...params, getPosition }, deps);
+
+    const broadcastStep = (params: BroadcastStepParams) => broadcastTronNativeStep(params, deps);
 
     return {
         descriptor,
@@ -54,6 +71,9 @@ export const createTronNativeProduct = ({
         getPosition,
         getTransactions: getTronNativeProductTransactions,
         getAmountBounds,
-        ...operations,
+        planOperation,
+        composeStep,
+        signStep,
+        broadcastStep,
     };
 };
