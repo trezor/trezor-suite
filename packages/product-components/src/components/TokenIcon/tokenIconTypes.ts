@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { type FrameProps, type FramePropsKeys } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -15,6 +17,8 @@ export interface TokenIconProps extends AllowedFrameProps {
     shouldTryToFetch?: boolean;
     placeholderWithTooltip?: boolean;
     placeholder?: string;
+    /** Shown instead of the initial of `placeholder` when the token has no logo. */
+    fallbackIcon?: ReactNode;
     'data-testid'?: string;
     isBordered?: boolean;
     isTransparent?: boolean;

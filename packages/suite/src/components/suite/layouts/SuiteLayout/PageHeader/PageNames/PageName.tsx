@@ -75,6 +75,14 @@ export const PageName = () => {
         );
     }
 
+    if (currentRoute === 'history-index') {
+        return (
+            <BasicName>
+                <Translation id="TR_HISTORY" />
+            </BasicName>
+        );
+    }
+
     if (currentRoute === 'suite-refer-a-friend') {
         return (
             <BasicName>

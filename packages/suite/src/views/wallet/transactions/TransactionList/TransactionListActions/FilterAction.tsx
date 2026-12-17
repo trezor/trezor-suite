@@ -4,7 +4,7 @@ import { selectFlag, setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { selectHasActiveModal } from '@suite/modal';
 import {
-    selectSuspiciousTransactionsFilter,
+    selectCommonSuspiciousTransactionsFilter,
     setSuspiciousTransactionsFilter,
 } from '@suite-common/wallet-core';
 import { type SuspiciousTransactionsFilter } from '@suite-common/wallet-types';
@@ -68,15 +68,19 @@ const getSectionDefaultValue = <TValue,>(section: FilterSection<TValue>) =>
     section.options.find(option => option.isDefault)?.value;
 
 type FilterActionProps = {
-    symbol: NetworkSymbol;
+    /**
+     * The networks the choice is made for: the one of an account's page, or every network of a
+     * list across networks, which offers a single choice for all of them.
+     */
+    symbols: readonly NetworkSymbol[];
 };
 
-export const FilterAction = ({ symbol }: FilterActionProps) => {
+export const FilterAction = ({ symbols }: FilterActionProps) => {
     const suspiciousTransactionsTooltipClosed = useSelector(state =>
         selectFlag(state, 'suspiciousTransactionsTooltipClosed'),
     );
     const suspiciousTransactionsFilter = useSelector(state =>
-        selectSuspiciousTransactionsFilter(state, symbol),
+        selectCommonSuspiciousTransactionsFilter(state, symbols),
     );
     const hasActiveModal = useSelector(selectHasActiveModal);
     const { dispatch } = useServices(injectDispatch);
@@ -91,9 +95,10 @@ export const FilterAction = ({ symbol }: FilterActionProps) => {
     const handleSuspiciousTransactionsFilterChange = (
         requestedFilter: SuspiciousTransactionsFilter,
     ) => {
-        if (requestedFilter === suspiciousTransactionsFilter) return;
-
-        dispatch(setSuspiciousTransactionsFilter({ symbol, filter: requestedFilter }));
+        // Networks that differ read as the default, so the default is written to them as well.
+        symbols.forEach(symbol =>
+            dispatch(setSuspiciousTransactionsFilter({ symbol, filter: requestedFilter })),
+        );
     };
 
     const filterSections: FilterSection<SuspiciousTransactionsFilter>[] = [

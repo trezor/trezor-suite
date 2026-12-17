@@ -198,7 +198,8 @@ test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
                 page
                     .getByTestId('@wallet/accounts/transaction-list/pending/group/0')
                     .getByTestId('@wallet/transaction/target-address')
-                    .first(),
+                    // The output to the account itself now shows its address in a row of its own.
+                    .filter({ hasText: 'OP_RETURN' }),
             ).toContainText('OP_RETURN (meow)');
         },
     );

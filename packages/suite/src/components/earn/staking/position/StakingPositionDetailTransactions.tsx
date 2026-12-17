@@ -51,7 +51,6 @@ export const StakingPositionDetailTransactions = ({
             allTransactions={allTransactions}
             account={account}
             transactions={stakeTransactions}
-            symbol={account.symbol}
             isLoading={!areAllTransactionsLoaded}
             customTotalItems={confirmedStakeTransactionsCount}
             customHeading={<Translation id="TR_STAKING_TRANSACTIONS" />}

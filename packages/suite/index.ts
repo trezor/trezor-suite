@@ -205,6 +205,7 @@ export { FirmwareUpdateEnvironmentSelect as DebugFirmwareUpdateEnvironmentSelect
 export { Flags as DebugFlags } from './src/views/settings/SettingsDebug/Flags';
 export { ForgetAllDevicesButton as DebugForgetAllDevicesButton } from './src/views/settings/SettingsDebug/ForgetBluetoothDevices';
 export { GithubIssue as DebugGithubIssue } from './src/views/settings/SettingsDebug/GithubIssue';
+export { LoadDemoWallet as DebugLoadDemoWallet } from './src/views/settings/SettingsDebug/LoadDemoWallet';
 export { Metadata as DebugMetadata } from './src/views/settings/SettingsDebug/Metadata';
 export { N4w1Backup as DebugN4w1Backup } from './src/views/settings/SettingsDebug/N4w1Backup';
 export { OAuthApi as DebugOAuthApi } from './src/views/settings/SettingsDebug/OAuthApi';
@@ -317,6 +318,7 @@ export { SolanaLimitedHistoryBanner } from './src/components/wallet/WalletLayout
 export { isNetworkWithGraphFeature } from './src/utils/wallet/graph/utils';
 export { TradeBox } from './src/views/wallet/transactions/TradeBox/TradeBox';
 export { SingleAccountTransactionList } from './src/views/wallet/transactions/TransactionList/SingleAccountTransactionList';
+export { WalletTransactionList } from './src/views/wallet/transactions/TransactionList/WalletTransactionList';
 export { AccountAssetOverview } from './src/views/wallet/transactions/AccountAssets/AccountAssetOverview';
 export { AccountEmpty } from './src/views/wallet/transactions/components/AccountEmpty';
 export { AccountOverviewBalance } from './src/views/wallet/transactions/components/AccountOverviewBalance';

@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation, type TranslationFunction, useTranslation } from '@suite/intl';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
-import { fetchAllTransactionsForAccountThunk } from '@suite-common/wallet-core';
+import { injectTransactionRetriever } from '@suite-common/wallet-core';
 import { type Account, type ExportFileType } from '@suite-common/wallet-types';
 import { getTitleForCoinjoinAccount } from '@suite-common/wallet-utils';
 import { Dropdown, Note } from '@trezor/components';
@@ -13,27 +13,45 @@ import { ChecksIcon, FileArrowDownIcon, InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { exportTransactionsThunk } from '#src/actions/wallet/exportTransactionsActions';
+import {
+    type TransactionFilter,
+    isTransactionSearchActive,
+} from '#src/utils/wallet/transactionFilters';
+
+const NO_FILTERS: readonly TransactionFilter[] = [];
+
+const getDefaultAccountName = (translationString: TranslationFunction, account: Account) => {
+    if (account.accountType === 'coinjoin') {
+        return translationString(getTitleForCoinjoinAccount(account.symbol));
+    }
+
+    return translationString('LABELING_ACCOUNT', {
+        networkName: getNetwork(account.symbol).name,
+        index: account.index + 1,
+    });
+};
 
 export interface ExportActionProps {
-    account: Account;
+    accounts: readonly Account[];
     searchQuery: string;
+    filters?: readonly TransactionFilter[];
+    /** Names the file of an export across accounts; one account's export is named after it. */
+    walletName?: string;
 }
 
-export const ExportAction = ({ account, searchQuery }: ExportActionProps) => {
+export const ExportAction = ({
+    accounts,
+    searchQuery,
+    filters = NO_FILTERS,
+    walletName,
+}: ExportActionProps) => {
     const [isExportRunning, setIsExportRunning] = useState(false);
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { analytics, dispatch, transactionRetriever } = useServices(
+        injectDesktopAnalytics,
+        injectDispatch,
+        injectTransactionRetriever,
+    );
     const { translationString } = useTranslation();
-
-    const getAccountTitle = useCallback(() => {
-        if (account.accountType === 'coinjoin') {
-            return translationString(getTitleForCoinjoinAccount(account.symbol));
-        }
-
-        return translationString('LABELING_ACCOUNT', {
-            networkName: getNetwork(account.symbol).name,
-            index: account.index + 1,
-        });
-    }, [account, translationString]);
 
     const runExport = useCallback(
         async (type: ExportFileType) => {
@@ -41,32 +59,42 @@ export const ExportAction = ({ account, searchQuery }: ExportActionProps) => {
                 return;
             }
 
-            analytics.report({
-                type: events.accountsTransactionsExportEvent.name,
-                payload: {
-                    format: type,
-                    symbol: account.symbol,
-                },
-            });
+            const [networkSymbol, ...otherNetworkSymbols] = new Set(
+                accounts.map(account => account.symbol),
+            );
+
+            // The event is defined for the one network of an export. An export across networks
+            // has none, so it is not reported rather than reported with a made-up symbol.
+            if (networkSymbol !== undefined && otherNetworkSymbols.length === 0) {
+                analytics.report({
+                    type: events.accountsTransactionsExportEvent.name,
+                    payload: {
+                        format: type,
+                        symbol: networkSymbol,
+                    },
+                });
+            }
 
             setIsExportRunning(true);
             try {
-                await dispatch(
-                    fetchAllTransactionsForAccountThunk({
-                        accountKey: account.key,
-                        noLoading: true,
-                    }),
-                );
+                await transactionRetriever.retrieveAll({
+                    accountKeys: accounts.map(account => account.key),
+                });
                 await dispatch(
                     exportTransactionsThunk({
-                        account,
-                        defaultAccountName: getAccountTitle(),
+                        accounts: accounts.map(account => ({
+                            account,
+                            defaultName: getDefaultAccountName(translationString, account),
+                        })),
+                        walletName,
                         type,
+                        filters,
                         searchQuery,
                     }),
                 );
-            } catch (error) {
-                console.error('Export transaction failed: ', error);
+            } catch {
+                // The error may name accounts or transactions, so none of it is logged.
+                console.error('Export transaction failed');
                 dispatch(
                     notificationsActions.addToast({
                         type: 'error',
@@ -80,11 +108,13 @@ export const ExportAction = ({ account, searchQuery }: ExportActionProps) => {
         [
             isExportRunning,
             analytics,
-            account,
+            accounts,
             dispatch,
-            getAccountTitle,
+            transactionRetriever,
+            filters,
             searchQuery,
             translationString,
+            walletName,
         ],
     );
 
@@ -95,15 +125,9 @@ export const ExportAction = ({ account, searchQuery }: ExportActionProps) => {
         <Dropdown
             placement={{ position: 'bottom', alignment: 'start' }}
             content={
-                searchQuery ? (
+                isTransactionSearchActive(filters, searchQuery) ? (
                     <Note icon={ChecksIcon}>
-                        <Translation
-                            id={
-                                searchQuery
-                                    ? 'TR_EXPORT_SEARCH_FILTER_ACTIVE'
-                                    : 'TR_EXPORT_SEARCH_FILTER_INACTIVE'
-                            }
-                        />
+                        <Translation id="TR_EXPORT_SEARCH_FILTER_ACTIVE" />
                     </Note>
                 ) : (
                     <Note icon={InfoIcon} priority="secondary">

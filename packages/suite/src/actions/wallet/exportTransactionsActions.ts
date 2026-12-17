@@ -1,8 +1,8 @@
 import {
     type TokenDefinitionsRootState,
+    isPhishingTransaction,
     selectNetworkTokenDefinitions,
 } from '@suite-common/token-definitions';
-import { advancedSearchTransactions } from '@suite-common/transaction-search';
 import {
     type FiatRatesRootState,
     TRANSACTIONS_MODULE_PREFIX,
@@ -22,22 +22,43 @@ import {
     type SelectAccountLabelsForSearchState,
     selectAccountLabelsForSearch,
 } from '#src/selectors/suite/selectAccountLabelsForSearch';
-import { formatData, getExportedFileName } from '#src/utils/wallet/exportTransactionsUtils';
+import {
+    type ExportedTransaction,
+    formatData,
+    getExportedFileName,
+} from '#src/utils/wallet/exportTransactionsUtils';
+import {
+    type TransactionFilter,
+    searchAccountTransactions,
+} from '#src/utils/wallet/transactionFilters';
 
-type ExportTransactionsThunkParams = {
+const NO_FILTERS: readonly TransactionFilter[] = [];
+
+export type ExportTransactionsAccount = {
     account: Account;
-    defaultAccountName: string;
+    /** What the account is called when the user gave it no label. */
+    defaultName: string;
+};
+
+export type ExportTransactionsThunkParams = {
+    accounts: readonly ExportTransactionsAccount[];
+    /**
+     * Names the file of an export across accounts, whose every row then names its account and
+     * its network. Without it the export is the one of a single account, named after `accounts[0]`.
+     */
+    walletName?: string;
     type: ExportFileType;
+    filters?: readonly TransactionFilter[];
     searchQuery: string;
 };
 
-type ExportTransactionsThunkState = FiatRatesRootState &
+export type ExportTransactionsThunkState = FiatRatesRootState &
     SelectAccountLabelsForSearchState &
     TokenDefinitionsRootState &
     TransactionsRootState &
     WalletSettingsRootState;
 
-type ExportTransactionsThunkDeps = WithServices<{
+export type ExportTransactionsThunkDeps = WithServices<{
     saveAs: (data: Blob, fileName: string) => void;
 }>;
 
@@ -47,58 +68,80 @@ export const exportTransactionsThunk = createThunk<
     { state: ExportTransactionsThunkState; extra: ExportTransactionsThunkDeps }
 >(
     `${TRANSACTIONS_MODULE_PREFIX}/exportTransactions`,
-    async ({ account, defaultAccountName, type, searchQuery }, { getState, extra }) => {
+    async (
+        { accounts, walletName, type, filters = NO_FILTERS, searchQuery },
+        { getState, extra },
+    ) => {
         const { services } = extra;
-        // Get state of transactions
+        const [firstAccount] = accounts;
+
+        if (firstAccount === undefined) return;
+
         const allTransactions = selectTransactions(getState());
         const historicFiatRates = selectHistoricFiatRates(getState());
         const baseCurrencyCode = selectBaseCurrency(getState());
-        const tokenDefinitions = selectNetworkTokenDefinitions(getState(), account.symbol) || {};
-        const txsMarkedAsNotScam = selectAccountTransactionsMarkedAsNotScam(
-            getState(),
-            account.key,
-        );
+        const now = Date.now();
 
-        const accountLabels = selectAccountLabelsForSearch(getState(), account);
-        const accountName = accountLabels.accountLabel || defaultAccountName;
+        const getAccountName = ({ account, defaultName }: ExportTransactionsAccount) =>
+            selectAccountLabelsForSearch(getState(), account).accountLabel || defaultName;
 
-        const transactions = getAccountTransactions(account.key, allTransactions)
-            .filter(transaction => transaction.blockHeight !== -1)
-            .map(transaction => ({
-                ...transaction,
-                targets: transaction.targets.map(target => ({
-                    ...target,
-                    outputLabel: accountLabels.outputLabels
-                        .get(transaction.txid)
-                        ?.get(createSimpleTargetId(target)),
-                })),
-            }));
+        const transactions = accounts
+            .flatMap(exportedAccount => {
+                const { account } = exportedAccount;
+                const accountLabels = selectAccountLabelsForSearch(getState(), account);
+                const accountName = getAccountName(exportedAccount);
+                const tokenDefinitions =
+                    selectNetworkTokenDefinitions(getState(), account.symbol) || {};
+                const txsMarkedAsNotScam = selectAccountTransactionsMarkedAsNotScam(
+                    getState(),
+                    account.key,
+                );
+                const accountTransactions = getAccountTransactions(
+                    account.key,
+                    allTransactions,
+                ).filter(transaction => transaction.blockHeight !== -1);
 
-        const filteredTransaction =
-            searchQuery.trim() !== ''
-                ? advancedSearchTransactions(transactions, accountLabels, searchQuery)
-                : transactions;
+                return searchAccountTransactions({
+                    account,
+                    transactions: accountTransactions,
+                    labels: accountLabels,
+                    filters,
+                    searchQuery,
+                    now,
+                }).map((transaction): ExportedTransaction => ({
+                    transaction: {
+                        ...transaction,
+                        targets: transaction.targets.map(target => ({
+                            ...target,
+                            outputLabel: accountLabels.outputLabels
+                                .get(transaction.txid)
+                                ?.get(createSimpleTargetId(target)),
+                        })),
+                    },
+                    accountName,
+                    isPhishing: isPhishingTransaction({
+                        transaction,
+                        tokenDefinitions,
+                        historicRates: historicFiatRates,
+                        txsMarkedAsNotScam,
+                    }).isPhishing,
+                }));
+            })
+            // The stored transactions are not guaranteed to be sorted, and accounts never are.
+            .sort((a, b) => (b.transaction.blockTime || 0) - (a.transaction.blockTime || 0));
 
-        // getAccountTransactions doesn't guarantee transactions will be sorted
-        filteredTransaction.sort((t1, t2) => (t2.blockTime || 0) - (t1.blockTime || 0));
-
-        // Prepare data in right format
+        const name = walletName ?? getAccountName(firstAccount);
         const data = await formatData(
             {
-                symbol: account.symbol,
-                accountName,
+                name,
+                symbol: walletName === undefined ? firstAccount.account.symbol : undefined,
                 type,
-                transactions: filteredTransaction,
+                transactions,
                 baseCurrencyCode,
             },
-            tokenDefinitions,
-            txsMarkedAsNotScam,
             historicFiatRates,
         );
 
-        // Save file
-        const fileName = getExportedFileName(accountName, type);
-
-        services.saveAs(data, fileName);
+        services.saveAs(data, getExportedFileName(name, type));
     },
 );

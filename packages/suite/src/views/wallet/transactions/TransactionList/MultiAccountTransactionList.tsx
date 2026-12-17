@@ -4,18 +4,13 @@ import { Translation, useTranslation } from '@suite/intl';
 import { findAnchorTransactionPage, selectRouterAnchor } from '@suite/router';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import {
-    hasNetworkPotentialFraudTransactions,
-    isPhishingTransaction,
-    selectNetworkTokenDefinitions,
-} from '@suite-common/token-definitions';
+import { hasNetworkPotentialFraudTransactions } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
 import {
-    selectActiveDustPhishingThreshold,
-    selectHistoricFiatRates,
-    selectIsHideSuspiciousTransactions,
-    selectPhishingTransactions,
+    selectCommonSuspiciousTransactionsFilter,
+    selectEnabledNetworks,
+    selectIsAccountTransactionPhishing,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
@@ -23,7 +18,7 @@ import {
     getOlderHistoryFrom,
     isPending,
 } from '@suite-common/wallet-utils';
-import { Button, Card, Column, Text } from '@trezor/components';
+import { Button, Card, Column, Row, Text, TextButton } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -32,16 +27,26 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { Pagination } from '#src/components/wallet/Pagination';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import {
+    type TransactionFilter,
+    isTransactionSearchActive,
+} from '#src/utils/wallet/transactionFilters';
 
 import { EmptyListMessage } from './EmptyListMessage';
 import { LoadOlderHistory } from './LoadOlderHistory';
 import { TransactionListActions } from './TransactionListActions/TransactionListActions';
 import { TransactionListBody } from './TransactionListBody';
-import { findTransactionAccount } from './findTransactionAccount';
+import { TransactionFilterChips } from './TransactionSearch/TransactionFilterChips';
+import { TransactionSearchBar } from './TransactionSearch/TransactionSearchBar';
+import { useTransactionFilterOptions } from './TransactionSearch/useTransactionFilterOptions';
+import { createTransactionAccountFinder } from './createTransactionAccountFinder';
 import { useAccountsTransactions } from './useAccountsTransactions';
 import { useTransactionSearch } from './useTransactionSearch';
+import { useTransactionSearchPrefill } from './useTransactionSearchPrefill';
 
-const NO_TXIDS: string[] = [];
+// Block heights of different chains cannot be compared, and neither can their page sizes, so a
+// list across networks has a page size of its own.
+const CROSS_NETWORK_TXS_PER_PAGE = 25;
 
 type LoadFailedMessageProps = {
     onRetry: () => void;
@@ -62,13 +67,21 @@ const LoadFailedMessage = ({ onRetry }: LoadFailedMessageProps) => (
 
 type MultiAccountTransactionListProps = {
     accounts: readonly Account[];
-    symbol: NetworkSymbol;
+    /**
+     * The network all the accounts are on. Leave it out for accounts of several networks: the
+     * list is then ordered by time, and one suspicious-transactions choice covers every network.
+     */
+    symbol?: NetworkSymbol;
     contractAddress?: TokenAddress;
     isAccountShown?: boolean;
     /** A fee is bumped from its account's own screen, so leave it off anywhere else. */
     isBumpFeeAllowed?: boolean;
     isExportable?: boolean;
+    /** Names the file of an export across accounts; one account's export is named after it. */
+    exportName?: string;
     knownTotal?: number;
+    /** More accounts are still being discovered, so an empty list is not the final word. */
+    areAccountsLoading?: boolean;
     onTransactionDetailOpen?: (transaction: WalletAccountTransaction) => void;
     'data-testid'?: string;
 };
@@ -81,7 +94,9 @@ export const MultiAccountTransactionList = ({
     isAccountShown = true,
     isBumpFeeAllowed = false,
     isExportable = false,
+    exportName,
     knownTotal,
+    areAccountsLoading = false,
     onTransactionDetailOpen,
     'data-testid': dataTestId = '@transactions/multi-account',
 }: MultiAccountTransactionListProps) => {
@@ -91,10 +106,35 @@ export const MultiAccountTransactionList = ({
 
     const accountKeys = useMemo(() => accounts.map(account => account.key), [accounts]);
     const [currentPage, setCurrentPage] = useState(1);
-    const perPage = getTxsPerPage(getNetworkType(symbol));
+    const perPage =
+        symbol === undefined ? CROSS_NETWORK_TXS_PER_PAGE : getTxsPerPage(getNetworkType(symbol));
+    const order = symbol === undefined ? 'time' : 'blockHeight';
     const anchor = useSelector(selectRouterAnchor);
     const [searchQuery, setSearchQuery] = useState('');
-    const isSearching = searchQuery.trim() !== '';
+    const [filters, setFilters] = useState<TransactionFilter[]>([]);
+    const isSearching = isTransactionSearchActive(filters, searchQuery);
+    const filterOptions = useTransactionFilterOptions({
+        accounts,
+        isAssetOffered: contractAddress === undefined,
+    });
+
+    const handleSearchQueryChange = (query: string) => {
+        setCurrentPage(1);
+        setSearchQuery(query);
+    };
+
+    const handleFiltersChange = (nextFilters: TransactionFilter[]) => {
+        setCurrentPage(1);
+        setFilters(nextFilters);
+    };
+
+    const clearSearch = () => {
+        setCurrentPage(1);
+        setFilters([]);
+        setSearchQuery('');
+    };
+
+    useTransactionSearchPrefill({ isSearchable: true, onPrefill: handleSearchQueryChange });
 
     const showSearchFailed = () =>
         dispatch(
@@ -104,39 +144,30 @@ export const MultiAccountTransactionList = ({
             }),
         );
 
+    // A list across networks offers one choice for every enabled network, not only for those the
+    // wallet has accounts on so far, so the choice does not change as discovery finds more.
+    const enabledNetworkSymbols = useSelector(selectEnabledNetworks);
+    const networkSymbols = symbol === undefined ? enabledNetworkSymbols : [symbol];
     const isHidingSuspicious = useSelector(
         state =>
-            hasNetworkPotentialFraudTransactions(symbol) &&
-            selectIsHideSuspiciousTransactions(state, symbol),
+            selectCommonSuspiciousTransactionsFilter(
+                state,
+                networkSymbols.filter(hasNetworkPotentialFraudTransactions),
+            ) === 'hideSuspicious',
     );
-    const tokenDefinitions = useSelector(state => selectNetworkTokenDefinitions(state, symbol));
-    const historicRates = useSelector(selectHistoricFiatRates);
-    const txsMarkedAsNotScamByAccount = useSelector(selectPhishingTransactions);
-    const dustThreshold = useSelector(selectActiveDustPhishingThreshold);
+    const isAccountTransactionPhishing = useSelector(selectIsAccountTransactionPhishing);
 
     const isTransactionShown = useMemo(() => {
         if (!isHidingSuspicious) return undefined;
 
-        return (transaction: WalletAccountTransaction) => {
-            const account = findTransactionAccount(accounts, transaction);
+        const findTransactionAccount = createTransactionAccountFinder(accounts);
 
-            return !isPhishingTransaction({
-                transaction,
-                tokenDefinitions,
-                historicRates,
-                txsMarkedAsNotScam:
-                    (account && txsMarkedAsNotScamByAccount[account.key]) ?? NO_TXIDS,
-                dustThreshold,
-            }).isPhishing;
+        return (transaction: WalletAccountTransaction) => {
+            const account = findTransactionAccount(transaction);
+
+            return account === undefined || !isAccountTransactionPhishing(account.key, transaction);
         };
-    }, [
-        isHidingSuspicious,
-        accounts,
-        tokenDefinitions,
-        historicRates,
-        txsMarkedAsNotScamByAccount,
-        dustThreshold,
-    ]);
+    }, [isHidingSuspicious, accounts, isAccountTransactionPhishing]);
 
     const {
         transactions: loadedTransactions,
@@ -149,6 +180,7 @@ export const MultiAccountTransactionList = ({
         contractAddress,
         page: currentPage,
         perPage,
+        order,
         isAllRequested: !!anchor || isSearching,
         onError: isSearching ? showSearchFailed : undefined,
     });
@@ -175,7 +207,13 @@ export const MultiAccountTransactionList = ({
         }
     }, [anchorPage]);
 
-    const searchedTransactions = useTransactionSearch(accounts, transactions, searchQuery);
+    const searchedTransactions = useTransactionSearch({
+        accounts,
+        transactions,
+        searchQuery,
+        filters,
+        order,
+    });
     const isSearchPending = !isComplete && !isFailed && searchedTransactions.length === 0;
 
     const pendingTxs = useMemo(
@@ -240,51 +278,85 @@ export const MultiAccountTransactionList = ({
     };
 
     return (
-        <DashboardSection
-            ref={sectionRef}
-            heading={<Translation id="TR_ALL_TRANSACTIONS" />}
-            actions={
-                <TransactionListActions
-                    accounts={accounts}
-                    symbol={symbol}
+        <Column gap={24}>
+            <Column gap={12}>
+                <TransactionSearchBar
+                    options={filterOptions}
+                    filters={filters}
                     searchQuery={searchQuery}
-                    setSearch={setSearchQuery}
-                    setSelectedPage={setCurrentPage}
-                    isExportable={isExportable}
+                    onFiltersChange={handleFiltersChange}
+                    onSearchQueryChange={handleSearchQueryChange}
                 />
-            }
-            data-testid={dataTestId}
-        >
-            <Column gap={32} padding={{ top: 16 }}>
-                <TransactionListBody
-                    isLoading={(isSearching ? isSearchPending : isLoading) || isHistoryUnscanned}
-                    hasNoSearchResults={
-                        !isFailed &&
-                        isSearching &&
-                        transactions.length > 0 &&
-                        searchedTransactions.length === 0
-                    }
-                    pendingTxs={pendingTxs}
-                    confirmedTxs={confirmedTxs}
-                    accounts={accounts}
-                    symbol={symbol}
-                    customNoTransactions={getCustomNoTransactions()}
-                    isAccountShown={isAccountShown}
-                    isBumpFeeAllowed={isBumpFeeAllowed}
-                    onTransactionDetailOpen={onTransactionDetailOpen}
-                />
-                {isFailed && <LoadFailedMessage onRetry={retry} />}
-                <LoadOlderHistory accounts={accounts} />
-                {totalItems > perPage && (
-                    <Pagination
-                        currentPage={shownPage}
-                        perPage={perPage}
-                        totalItems={totalItems}
-                        onPageSelected={onPageSelected}
-                        explicitNavigation
+                <Row justifyContent="space-between" gap={16} flexWrap="wrap">
+                    <TransactionFilterChips
+                        options={filterOptions}
+                        filters={filters}
+                        onFiltersChange={handleFiltersChange}
                     />
-                )}
+                    {isSearching && (
+                        <TextButton
+                            size="small"
+                            onClick={clearSearch}
+                            data-testid="@wallet/accounts/search/clear-all"
+                        >
+                            <Translation id="TR_CLEAR_ALL" />
+                        </TextButton>
+                    )}
+                </Row>
             </Column>
-        </DashboardSection>
+            <DashboardSection
+                ref={sectionRef}
+                heading={<Translation id="TR_ALL_TRANSACTIONS" />}
+                actions={
+                    <TransactionListActions
+                        accounts={accounts}
+                        symbols={networkSymbols}
+                        searchQuery={searchQuery}
+                        setSearch={handleSearchQueryChange}
+                        setSelectedPage={setCurrentPage}
+                        filters={filters}
+                        walletName={exportName}
+                        isExportable={isExportable}
+                        isSearchable={false}
+                    />
+                }
+                data-testid={dataTestId}
+            >
+                <Column gap={32} padding={{ top: 16 }}>
+                    <TransactionListBody
+                        isLoading={
+                            (isSearching ? isSearchPending : isLoading) ||
+                            isHistoryUnscanned ||
+                            (areAccountsLoading && transactions.length === 0)
+                        }
+                        hasNoSearchResults={
+                            !isFailed &&
+                            isSearching &&
+                            transactions.length > 0 &&
+                            searchedTransactions.length === 0
+                        }
+                        pendingTxs={pendingTxs}
+                        confirmedTxs={confirmedTxs}
+                        accounts={accounts}
+                        order={order}
+                        customNoTransactions={getCustomNoTransactions()}
+                        isAccountShown={isAccountShown}
+                        isBumpFeeAllowed={isBumpFeeAllowed}
+                        onTransactionDetailOpen={onTransactionDetailOpen}
+                    />
+                    {isFailed && <LoadFailedMessage onRetry={retry} />}
+                    <LoadOlderHistory accounts={accounts} />
+                    {totalItems > perPage && (
+                        <Pagination
+                            currentPage={shownPage}
+                            perPage={perPage}
+                            totalItems={totalItems}
+                            onPageSelected={onPageSelected}
+                            explicitNavigation
+                        />
+                    )}
+                </Column>
+            </DashboardSection>
+        </Column>
     );
 };

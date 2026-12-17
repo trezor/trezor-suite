@@ -86,7 +86,6 @@ export const YieldVaultDetailTransactions = () => {
             allTransactions={allTransactions}
             account={account}
             transactions={vaultTransactions}
-            symbol={account.symbol}
             isLoading={!areAllTransactionsLoaded}
             customTotalItems={confirmedVaultTransactionsCount}
             customHeading={<Translation id="TR_ALL_TRANSACTIONS" />}

@@ -54,7 +54,7 @@ import {
     TradingTransactionsPage,
     WalletTradePage,
 } from '@suite-app/module-trading';
-import { AccountOverviewPage } from '@suite-app/module-transactions';
+import { AccountOverviewPage, HistoryPage } from '@suite-app/module-transactions';
 
 /*
  Note 1: Currently, this list contains the same components as webComponents.ts, but there could be Desktop-specific
@@ -95,6 +95,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'apps-embedding-index': AppsEmbeddingPage,
     'suite-connect-popup': ConnectPopupPage,
     'notifications-index': NotificationPage,
+    'history-index': HistoryPage,
 
     'wallet-index': AccountOverviewPage,
     'wallet-receive': ReceivePage,

@@ -9,7 +9,7 @@ import { AUTH_DEVICE, type NotificationEntry } from '@suite-common/toast-notific
 import { getTradingErrorDisplay } from '@suite-common/trading';
 import { DEVICE } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, GearIcon, TorBrowserIcon } from '@trezor/icons';
+import { CheckIcon, GearIcon, TorBrowserIcon } from '@trezor/icons';
 import { exhaustive } from '@trezor/type-utils';
 
 import { ActionRenderer } from './ActionRenderer';
@@ -180,7 +180,6 @@ export const NotificationRenderer = ({
                 <TransactionRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="warning"
                     message="TOAST_TX_SENT"
                     messageValues={{
@@ -483,7 +482,6 @@ export const NotificationRenderer = ({
                 <TransactionRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowDownIcon}
                     variant="info"
                     message="TOAST_TX_RECEIVED"
                     messageValues={{
@@ -497,7 +495,6 @@ export const NotificationRenderer = ({
                 <TransactionRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="warning"
                     message="TOAST_TX_REVOKED"
                     messageValues={{
@@ -511,7 +508,6 @@ export const NotificationRenderer = ({
                 <TransactionRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="warning"
                     message="TOAST_TX_APPROVED"
                     messageValues={{
@@ -525,7 +521,6 @@ export const NotificationRenderer = ({
                 <ExchangeInfoRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="warning"
                     message="TOAST_TX_EXCHANGE_BROADCASTED"
                 />
@@ -536,7 +531,6 @@ export const NotificationRenderer = ({
                 <WrapInfoRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="success"
                     message="TOAST_TX_WRAP_BROADCASTED"
                 />
@@ -547,7 +541,6 @@ export const NotificationRenderer = ({
                 <WrapInfoRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="success"
                     message="TOAST_TX_UNWRAP_BROADCASTED"
                 />
@@ -558,7 +551,6 @@ export const NotificationRenderer = ({
                 <TransactionRenderer
                     render={render}
                     notification={notification}
-                    icon={ArrowUpIcon}
                     variant="warning"
                     message="TOAST_TX_SENT"
                     messageValues={{

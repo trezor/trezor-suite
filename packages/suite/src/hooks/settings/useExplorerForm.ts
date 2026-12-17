@@ -23,9 +23,9 @@ const useExplorerInput = (currentValues: Explorer) => {
         defaultValues: currentValues,
     });
 
-    const [base, tx, address, token, nft, contract, queryString] = useWatch({
+    const [base, tx, address, token, nft, contract, block, queryString] = useWatch({
         control,
-        name: ['base', 'tx', 'address', 'token', 'nft', 'contract', 'queryString'],
+        name: ['base', 'tx', 'address', 'token', 'nft', 'contract', 'block', 'queryString'],
     });
 
     const { translationString } = useTranslation();
@@ -63,6 +63,10 @@ const useExplorerInput = (currentValues: Explorer) => {
     });
 
     const { ref: contractInputRef, ...contractInputField } = register('contract', {
+        validate: validateSuffix,
+    });
+
+    const { ref: blockInputRef, ...blockInputField } = register('block', {
         validate: validateSuffix,
     });
 
@@ -115,6 +119,12 @@ const useExplorerInput = (currentValues: Explorer) => {
                 field: contractInputField,
                 error: errors.contract?.message,
             },
+            block: {
+                ref: blockInputRef,
+                value: block,
+                field: blockInputField,
+                error: errors.block?.message,
+            },
             queryString: {
                 ref: queryStringInputRef,
                 value: queryString,
@@ -131,7 +141,7 @@ export const useExplorerForm = (symbol: NetworkSymbol) => {
     const explorerConfig = useSelector(state => selectNetworkExplorers(state, symbol));
 
     const input = useExplorerInput(explorerConfig.custom ?? explorerConfig.default);
-    const { base, tx, address, token, nft, contract, queryString } = input.fields;
+    const { base, tx, address, token, nft, contract, block, queryString } = input.fields;
 
     const explorer: Explorer = useMemo(
         () => ({
@@ -141,9 +151,10 @@ export const useExplorerForm = (symbol: NetworkSymbol) => {
             token: token.value,
             nft: nft.value,
             contract: contract.value,
+            block: block.value,
             queryString: queryString.value,
         }),
-        [base, tx, address, token, nft, contract, queryString],
+        [base, tx, address, token, nft, contract, block, queryString],
     );
 
     const save = () => {
@@ -164,6 +175,7 @@ export const useExplorerForm = (symbol: NetworkSymbol) => {
         !input.fields.token.error &&
         !input.fields.nft.error &&
         !input.fields.contract.error &&
+        !input.fields.block.error &&
         !input.fields.queryString.error;
 
     return {

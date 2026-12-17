@@ -75,6 +75,7 @@ export const NonNativeTokenIcon = ({
     shouldTryToFetch = true,
     placeholderWithTooltip = true,
     placeholder = '',
+    fallbackIcon,
     isBordered = true,
     isTransparent = false,
     'data-testid': dataTestId,
@@ -223,11 +224,12 @@ export const NonNativeTokenIcon = ({
 
     const logo = (
         <>
-            {showPlaceholder && (
-                <TokenInitials size={size} withTooltip={placeholderWithTooltip}>
-                    {placeholder}
-                </TokenInitials>
-            )}
+            {showPlaceholder &&
+                (fallbackIcon ?? (
+                    <TokenInitials size={size} withTooltip={placeholderWithTooltip}>
+                        {placeholder}
+                    </TokenInitials>
+                ))}
             {!showPlaceholder && current && (
                 <LogoWrapper $size={size} $isBordered={isBordered}>
                     <Logo

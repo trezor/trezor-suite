@@ -10,8 +10,9 @@ import type { NotificationViewProps } from '#src/components/suite/notifications/
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import type { NotificationRendererProps } from './NotificationRendererProps';
+import { useTransactionNotificationIcon } from './useTransactionNotificationIcon';
 
-type ExchangeInfoRendererProps = Omit<NotificationViewProps, 'messageValues'> &
+type ExchangeInfoRendererProps = Omit<NotificationViewProps, 'messageValues' | 'icon'> &
     NotificationRendererProps<'tx-exchange'>;
 
 export const ExchangeInfoRenderer = ({ render: View, ...props }: ExchangeInfoRendererProps) => {
@@ -22,10 +23,12 @@ export const ExchangeInfoRenderer = ({ render: View, ...props }: ExchangeInfoRen
 
     const sendAccount = useSelector(state => selectAccountByKey(state, send.accountKey));
     const receiveAccount = useSelector(state => selectAccountByKey(state, receive.accountKey));
+    const icon = useTransactionNotificationIcon(props.notification);
 
     return (
         <View
             {...props}
+            icon={icon}
             message="TOAST_TX_COMPOSED"
             messageValues={{
                 content: (

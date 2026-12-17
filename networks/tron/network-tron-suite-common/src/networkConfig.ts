@@ -20,6 +20,7 @@ const getExplorerUrls = (baseUrl: string): Explorer => ({
     address: `${baseUrl}/address/`,
     nft: `${baseUrl}/contract/`, // Should be trc721, trc1155 instead of contract.
     token: `${baseUrl}/contract/`, // Should be trc10, trc20 instead of contract.
+    block: `${baseUrl}/block/`,
 });
 
 type NetworkConfig = SuiteCommonNetworkConfig & { readonly networkType: 'tron' };

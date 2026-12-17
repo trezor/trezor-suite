@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -6,7 +8,7 @@ import {
     selectHistoricFiatRates,
     selectHistoricFiatRatesByTimestamp,
 } from '@suite-common/wallet-core';
-import { type Timestamp } from '@suite-common/wallet-types';
+import { type Timestamp, createAccountKey } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatCardanoDeposit,
@@ -27,12 +29,20 @@ import { BigNumber } from '@trezor/utils';
 import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { AmountComponent } from '#src/components/wallet/AmountComponent';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { useTransactionDisplay } from '#src/hooks/wallet/useTransactionDisplay';
 
+import { DerivedAmountCells } from './DerivedAmountCells';
 import { HistoricRateChange } from './HistoricRateChange';
 
 type AmountDetailsProps = {
     tx: WalletAccountTransaction;
     isTestnet: boolean;
+};
+
+type AmountRow = {
+    key: string;
+    isReceived: boolean;
+    cells: ReactNode;
 };
 
 // TODO: Do not show FEE for sent but not mine transactions
@@ -45,6 +55,14 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
     );
 
     const historicFiatRates = useSelector(selectHistoricFiatRates);
+    const display = useTransactionDisplay({
+        transaction: tx,
+        accountKey: createAccountKey({
+            accountDescriptor: tx.descriptor,
+            networkSymbol: tx.symbol,
+            deviceStaticSessionId: tx.deviceState,
+        }),
+    });
 
     const fee = formatNetworkAmount(tx.fee, tx.symbol);
     const amount = new BigNumber(formatNetworkAmount(tx.amount, tx.symbol));
@@ -56,6 +74,10 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
     const isStakeTypeTxNoAmount = isStakeType && amount.eq(0);
 
     const getAmountSignValue = () => {
+        // Nothing arrived or left in a failed transaction, so the amount it meant to move has no
+        // sign, as in its list row.
+        if (tx.type === 'failed') return undefined;
+
         const txOp = getTxOperation(tx.type, true);
 
         if (txOp) return txOp;
@@ -74,6 +96,179 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
             historicTimestamp={tx.blockTime as Timestamp}
         />
     ) : null;
+
+    const isNativeAmountShown =
+        !isStakeTypeTxNoAmount &&
+        tx.type !== 'self' &&
+        !amount.isZero() &&
+        (tx.targets.length > 0 || tx.type === 'joint');
+
+    const nativeAmountRows: AmountRow[] = isNativeAmountShown
+        ? [
+              {
+                  key: 'native',
+                  isReceived: getAmountSignValue() === 'positive',
+                  cells: (
+                      <>
+                          <Table.Cell align="end">
+                              <Text intent="neutral">
+                                  <FormattedCryptoAmount
+                                      value={amount.abs().toString()}
+                                      networkSymbol={tx.symbol}
+                                      signValue={getAmountSignValue()}
+                                      data-testid="@modal/tx-details/amount"
+                                  />
+                              </Text>
+                          </Table.Cell>
+                          <Table.Cell align="end">
+                              <Text intent="neutral">
+                                  <BaseCurrencyValue
+                                      amount={amount.abs().toString()}
+                                      symbol={tx.symbol}
+                                      historicRate={historicRate}
+                                      useHistoricRate
+                                  />
+                              </Text>
+                          </Table.Cell>
+                          <Table.Cell align="end">
+                              <Text intent="neutral">
+                                  <BaseCurrencyValue
+                                      amount={amount.abs().toString()}
+                                      symbol={tx.symbol}
+                                  />
+                              </Text>
+                          </Table.Cell>
+                          <Table.Cell align="end">{nativeRateChange}</Table.Cell>
+                      </>
+                  ),
+              },
+          ]
+        : [];
+
+    const internalTransferRows: AmountRow[] = tx.internalTransfers.map((transfer, i) => ({
+        key: `internal-${i}`,
+        isReceived: transfer.type === 'recv',
+        cells: (
+            <>
+                <Table.Cell align="end">
+                    <Text intent="neutral">
+                        <FormattedCryptoAmount
+                            value={formatNetworkAmount(transfer.amount, tx.symbol)}
+                            networkSymbol={tx.symbol}
+                            signValue={getTxOperation(transfer.type, true)}
+                        />
+                    </Text>
+                </Table.Cell>
+                <Table.Cell align="end">
+                    <Text intent="neutral">
+                        <BaseCurrencyValue
+                            amount={formatNetworkAmount(transfer.amount, tx.symbol)}
+                            symbol={tx.symbol}
+                            historicRate={historicRate}
+                            useHistoricRate
+                        />
+                    </Text>
+                </Table.Cell>
+                <Table.Cell align="end">
+                    <Text intent="neutral">
+                        <BaseCurrencyValue
+                            amount={formatNetworkAmount(transfer.amount, tx.symbol)}
+                            symbol={tx.symbol}
+                        />
+                    </Text>
+                </Table.Cell>
+                <Table.Cell align="end">{nativeRateChange}</Table.Cell>
+            </>
+        ),
+    }));
+
+    const tokenTransfers = tx.type === 'self' ? [] : tx.tokens;
+    const tokenTransferRows: AmountRow[] = tokenTransfers.map((transfer, i) => {
+        const tokenFiatRateKey = getFiatRateKey(
+            tx.symbol,
+            baseCurrencyCode,
+            transfer.contract as TokenAddress,
+        );
+        const roundedTimestamp = roundTimestampToNearestPastHour(tx.blockTime as Timestamp);
+        const historicTokenRate = historicFiatRates?.[tokenFiatRateKey]?.[roundedTimestamp];
+
+        return {
+            key: `token-${i}`,
+            isReceived: transfer.type === 'recv',
+            cells: (
+                <>
+                    <Table.Cell align="end">
+                        <Text intent="neutral">
+                            <AmountComponent
+                                transfer={transfer}
+                                networkSymbol={tx.symbol}
+                                withLink={true}
+                                withSign={true}
+                                alignNft="flex-end"
+                                linkTypographyStyle="body-sm"
+                                data-testid={`@modal/tx-details/token-amount/${getContractAddressForNetworkSymbol(tx.symbol, transfer.contract)}`}
+                            />
+                        </Text>
+                    </Table.Cell>
+                    <Table.Cell align="end">
+                        <Text intent="neutral">
+                            <BaseCurrencyValue
+                                amount={convertAmountSubunitsToUnits(
+                                    transfer.amount,
+                                    transfer.decimals,
+                                )}
+                                symbol={tx.symbol}
+                                tokenAddress={transfer.contract as TokenAddress}
+                                historicRate={historicTokenRate}
+                                useHistoricRate
+                            />
+                        </Text>
+                    </Table.Cell>
+                    <Table.Cell align="end">
+                        <Text intent="neutral">
+                            <BaseCurrencyValue
+                                amount={convertAmountSubunitsToUnits(
+                                    transfer.amount,
+                                    transfer.decimals,
+                                )}
+                                symbol={tx.symbol}
+                                tokenAddress={transfer.contract as TokenAddress}
+                            />
+                        </Text>
+                    </Table.Cell>
+                    <Table.Cell align="end">
+                        {tx.blockTime && (
+                            <HistoricRateChange
+                                symbol={tx.symbol}
+                                historicRate={historicTokenRate}
+                                historicTimestamp={tx.blockTime as Timestamp}
+                                tokenAddress={transfer.contract as TokenAddress}
+                            />
+                        )}
+                    </Table.Cell>
+                </>
+            ),
+        };
+    });
+
+    // Amounts the classifier read from the calldata or the staking data, e.g. an allowance, an
+    // unstaked amount or the wrapped leg of a wrap. Cardano's are its Deposit and Withdrawal rows.
+    const derivedLines = tx.cardanoSpecific
+        ? []
+        : display.amountLines.filter(line => line.isDerived);
+    const derivedLineRows: AmountRow[] = derivedLines.map((line, i) => ({
+        key: `derived-${i}`,
+        isReceived: line.sign === 'positive',
+        cells: <DerivedAmountCells line={line} blockTime={tx.blockTime} />,
+    }));
+
+    // Every leg of the transaction, what was received first, as the classifier lists them.
+    const amountRows = [
+        ...nativeAmountRows,
+        ...internalTransferRows,
+        ...tokenTransferRows,
+        ...derivedLineRows,
+    ].toSorted((a, b) => Number(b.isReceived) - Number(a.isReceived));
 
     return (
         <Table hasBorders={false} isRowHighlightedOnHover={false} typographyStyle="body-sm">
@@ -111,162 +306,18 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
             )}
             {/* AMOUNT */}
             <Table.Body>
-                {!isStakeTypeTxNoAmount &&
-                    tx.type !== 'self' &&
-                    !amount.isZero() &&
-                    (tx.targets.length || tx.type === 'joint') && (
-                        <Table.Row>
-                            <Table.Cell>
-                                <Text intent="neutral" priority="secondary">
-                                    <Translation id="AMOUNT" />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">
-                                <Text intent="neutral">
-                                    <FormattedCryptoAmount
-                                        value={amount.abs().toString()}
-                                        networkSymbol={tx.symbol}
-                                        signValue={getAmountSignValue()}
-                                        data-testid="@modal/tx-details/amount"
-                                    />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">
-                                <Text intent="neutral">
-                                    <BaseCurrencyValue
-                                        amount={amount.abs().toString()}
-                                        symbol={tx.symbol}
-                                        historicRate={historicRate}
-                                        useHistoricRate
-                                    />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">
-                                <Text intent="neutral">
-                                    <BaseCurrencyValue
-                                        amount={amount.abs().toString()}
-                                        symbol={tx.symbol}
-                                    />
-                                </Text>
-                            </Table.Cell>
-                            <Table.Cell align="end">{nativeRateChange}</Table.Cell>
-                        </Table.Row>
-                    )}
-                {tx.internalTransfers.map((transfer, i) => (
-                    <Table.Row key={i}>
+                {amountRows.map((row, index) => (
+                    <Table.Row key={row.key}>
                         <Table.Cell>
-                            {i === 0 && (!tx.targets.length || isStakeTypeTxNoAmount) ? (
+                            {index === 0 && (
                                 <Text intent="neutral" priority="secondary">
                                     <Translation id="AMOUNT" />
                                 </Text>
-                            ) : undefined}
+                            )}
                         </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <FormattedCryptoAmount
-                                    value={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    networkSymbol={tx.symbol}
-                                    signValue={getTxOperation(transfer.type, true)}
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    symbol={tx.symbol}
-                                    historicRate={historicRate}
-                                    useHistoricRate
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">
-                            <Text intent="neutral">
-                                <BaseCurrencyValue
-                                    amount={formatNetworkAmount(transfer.amount, tx.symbol)}
-                                    symbol={tx.symbol}
-                                />
-                            </Text>
-                        </Table.Cell>
-                        <Table.Cell align="end">{nativeRateChange}</Table.Cell>
+                        {row.cells}
                     </Table.Row>
                 ))}
-                {tx.type !== 'self' &&
-                    tx.tokens.map((transfer, i) => {
-                        const tokenFiatRateKey = getFiatRateKey(
-                            tx.symbol,
-                            baseCurrencyCode,
-                            transfer.contract as TokenAddress,
-                        );
-                        const roundedTimestamp = roundTimestampToNearestPastHour(
-                            tx.blockTime as Timestamp,
-                        );
-                        const historicTokenRate =
-                            historicFiatRates?.[tokenFiatRateKey]?.[roundedTimestamp];
-
-                        return (
-                            <Table.Row key={i}>
-                                <Table.Cell>
-                                    {i === 0 &&
-                                    !tx.targets.length &&
-                                    !tx.internalTransfers.length ? (
-                                        <Text intent="neutral" priority="secondary">
-                                            <Translation id="AMOUNT" />
-                                        </Text>
-                                    ) : undefined}
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    <Text intent="neutral">
-                                        <AmountComponent
-                                            transfer={transfer}
-                                            networkSymbol={tx.symbol}
-                                            withLink={true}
-                                            withSign={true}
-                                            alignNft="flex-end"
-                                            linkTypographyStyle="body-sm"
-                                            data-testid={`@modal/tx-details/token-amount/${getContractAddressForNetworkSymbol(tx.symbol, transfer.contract)}`}
-                                        />
-                                    </Text>
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    <Text intent="neutral">
-                                        <BaseCurrencyValue
-                                            amount={convertAmountSubunitsToUnits(
-                                                transfer.amount,
-                                                transfer.decimals,
-                                            )}
-                                            symbol={tx.symbol}
-                                            tokenAddress={transfer.contract as TokenAddress}
-                                            historicRate={historicTokenRate}
-                                            useHistoricRate
-                                        />
-                                    </Text>
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    <Text intent="neutral">
-                                        <BaseCurrencyValue
-                                            amount={convertAmountSubunitsToUnits(
-                                                transfer.amount,
-                                                transfer.decimals,
-                                            )}
-                                            symbol={tx.symbol}
-                                            tokenAddress={transfer.contract as TokenAddress}
-                                        />
-                                    </Text>
-                                </Table.Cell>
-                                <Table.Cell align="end">
-                                    {tx.blockTime && (
-                                        <HistoricRateChange
-                                            symbol={tx.symbol}
-                                            historicRate={historicTokenRate}
-                                            historicTimestamp={tx.blockTime as Timestamp}
-                                            tokenAddress={transfer.contract as TokenAddress}
-                                        />
-                                    )}
-                                </Table.Cell>
-                            </Table.Row>
-                        );
-                    })}
                 {cardanoWithdrawal && (
                     <Table.Row>
                         <Table.Cell>

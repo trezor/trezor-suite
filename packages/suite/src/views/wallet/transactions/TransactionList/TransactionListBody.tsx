@@ -1,7 +1,8 @@
 import { type ReactNode, useMemo } from 'react';
 
+import { type AccountsTransactionsOrder } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { groupTransactionsByDate } from '@suite-common/wallet-utils';
+import { groupSortedTransactionsByDate, groupTransactionsByDate } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
@@ -16,7 +17,11 @@ type TransactionListBodyProps = {
     pendingTxs: WalletAccountTransaction[];
     confirmedTxs: WalletAccountTransaction[];
     accounts: readonly Account[];
-    symbol: WalletAccountTransaction['symbol'];
+    /**
+     * A list ordered by time comes sorted across its networks, and keeps that order. Any other
+     * list is sorted by block height here.
+     */
+    order?: AccountsTransactionsOrder;
     customNoTransactions?: ReactNode;
     isAccountShown?: boolean;
     isBumpFeeAllowed?: boolean;
@@ -29,19 +34,20 @@ export const TransactionListBody = ({
     pendingTxs,
     confirmedTxs,
     accounts,
-    symbol,
+    order = 'blockHeight',
     customNoTransactions,
     isAccountShown,
     isBumpFeeAllowed,
     onTransactionDetailOpen,
 }: TransactionListBodyProps) => {
+    const groupByDate = order === 'time' ? groupSortedTransactionsByDate : groupTransactionsByDate;
     const pendingTxsByDate = useMemo(
-        () => groupTransactionsByDate(pendingTxs, 'day'),
-        [pendingTxs],
+        () => groupByDate(pendingTxs, 'day'),
+        [groupByDate, pendingTxs],
     );
     const confirmedTxsByDate = useMemo(
-        () => groupTransactionsByDate(confirmedTxs, 'day'),
-        [confirmedTxs],
+        () => groupByDate(confirmedTxs, 'day'),
+        [groupByDate, confirmedTxs],
     );
 
     if (isLoading) {
@@ -69,7 +75,6 @@ export const TransactionListBody = ({
                         )}
                         <TransactionGroupedList
                             transactionGroups={pendingTxsByDate}
-                            symbol={symbol}
                             accounts={accounts}
                             isPending={true}
                             isAccountShown={isAccountShown}
@@ -78,7 +83,6 @@ export const TransactionListBody = ({
                         />
                         <TransactionGroupedList
                             transactionGroups={confirmedTxsByDate}
-                            symbol={symbol}
                             accounts={accounts}
                             isPending={false}
                             isAccountShown={isAccountShown}

@@ -37,6 +37,7 @@ describe('setExplorer', () => {
         { base: 'http://mempool.space', tx: 'tx', address: 'address' },
         { base: 'https://mempool.space', tx: 'transaction', address: 'address' },
         { base: 'https://mempool.space', tx: 'tx', address: 'addr' },
+        { base: 'https://mempool.space', tx: 'tx', address: 'address', block: 'blocks' },
     ])('stores custom explorer', explorer => {
         const store = initStore();
 
@@ -68,6 +69,7 @@ describe('setExplorer', () => {
         { base: 'https://mempool.space/', tx: 'tx', address: 'address' },
         { base: 'https://mempool.space', tx: ' tx/', address: 'address' },
         { base: 'https://mempool.space', tx: 'tx', address: '/address ' },
+        { base: 'https://mempool.space', tx: 'tx', address: 'address', block: 'block' },
     ])('uses default explorer', explorer => {
         const store = initStore();
 

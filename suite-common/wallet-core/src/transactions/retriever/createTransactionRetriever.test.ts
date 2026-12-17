@@ -161,6 +161,19 @@ describe('retrievePage', () => {
         expect(deps.fetchTransactionsPage).toHaveBeenCalledTimes(1);
     });
 
+    it('reads the page in the order it was asked for', async () => {
+        const deps = createDeps();
+
+        await createTransactionRetriever(deps).retrievePage({
+            accountKeys: [fresh.key],
+            page: 1,
+            perPage: PER_PAGE,
+            order: 'time',
+        });
+
+        expect(deps.getAccountsTransactions).toHaveBeenCalledWith([fresh.key], undefined, 'time');
+    });
+
     it('stops once the caller aborts', async () => {
         const deps = createDeps({ fetchesUntilReady: 1 });
         const controller = new AbortController();

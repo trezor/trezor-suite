@@ -1,5 +1,4 @@
-import { isStakingTransaction } from '@suite-common/wallet-core';
-import { isSwapTransaction } from '@suite-common/wallet-utils';
+import { type TransactionDisplayIcon } from '@suite-common/wallet-core';
 import { type IconComponent } from '@trezor/components';
 import {
     ArrowDownIcon,
@@ -13,38 +12,20 @@ import {
     ShuffleIcon,
     XIcon,
 } from '@trezor/icons';
-import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
-export const getTransactionIcon = (
-    transaction: WalletAccountTransaction,
-    isPhishingTransaction: boolean,
-): IconComponent => {
-    if (isPhishingTransaction) {
-        return GhostIcon;
-    }
-
-    if (isSwapTransaction(transaction)) {
-        return ArrowsDownUpIcon;
-    }
-
-    if (isStakingTransaction(transaction)) {
-        return PiggyBankIcon;
-    }
-
-    switch (transaction.type) {
-        case 'recv':
-            return ArrowDownIcon;
-        case 'sent':
-            return ArrowUpIcon;
-        case 'self':
-            return ArrowURightDownIcon;
-        case 'contract':
-            return FileCodeIcon;
-        case 'joint':
-            return ShuffleIcon;
-        case 'failed':
-            return XIcon;
-        default:
-            return QuestionSimpleIcon;
-    }
+const TRANSACTION_DISPLAY_ICONS: Record<TransactionDisplayIcon, IconComponent> = {
+    arrowDown: ArrowDownIcon,
+    arrowUp: ArrowUpIcon,
+    arrowURightDown: ArrowURightDownIcon,
+    arrowsDownUp: ArrowsDownUpIcon,
+    piggyBank: PiggyBankIcon,
+    fileCode: FileCodeIcon,
+    shuffle: ShuffleIcon,
+    questionSimple: QuestionSimpleIcon,
+    x: XIcon,
+    ghost: GhostIcon,
 };
+
+/** The glyph of an icon name the transaction classifier (`getTransactionDisplay`) returns. */
+export const getTransactionDisplayIconComponent = (icon: TransactionDisplayIcon): IconComponent =>
+    TRANSACTION_DISPLAY_ICONS[icon];

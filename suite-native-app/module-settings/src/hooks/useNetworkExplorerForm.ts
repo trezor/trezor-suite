@@ -54,6 +54,9 @@ export const useNetworkExplorerForm = ({ symbol }: Network) => {
             address: yup.string().defined().test('format', invalidValueMessage, isValidPath),
             nft: yup.string().test('format', invalidValueMessage, isValidPath),
             token: yup.string().test('format', invalidValueMessage, isValidPath),
+            // The block path has no input here; it is carried through so that saving the form
+            // keeps the default explorer's block links.
+            block: yup.string(),
             queryString: yup.string(),
         }),
         defaultValues: networkExplorers.custom ?? networkExplorers.default,

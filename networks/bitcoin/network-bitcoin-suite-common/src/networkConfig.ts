@@ -21,6 +21,7 @@ const getExplorerUrls = (baseUrl: string): Explorer => ({
     base: baseUrl,
     tx: `${baseUrl}/tx/`,
     address: `${baseUrl}/address/`,
+    block: `${baseUrl}/block/`,
 });
 
 type NetworkConfig = SuiteCommonNetworkConfig & {

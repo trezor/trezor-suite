@@ -17,6 +17,7 @@ const getExplorerUrls = (baseUrl: string, isDevnet = false): Explorer => ({
     base: baseUrl,
     tx: `${baseUrl}/tx/`,
     address: `${baseUrl}/account/`,
+    block: `${baseUrl}/block/`,
     queryString: isDevnet ? `?cluster=devnet` : '',
 });
 

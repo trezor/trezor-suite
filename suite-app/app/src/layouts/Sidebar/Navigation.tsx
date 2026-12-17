@@ -14,7 +14,14 @@ import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectHasUnseenTransactionNotifications } from '@suite-common/toast-notifications';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { AppWindowIcon, BellIcon, HouseIcon, PiggyBankIcon, RepeatIcon } from '@trezor/icons';
+import {
+    AppWindowIcon,
+    BellIcon,
+    ClockCounterClockwiseIcon,
+    HouseIcon,
+    PiggyBankIcon,
+    RepeatIcon,
+} from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { useIsAssetFirstHome, useResponsiveContext } from '@trezor/suite';
 
@@ -210,6 +217,12 @@ export const Navigation = ({ children }: NavigationProps) => {
                     onClick: handleActivityNavigation,
                     'data-testid': '@suite/menu/notifications',
                     shortcut: ['ALT', 'KEY_I'],
+                },
+                {
+                    nameId: 'TR_HISTORY',
+                    icon: ClockCounterClockwiseIcon,
+                    goToRoute: 'history-index',
+                    routes: ['history-index'],
                 },
             ],
             [

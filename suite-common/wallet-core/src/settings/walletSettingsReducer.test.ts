@@ -10,6 +10,7 @@ import {
     type WalletSettingsReducerDeps,
     initialWalletSettingsState,
     prepareWalletSettingsReducer,
+    selectCommonSuspiciousTransactionsFilter,
     selectIsHideSuspiciousTransactions,
     selectIsHomeAssetTableFeedbackClosed,
     selectIsHomeAssetTableNewBannerClosed,
@@ -171,6 +172,28 @@ describe('suspicious transactions filter selectors', () => {
         expect(selectIsSuspiciousTransactionsBlurringEnabled(state, opSymbol)).toBe(true);
         expect(selectIsSuspiciousTransactionsBlurringEnabled(state, ethSymbol)).toBe(false);
         expect(selectIsSuspiciousTransactionsBlurringEnabled(state, btcSymbol)).toBe(true);
+    });
+
+    it('selectCommonSuspiciousTransactionsFilter returns what the networks share', () => {
+        const sharedState = buildState({
+            [opSymbol]: 'hideSuspicious',
+            [ethSymbol]: 'hideSuspicious',
+        });
+
+        expect(selectCommonSuspiciousTransactionsFilter(sharedState, [opSymbol, ethSymbol])).toBe(
+            'hideSuspicious',
+        );
+        expect(selectCommonSuspiciousTransactionsFilter(state, [opSymbol])).toBe('hideSuspicious');
+    });
+
+    it('selectCommonSuspiciousTransactionsFilter falls back to showAll once networks differ', () => {
+        expect(selectCommonSuspiciousTransactionsFilter(state, [opSymbol, ethSymbol])).toBe(
+            'showAll',
+        );
+        expect(selectCommonSuspiciousTransactionsFilter(state, [opSymbol, btcSymbol])).toBe(
+            'showAll',
+        );
+        expect(selectCommonSuspiciousTransactionsFilter(state, [])).toBe('showAll');
     });
 });
 

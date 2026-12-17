@@ -10,8 +10,9 @@ import { ExchangeInfoNotification } from '@trezor/product-components';
 import type { NotificationViewProps } from '#src/components/suite/notifications/Notifications/NotificationGroup/NotificationList/NotificationView';
 
 import type { NotificationRendererProps } from './NotificationRendererProps';
+import { useTransactionNotificationIcon } from './useTransactionNotificationIcon';
 
-type WrapInfoRendererProps = Omit<NotificationViewProps, 'messageValues'> &
+type WrapInfoRendererProps = Omit<NotificationViewProps, 'messageValues' | 'icon'> &
     (NotificationRendererProps<'tx-wrap'> | NotificationRendererProps<'tx-unwrap'>);
 
 const withFormattedAmount = (asset: WrapTransactionAsset) => ({
@@ -22,6 +23,7 @@ const withFormattedAmount = (asset: WrapTransactionAsset) => ({
 export const WrapInfoRenderer = ({ render: View, ...props }: WrapInfoRendererProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const { notification } = props;
+    const icon = useTransactionNotificationIcon(notification);
     const { send, receive } = notification.metadata;
 
     // Pairs with the `sent` report the thunk fires when this toast is dispatched. In-flow steps
@@ -47,6 +49,7 @@ export const WrapInfoRenderer = ({ render: View, ...props }: WrapInfoRendererPro
     return (
         <View
             {...props}
+            icon={icon}
             onCancel={handleDismiss}
             message="TOAST_TX_COMPOSED"
             messageValues={{

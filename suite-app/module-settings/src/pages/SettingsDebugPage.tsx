@@ -30,6 +30,7 @@ import {
     DebugFlags,
     DebugForgetAllDevicesButton,
     DebugGithubIssue,
+    DebugLoadDemoWallet,
     DebugMetadata,
     DebugN4w1Backup,
     DebugOAuthApi,
@@ -88,6 +89,9 @@ export const SettingsDebugPage = () => {
                 <DebugTriggerToast />
                 <TriggerActivityNotification />
                 <ReduxLogger />
+            </SettingsSection>
+            <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Demo">
+                <DebugLoadDemoWallet />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Analytics">
                 <DebugAnalyticsLogging />

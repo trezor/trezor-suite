@@ -30,6 +30,7 @@ const getExplorerUrls = (baseUrl: string): Explorer => ({
     tx: `${baseUrl}/tx/`,
     address: `${baseUrl}/address/`,
     nft: `${baseUrl}/nft/`,
+    block: `${baseUrl}/block/`,
 });
 
 type NetworkConfig = SuiteCommonNetworkConfig & {

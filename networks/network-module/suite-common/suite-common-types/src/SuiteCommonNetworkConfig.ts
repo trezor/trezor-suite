@@ -70,6 +70,8 @@ export type Explorer = {
     nft?: string;
     token?: string;
     contract?: string;
+    /** The page of one block (a ledger on XRP and Stellar). */
+    block?: string;
     queryString?: string;
 };
 

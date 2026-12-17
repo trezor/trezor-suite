@@ -463,4 +463,9 @@ export const routes = [
         pattern: '/notifications',
         app: 'notifications',
     },
+    {
+        name: 'history-index',
+        pattern: '/history',
+        app: 'dashboard',
+    },
 ] as const satisfies RouteDefinition[];

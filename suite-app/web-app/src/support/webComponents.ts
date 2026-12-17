@@ -154,6 +154,11 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             /* webpackChunkName: "notifications" */ '@suite-app/module-activity-center/pages/NotificationPage'
         ).then(({ NotificationPage }) => ({ default: NotificationPage })),
     ),
+    'history-index': lazy(() =>
+        import(
+            /* webpackChunkName: "wallet" */ '@suite-app/module-transactions/pages/HistoryPage'
+        ).then(({ HistoryPage }) => ({ default: HistoryPage })),
+    ),
 
     // wallet
     'wallet-index': lazy(() =>
