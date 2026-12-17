@@ -1,4 +1,4 @@
-import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { type AnalyticsDep } from '@suite-common/analytics';
 import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import {
@@ -6,11 +6,7 @@ import {
     notificationsActions,
     selectIsEarnTransactionConfirmationNotified,
 } from '@suite-common/toast-notifications';
-import {
-    type TokenDefinitionsRootState,
-    selectCoinDefinitions,
-} from '@suite-common/token-definitions';
-import { getNetworkFeatures } from '@suite-common/wallet-config';
+import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import {
     type Account,
     type AccountKey,
@@ -43,10 +39,7 @@ import { BigNumber } from '@trezor/utils';
 import { reportWalletBalanceDebounced } from './accountBalanceAnalytics';
 import { accountsActions } from './accountsActions';
 import { ACCOUNTS_MODULE_PREFIX } from './accountsConstants';
-import {
-    getAccountInfoAnalyticsPayload,
-    isAccountActiveForAnalytics,
-} from './accountsInfoAnalytics';
+import { reportAccountsInfo } from './accountsInfoAnalytics';
 import { type AccountsRootState } from './accountsReducer';
 import { accountRefreshed } from './accountsRefreshTimeReducer';
 import { selectAccountByKey, selectAccountsByDeviceState } from './accountsSelectors';
@@ -134,35 +127,6 @@ export const reportWalletBalanceThunk = createThunk<
         analytics: extra.services.analytics,
     });
 });
-
-const reportAccountsInfo = (
-    accounts: Account[],
-    state: TokenDefinitionsRootState,
-    services: AnalyticsDep & GetTradedAccountKeysDep,
-) => {
-    const tradedAccountKeys = services.getTradedAccountKeys();
-
-    accounts.forEach(account => {
-        if (!isAccountActiveForAnalytics(account)) return;
-
-        const tokenDefinitions = selectCoinDefinitions(state, account.symbol);
-        // wait for token definitions before reporting, otherwise the account would be deduped with an
-        // incorrect token list with phishing tokens could be reported
-        const requiresTokenDefinitions = getNetworkFeatures(account.symbol).includes(
-            'coin-definitions',
-        );
-        if (requiresTokenDefinitions && !tokenDefinitions?.data) return;
-
-        services.analytics.report({
-            type: events.accountsInfoEvent.name,
-            payload: getAccountInfoAnalyticsPayload(
-                account,
-                tokenDefinitions,
-                tradedAccountKeys.includes(account.key),
-            ),
-        });
-    });
-};
 
 export type ReportAccountInfoThunkState = AccountsRootState & TokenDefinitionsRootState;
 
