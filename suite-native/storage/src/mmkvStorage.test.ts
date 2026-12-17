@@ -24,11 +24,12 @@ describe('createMMKVStorage', () => {
             storage.setItem('test-key', 'test-value'),
             storage.removeItem('missing-key'),
         ]);
-        const encryptionKeyCalls = deps.ensureEncryptionKey.mock.calls.length;
-
         expect(firstInstance).toBe(secondInstance);
         expect(deps.createMMKV).toHaveBeenCalledTimes(1);
         expect(deps.createMMKV).toHaveBeenCalledWith({ id: ENCRYPTED_STORAGE_ID, encryptionKey });
+
+        deps.ensureEncryptionKey.mockClear();
+
         expect(await storage.getMMKV()).toBe(firstInstance);
         expect(await storage.getItem('test-key')).toBe('test-value');
 
@@ -36,7 +37,7 @@ describe('createMMKVStorage', () => {
 
         expect(await storage.getItem('test-key')).toBeUndefined();
         expect(deps.createMMKV).toHaveBeenCalledTimes(1);
-        expect(deps.ensureEncryptionKey).toHaveBeenCalledTimes(encryptionKeyCalls);
+        expect(deps.ensureEncryptionKey).not.toHaveBeenCalled();
     });
 
     it('allows initialization to be retried after MMKV creation fails', async () => {
