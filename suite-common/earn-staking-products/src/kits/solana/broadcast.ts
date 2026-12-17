@@ -24,6 +24,7 @@ import {
     type StakingPushFailure,
     type StakingPushFailureResolution,
     pushStakingTransaction,
+    toOwnStakingVin,
 } from '../pushStakingTransaction';
 
 export type BroadcastSolanaTransactionParams = {
@@ -73,15 +74,7 @@ const toSolanaPendingTransaction = ({
             stakeOperation: { type: stakeOperation, amount: meta.deviceAmountLamports },
         },
         details: {
-            vin: [
-                {
-                    n: 0,
-                    addresses: [account.descriptor],
-                    isAddress: true,
-                    isOwn: true,
-                    isAccountOwned: true,
-                },
-            ],
+            vin: toOwnStakingVin(account.descriptor),
             vout: [],
             size: 0,
             totalInput: '0',
