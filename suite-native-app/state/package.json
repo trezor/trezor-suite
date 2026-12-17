@@ -61,7 +61,6 @@
         "@suite-native/intl": "workspace:*",
         "@suite-native/message-system": "workspace:*",
         "@suite-native/regions": "workspace:*",
-        "@suite-native/send": "workspace:*",
         "@suite-native/sentry": "workspace:*",
         "@suite-native/settings": "workspace:*",
         "@suite-native/storage": "workspace:*",

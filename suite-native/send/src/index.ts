@@ -7,5 +7,4 @@ export * from './components/QrCodeBottomSheetIcon';
 export * from './components/SendFormLabelEditable';
 export * from './components/SendOutputsScreenFooter';
 export * from './components/TokenOfNetworkAlertContent';
-export * from './sendFormMiddleware';
 export * from './sendFormThunks';

@@ -1,10 +1,11 @@
 import { useSelector } from 'react-redux';
 
 import { UNIT_ABBREVIATIONS } from '@suite-common/suite-constants';
-import { selectBitcoinAmountUnit, setBitcoinAmountUnits } from '@suite-common/wallet-core';
+import { selectBitcoinAmountUnit } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Select } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { setBitcoinAmountUnitsNativeThunk } from '@suite-native/send';
 import { PROTO } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -20,7 +21,7 @@ export const BitcoinUnitsSelector = () => {
     const bitcoinUnit = useSelector(selectBitcoinAmountUnit);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const handleSelectUnit = (value: PROTO.AmountUnit) => {
-        dispatch(setBitcoinAmountUnits(value));
+        dispatch(setBitcoinAmountUnitsNativeThunk(value));
         analytics.report({
             type: events.settingsChangeBtcUnitEvent.name,
             payload: { bitcoinUnit: UNIT_ABBREVIATIONS[value] },

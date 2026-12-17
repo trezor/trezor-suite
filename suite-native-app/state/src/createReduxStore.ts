@@ -17,7 +17,6 @@ import { blockchainMiddleware } from '@suite-native/blockchain';
 import { deviceConnectionMiddleware, prepareDeviceMiddleware } from '@suite-native/device';
 import { prepareDiscoveryMiddleware } from '@suite-native/discovery';
 import { messageSystemMiddleware } from '@suite-native/message-system';
-import { sendFormMiddleware } from '@suite-native/send';
 import {
     prepareTradingLastErrorSentryMiddleware,
     prepareTradingMiddleware,
@@ -77,7 +76,6 @@ const getMiddlewares = (getExtra: () => GetMiddlewaresDeps | null) => {
         prepareStakingMiddleware(getExtra),
         prepareDeviceMiddleware(getExtra),
         prepareDiscoveryMiddleware(getExtra),
-        sendFormMiddleware,
         prepareTradingMiddleware(getExtra),
         prepareTradingLastErrorSentryMiddleware(getExtra),
         preparePushNotificationMiddleware(getExtra),

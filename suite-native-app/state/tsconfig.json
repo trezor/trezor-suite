@@ -119,7 +119,6 @@
             "path": "../../suite-native/message-system"
         },
         { "path": "../../suite-native/regions" },
-        { "path": "../../suite-native/send" },
         { "path": "../../suite-native/sentry" },
         { "path": "../../suite-native/settings" },
         { "path": "../../suite-native/storage" },

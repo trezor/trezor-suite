@@ -46,6 +46,7 @@
     },
     "devDependencies": {
         "@suite-common/test-utils": "workspace:*",
+        "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/network-module-types": "workspace:*"
     }
