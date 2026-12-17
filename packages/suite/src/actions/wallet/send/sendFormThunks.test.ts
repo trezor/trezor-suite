@@ -7,7 +7,6 @@ import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { mockGetIsWindowVisible } from '@suite-common/suite-types/mocks';
 import {
     type SerializedTx,
-    type SignTransactionError,
     type SignTransactionTimeoutError,
     type pushSendFormTransactionThunk,
     sendFormActions,
@@ -16,7 +15,10 @@ import {
 import { type FormState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asGetter, mock } from '@trezor/dependency-injection';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import {
+    type PrecomposedTransactionFinal,
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
@@ -116,7 +118,10 @@ const signAndPush = async ({
             migrateSuiteSyncLabelsForRbfTransaction: mockMigrateSuiteSyncLabelsForRbfTransaction(),
             getIsWindowVisible: mockGetIsWindowVisible(),
             getTradedAccountKeys: mockGetTradedAccountKeys(),
-            networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
+            networks: {
+                getAccountSyncInterval: mockGetAccountSyncInterval(),
+                signTransaction: mock(),
+            },
         },
     };
     const { actions, dispatch } = createMockDispatch({ getState, extra });

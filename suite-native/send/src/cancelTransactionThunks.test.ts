@@ -3,7 +3,6 @@ import { createAction, isFulfilled, isRejected } from '@reduxjs/toolkit';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
-    type PushSendFormTransactionThunkDeps,
     pushSendFormTransactionThunk,
     selectAccountByKey,
     selectIsMevProtectionEnabled,
@@ -84,8 +83,11 @@ const dispatchCancel = () => {
         },
         services: () => ({
             analytics: mockNativeAnalytics(),
-            networks: createMockDeps<PushSendFormTransactionThunkDeps['services']['networks']>({
+            networks: createMockDeps<
+                SignAndPushEvmCancelTransactionThunkDeps['services']['networks']
+            >({
                 getAccountSyncInterval: null,
+                signTransaction: null,
             }),
             getDebugSettings: asGetter(() => ({})),
             getIsWindowVisible: asGetter(() => true),

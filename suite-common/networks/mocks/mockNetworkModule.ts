@@ -20,5 +20,14 @@ export const mockNetworkModule = (
         getIcons: mock(() => ({ coin: 'coin.svg', network: 'network.svg' })),
         getIconPaths: mock(() => ({ coin: 'coin.svg', network: 'network.svg' })),
     },
+    signTransaction: mock(() =>
+        Promise.resolve({
+            success: false as const,
+            error: {
+                error: 'sign-transaction-failed' as const,
+                message: 'Not implemented in mock.',
+            },
+        }),
+    ),
     ...overrides,
 });

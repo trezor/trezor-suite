@@ -1,0 +1,21 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "outDir": "libDev" },
+    "references": [
+        { "path": "../wallet-core" },
+        { "path": "../wallet-types" },
+        {
+            "path": "../../packages/blockchain-core"
+        },
+        {
+            "path": "../../packages/connect-common"
+        },
+        {
+            "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        { "path": "../../packages/requirements" }
+    ]
+}

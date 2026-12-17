@@ -13,12 +13,11 @@ import {
     findChainedTransactions,
     getPendingEvmNonceStatus,
     isPending,
-    isSignedByAccount,
     isTransactionBumpable,
     isTransactionCancellable,
 } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
-import { getInstantStakeType } from '@trezor/network-ethereum-suite-common';
+import { getInstantStakeType, isSignedByAccount } from '@trezor/network-ethereum-suite-common';
 import {
     type WalletAccountTransaction,
     type WalletAccountTransactionWithRequiredRbfParams,

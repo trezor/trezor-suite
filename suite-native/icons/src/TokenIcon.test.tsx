@@ -13,16 +13,18 @@ import { mock } from '@trezor/dependency-injection';
 import type { GetTokenLogoIdentifiers } from '@trezor/network-assets-types';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
+import { mockNetworkSuiteCommonModuleApi } from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createDeferred } from '@trezor/utils';
 
 import { TokenIcon } from './TokenIcon';
 
 const ethSymbol = asNetworkSymbol('eth');
+const networkModuleDeps = mockNetworkSuiteCommonModuleApi();
 const networkModuleRepository = createNetworkModuleRepository({
     networkModules: [
-        createBitcoinSuiteCommonNetworkModule(),
-        createEthereumSuiteCommonNetworkModule({ getTrezorBlockchain: mock() }),
+        createBitcoinSuiteCommonNetworkModule(networkModuleDeps),
+        createEthereumSuiteCommonNetworkModule(networkModuleDeps),
     ],
 });
 const ethereumModule = networkModuleRepository.get(ethSymbol);

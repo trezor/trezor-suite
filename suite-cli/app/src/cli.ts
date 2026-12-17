@@ -5,6 +5,17 @@ import { createCliCompositionRoot } from './createCliCompositionRoot';
 const logger = console;
 const { cliApp } = createCliCompositionRoot({
     getTrezorBlockchain: () => TrezorBlockchain,
+    getTrezorConnect: () => {
+        throw new Error('Connect is not available in CLI.');
+    },
+    getIsAddressChunkified: () => false,
+    getBitcoinAmountUnit: () => {
+        throw new Error('Bitcoin amount unit is not available in CLI.');
+    },
+    getConsensusBranchId: () => undefined,
+    getAccountTransactions: () => [],
+    getBlockchainUrl: () => undefined,
+    storeResolvedEthereumNonce: () => {},
     logger,
 });
 

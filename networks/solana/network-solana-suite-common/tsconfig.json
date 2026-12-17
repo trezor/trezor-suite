@@ -3,12 +3,25 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../packages/blockchain-core"
+        },
+        {
+            "path": "../../../packages/blockchain-link-types"
+        },
+        {
+            "path": "../../../packages/blockchain-link-utils"
+        },
+        {
+            "path": "../../../packages/connect-common"
+        },
+        {
             "path": "../../../packages/device-utils"
         },
         {
             "path": "../../network-module/suite-common/suite-common-types"
         },
         { "path": "../network-solana-assets" },
-        { "path": "../network-solana-types" }
+        { "path": "../network-solana-types" },
+        { "path": "../../../packages/type-utils" }
     ]
 }

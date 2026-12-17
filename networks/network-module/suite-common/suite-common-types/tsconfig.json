@@ -24,6 +24,9 @@
         { "path": "../../network-assets-types" },
         { "path": "../../network-module-types" },
         {
+            "path": "../../../../packages/protobuf"
+        },
+        {
             "path": "../../../../packages/type-utils"
         }
     ]

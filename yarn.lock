@@ -11484,7 +11484,6 @@ __metadata:
     "@suite-common/react-query": "workspace:*"
     "@suite-common/receive": "workspace:*"
     "@suite-common/refer-a-friend": "workspace:*"
-    "@suite-common/sign-verify": "workspace:*"
     "@suite-common/suite-rbf-labels-migrations": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
     "@suite-common/suite-sync-quota-manager": "workspace:*"
@@ -11530,7 +11529,6 @@ __metadata:
     "@suite/trading": "workspace:*"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:^16.3.3"
-    "@trezor/blockchain-core": "workspace:*"
     "@trezor/bundler-security": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/connect": "workspace:*"
@@ -11539,15 +11537,8 @@ __metadata:
     "@trezor/env-utils": "workspace:*"
     "@trezor/icons": "workspace:*"
     "@trezor/logger": "workspace:*"
-    "@trezor/network-bitcoin-suite": "workspace:*"
-    "@trezor/network-cardano-suite": "workspace:*"
-    "@trezor/network-ethereum-suite": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
-    "@trezor/network-ripple-suite": "workspace:*"
-    "@trezor/network-solana-suite": "workspace:*"
-    "@trezor/network-stellar-suite": "workspace:*"
-    "@trezor/network-tron-suite": "workspace:*"
     "@trezor/product-components": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/suite": "workspace:*"
@@ -12061,8 +12052,20 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-app/networks@workspace:suite-app/networks"
   dependencies:
+    "@suite-common/analytics": "workspace:*"
+    "@suite-common/networks": "workspace:*"
+    "@suite-common/networks-composition-root": "workspace:*"
+    "@suite-common/sign-verify": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/network-bitcoin-suite": "workspace:*"
+    "@trezor/network-cardano-suite": "workspace:*"
+    "@trezor/network-ethereum-suite": "workspace:*"
     "@trezor/network-module-suite-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/network-ripple-suite": "workspace:*"
+    "@trezor/network-solana-suite": "workspace:*"
+    "@trezor/network-stellar-suite": "workspace:*"
+    "@trezor/network-tron-suite": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
@@ -12957,6 +12960,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite-common/networks-composition-root@workspace:*, @suite-common/networks-composition-root@workspace:suite-common/networks-composition-root":
+  version: 0.0.0-use.local
+  resolution: "@suite-common/networks-composition-root@workspace:suite-common/networks-composition-root"
+  dependencies:
+    "@reduxjs/toolkit": "npm:2.13.0"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@trezor/blockchain-core": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/requirements": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
 "@suite-common/networks@workspace:*, @suite-common/networks@workspace:suite-common/networks":
   version: 0.0.0-use.local
   resolution: "@suite-common/networks@workspace:suite-common/networks"
@@ -13645,13 +13663,11 @@ __metadata:
     "@trezor/device-utils": "workspace:*"
     "@trezor/env-utils": "workspace:*"
     "@trezor/eslint": "workspace:*"
-    "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-cardano": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
-    "@trezor/network-ripple": "workspace:*"
     "@trezor/network-solana": "workspace:*"
     "@trezor/network-solana-types": "workspace:*"
     "@trezor/network-stellar": "workspace:*"
@@ -13704,7 +13720,6 @@ __metadata:
     "@suite-common/locale": "workspace:*"
     "@suite-common/suite-constants": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
-    "@suite-common/suite-utils": "workspace:*"
     "@suite-common/test-utils": "workspace:*"
     "@suite-common/tokens": "workspace:*"
     "@suite-common/wallet-config": "workspace:*"
@@ -13716,6 +13731,7 @@ __metadata:
     "@trezor/connect-common": "workspace:*"
     "@trezor/crypto-utils": "workspace:*"
     "@trezor/device-utils": "workspace:*"
+    "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
@@ -15157,8 +15173,20 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native-app/networks@workspace:suite-native-app/networks"
   dependencies:
+    "@suite-common/analytics": "workspace:*"
+    "@suite-common/networks": "workspace:*"
+    "@suite-common/networks-composition-root": "workspace:*"
+    "@suite-common/sign-verify": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/network-bitcoin-suite-native": "workspace:*"
+    "@trezor/network-cardano-suite-native": "workspace:*"
+    "@trezor/network-ethereum-suite-native": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/network-ripple-suite-native": "workspace:*"
+    "@trezor/network-solana-suite-native": "workspace:*"
+    "@trezor/network-stellar-suite-native": "workspace:*"
+    "@trezor/network-tron-suite-native": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown
@@ -15189,7 +15217,6 @@ __metadata:
     "@suite-common/react-query": "workspace:*"
     "@suite-common/receive": "workspace:*"
     "@suite-common/refer-a-friend": "workspace:*"
-    "@suite-common/sign-verify": "workspace:*"
     "@suite-common/suite-rbf-labels-migrations": "workspace:*"
     "@suite-common/suite-sync": "workspace:*"
     "@suite-common/suite-sync-quota-manager": "workspace:*"
@@ -15224,19 +15251,11 @@ __metadata:
     "@suite-native/storage": "workspace:*"
     "@suite-native/trading-shared": "workspace:*"
     "@suite-native/transaction-management": "workspace:*"
-    "@trezor/blockchain-core": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/env-utils": "workspace:*"
-    "@trezor/network-bitcoin-suite-native": "workspace:*"
-    "@trezor/network-cardano-suite-native": "workspace:*"
-    "@trezor/network-ethereum-suite-native": "workspace:*"
     "@trezor/network-module-suite-native-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
-    "@trezor/network-ripple-suite-native": "workspace:*"
-    "@trezor/network-solana-suite-native": "workspace:*"
-    "@trezor/network-stellar-suite-native": "workspace:*"
-    "@trezor/network-tron-suite-native": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/transport-common": "workspace:*"
     "@trezor/transport-native-bluetooth": "workspace:*"
@@ -16287,6 +16306,7 @@ __metadata:
     "@trezor/network-assets-types": "workspace:*"
     "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/react-utils": "workspace:*"
     "@trezor/styles-native": "workspace:*"
@@ -20422,6 +20442,9 @@ __metadata:
   dependencies:
     "@noble/hashes": "npm:^2.0.1"
     "@scure/base": "npm:^2.0.0"
+    "@suite-common/suite-constants": "workspace:*"
+    "@suite-common/wallet-constants": "workspace:*"
+    "@trezor/blockchain-core": "workspace:*"
     "@trezor/connect-common": "workspace:*"
     "@trezor/network-bitcoin-assets": "workspace:*"
     "@trezor/network-bitcoin-types": "workspace:*"
@@ -20611,11 +20634,13 @@ __metadata:
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/calldata": "workspace:*"
     "@trezor/connect-common": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-ethereum": "workspace:*"
     "@trezor/network-ethereum-assets": "workspace:*"
     "@trezor/network-ethereum-types": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     viem: "npm:^2.57.16"
@@ -20688,6 +20713,7 @@ __metadata:
     "@trezor/device-utils": "workspace:*"
     "@trezor/network-assets-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
     "@trezor/type-utils": "workspace:*"
   languageName: unknown
   linkType: soft
@@ -20697,6 +20723,7 @@ __metadata:
   resolution: "@trezor/network-module-suite-native-types@workspace:networks/network-module/suite-native/suite-native-types"
   dependencies:
     "@suite-common/wallet-types": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@types/react": "npm:19.3.0"
@@ -20758,10 +20785,13 @@ __metadata:
   dependencies:
     "@noble/hashes": "npm:^2.0.1"
     "@scure/base": "npm:^2.0.0"
+    "@trezor/connect-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-ripple": "workspace:*"
     "@trezor/network-ripple-assets": "workspace:*"
     "@trezor/network-ripple-types": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -20816,10 +20846,15 @@ __metadata:
   resolution: "@trezor/network-solana-suite-common@workspace:networks/solana/network-solana-suite-common"
   dependencies:
     "@scure/base": "npm:^2.0.0"
+    "@trezor/blockchain-core": "workspace:*"
+    "@trezor/blockchain-link-types": "workspace:*"
+    "@trezor/blockchain-link-utils": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
     "@trezor/device-utils": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-solana-assets": "workspace:*"
     "@trezor/network-solana-types": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -20885,10 +20920,14 @@ __metadata:
   dependencies:
     "@noble/hashes": "npm:^2.0.1"
     "@scure/base": "npm:^2.0.0"
+    "@trezor/blockchain-core": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-stellar": "workspace:*"
     "@trezor/network-stellar-assets": "workspace:*"
     "@trezor/network-stellar-types": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
     crc: "npm:^4.3.2"
   languageName: unknown
   linkType: soft
@@ -20970,10 +21009,14 @@ __metadata:
   dependencies:
     "@noble/hashes": "npm:^2.0.1"
     "@scure/base": "npm:^2.0.0"
+    "@trezor/blockchain-core": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/calldata": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
     "@trezor/device-utils": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
     "@trezor/network-tron": "workspace:*"
     "@trezor/network-tron-assets": "workspace:*"
     "@trezor/network-tron-types": "workspace:*"
@@ -21501,12 +21544,14 @@ __metadata:
     "@trezor/icons": "workspace:*"
     "@trezor/lazy-loading": "workspace:*"
     "@trezor/logger": "workspace:*"
+    "@trezor/network-bitcoin-suite-common": "workspace:*"
     "@trezor/network-cardano-suite-common": "workspace:*"
     "@trezor/network-ethereum": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"
     "@trezor/network-module-suite-common-types": "workspace:*"
     "@trezor/network-module-types": "workspace:*"
     "@trezor/network-ripple": "workspace:*"
+    "@trezor/network-ripple-suite-common": "workspace:*"
     "@trezor/network-solana": "workspace:*"
     "@trezor/network-stellar": "workspace:*"
     "@trezor/network-stellar-suite": "workspace:*"

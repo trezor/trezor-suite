@@ -53,6 +53,20 @@ export {
 } from './signVerify/createEthereumVerify';
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';
 export {
+    type EvmNonceInfo,
+    getEvmNonceInfo,
+    getEvmNonceInfoFromConfirmedNonce,
+    getOwnEvmNonceSets,
+    isSignedByAccount,
+} from './send/evmNonce';
+export {
+    type ResolveEthereumNonce,
+    type ResolveEthereumNonceDeps,
+    type ResolveEthereumNonceParams,
+    type ResolveEthereumNonceResult,
+    createResolveEthereumNonce,
+} from './send/resolveEthereumNonce';
+export {
     fromBigInt,
     fromEther,
     fromGwei,

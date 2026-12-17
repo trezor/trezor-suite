@@ -1,6 +1,7 @@
-import { type TokenInfo } from '@trezor/connect';
-import { Calldata } from '@trezor/network-tron-suite-common';
+import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { BigNumber } from '@trezor/utils';
+
+import { Calldata } from '../calldata/calldata';
 
 type CalldataResult = { data: string } | { data: null } | { error: string };
 type ResolveCalldataParams = {

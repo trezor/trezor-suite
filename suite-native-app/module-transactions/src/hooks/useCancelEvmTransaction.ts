@@ -17,7 +17,6 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import {
     getNetworkAccountFeatures,
     getPendingEvmNonceStatus,
-    isSignedByAccount,
     isTransactionCancellable,
 } from '@suite-common/wallet-utils';
 import { useTranslate } from '@suite-native/intl';
@@ -32,6 +31,7 @@ import {
 import { signAndPushEvmCancelTransactionThunk } from '@suite-native/send';
 import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
+import { isSignedByAccount } from '@trezor/network-ethereum-suite-common';
 import {
     type WalletAccountTransaction,
     type WalletAccountTransactionWithRequiredRbfParams,
