@@ -66,6 +66,17 @@ export {
     toCardanoDrepOptions,
 } from './cardanoStakingOptions';
 export {
+    TRON_RESOURCE_OPTION_KEY,
+    TRON_RESOURCES,
+    TRON_SUN_PER_VOTE,
+    TRON_VOTES_OPTION_KEY,
+    type TronResource,
+    type TronVoteAllocation,
+    toTronResourceOptions,
+    toTronVoteAllocationRecord,
+    toTronVoteOptions,
+} from './tronStakingOptions';
+export {
     composedStakingStepSchema,
     signedStakingStepDetailsSchema,
     signedStakingStepSchema,

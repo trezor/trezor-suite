@@ -1,27 +1,37 @@
 import {
     type GetTransactionsParams,
+    STAKING_PRODUCT_ERROR_CODES,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
     type StakingOptionValue,
+    type StakingPosition,
     type StakingPositionBalances,
     type StakingPositionTarget,
     type StakingPositionUnlock,
+    type StakingProductLimits,
     type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
+    TRON_RESOURCES,
+    TRON_SUN_PER_VOTE,
+    type TronResource,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, getOwnValue } from '@trezor/utils';
 
-import { TRON_RESOURCES, TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE } from './constants';
+import {
+    TRON_MAX_PENDING_UNSTAKES,
+    TRON_STAKE_RESERVE,
+    TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE,
+} from './constants';
 import {
     type ParsedTronStakingInfo,
     type ParsedTronUnstakingBatch,
     type ParsedTronVote,
-    type TronResource,
+    type TronStepPayload,
     type TronSuperRepresentative,
     tronStakingListsSchema,
     tronUnstakingBatchSchema,
@@ -33,6 +43,7 @@ import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
     sumStakingAmounts,
+    toStakingAmount,
 } from '../../../utils/stakingAmounts';
 
 export const isTronResource = (value: StakingOptionValue): value is TronResource =>
@@ -261,6 +272,13 @@ type GetPositionTargetsParams = {
     superRepresentatives: readonly TronSuperRepresentative[];
 };
 
+export const getTronRepresentativeProvider = (
+    superRepresentatives: readonly TronSuperRepresentative[],
+    address: string,
+): StakingProvider =>
+    superRepresentatives.find(candidate => candidate.address === address)?.provider ??
+    externalProvider;
+
 export const getPositionTargets = ({
     votes,
     superRepresentatives,
@@ -268,9 +286,7 @@ export const getPositionTargets = ({
     votes
         .filter(({ amount }) => isPositiveStakingAmount(amount))
         .map(({ address, amount }) => {
-            const provider =
-                superRepresentatives.find(candidate => candidate.address === address)?.provider ??
-                externalProvider;
+            const provider = getTronRepresentativeProvider(superRepresentatives, address);
 
             return {
                 address,
@@ -290,6 +306,172 @@ export const getPositionUnlocks = ({
     pendingBatches,
 }: GetPositionUnlocksParams): StakingPositionUnlock[] =>
     pendingBatches.map(({ amount, availableAt }) => ({ amount, availableAt }));
+
+const getTronDetails = (position: StakingPosition | null) =>
+    position?.details?.kind === 'tron-staking' ? position.details : null;
+
+const isOperationOffered = (position: StakingPosition | null, operation: StakingOperation) =>
+    position?.operations.includes(operation) === true;
+
+/** The TRX frozen for the resource, which an unstake is bounded by. */
+export const getTronUnstakableAmount = (
+    position: StakingPosition | null,
+    resource: TronResource,
+): StakingAmount | null =>
+    isOperationOffered(position, 'unstake')
+        ? (getTronDetails(position)?.frozen[resource] ?? null)
+        : null;
+
+/** The chain refuses an unstake while the most it holds are still unlocking. */
+export const isTronUnstakeLimitReached = (position: StakingPosition | null): boolean =>
+    (position?.unlocks.length ?? 0) >= TRON_MAX_PENDING_UNSTAKES;
+
+/** The voting power a vote allocates, in sun. */
+export const getTronVotingPower = (position: StakingPosition | null): StakingAmount | null =>
+    isOperationOffered(position, 'vote') ? (getTronDetails(position)?.votingPower ?? null) : null;
+
+/** What a withdrawal brings in: the unstakes that have unlocked. */
+export const getTronWithdrawableAmount = (
+    position: StakingPosition | null,
+): StakingAmount | null => {
+    const withdrawable = position?.balances.withdrawable;
+
+    return isOperationOffered(position, 'withdraw') &&
+        withdrawable !== undefined &&
+        isPositiveStakingAmount(withdrawable)
+        ? withdrawable
+        : null;
+};
+
+/** What a claim brings in: the reward, once its cooldown passed. */
+export const getTronClaimableReward = (position: StakingPosition | null): StakingAmount | null => {
+    const rewards = position?.balances.rewards;
+
+    return isOperationOffered(position, 'claim') &&
+        rewards !== undefined &&
+        isPositiveStakingAmount(rewards)
+        ? rewards
+        : null;
+};
+
+export const toWholeVotes = (sun: StakingAmount): number =>
+    new BigNumber(sun).dividedToIntegerBy(TRON_SUN_PER_VOTE).toNumber();
+
+type GetTronMaxStakeAmountParams = {
+    availableBalance: string;
+    limits: StakingProductLimits;
+    /** The freeze's own fee once the compose priced it, which the balance pays beside the reserve. */
+    fee?: StakingAmount;
+};
+
+export const getTronMaxStakeAmount = ({
+    availableBalance,
+    limits,
+    fee,
+}: GetTronMaxStakeAmountParams): StakingAmount =>
+    toStakingAmount(
+        BigNumber.min(
+            BigNumber.max(
+                new BigNumber(availableBalance).minus(TRON_STAKE_RESERVE).minus(fee ?? 0),
+                0,
+            ),
+            limits.maxStakeAmount,
+        ),
+    );
+
+export type TronStepCheck =
+    { kind: 'accepted'; amount: StakingAmount } | { kind: 'refused'; code: string };
+
+const accepted = (amount: StakingAmount): TronStepCheck => ({ kind: 'accepted', amount });
+
+const refused = (code: string): TronStepCheck => ({ kind: 'refused', code });
+
+type CheckTronStepParams = {
+    payload: TronStepPayload;
+    account: StakingAccount;
+    position: StakingPosition | null;
+    limits: StakingProductLimits;
+    votes?: number;
+    composedAmount?: StakingAmount;
+    composedFee?: StakingAmount;
+};
+
+/**
+ * Whether the account and its position back the step, by the rules that offer the buttons; the plan
+ * refuses with the code, the compose a plan the refreshed account no longer fits, the sign a composed
+ * step, before the backend calls and once more at the device.
+ */
+export const checkTronStep = ({
+    payload,
+    account,
+    position,
+    limits,
+    votes,
+    composedAmount,
+    composedFee,
+}: CheckTronStepParams): TronStepCheck => {
+    switch (payload.kind) {
+        case 'freeze': {
+            const maxStakeAmount = getTronMaxStakeAmount({
+                availableBalance: account.availableBalance,
+                limits,
+                fee: composedFee,
+            });
+
+            return new BigNumber(payload.amount).gt(maxStakeAmount)
+                ? refused(STAKING_PRODUCT_ERROR_CODES.amountAboveMaximum)
+                : accepted(payload.amount);
+        }
+        case 'unstake': {
+            const frozen = getTronUnstakableAmount(position, payload.resource);
+
+            if (frozen === null || new BigNumber(payload.amount).gt(frozen)) {
+                return refused(STAKING_PRODUCT_ERROR_CODES.unstakeAboveStaked);
+            }
+
+            if (isTronUnstakeLimitReached(position)) {
+                return refused(STAKING_PRODUCT_ERROR_CODES.unstakeLimitReached);
+            }
+
+            return accepted(payload.amount);
+        }
+        case 'vote': {
+            const votingPower = getTronVotingPower(position);
+
+            if (votingPower === null) {
+                return refused(STAKING_PRODUCT_ERROR_CODES.operationUnavailable);
+            }
+
+            if (votes !== undefined && votes > toWholeVotes(votingPower)) {
+                return refused(STAKING_PRODUCT_ERROR_CODES.votesAboveVotingPower);
+            }
+
+            return accepted(ZERO_STAKING_AMOUNT);
+        }
+        case 'withdraw': {
+            const withdrawable = getTronWithdrawableAmount(position);
+
+            if (withdrawable === null) {
+                return refused(STAKING_PRODUCT_ERROR_CODES.nothingToWithdraw);
+            }
+
+            if (composedAmount !== undefined && composedAmount !== withdrawable) {
+                return refused(STAKING_PRODUCT_ERROR_CODES.withdrawAmountChanged);
+            }
+
+            return accepted(withdrawable);
+        }
+        case 'claim': {
+            const rewards = getTronClaimableReward(position);
+
+            return rewards === null
+                ? refused(STAKING_PRODUCT_ERROR_CODES.nothingToClaim)
+                : accepted(rewards);
+        }
+        default:
+            return exhaustive(payload);
+    }
+};
 
 export const getTronNativeProductTransactions = ({
     transactions,

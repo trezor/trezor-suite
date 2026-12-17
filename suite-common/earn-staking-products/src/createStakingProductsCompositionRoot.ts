@@ -23,6 +23,7 @@ import type { GetBlockchainUrlDep } from './deps';
 import type { CardanoKitDeps } from './kits/cardano/types';
 import type { EvmKitDeps } from './kits/evm/types';
 import type { SolanaKitDeps } from './kits/solana/types';
+import type { TronKitDeps } from './kits/tron/types';
 import { createCardanoEverstakeNativeProduct } from './products/cardano/everstake-native/product';
 import { createCardanoExternalNativeProduct } from './products/cardano/external-native/product';
 import { createCardanoFivebinariesNativeProduct } from './products/cardano/fivebinaries-native/product';
@@ -125,14 +126,16 @@ const createCardanoStakingProducts = (deps: CardanoStakingProductsDeps): Cardano
     return [...managedProducts, externalProduct];
 };
 
-const createTronStakingProducts = (
-    tronStakingApi: TronStakingApi,
-): readonly StakingProductAdapter[] => [
+type TronStakingProductsDeps = TronStakingApi & TronKitDeps;
+
+type TronStakingProducts = readonly StakingProductAdapter[];
+
+const createTronStakingProducts = (deps: TronStakingProductsDeps): TronStakingProducts => [
     createTronNativeProduct({
         networkSymbol: asNetworkSymbol('trx'),
         providers: [luganodesProvider, p2pProvider],
         messageSystemFeatures: TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES,
-        ...tronStakingApi,
+        ...deps,
     }),
 ];
 
@@ -178,5 +181,9 @@ export const createStakingProductsCompositionRoot = (
         getTrezorConnect: deps.getTrezorConnect,
         getTrezorBlockchain: deps.getTrezorBlockchain,
     }),
-    ...createTronStakingProducts(createTronStakingApi(deps)),
+    ...createTronStakingProducts({
+        ...createTronStakingApi(deps),
+        getTrezorConnect: deps.getTrezorConnect,
+        getTrezorBlockchain: deps.getTrezorBlockchain,
+    }),
 ];

@@ -53,6 +53,8 @@ const product = createTronNativeProduct({
     messageSystemFeatures: TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES,
     ...createMockDeps<TronNativeProductDeps>({
         getTronStakingStats: () => Promise.resolve(trxStats),
+        getTrezorConnect: null,
+        getTrezorBlockchain: null,
     }),
 });
 
