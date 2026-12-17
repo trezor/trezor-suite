@@ -146,8 +146,13 @@ describe('TradingReceiveAddressPickerScreen', () => {
         const previousAddress = btc1NormalAccount.addresses?.used[1];
 
         store.dispatch(tradingBuyActions.setTradingAccountKey(btc1NormalAccount.key));
-        store.dispatch(tradingBuyActions.setReceiveAccountKey(btc1NormalAccount.key));
-        store.dispatch(tradingBuyActions.setReceiveAddress(previousAddress?.address));
+        store.dispatch(
+            tradingBuyActions.setReceiveInfo({
+                receiveAccountKey: btc1NormalAccount.key,
+                receiveAddress: previousAddress?.address,
+                extraField: undefined,
+            }),
+        );
 
         await fireEvent.press(getByTestId('@screen/sub-header/go-back-button'));
 

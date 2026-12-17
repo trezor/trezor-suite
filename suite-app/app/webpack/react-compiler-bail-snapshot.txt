@@ -37,7 +37,6 @@ packages/suite/src/hooks/suite/useChangeDeviceLabel.ts	bail	Support value blocks
 packages/suite/src/hooks/wallet/form/useCompose.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/form/useStakeCompose.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/form/useUtxoSelection.ts	opt-out	'use no memo'
-packages/suite/src/hooks/wallet/trading/form/buy/useTradingBuyForm.ts	opt-out	'use no memo'
 packages/suite/src/hooks/wallet/trading/form/common/useTradingAssetDecimals.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/trading/form/common/useTradingComposeTransaction.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
 packages/suite/src/hooks/wallet/trading/form/common/useTradingQuoteRequest.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
@@ -74,7 +73,6 @@ packages/suite/src/views/wallet/send/Outputs/TokenSelect/SelectTokenAssetModal/S
 packages/suite/src/views/wallet/send/Outputs/TokenSelect/TokenSelect.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/SendHeader.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/TotalSent/ReviewButton.tsx	opt-out	'use no memo'
-packages/suite/src/views/wallet/trading/common/TradingForm/TradingBuyFormInputs.tsx	bail	(BuildHIR::lowerAssignment) Handle computed properties in ObjectPattern
 packages/suite/src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputAssetPicker/AssetPickerInput/AssetPickerInput.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputAssetPicker/AssetPickerInput/AssetPickerInputBalance.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/TradingFormInputBaseCurrencyAmount.tsx	opt-out	'use no memo'

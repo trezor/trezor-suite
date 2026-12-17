@@ -35,7 +35,6 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
 ): BuyFormReceiveSelectors<TState> => {
     const createMemoizedSelector = createWeakMapSelector.withTypes<TState>();
 
-    // TEMPORARY(copy): packages/suite/src/components/suite/layouts/SuiteLayout/PageHeader/GlobalSendReceive/selectReceiveAccountsByNetworkSymbol.ts → @suite-common/trading
     const selectBuyFormReceiveAccounts = createMemoizedSelector(
         [
             selectAccounts,

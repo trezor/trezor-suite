@@ -36,7 +36,6 @@ import {
     selectTradingAccountKeyByTradeType,
     selectTradingActiveSection,
     selectTradingBuyAmountLimits,
-    selectTradingBuyFormValues,
     selectTradingBuyIsLoading,
     selectTradingBuyLastErrorMessage,
     selectTradingBuyOfferQuotes,
@@ -320,10 +319,6 @@ describe('tradingSelectors', () => {
 
     it('selectTradingBuyQuotesRequest should return correct data', () => {
         expect(selectTradingBuyQuotesRequest(state)).toBe(state.wallet.trading.buy.quotesRequest);
-    });
-
-    it('selectTradingBuyFormValues should return correct data', () => {
-        expect(selectTradingBuyFormValues(state)).toBe(state.wallet.trading.buy.formValues);
     });
 
     it('selectTradingExchangeQuotesRequest should return correct data', () => {

@@ -60,9 +60,13 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
     if (!selectTradingAccountKeyByTradeType(getState(), 'buy')) {
         dispatch(tradingBuyActions.setTradingAccountKey(account.key));
     }
-    dispatch(tradingBuyActions.setReceiveAccountKey(receiveAccount?.key));
-    dispatch(tradingBuyActions.setReceiveAddress(selectBuyFormReceiveAddress(getState())));
-    dispatch(tradingBuyActions.setExtraField(selectBuyFormReceiveExtraField(getState())));
+    dispatch(
+        tradingBuyActions.setReceiveInfo({
+            receiveAccountKey: receiveAccount?.key,
+            receiveAddress: selectBuyFormReceiveAddress(getState()),
+            extraField: selectBuyFormReceiveExtraField(getState()),
+        }),
+    );
 
     const returnUrl = await createBuyQuoteLink(
         extra.services,

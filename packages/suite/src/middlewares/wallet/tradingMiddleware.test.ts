@@ -631,6 +631,38 @@ describe('tradingMiddleware', () => {
         );
     });
 
+    it('updates the buy API key and clears stale receive details on a custom address', () => {
+        const store = initStore(
+            getInitialState({
+                trading: { ...initialState, activeSection: 'buy' },
+                router: { ...getInitialState().router },
+            }),
+        );
+
+        const accountReceive = {
+            receiveAccountKey: RECEIVE_ACCOUNT.key,
+            receiveAddress: 'account-address',
+            extraField: 'memo',
+        };
+        store.dispatch(tradingBuyActions.setReceiveInfo(accountReceive));
+
+        expect(store.getState().wallet.trading.buy).toMatchObject(accountReceive);
+        const salt = store.getState().wallet.trading.tradeApiInstallSalt ?? '';
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(
+            createSaltedTradeApiKey({ descriptor: RECEIVE_ACCOUNT.descriptor, salt }),
+        );
+
+        const customReceive = {
+            receiveAccountKey: undefined,
+            receiveAddress: 'custom-address',
+            extraField: undefined,
+        };
+        store.dispatch(tradingBuyActions.setReceiveInfo(customReceive));
+
+        expect(store.getState().wallet.trading.buy).toMatchObject(customReceive);
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(createInstallTradeApiKey(salt));
+    });
+
     it.each([
         ['exchange' as const, 1],
         ['sell' as const, 1],

@@ -1,24 +1,6 @@
-import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
+import { type BuyTrade, type CryptoId } from 'invity-api';
 
 const bitcoin = 'bitcoin' as CryptoId;
-
-const QUOTE_REQUEST_FIAT: BuyTradeQuoteRequest = {
-    wantCrypto: false,
-    country: 'CZ',
-    fiatCurrency: 'EUR',
-    receiveCurrency: bitcoin,
-    fiatStringAmount: '10',
-    paymentMethod: 'creditCard',
-};
-
-const QUOTE_REQUEST_CRYPTO: BuyTradeQuoteRequest = {
-    wantCrypto: true,
-    country: 'CZ',
-    fiatCurrency: 'EUR',
-    receiveCurrency: bitcoin,
-    cryptoStringAmount: '0.001',
-    paymentMethod: 'creditCard',
-};
 
 const QUOTE: BuyTrade = {
     fiatStringAmount: '10',
@@ -38,7 +20,5 @@ const QUOTE: BuyTrade = {
 };
 
 export const buyUtilsFixtures = {
-    QUOTE_REQUEST_FIAT,
-    QUOTE_REQUEST_CRYPTO,
     QUOTE,
 };

@@ -275,12 +275,12 @@ describe('continueBuyFormThunk', () => {
         expect(store.getActions()).toContainEqual(
             tradingBuyActions.setTradingAccountKey(ACCOUNT.key),
         );
-        expect(store.getActions()).toEqual(
-            expect.arrayContaining([
-                tradingBuyActions.setReceiveAccountKey(RECEIVE_ACCOUNT.key),
-                tradingBuyActions.setReceiveAddress(RECEIVE_ADDRESS),
-                tradingBuyActions.setExtraField(RECEIVE_EXTRA_FIELD),
-            ]),
+        expect(store.getActions()).toContainEqual(
+            tradingBuyActions.setReceiveInfo({
+                receiveAccountKey: RECEIVE_ACCOUNT.key,
+                receiveAddress: RECEIVE_ADDRESS,
+                extraField: RECEIVE_EXTRA_FIELD,
+            }),
         );
     });
 
@@ -308,7 +308,7 @@ describe('continueBuyFormThunk', () => {
         expect(report).not.toHaveBeenCalled();
         expect(mockSelectQuoteThunk).not.toHaveBeenCalled();
         expect(store.getActions()).not.toContainEqual(
-            expect.objectContaining({ type: tradingBuyActions.setReceiveAddress.type }),
+            expect.objectContaining({ type: tradingBuyActions.setReceiveInfo.type }),
         );
     });
 
