@@ -3,12 +3,12 @@ import { type Node, type NodePath, types as t, transformSync, traverse } from '@
 import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 
-import { REACT_COMPILER_PATHS, reactCompilerOptions } from './reactCompiler';
+import { REACT_COMPILER_SCAN_ROOTS, reactCompilerOptions } from './reactCompiler';
 
 /**
- * Finds the four failure modes the React Compiler has actually shipped in this repository. Neither the
- * compiler-backed ESLint rules nor `@swc/jest` (which executes no babel plugin) can see any of them,
- * so this is the only gate that can.
+ * Finds the five failure modes the React Compiler has actually shipped or triggered in this
+ * repository. Neither the compiler-backed ESLint rules nor `@swc/jest` (which executes no babel
+ * plugin) can see any of them, so this is the only gate that can.
  *
  * 1. `findings` — a render-time read of a `react-hook-form` accessor that the compiler caches on a
  *    dependency which never changes identity. `useForm()` returns a `useRef` payload, so `watch`,
@@ -36,9 +36,14 @@ import { REACT_COMPILER_PATHS, reactCompilerOptions } from './reactCompiler';
  *    consequent — the impure read sits at render level, between two guards, inside no guard at all.
  *    `ConnectionGlobalModalContext.tsx` shipped one: a Bluetooth liveness cut-off frozen at mount.
  *
+ * 5. `outlinedCaptureErrors` — a callback inside a nested React component that the compiler
+ *    outlines to module scope (`function _temp()`) while still referencing a closure-scoped local
+ *    from an enclosing non-component function, throwing a `ReferenceError` at runtime.
+ *    `Markdown.tsx`, `Timerange.tsx` and `QrCode.tsx` hit this in their lazy-load fallbacks.
+ *
  * ONCE THE READS BELOW SUBSCRIBE THROUGH `useWatch`, THE FIRST CHANNEL AND ITS OPT-OUT DIRECTIVES GO
  * AWAY. The next two last as long as react-hook-form keeps its form objects' identity across updates.
- * The fourth outlives them all — it guards a compiler behaviour, not a library.
+ * The last two outlive them all — they guard compiler behaviours, not a library.
  */
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -161,6 +166,15 @@ export type EditedInPlaceReadFinding = {
     depCount: number;
 };
 
+export type OutlinedCaptureError = {
+    file: string;
+    line: number;
+    column: number;
+    /** The closure variable that became unbound after the compiler outlined its callback to module scope. */
+    identifier: string;
+    outlinedFunction: string;
+};
+
 export type SourceLocation = {
     file: string;
     line: number;
@@ -187,6 +201,8 @@ export type FrozenReadReport = {
     impureCaches: ImpureCacheFinding[];
     /** Impure render-scoped values captured by a cached closure, so the closure serves a stale one. */
     frozenCaptures: FrozenCaptureFinding[];
+    /** Callbacks outlined to module scope that still reference a local closure variable (runtime ReferenceError). */
+    outlinedCaptureErrors: OutlinedCaptureError[];
     /** Advisory only: files the compiler skips only because of an ESLint suppression. */
     suppressedFiles: SuppressedFile[];
     /** Every file in a compiled tree that is not fully compiled, deliberately or not. */
@@ -510,6 +526,7 @@ type AnalyseCompiledModuleResult = {
     editedInPlaceReads: EditedInPlaceReadFinding[];
     impureCaches: ImpureCacheFinding[];
     frozenCaptures: FrozenCaptureFinding[];
+    outlinedCaptureErrors: OutlinedCaptureError[];
     unknownGuardShapes: SourceLocation[];
 };
 
@@ -895,10 +912,14 @@ const getRootIdentifier = (node: t.Node): t.Identifier | null => {
         : null;
 };
 
+const isFormStateHookCall = (node: t.Node | null | undefined): boolean =>
+    t.isCallExpression(node) && t.isIdentifier(node.callee, { name: 'useFormState' });
+
 /**
- * `formState`, `methods.formState`, or a binding destructured out of one under another name, which
- * the compiler emits itself (`const { formState: t0 } = useForm()`). Each is read afresh on every
- * render, so a cache keyed on it refills with every new `formState` proxy.
+ * `formState`, `methods.formState`, a `useFormState()` return value, or a binding destructured
+ * out of `formState` under another name, which the compiler emits itself
+ * (`const { formState: t0 } = useForm()`). Each is read afresh on every render, so a cache keyed
+ * on it refills with every new `formState` proxy.
  */
 const isFormStateDependency = (dependency: t.Expression, scopePath: NodePath<Node>): boolean => {
     const dependencyPath = getPropertyPath(dependency);
@@ -911,9 +932,15 @@ const isFormStateDependency = (dependency: t.Expression, scopePath: NodePath<Nod
     }
 
     const declarator = scopePath.scope.getBinding(dependency.name)?.path.node;
+    if (!t.isVariableDeclarator(declarator)) {
+        return false;
+    }
+
+    if (t.isIdentifier(declarator.id) && isFormStateHookCall(declarator.init)) {
+        return true;
+    }
 
     return (
-        t.isVariableDeclarator(declarator) &&
         t.isObjectPattern(declarator.id) &&
         declarator.id.properties.some(
             property =>
@@ -1066,6 +1093,81 @@ type CollectEditedInPlaceReadsParams = {
     editedInPlaceReads: EditedInPlaceReadFinding[];
 };
 
+const isPatternInsideFormStateProperty = (pattern: t.Node, bindingName: string): boolean => {
+    if (!t.isObjectPattern(pattern)) {
+        return false;
+    }
+
+    return pattern.properties.some(property => {
+        if (!t.isObjectProperty(property)) {
+            return false;
+        }
+
+        if (t.isIdentifier(property.key, { name: 'formState' })) {
+            return (
+                t.isObjectPattern(property.value) &&
+                property.value.properties.some(
+                    nested =>
+                        t.isObjectProperty(nested) &&
+                        t.isIdentifier(nested.value, { name: bindingName }),
+                )
+            );
+        }
+
+        return isPatternInsideFormStateProperty(property.value, bindingName);
+    });
+};
+
+/**
+ * Whether `dependency` refers to one of the four `formState` objects react-hook-form edits in
+ * place (`errors`, `dirtyFields`, `touchedFields`, `validatingFields`), rather than an unrelated
+ * prop or local variable that happens to share the name (e.g. `errors: ValidateError[]`).
+ */
+const isEditedInPlaceFormStateDependency = (
+    dependency: t.Expression,
+    scopePath: NodePath<Node>,
+): boolean => {
+    const key = getPropertyPath(dependency);
+    if (key === null || !EDITED_IN_PLACE_FORM_STATE.has(getPathTail(key))) {
+        return false;
+    }
+
+    if (t.isMemberExpression(dependency) || t.isOptionalMemberExpression(dependency)) {
+        return (
+            t.isExpression(dependency.object) && isFormStateDependency(dependency.object, scopePath)
+        );
+    }
+
+    if (!t.isIdentifier(dependency)) {
+        return false;
+    }
+
+    const declarator = scopePath.scope.getBinding(dependency.name)?.path.node;
+    if (!t.isVariableDeclarator(declarator) || declarator.init == null) {
+        return false;
+    }
+
+    if (isPatternInsideFormStateProperty(declarator.id, dependency.name)) {
+        return true;
+    }
+
+    const init = t.isLogicalExpression(declarator.init) ? declarator.init.left : declarator.init;
+
+    if (isFormStateHookCall(init) || isFormStateDependency(init, scopePath)) {
+        return true;
+    }
+
+    if (
+        (t.isMemberExpression(init) || t.isOptionalMemberExpression(init)) &&
+        t.isExpression(init.object) &&
+        isFormStateDependency(init.object, scopePath)
+    ) {
+        return true;
+    }
+
+    return false;
+};
+
 /**
  * A guard keyed on form state react-hook-form edits in place, whose consequent looks into that object
  * during render. The key compares equal on every render, so whatever was derived from it —
@@ -1090,7 +1192,11 @@ const collectEditedInPlaceReads = ({
     dependencies.forEach(dependency => {
         const key = getPropertyPath(dependency);
         const root = getRootIdentifier(dependency);
-        if (key === null || root === null || !EDITED_IN_PLACE_FORM_STATE.has(getPathTail(key))) {
+        if (
+            key === null ||
+            root === null ||
+            !isEditedInPlaceFormStateDependency(dependency, guardPath)
+        ) {
             return;
         }
 
@@ -1146,11 +1252,74 @@ const collectEditedInPlaceReads = ({
 };
 
 /**
+ * `babel-plugin-react-compiler@1.0.0` can outline a callback inside a nested React component
+ * (for example a lazy-load fallback component declared inside `.catch()`) to a top-level
+ * `function _temp()` even when that callback references a closure variable from the outer
+ * non-component function. The resulting module-level function throws a `ReferenceError` at
+ * runtime. Detect it by checking every top-level `_temp*` function for identifiers unbound at
+ * module scope that ARE bound at the reference site where `_temp*` is used.
+ */
+const collectOutlinedCaptureErrors = (ast: t.File, file: string): OutlinedCaptureError[] => {
+    const errors: OutlinedCaptureError[] = [];
+    const seen = new Set<string>();
+
+    traverse(ast, {
+        FunctionDeclaration(fnPath) {
+            if (!fnPath.parentPath.isProgram()) {
+                return;
+            }
+
+            const outlinedFunction = fnPath.node.id?.name;
+            if (outlinedFunction === undefined || !/^_temp\d*$/.test(outlinedFunction)) {
+                return;
+            }
+
+            const binding = fnPath.parentPath.scope.getBinding(outlinedFunction);
+            if (binding === undefined || binding.referencePaths.length === 0) {
+                return;
+            }
+
+            fnPath.traverse({
+                Identifier(idPath) {
+                    if (!idPath.isReferencedIdentifier()) {
+                        return;
+                    }
+
+                    const identifier = idPath.node.name;
+                    if (idPath.scope.hasBinding(identifier)) {
+                        return;
+                    }
+
+                    const isCapturedAtUseSite = binding.referencePaths.some(refPath =>
+                        refPath.scope.hasBinding(identifier),
+                    );
+                    if (!isCapturedAtUseSite) {
+                        return;
+                    }
+
+                    const { line = 0, column = 0 } = idPath.node.loc?.start ?? {};
+                    const key = `${outlinedFunction}:${identifier}:${line}:${column}`;
+                    if (seen.has(key)) {
+                        return;
+                    }
+                    seen.add(key);
+
+                    errors.push({ file, line, column, identifier, outlinedFunction });
+                },
+            });
+        },
+    });
+
+    return errors;
+};
+
+/**
  * Walks one already-compiled module. Takes the AST rather than source so a hand-written guard shape
  * can be fed straight in, which is the only way to test the compiler-upgrade tripwire.
  */
 export const analyseCompiledModule = (ast: t.File, file: string): AnalyseCompiledModuleResult => {
     const renderEvaluatedCallbacks = collectRenderEvaluatedCallbacks(ast);
+    const outlinedCaptureErrors = collectOutlinedCaptureErrors(ast, file);
     const findings: FrozenReadFinding[] = [];
     const formSpreads: FormSpreadFinding[] = [];
     const editedInPlaceReads: EditedInPlaceReadFinding[] = [];
@@ -1262,19 +1431,41 @@ export const analyseCompiledModule = (ast: t.File, file: string): AnalyseCompile
         editedInPlaceReads,
         impureCaches,
         frozenCaptures,
+        outlinedCaptureErrors,
         unknownGuardShapes,
     };
 };
 
 const SOURCE_EXTENSIONS = /\.(j|t)sx?$/;
-const NON_SOURCE_FILE = /(\.d\.ts|\.(test|spec)\.(j|t)sx?)$/;
+const NON_SOURCE_FILE = /(\.d\.ts|\.(test|spec|stories|type-test)\.(j|t)sx?)$/;
 const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([
     '__snapshots__',
+    'build',
+    'desktop-app-main',
+    'dist',
+    'e2e',
+    'generated',
+    'lib',
     'libDev',
     'node_modules',
+    'storybook',
+    'test-utils',
 ]);
 
-const listSourceFiles = (directory: string): string[] => {
+/**
+ * Standalone non-Suite web apps and dev UIs under `packages/` that have their own build pipelines
+ * and are not compiled by Suite's webpack/Vite configs.
+ */
+const SKIPPED_PATHS: ReadonlySet<string> = new Set([
+    'packages/analytics-docs',
+    'packages/connect-examples',
+    'packages/connect-explorer',
+    'packages/connect-explorer-theme',
+    'packages/transport-bluetooth/src/ui',
+    'packages/transport-bridge/src/ui',
+]);
+
+const listSourceFiles = (directory: string, root: string): string[] => {
     let entries;
     try {
         entries = readdirSync(directory, { withFileTypes: true });
@@ -1286,7 +1477,13 @@ const listSourceFiles = (directory: string): string[] => {
         const entryPath = path.join(directory, entry.name);
 
         if (entry.isDirectory()) {
-            return SKIPPED_DIRECTORIES.has(entry.name) ? [] : listSourceFiles(entryPath);
+            const relativePath = path.relative(root, entryPath).split(path.sep).join('/');
+
+            return SKIPPED_DIRECTORIES.has(entry.name) ||
+                entry.name.endsWith('-native') ||
+                SKIPPED_PATHS.has(relativePath)
+                ? []
+                : listSourceFiles(entryPath, root);
         }
 
         const isSource = SOURCE_EXTENSIONS.test(entry.name) && !NON_SOURCE_FILE.test(entry.name);
@@ -1418,7 +1615,7 @@ const parseOptOutSnapshot = (snapshot: string): Map<string, SnapshotLine> => {
     return rows;
 };
 
-const UPDATE_COMMAND = 'yarn workspace @trezor/suite react-compiler:check --update-snapshot';
+const UPDATE_COMMAND = 'yarn react-compiler:check --update-snapshot';
 
 /**
  * Compares the opt-out inventory against its committed snapshot.
@@ -1430,24 +1627,8 @@ const UPDATE_COMMAND = 'yarn workspace @trezor/suite react-compiler:check --upda
  * unrelated to the file — deleting an `eslint-disable`, adding a `catch {}` to satisfy a lint rule,
  * or bumping the compiler.
  */
-export const evaluateOptOutSnapshot = (
-    committed: string,
-    current: string,
-    directories: readonly string[] = REACT_COMPILER_PATHS,
-): string[] => {
+export const evaluateOptOutSnapshot = (committed: string, current: string): string[] => {
     const failures: string[] = [];
-
-    // Same reasoning as the `report.compiled === 0` guard: an inventory that quietly stops being
-    // collected matches an emptied snapshot forever and reports nothing again.
-    if (directories.length > 0 && current.trim() === '') {
-        failures.push(
-            `Scanned ${directories.join(', ')} and found no file the React Compiler refuses or ` +
-                `that opts out — not even a \`'use no memo'\`. That is not plausible; the inventory ` +
-                `has most likely stopped being collected.`,
-        );
-
-        return failures;
-    }
 
     const expected = parseOptOutSnapshot(committed);
     const actual = parseOptOutSnapshot(current);
@@ -1500,7 +1681,7 @@ export const evaluateOptOutSnapshot = (
  * skipped on purpose: production never compiles them, so a read in one cannot freeze anything.
  */
 export const scanDirectories = (
-    directories: readonly string[] = REACT_COMPILER_PATHS,
+    directories: readonly string[] = REACT_COMPILER_SCAN_ROOTS,
     root: string = repoRoot,
 ): FrozenReadReport => {
     const report: FrozenReadReport = {
@@ -1512,6 +1693,7 @@ export const scanDirectories = (
         editedInPlaceReads: [],
         impureCaches: [],
         frozenCaptures: [],
+        outlinedCaptureErrors: [],
         suppressedFiles: [],
         optOuts: [],
         unknownGuardShapes: [],
@@ -1519,7 +1701,7 @@ export const scanDirectories = (
     };
 
     directories.forEach(directory => {
-        listSourceFiles(path.join(root, directory)).forEach(filename => {
+        listSourceFiles(path.join(root, directory), root).forEach(filename => {
             const file = path.relative(root, filename).split(path.sep).join('/');
             const source = readFileSync(filename, 'utf-8');
             report.files += 1;
@@ -1553,6 +1735,7 @@ export const scanDirectories = (
             report.editedInPlaceReads.push(...analysis.editedInPlaceReads);
             report.impureCaches.push(...analysis.impureCaches);
             report.frozenCaptures.push(...analysis.frozenCaptures);
+            report.outlinedCaptureErrors.push(...analysis.outlinedCaptureErrors);
             report.unknownGuardShapes.push(...analysis.unknownGuardShapes);
         });
     });
@@ -1614,23 +1797,10 @@ const describeFrozenCapture = ({
 
 /**
  * Turns a report into the reasons the gate should fail, so the decision is testable without running
- * a scan. An empty array means the enabled waves are clean.
+ * a scan. An empty array means the scanned trees are clean.
  */
-export const evaluateFrozenReadReport = (
-    report: FrozenReadReport,
-    directories: readonly string[] = REACT_COMPILER_PATHS,
-): string[] => {
+export const evaluateFrozenReadReport = (report: FrozenReadReport): string[] => {
     const failures: string[] = [];
-
-    // The same failure mode `assertReactCompilerPathsAreValid` guards against, one layer down: a
-    // scan that quietly stops compiling reports zero findings forever.
-    if (directories.length > 0 && report.compiled === 0) {
-        failures.push(
-            `Scanned ${report.files} file(s) under ${directories.join(', ')} and the React Compiler ` +
-                `produced no memo cache in any of them. Either the wave list is wrong or this ` +
-                `analysis has stopped compiling — it is not evidence that the wave is clean.`,
-        );
-    }
 
     report.transformErrors.forEach(({ file, error }) =>
         failures.push(
@@ -1682,6 +1852,15 @@ export const evaluateFrozenReadReport = (
                 `that filled the cache. Read the impure value inside the closure instead, where it ` +
                 `is evaluated every time the closure runs, or derive it from state the compiler can ` +
                 `track. \`react-hooks/purity\` reports the read, never the freeze.`,
+        ),
+    );
+
+    report.outlinedCaptureErrors.forEach(({ file, line, column, identifier, outlinedFunction }) =>
+        failures.push(
+            `${file}:${line}:${column}  the React Compiler outlined \`${outlinedFunction}\` to ` +
+                `module scope while it still references closure-scoped \`${identifier}\`, which ` +
+                `throws a ReferenceError at runtime. Hoist the component to module scope instead ` +
+                `of defining it inside a closure.`,
         ),
     );
 

@@ -6,6 +6,7 @@ vite-plugin-node-polyfills
 vite-plugin-wasm
 @originjs/vite-plugin-commonjs
 @vitejs/plugin-react
+oxc-transform-react # @vitejs/plugin-react peer dependency
 @pmmmwh/react-refresh-webpack-plugin
 @types/webpack-bundle-analyzer
 @types/webpack-plugin-serve

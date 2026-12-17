@@ -27,6 +27,7 @@
         "@trezor/env-utils": "workspace:*",
         "@trezor/icons": "workspace:*",
         "@trezor/jsonl": "workspace:*",
+        "@trezor/lazy-loading": "workspace:*",
         "@trezor/network-assets-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",

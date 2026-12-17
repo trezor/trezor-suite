@@ -71,6 +71,7 @@
         "copy-webpack-plugin": "^14.0.0",
         "crypto-browserify": "3.12.1",
         "html-webpack-plugin": "5.6.8",
+        "oxc-transform-react": "^0.156.0",
         "postcss-styled-syntax": "^0.7.4",
         "rimraf": "^6.1.2",
         "stream-browserify": "^3.0.0",

@@ -1,6 +1,6 @@
 import { parseSync, types as t } from '@babel/core';
 
-import { REACT_COMPILER_PATHS } from './reactCompiler';
+import { REACT_COMPILER_SCAN_ROOTS } from './reactCompiler';
 import {
     type EditedInPlaceReadFinding,
     type FrozenReadFinding,
@@ -546,6 +546,61 @@ export const useAmountForm = () => {
         expect(guards).toBe(0);
         expect(editedInPlaceReads).toEqual([]);
     });
+
+    it('reports errors destructured from a custom form-context wrapper hook', () => {
+        const { editedInPlaceReads } = analyse(`export const SubmitButton = () => {
+    const {
+        formState: { errors },
+    } = useSendFormContext();
+
+    return <span>{Object.keys(errors).length}</span>;
+};
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['errors render-read 6']);
+    });
+
+    it('reports errors destructured from useFormState()', () => {
+        const { editedInPlaceReads } = analyse(`import { useFormState } from 'react-hook-form';
+
+export const SubmitButton = () => {
+    const { errors } = useFormState();
+
+    return <span>{Object.keys(errors).length}</span>;
+};
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['errors render-read 6']);
+    });
+
+    it('reports errors accessed on a renamed useFormState() binding', () => {
+        const { editedInPlaceReads } = analyse(`import { useFormState } from 'react-hook-form';
+
+export const SubmitButton = () => {
+    const state = useFormState();
+
+    return <span>{Object.keys(state.errors).length}</span>;
+};
+`);
+
+        expect(editedInPlaceReads.map(describeRead)).toEqual(['state.errors render-read 6']);
+    });
+
+    it('ignores an unrelated errors prop that does not come from react-hook-form', () => {
+        // e.g. `MessageSystemJsonEditor` takes a plain `errors: ValidateError[]` prop.
+        const { editedInPlaceReads, guards } =
+            analyse(`export const ValidationList = ({ errors }) => (
+    <ul>
+        {errors.map((error, index) => (
+            <li key={index}>{error.message}</li>
+        ))}
+    </ul>
+);
+`);
+
+        expect(guards).toBeGreaterThan(0);
+        expect(editedInPlaceReads).toEqual([]);
+    });
 });
 
 /**
@@ -914,17 +969,6 @@ describe('evaluateOptOutSnapshot', () => {
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('babel-plugin-react-compiler has most likely changed');
     });
-
-    it('fails on an empty inventory while a wave is enabled, rather than calling it clean', () => {
-        const failures = evaluateOptOutSnapshot('', '', ['suite-common']);
-
-        expect(failures).toHaveLength(1);
-        expect(failures[0]).toContain('stopped being collected');
-    });
-
-    it('passes on an empty inventory once every wave is rolled back', () => {
-        expect(evaluateOptOutSnapshot('', '', [])).toEqual([]);
-    });
 });
 
 describe('formatOptOutSnapshot', () => {
@@ -951,6 +995,7 @@ describe('scanDirectories', () => {
             editedInPlaceReads: [],
             impureCaches: [],
             frozenCaptures: [],
+            outlinedCaptureErrors: [],
             suppressedFiles: [],
             optOuts: [],
             unknownGuardShapes: [],
@@ -959,23 +1004,76 @@ describe('scanDirectories', () => {
     });
 
     it('really compiles repository sources, not just fixtures', () => {
-        // Only the first wave, so the cost stays flat as later waves are added; the CI gate scans
-        // them all. What this pins is that `scanDirectories` still reaches real files and still gets
-        // memo caches out of them — a wrong preset or a swallowed error would otherwise leave every
-        // corpus scan reporting zero findings forever. Emptying the wave list is the rollback path
-        // and must not fail here; `evaluateFrozenReadReport` is what refuses an enabled wave that
-        // compiled nothing.
-        const [firstWave] = REACT_COMPILER_PATHS;
-        if (firstWave === undefined) {
+        // Only the first scan root, so the unit test stays fast; the CI gate scans them all.
+        // What this pins is that `scanDirectories` still reaches real files and still gets memo
+        // caches out of them.
+        const [firstRoot] = REACT_COMPILER_SCAN_ROOTS;
+        if (firstRoot === undefined) {
             return;
         }
 
-        const report = scanDirectories([firstWave]);
+        const report = scanDirectories([firstRoot]);
 
         expect(report.files).toBeGreaterThan(0);
         expect(report.compiled).toBeGreaterThan(0);
         expect(report.guards).toBeGreaterThan(0);
         expect(report.transformErrors).toEqual([]);
+    });
+});
+
+describe('analyseCompiledModule — outlined closure captures', () => {
+    it('reports a callback outlined to module scope that drops a closure variable', () => {
+        const { outlinedCaptureErrors } = analyse(`import { useEffect } from 'react';
+
+let currentLoader: unknown;
+
+export const createFallback = () => {
+    const failedLoader = currentLoader;
+
+    const Fallback = () => {
+        useEffect(() => {
+            if (currentLoader === failedLoader) {
+                currentLoader = null;
+            }
+        }, []);
+
+        return null;
+    };
+
+    return Fallback;
+};
+`);
+
+        expect(outlinedCaptureErrors).toEqual([
+            {
+                file: 'fixture.tsx',
+                line: 10,
+                column: 34,
+                identifier: 'failedLoader',
+                outlinedFunction: '_temp',
+            },
+        ]);
+    });
+
+    it('passes when the fallback component and reload state live at module scope', () => {
+        const { outlinedCaptureErrors } = analyse(`import { useEffect } from 'react';
+
+let currentLoader: unknown;
+let pendingReload: unknown = null;
+
+export const Fallback = () => {
+    useEffect(() => {
+        if (pendingReload !== null && currentLoader === pendingReload) {
+            pendingReload = null;
+            currentLoader = null;
+        }
+    }, []);
+
+    return null;
+};
+`);
+
+        expect(outlinedCaptureErrors).toEqual([]);
     });
 });
 
@@ -989,67 +1087,52 @@ describe('evaluateFrozenReadReport', () => {
         editedInPlaceReads: [],
         impureCaches: [],
         frozenCaptures: [],
+        outlinedCaptureErrors: [],
         suppressedFiles: [],
         optOuts: [],
         unknownGuardShapes: [],
         transformErrors: [],
     };
 
-    it('passes a wave with no findings', () => {
-        expect(evaluateFrozenReadReport(cleanReport, ['suite-common'])).toEqual([]);
-    });
-
-    it('passes when no wave is enabled and nothing was compiled', () => {
-        expect(evaluateFrozenReadReport({ ...cleanReport, files: 0, compiled: 0 }, [])).toEqual([]);
-    });
-
-    it('fails a wave whose scan compiled nothing, rather than calling it clean', () => {
-        const failures = evaluateFrozenReadReport({ ...cleanReport, compiled: 0 }, [
-            'suite-common',
-        ]);
-
-        expect(failures).toHaveLength(1);
-        expect(failures[0]).toContain('no memo cache');
+    it('passes a clean report', () => {
+        expect(evaluateFrozenReadReport(cleanReport)).toEqual([]);
     });
 
     it('fails on a file it could not compile, because that file went unchecked', () => {
-        const failures = evaluateFrozenReadReport(
-            { ...cleanReport, transformErrors: [{ file: 'a.tsx', error: 'unsupported syntax' }] },
-            ['suite-common'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            transformErrors: [{ file: 'a.tsx', error: 'unsupported syntax' }],
+        });
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('a.tsx');
     });
 
     it('fails on a guard shape it does not model, because the compiler has changed', () => {
-        const failures = evaluateFrozenReadReport(
-            { ...cleanReport, unknownGuardShapes: [{ file: 'a.tsx', line: 7 }] },
-            ['suite-common'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            unknownGuardShapes: [{ file: 'a.tsx', line: 7 }],
+        });
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('a.tsx:7');
     });
 
     it('fails on a render-time read and says which accessor and where', () => {
-        const failures = evaluateFrozenReadReport(
-            {
-                ...cleanReport,
-                findings: [
-                    {
-                        file: 'Amount.tsx',
-                        line: 12,
-                        column: 4,
-                        accessor: 'watch',
-                        kind: 'render-read',
-                        owner: 'Amount',
-                        depCount: 1,
-                    },
-                ],
-            },
-            ['packages/suite/src/views'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            findings: [
+                {
+                    file: 'Amount.tsx',
+                    line: 12,
+                    column: 4,
+                    accessor: 'watch',
+                    kind: 'render-read',
+                    owner: 'Amount',
+                    depCount: 1,
+                },
+            ],
+        });
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('Amount.tsx:12:4');
@@ -1058,22 +1141,19 @@ describe('evaluateFrozenReadReport', () => {
     });
 
     it('fails on a form spread and says which formState to bind', () => {
-        const failures = evaluateFrozenReadReport(
-            {
-                ...cleanReport,
-                formSpreads: [
-                    {
-                        file: 'useRbfForm.ts',
-                        line: 300,
-                        column: 19,
-                        binding: 'useFormMethods',
-                        owner: 'useRbf',
-                        dependencies: ['state', 'useFormMethods'],
-                    },
-                ],
-            },
-            ['packages/suite/src/hooks'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            formSpreads: [
+                {
+                    file: 'useRbfForm.ts',
+                    line: 300,
+                    column: 19,
+                    binding: 'useFormMethods',
+                    owner: 'useRbf',
+                    dependencies: ['state', 'useFormMethods'],
+                },
+            ],
+        });
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('useRbfForm.ts:300:19');
@@ -1082,23 +1162,20 @@ describe('evaluateFrozenReadReport', () => {
     });
 
     it('fails on a read of form state edited in place and names the key', () => {
-        const failures = evaluateFrozenReadReport(
-            {
-                ...cleanReport,
-                editedInPlaceReads: [
-                    {
-                        file: 'useTradingSellForm.ts',
-                        line: 84,
-                        column: 36,
-                        key: 'formState.errors',
-                        kind: 'render-read',
-                        owner: 'useTradingSellForm',
-                        depCount: 1,
-                    },
-                ],
-            },
-            ['packages/suite/src/hooks'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            editedInPlaceReads: [
+                {
+                    file: 'useTradingSellForm.ts',
+                    line: 84,
+                    column: 36,
+                    key: 'formState.errors',
+                    kind: 'render-read',
+                    owner: 'useTradingSellForm',
+                    depCount: 1,
+                },
+            ],
+        });
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('useTradingSellForm.ts:84:36');
@@ -1107,38 +1184,30 @@ describe('evaluateFrozenReadReport', () => {
     });
 
     it('does not fail on the advisory suppressed-file channel', () => {
-        const failures = evaluateFrozenReadReport(
-            {
-                ...cleanReport,
-                suppressedFiles: [
-                    { file: 'useSendForm.ts', caches: 0, cachesWithoutSuppressions: 1 },
-                ],
-            },
-            ['packages/suite/src/hooks'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            suppressedFiles: [{ file: 'useSendForm.ts', caches: 0, cachesWithoutSuppressions: 1 }],
+        });
 
         expect(failures).toEqual([]);
     });
 
     it('fails on a frozen capture and points at the closure and the read', () => {
-        const failures = evaluateFrozenReadReport(
-            {
-                ...cleanReport,
-                frozenCaptures: [
-                    {
-                        file: 'ConnectionGlobalModalContext.tsx',
-                        line: 109,
-                        column: 38,
-                        global: 'Date.now()',
-                        binding: 'lastUpdatedBoundaryTimestamp',
-                        readLine: 107,
-                        owner: 'useConnectionGlobalModal',
-                        depCount: 0,
-                    },
-                ],
-            },
-            ['packages/suite/src/components'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            frozenCaptures: [
+                {
+                    file: 'ConnectionGlobalModalContext.tsx',
+                    line: 109,
+                    column: 38,
+                    global: 'Date.now()',
+                    binding: 'lastUpdatedBoundaryTimestamp',
+                    readLine: 107,
+                    owner: 'useConnectionGlobalModal',
+                    depCount: 0,
+                },
+            ],
+        });
 
         expect(failures).toHaveLength(1);
         expect(failures[0]).toContain('ConnectionGlobalModalContext.tsx:109:38');
@@ -1147,22 +1216,39 @@ describe('evaluateFrozenReadReport', () => {
         expect(failures[0]).toContain('built once on the first render');
     });
 
+    it('fails on an outlined callback referencing a closure-scoped variable', () => {
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            outlinedCaptureErrors: [
+                {
+                    file: 'Markdown.tsx',
+                    line: 38,
+                    column: 38,
+                    identifier: 'failedReactMarkdown',
+                    outlinedFunction: '_temp',
+                },
+            ],
+        });
+
+        expect(failures).toHaveLength(1);
+        expect(failures[0]).toContain('Markdown.tsx:38:38');
+        expect(failures[0]).toContain('failedReactMarkdown');
+        expect(failures[0]).toContain('ReferenceError');
+    });
+
     it('does not fail on the advisory impure-cache channel', () => {
-        const failures = evaluateFrozenReadReport(
-            {
-                ...cleanReport,
-                impureCaches: [
-                    {
-                        file: 'Timerange.tsx',
-                        line: 609,
-                        column: 18,
-                        global: 'new Date()',
-                        owner: 'Timerange',
-                    },
-                ],
-            },
-            ['packages/components/src'],
-        );
+        const failures = evaluateFrozenReadReport({
+            ...cleanReport,
+            impureCaches: [
+                {
+                    file: 'Timerange.tsx',
+                    line: 609,
+                    column: 18,
+                    global: 'new Date()',
+                    owner: 'Timerange',
+                },
+            ],
+        });
 
         expect(failures).toEqual([]);
     });

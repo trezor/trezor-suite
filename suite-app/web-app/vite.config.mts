@@ -1,11 +1,11 @@
 /* eslint-disable import/no-extraneous-dependencies -- build-time tooling belongs in devDependencies */
 import { viteCommonjs } from '@originjs/vite-plugin-commonjs';
 import babel from '@rolldown/plugin-babel';
-import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react';
 import { execSync } from 'child_process';
 import fs from 'fs';
 import { createRequire } from 'module';
-import { resolve } from 'path';
+import { dirname, relative, resolve } from 'path';
 import { Plugin, ViteDevServer, build, defineConfig } from 'vite';
 import wasm from 'vite-plugin-wasm';
 
@@ -17,10 +17,7 @@ import {
     reduxLoggerEnabled,
     transportBrowserPing,
 } from '@suite-app/app/webpack/env';
-import {
-    reactCompilerOptions,
-    shouldCompileWithReactCompiler,
-} from '@suite-app/app/webpack/reactCompiler';
+import { reactCompilerOptions } from '@suite-app/app/webpack/reactCompiler';
 
 import { sharedAliases as alias, noopCoreJsPlugin } from './viteShared';
 import { suiteVersion } from '../../packages/suite/package.json';
@@ -334,41 +331,43 @@ const faviconPlugin = (): Plugin => {
     };
 };
 
-// Plugin to resolve bare module specifiers (e.g. @trezor/blockchain-link/src/workers/blockbook)
-// inside new Worker(new URL(..., import.meta.url)) calls.
-// In dev mode, Vite doesn't bundle — the browser constructs the URL at runtime and has no way to
-// resolve bare package specifiers, so we must expand them to /@fs/ paths that the dev server
-// can serve directly. In production, rolldown resolves them through the alias config at build time.
+// Matches `new URL(/* optional webpack comment */ '@scope/pkg/...', import.meta.url)` inside
+// worker constructors (e.g. `packages/blockchain-core/src/workers/workers.browser.ts`).
+const BARE_PACKAGE_WORKER_URL_PATTERN =
+    /new URL\(\s*(?:\/\*[\s\S]*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/g;
+
+// Resolves bare package specifiers inside `new Worker(new URL(..., import.meta.url))` calls.
+// Vite's built-in worker URL transform disables extension/index lookup (`extensions: [], tryIndex: false`),
+// so bare directory specifiers like `@trezor/blockchain-link/src/workers/blockbook` fail in both dev
+// and build. Resolve them through Vite's resolver (`this.resolve`) into a relative file path so
+// `vite:worker-import-meta-url` handles both `serve` and `build` natively.
 const resolveWorkerUrlsPlugin = (): Plugin => ({
     name: 'resolve-worker-urls',
     enforce: 'pre',
-    apply: 'serve',
-    transform(code) {
+    async transform(code, id) {
         if (!code.includes('new Worker') || !code.includes('import.meta.url')) return null;
 
+        const matches = [...code.matchAll(BARE_PACKAGE_WORKER_URL_PATTERN)];
+        if (matches.length === 0) return null;
+
+        const importerDir = dirname(id.split('?')[0] ?? id);
+        let transformed = code;
         let changed = false;
-        const transformed = code.replace(
-            /new URL\(\s*(?:\/\*.*?\*\/)?\s*(['"])(@[^'"]+)\1,\s*import\.meta\.url,?\s*\)/gm,
-            (match, _quote, specifier) => {
-                for (const a of alias) {
-                    if (
-                        typeof a.find === 'string' &&
-                        typeof a.replacement === 'string' &&
-                        specifier.startsWith(a.find)
-                    ) {
-                        const rest = specifier.slice(a.find.length);
-                        const abs = a.replacement + rest;
-                        // Append index.ts if no file extension present
-                        const withExt = /\.[cm]?[jt]sx?$/.test(abs) ? abs : `${abs}/index.ts`;
-                        changed = true;
 
-                        return `new URL('/@fs${withExt}', import.meta.url)`;
-                    }
-                }
-
-                return match;
-            },
-        );
+        for (const [fullMatch, , specifier] of matches) {
+            if (!specifier) continue;
+            const resolved = await this.resolve(specifier, id);
+            if (resolved?.id && !resolved.external) {
+                const cleanId = resolved.id.split('?')[0] ?? resolved.id;
+                const relativePath = relative(importerDir, cleanId).replaceAll('\\', '/');
+                const workerUrl = relativePath.startsWith('.') ? relativePath : `./${relativePath}`;
+                transformed = transformed.replace(
+                    fullMatch,
+                    () => `new URL(${JSON.stringify(workerUrl)}, import.meta.url)`,
+                );
+                changed = true;
+            }
+        }
 
         return changed ? { code: transformed, map: null } : null;
     },
@@ -461,7 +460,9 @@ export default defineConfig({
         viteCommonjs(),
         resolveWorkerUrlsPlugin(),
         wasm(),
-        react(),
+        react({
+            compiler: reactCompilerOptions,
+        }),
         babel({
             plugins: [
                 [
@@ -472,12 +473,6 @@ export default defineConfig({
                     },
                 ],
             ],
-            overrides: [
-                {
-                    include: shouldCompileWithReactCompiler,
-                    presets: [reactCompilerPreset(reactCompilerOptions)],
-                },
-            ],
         }),
     ],
     resolve: {
@@ -485,7 +480,6 @@ export default defineConfig({
         // Same ordering as the webpack config: prefer the ESM 'module' entry over 'browser',
         // which in several packages points at a UMD or pre-bundled file that cannot be tree-shaken.
         mainFields: ['module', 'browser', 'jsnext:main', 'jsnext'],
-        preserveSymlinks: true,
     },
     define: {
         'process.browser': true,

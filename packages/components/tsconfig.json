@@ -19,6 +19,7 @@
         },
         { "path": "../env-utils" },
         { "path": "../icons" },
+        { "path": "../lazy-loading" },
         { "path": "../theme" },
         { "path": "../type-utils" },
         { "path": "../utils" },
