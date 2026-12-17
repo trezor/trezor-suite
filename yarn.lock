@@ -11469,6 +11469,7 @@ __metadata:
     "@suite-common/device": "workspace:*"
     "@suite-common/discreet-mode": "workspace:*"
     "@suite-common/earn-staking": "workspace:*"
+    "@suite-common/earn-staking-api": "workspace:*"
     "@suite-common/earn-staking-common": "workspace:*"
     "@suite-common/earn-staking-products": "workspace:*"
     "@suite-common/extra-dependencies": "workspace:*"

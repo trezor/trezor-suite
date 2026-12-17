@@ -142,14 +142,17 @@ export const mockTronStakingGoldenAccount = (
         index: 0,
     });
 
+    const { tronResources } = account.misc;
+
+    if (tronResources === undefined) {
+        throw new Error(`The ${operation} scenario account carries no Tron resources.`);
+    }
+
     return {
         ...account,
         misc: {
             ...account.misc,
-            tronResources: {
-                ...account.misc.tronResources,
-                ...MOCK_TRON_STAKING_GOLDEN_RESOURCES[operation],
-            },
+            tronResources: { ...tronResources, ...MOCK_TRON_STAKING_GOLDEN_RESOURCES[operation] },
         },
     };
 };
