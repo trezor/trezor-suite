@@ -13,7 +13,6 @@ import {
 } from '@suite-common/wallet-types';
 import type { CardanoOutput } from '@trezor/connect';
 import { getFirmwareVersion, getFirmwareVersionArray } from '@trezor/device-utils';
-import { datetimeToLocktime } from '@trezor/network-bitcoin-suite-common';
 import {
     Calldata,
     type ClearSigningCoverage,
@@ -35,6 +34,7 @@ import {
 } from '@trezor/network-module-suite-common-types';
 import { BigNumber, versionUtils } from '@trezor/utils';
 
+import { datetimeToLocktime } from './bitcoinUtils';
 import { getShortFingerprint, isCardanoTx } from './cardanoUtils';
 import {
     isApprovalFlowSupported as isApprovalSupported,

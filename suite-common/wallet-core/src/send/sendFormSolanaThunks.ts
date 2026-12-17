@@ -11,7 +11,6 @@ import {
     calculateTotal,
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
-    getAccountIdentity,
     getCryptoMaxAmountWithReserve,
     getExternalComposeOutput,
     subunitsToUnits,
@@ -19,7 +18,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
-import { solanaUtils } from '@trezor/blockchain-link-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import {
@@ -27,6 +25,7 @@ import {
     type PrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { SOL_COMPUTE_UNIT_LIMIT } from '@trezor/network-solana/constants';
+import { getTokenTransferInfo } from '@trezor/network-solana-suite-common';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -154,50 +153,6 @@ const calculate = (
     return payloadData;
 };
 
-const getTokenTransferInfo = async (
-    account: Account,
-    tokenInfo: TokenInfo | undefined,
-    descriptor: string | undefined,
-    serialized: boolean,
-) => {
-    if (!tokenInfo) {
-        return { success: true as const, payload: undefined };
-    }
-
-    const payload: Parameters<typeof TrezorConnect.solanaComposeTransaction>[0]['tokenTransfer'] = {
-        mint: tokenInfo.contract,
-        program: solanaUtils.tokenStandardToTokenProgramName(tokenInfo.standard),
-        decimals: tokenInfo.decimals,
-        accounts: tokenInfo.accounts ?? [],
-        recipientAccountOwner: null,
-        recipientTokenAccounts: [],
-    };
-
-    if (!descriptor || serialized) {
-        return { success: true as const, payload };
-    }
-
-    const recipientAccountInfo = await TrezorBlockchain.getAccountInfo({
-        descriptor,
-        coin: asCoinSymbol(account.symbol),
-        identity: getAccountIdentity(account),
-    });
-
-    if (!recipientAccountInfo.success) {
-        return recipientAccountInfo;
-    }
-
-    const recipientAccountOwner = recipientAccountInfo.payload.misc?.owner ?? null;
-    const recipientTokenAccounts =
-        recipientAccountInfo.payload.tokens?.find(t => t.contract === tokenInfo.contract)
-            ?.accounts ?? [];
-
-    return {
-        success: true as const,
-        payload: { ...payload, recipientAccountOwner, recipientTokenAccounts },
-    };
-};
-
 function assertIsSolanaAccount(
     account: Account,
 ): asserts account is Extract<Account, { networkType: 'solana' }> {
@@ -257,6 +212,8 @@ export const composeSolanaTransactionFeeLevelsThunk = createThunk<
         const toAddress = firstOutput.address || (tokenInfo ? '' : account.descriptor);
         const serializedTx = formState.transactionData;
         const tokenTransferInfo = await getTokenTransferInfo(
+            { getTrezorBlockchain: () => TrezorBlockchain },
+            account.symbol,
             account,
             tokenInfo,
             toAddress,

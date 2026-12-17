@@ -13,7 +13,6 @@ type EvmGas = {
     maxPriorityFeePerGas?: string;
 };
 
-export const FOREIGN_SIGNER = '0x0F6666bC699aec39b846E898473e9CAec5a6b821';
 type EvmTxParams = {
     confirmed?: boolean;
     type?: WalletAccountTransaction['type'];
@@ -57,10 +56,6 @@ export const evmTx = (
             maxPriorityFeePerGas: gas?.maxPriorityFeePerGas,
         },
     }) as unknown as WalletAccountTransaction;
-
-/** Confirmed outgoing EVM txs occupying nonces `0..count-1`. */
-export const confirmedNonces = (count: number): WalletAccountTransaction[] =>
-    Array.from({ length: count }, (_, i) => evmTx(i, { confirmed: true }));
 
 const ethLevel = (overrides: Partial<FeeInfo['levels'][number]>): FeeInfo['levels'][number] =>
     ({

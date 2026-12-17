@@ -732,12 +732,8 @@ export const signTransactionThunk = createThunk<
                 device,
                 paymentRequests,
             });
-        } catch (error) {
+        } catch {
             // Preserve prior inner-thunk rejection handling (toast + rejectWithValue(undefined)).
-            console.error(
-                `signTransactionThunk failed for ${selectedAccount.symbol}:`,
-                error instanceof Error ? error.message : 'Unknown error',
-            );
         }
 
         if (!result?.success) {

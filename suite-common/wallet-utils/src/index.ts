@@ -3,6 +3,7 @@ export * from './allowanceUtils';
 export * from './apyUtils';
 export * from './backendUtils';
 export * from './balanceUtils';
+export * from './bitcoinUtils';
 export * from './calculateChainedTransactionsFeeForRbf';
 export * from './cardanoUtils';
 export * from './csvParserUtils';
