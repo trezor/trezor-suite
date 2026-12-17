@@ -122,6 +122,19 @@ export const localRulesConfig = [
     },
     {
         files: [
+            `${allRoots.packages}/suite`,
+            allRoots.suite,
+            allRoots.suiteApp,
+            allRoots.suiteCommon,
+            allRoots.suiteNative,
+            allRoots.suiteNativeApp,
+        ].map(root => `${root}/**/*.{ts,tsx}`),
+        rules: {
+            'local-rules/no-selector-only-hooks': 'error',
+        },
+    },
+    {
+        files: [
             allRoots.networks,
             `${allRoots.packages}/suite`,
             allRoots.suite,
