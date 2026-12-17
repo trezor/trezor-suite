@@ -44,7 +44,7 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
                 maxWidth={400}
                 alignSelf="center"
                 alignItems="stretch"
-                data-testid="@trading/buy/form"
+                data-testid="@trading/form"
             >
                 <TradingEnvironmentWarning tradingEnvironment={tradeServerEnvironment} />
                 <FormCard>
