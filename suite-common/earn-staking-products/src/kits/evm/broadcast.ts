@@ -19,6 +19,8 @@ import {
     type StakingPushFailure,
     type StakingPushFailureResolution,
     pushStakingTransaction,
+    resolveKnownStakingTransaction,
+    toOwnStakingVin,
 } from '../pushStakingTransaction';
 import { getEvmSelectedFee, toEvmHistoryGasPrices } from './fee';
 import { type EvmKitBlockchainDep, parseEvmUnsignedTx } from './types';
@@ -65,15 +67,7 @@ const toEvmPendingTransaction = ({
             data: ensureHexPrefix(unsignedTx.data),
         },
         details: {
-            vin: [
-                {
-                    n: 0,
-                    addresses: [account.descriptor],
-                    isAddress: true,
-                    isOwn: true,
-                    isAccountOwned: true,
-                },
-            ],
+            vin: toOwnStakingVin(account.descriptor),
             vout: [{ value: unsignedTx.value, n: 0, addresses: [unsignedTx.to], isAddress: true }],
             size: 0,
             totalInput: '0',
@@ -107,13 +101,6 @@ const resolveEvmPushFailure =
         return { code: refusal.code };
     };
 
-// The transaction the account's history already holds under the hash of the signed bytes.
-const findKnownTransaction = (
-    transactions: readonly StakingTransaction[],
-    txid: string,
-): StakingTransaction | undefined =>
-    transactions.find(transaction => transaction.txid.toLowerCase() === txid);
-
 type IsEvmNonceOccupiedParams = {
     transactions: readonly StakingTransaction[];
     descriptor: string;
@@ -142,18 +129,10 @@ export const broadcastEvmTransaction = async (
     deps: EvmKitBlockchainDep,
 ): Promise<StakingBroadcastResult> => {
     const txid = getEvmTransactionHash(params.signedStep.serializedTx);
-    const knownTransaction = findKnownTransaction(params.transactions, txid);
+    const known = resolveKnownStakingTransaction({ transactions: params.transactions, txid });
 
-    // Mined, the chain rejected it: sending the bytes again cannot change that, signing again can,
-    // so the step drops the signature and is prepared again on the refreshed account.
-    if (knownTransaction?.type === 'failed') {
-        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.transactionFailed, {
-            isAccountStale: true,
-        });
-    }
-
-    if (knownTransaction !== undefined) {
-        return { txid, pendingTransaction: null };
+    if (known !== null) {
+        return known;
     }
 
     // The nonce the device signed is taken by another own transaction: the review is void, so the

@@ -1,9 +1,11 @@
 import {
+    STAKING_PRODUCT_ERROR_CODES,
     type StakingAccount,
     StakingAdapterError,
     type StakingBroadcastResult,
     type StakingPendingTransaction,
     type StakingProductErrorCode,
+    type StakingTransaction,
 } from '@suite-common/earn-staking-common';
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import { type StaticSessionId, asCoinSymbol } from '@trezor/connect-common';
@@ -59,6 +61,45 @@ const getResolvedTxid = (
 
     throw new StakingAdapterError(resolution.code, { isAccountStale: resolution.isAccountStale });
 };
+
+type ResolveKnownStakingTransactionParams = {
+    transactions: readonly StakingTransaction[];
+    txid: string;
+};
+
+/**
+ * The result of a broadcast whose transaction the account's history already holds under the txid
+ * of the signed bytes (hex, so the case is ignored), or null when it holds none. Mined and
+ * rejected by the chain, sending the bytes again cannot change that, signing again can, so the step
+ * drops the signature and is prepared again on the refreshed account.
+ */
+export const resolveKnownStakingTransaction = ({
+    transactions,
+    txid,
+}: ResolveKnownStakingTransactionParams): StakingBroadcastResult | null => {
+    const known = transactions.find(
+        transaction => transaction.txid.toLowerCase() === txid.toLowerCase(),
+    );
+
+    if (known === undefined) {
+        return null;
+    }
+
+    if (known.type === 'failed') {
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.transactionFailed, {
+            isAccountStale: true,
+        });
+    }
+
+    return { txid, pendingTransaction: null };
+};
+
+/** The one input a placeholder names: the account's own address. */
+export const toOwnStakingVin = (
+    descriptor: string,
+): NonNullable<StakingPendingTransaction['details']>['vin'] => [
+    { n: 0, addresses: [descriptor], isAddress: true, isOwn: true, isAccountOwned: true },
+];
 
 export const pushStakingTransaction = async (
     {

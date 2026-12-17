@@ -29,6 +29,7 @@
         "@trezor/network-solana": "workspace:*",
         "@trezor/network-solana-suite-common": "workspace:*",
         "@trezor/network-tron": "workspace:*",
+        "@trezor/network-tron-suite-common": "workspace:*",
         "@trezor/protobuf": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",

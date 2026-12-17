@@ -40,6 +40,9 @@
         {
             "path": "../../networks/tron/network-tron"
         },
+        {
+            "path": "../../networks/tron/network-tron-suite-common"
+        },
         { "path": "../../packages/protobuf" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
