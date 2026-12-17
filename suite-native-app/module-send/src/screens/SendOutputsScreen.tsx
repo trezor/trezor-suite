@@ -15,12 +15,12 @@ import {
     type StackProps,
 } from '@suite-native/navigation';
 import { ScreenPerformanceRoot } from '@suite-native/performance-metrics';
+import { SendOutputsScreenFooter } from '@suite-native/send';
 
 import { AccountBalanceScreenHeader } from '../components/AccountBalanceScreenHeader';
 import { SwitchCoinControlButton } from '../components/CoinControl/SwitchCoinControlButton';
 import { SendFeeSection } from '../components/SendFeeSection';
 import { SendOutputFields } from '../components/SendOutputFields';
-import { SendOutputsScreenFooter } from '../components/SendOutputsScreenFooter';
 import { useSendForm } from '../hooks/useSendForm';
 import { useShowDeviceDisconnectedAlert } from '../hooks/useShowDeviceDisconnectedAlert';
 import { useUtxoSelection } from '../hooks/useUtxoSelection';

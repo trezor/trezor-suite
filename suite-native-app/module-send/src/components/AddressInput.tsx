@@ -32,6 +32,11 @@ import {
     SendStackRoutes,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
+import {
+    AddressInfoMessage,
+    QrCodeBottomSheetIcon,
+    SendFormLabelEditable,
+} from '@suite-native/send';
 import { useServices } from '@trezor/dependency-injection';
 import {
     type AddressCorrectionType,
@@ -41,10 +46,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectGetState } from '@trezor/redux-utils';
 import { HELP_CENTER_EVM_ADDRESS_CHECKSUM, HELP_CENTER_SOLANA_HELP_URL } from '@trezor/urls';
 
-import { AddressInfoMessage } from './AddressInfoMessage';
 import { EnsResolutionMessage } from './EnsResolutionMessage';
-import { QrCodeBottomSheetIcon } from './QrCodeBottomSheetIcon';
-import { SendFormLabelEditable } from './SendFormLabelEditable';
 import { useAddressValidationAlerts } from '../hooks/useAddressValidationAlerts/useAddressValidationAlerts';
 import { useSolAssociatedTokenAddress } from '../hooks/useAddressValidationAlerts/useSolAssociatedTokenAddress';
 import { useResolvedAddress } from '../hooks/useResolvedAddress';
