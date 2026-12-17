@@ -4,6 +4,7 @@ import {
     formatEvidence,
     getTestKey,
     normalizeTitlePath,
+    parseTestKey,
 } from './actions';
 import { createQuarantineAction } from './api';
 import {
@@ -147,14 +148,14 @@ export async function unquarantinePassingTests(
         const testKey = extractKeyFromAction(action);
         if (!testKey) {
             logger.warn(
-                `Could not extract titlePath from action "${action.name}" (${action.actionId}), skipping.`,
+                `Could not extract spec and titlePath from action "${action.name}" (${action.actionId}), skipping.`,
             );
             logger.debug(`  matcher: ${JSON.stringify(action.matcher)}`);
             continue;
         }
 
-        // Human-readable label for logs/Slack: the key is always JSON.stringify of the titlePath array.
-        const testTitle = (JSON.parse(testKey) as string[]).join(' > ');
+        const { titlePath } = parseTestKey(testKey);
+        const testTitle = titlePath.join(' > ');
 
         // Look up the test signature from the pre-fetched explorer results.
         const test = testsByKey.get(testKey);
@@ -203,7 +204,7 @@ export async function unquarantinePassingTests(
                 kind: 'unquarantined',
                 projectId,
 
-                titlePath: JSON.parse(testKey) as string[],
+                titlePath,
                 signature: test.signature,
                 passes: stats.passes,
                 executions: stats.executions,

@@ -1,4 +1,4 @@
-import { extractKeyFromAction } from './actions';
+import { extractKeyFromAction, parseTestKey } from './actions';
 import { AUTO_QUARANTINE_PREFIX, PROJECTS } from './config';
 import { getAllQuarantineActions } from '../currentsApi/api';
 import type { Action } from '../currentsApi/types';
@@ -52,16 +52,11 @@ export async function listAllQuarantinedTests(projectNameFilter?: string): Promi
 
             const tests: QuarantinedTestEntry[] = actions.map((action: Action) => {
                 const testKey = extractKeyFromAction(action);
-                const name = testKey ? (JSON.parse(testKey) as string[]).join(' > ') : action.name;
-
-                // Try to extract spec from a dedicated spec condition in the matcher.
-                const specCond = action.matcher?.cond?.find(c => c.type === 'spec');
-                const spec =
-                    specCond && typeof specCond.value === 'string' ? specCond.value : undefined;
+                const test = testKey ? parseTestKey(testKey) : undefined;
 
                 return {
-                    name,
-                    spec,
+                    name: test ? test.titlePath.join(' > ') : action.name,
+                    spec: test?.spec,
                     isAutoQuarantine: action.name.startsWith(AUTO_QUARANTINE_PREFIX),
                 };
             });

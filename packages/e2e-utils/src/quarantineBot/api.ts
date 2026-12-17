@@ -1,4 +1,4 @@
-import { type computeStats, normalizeTitlePath } from './actions';
+import { type computeStats, getTestKey, normalizeTitlePath } from './actions';
 import {
     AUTO_QUARANTINE_PREFIX,
     EXPLORER_LOOKBACK_DAYS,
@@ -24,6 +24,7 @@ export async function getAutoQuarantineActions(projectId: string): Promise<Actio
  */
 function postQuarantineAction(
     projectId: string,
+    spec: string,
     titlePath: string[],
     description: string,
 ): Promise<Action> {
@@ -38,7 +39,11 @@ function postQuarantineAction(
         action: [{ op: 'quarantine' }],
         matcher: {
             op: 'AND',
-            cond: [{ type: 'titlePath', op: 'incAll', value: titlePath }],
+            cond: [
+                // The Currents fixture matches `file` against the OS path, with backslashes on Windows.
+                { type: 'file', op: 'in', value: [...new Set([spec, spec.replaceAll('/', '\\')])] },
+                { type: 'titlePath', op: 'incAll', value: titlePath },
+            ],
         },
         expiresAfter,
     });
@@ -62,7 +67,7 @@ export function createQuarantineAction(
         `Spec: ${test.spec}\n` +
         `Full title path: ${titlePath.join(' > ')}`;
 
-    return postQuarantineAction(projectId, titlePath, description);
+    return postQuarantineAction(projectId, test.spec, titlePath, description);
 }
 
 /**
@@ -80,7 +85,7 @@ export function createManualQuarantineAction(
         `Spec: ${spec}\n` +
         `Full title path: ${titlePath.join(' > ')}`;
 
-    return postQuarantineAction(projectId, titlePath, description);
+    return postQuarantineAction(projectId, spec, titlePath, description);
 }
 
 /**
@@ -121,7 +126,7 @@ export async function findSignaturesForTitleKeys(
 
         const beforeSize = found.size;
         for (const item of response.data.list) {
-            const key = JSON.stringify(normalizeTitlePath(item));
+            const key = getTestKey(item);
             if (titleKeys.has(key) && item.signature) {
                 found.set(key, item.signature);
             }
