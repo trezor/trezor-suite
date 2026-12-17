@@ -279,7 +279,7 @@ export const pushYieldActionReviewThunk = createThunk<
                     fee: precomposedTx.fee,
                     submittedAt: Date.now(),
                 },
-                receiptAmount: review.receiptAmount,
+                ...(review.type === 'deposit' && { receiptAmount: review.receiptAmount }),
             }),
         );
 

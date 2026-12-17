@@ -147,6 +147,7 @@ export const shouldUppercaseTokenSymbol = (token: Partial<Pick<TokenInfo, 'stand
 
 type GetReceivedTokenAmountParams = {
     networkSymbol: NetworkSymbol;
+    recipient: string;
     transaction: Pick<WalletAccountTransaction, 'tokens'>;
     token: { contract: string; decimals: number };
 };
@@ -159,14 +160,17 @@ type GetReceivedTokenAmountParams = {
  */
 export const getReceivedTokenAmount = ({
     networkSymbol,
+    recipient,
     transaction,
     token,
 }: GetReceivedTokenAmountParams): string | null => {
     const contract = getContractAddressForNetworkSymbol(networkSymbol, token.contract);
 
+    const recipientAddress = getContractAddressForNetworkSymbol(networkSymbol, recipient);
     const receivedTransfers = transaction.tokens.filter(
         transfer =>
             transfer.type === 'recv' &&
+            getContractAddressForNetworkSymbol(networkSymbol, transfer.to) === recipientAddress &&
             getContractAddressForNetworkSymbol(networkSymbol, transfer.contract) === contract,
     );
 

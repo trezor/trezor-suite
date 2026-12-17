@@ -113,7 +113,7 @@ describe('shouldUppercaseTokenSymbol', () => {
 
 describe('getReceivedTokenAmount', () => {
     const ethSymbol = asNetworkSymbol('eth');
-    const ACCOUNT_ADDRESS = '0x1111111111111111111111111111111111111111';
+    const ACCOUNT_ADDRESS = '0xAbCd111111111111111111111111111111111111';
     const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
     const USDC_ADDRESS = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
     // Blockbook reports EIP-55 mixed casing; the token is matched case-insensitively.
@@ -146,6 +146,7 @@ describe('getReceivedTokenAmount', () => {
 
     it('reads the amount from the incoming transfer of the token', () => {
         const amount = getReceivedTokenAmount({
+            recipient: ACCOUNT_ADDRESS,
             networkSymbol: ethSymbol,
             transaction: { tokens: [sentShares('95000000000000000000'), receivedUsdc('95123456')] },
             token,
@@ -154,10 +155,17 @@ describe('getReceivedTokenAmount', () => {
         expect(amount).toBe('95.123456');
     });
 
-    it('sums several incoming transfers of the token', () => {
+    it('sums only transfers to the recipient regardless of EVM address casing', () => {
         const amount = getReceivedTokenAmount({
+            recipient: ACCOUNT_ADDRESS,
             networkSymbol: ethSymbol,
-            transaction: { tokens: [receivedUsdc('1000000'), receivedUsdc('500000')] },
+            transaction: {
+                tokens: [
+                    receivedUsdc('1000000'),
+                    { ...receivedUsdc('500000'), to: ACCOUNT_ADDRESS.toLowerCase() },
+                    { ...receivedUsdc('250000'), to: VAULT_ADDRESS },
+                ],
+            },
             token,
         });
 
@@ -166,6 +174,7 @@ describe('getReceivedTokenAmount', () => {
 
     it('formats with the token decimals and without an exponent', () => {
         const amount = getReceivedTokenAmount({
+            recipient: ACCOUNT_ADDRESS,
             networkSymbol: ethSymbol,
             transaction: { tokens: [receivedUsdc('1')] },
             token: { contract: USDC_ADDRESS, decimals: 18 },
@@ -176,6 +185,7 @@ describe('getReceivedTokenAmount', () => {
 
     it('ignores outgoing transfers of the token', () => {
         const amount = getReceivedTokenAmount({
+            recipient: ACCOUNT_ADDRESS,
             networkSymbol: ethSymbol,
             transaction: { tokens: [{ ...receivedUsdc('1000000'), type: 'sent' }] },
             token,
@@ -186,6 +196,7 @@ describe('getReceivedTokenAmount', () => {
 
     it('is null when the transaction lists no transfer of the token', () => {
         const amount = getReceivedTokenAmount({
+            recipient: ACCOUNT_ADDRESS,
             networkSymbol: ethSymbol,
             transaction: { tokens: [sentShares('95000000000000000000')] },
             token,
@@ -196,6 +207,7 @@ describe('getReceivedTokenAmount', () => {
 
     it('is null when a transfer amount is not a number', () => {
         const amount = getReceivedTokenAmount({
+            recipient: ACCOUNT_ADDRESS,
             networkSymbol: ethSymbol,
             transaction: { tokens: [receivedUsdc('not-a-number')] },
             token,

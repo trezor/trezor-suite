@@ -118,6 +118,7 @@ export type YieldSessionState = {
     };
     result: {
         completedAmount: string;
+        /** Received token units. Empty when a redemption has no matching transfer. */
         completedReceiptAmount: string;
         completedRewards: YieldFlowCompleteRewardItem[];
         unwrappedAmount: string | null;
@@ -754,10 +755,7 @@ const yieldSlice = createSlice({
             action: PayloadAction<
                 YieldSessionActionPayload & {
                     amount: string;
-                    /**
-                     * The receipt amount the confirmed transaction credited. Without
-                     * it the estimate made before signing stays the completed value.
-                     */
+                    /** Shares credited by a deposit or assets credited by a redemption. */
                     receiptAmount?: string;
                 }
             >,
@@ -767,8 +765,16 @@ const yieldSlice = createSlice({
                     session.result.completedRewards = session.action.review.rewards;
                 } else {
                     session.result.completedAmount = action.payload.amount;
-                    session.result.completedReceiptAmount =
-                        action.payload.receiptAmount ?? session.action.pendingReceiptAmount;
+                    if (action.payload.flowType === 'withdraw') {
+                        // Only an asset-denominated withdrawal fixes its output before settlement.
+                        session.result.completedReceiptAmount =
+                            session.withdrawOperation === 'redeem'
+                                ? (action.payload.receiptAmount ?? '')
+                                : action.payload.amount;
+                    } else {
+                        session.result.completedReceiptAmount =
+                            action.payload.receiptAmount ?? session.action.pendingReceiptAmount;
+                    }
                 }
 
                 session.action.pendingTransaction = null;

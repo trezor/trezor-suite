@@ -29,14 +29,19 @@ const getYieldCompleteAmountValue = ({
             size="extraSmall"
         />
         <Box flexShrink={1}>
-            <YieldFormattedAmount
-                {...amount}
-                networkSymbol={accountSymbol}
-                variant="body-md-strong"
-                color="contentPrimary"
-                numberOfLines={numberOfLines}
-                textAlign="right"
-            />
+            {amount.value ? (
+                <YieldFormattedAmount
+                    {...amount}
+                    networkSymbol={accountSymbol}
+                    variant="body-md-strong"
+                    color="contentPrimary"
+                    adjustsFontSizeToFit={amount.isExactTokenAmount}
+                    numberOfLines={amount.isExactTokenAmount ? 1 : numberOfLines}
+                    textAlign="right"
+                />
+            ) : (
+                <Text variant="body-md-strong">—</Text>
+            )}
         </Box>
     </HStack>
 );

@@ -7,7 +7,6 @@ import {
     type YieldFlowResolvedData,
     type YieldWithdrawOperation,
     composeYieldWithdrawTransactionThunk,
-    getConvertedOutputTokenBalanceToInputTokenAmount,
     isYieldWithdrawFeeError,
     notifyEarnTransactionBroadcastThunk,
     transactionsActions,
@@ -157,17 +156,6 @@ export const submitYieldWithdrawThunk = createThunk<
                 }),
             );
 
-            const receiptAmount =
-                operation === 'redeem'
-                    ? getConvertedOutputTokenBalanceToInputTokenAmount({
-                          networkSymbol: account.symbol,
-                          token: flowData.token,
-                          outputToken: flowData.receiptToken,
-                          outputTokenBalance: amount,
-                          pricePerShareState: flowData.vault.state?.pricePerShareState,
-                      })
-                    : amount;
-
             dispatch(
                 yieldActions.setPendingTx({
                     ...sessionParams,
@@ -178,7 +166,6 @@ export const submitYieldWithdrawThunk = createThunk<
                         fee: result.fee,
                         submittedAt: Date.now(),
                     },
-                    receiptAmount,
                 }),
             );
         } catch (error) {
