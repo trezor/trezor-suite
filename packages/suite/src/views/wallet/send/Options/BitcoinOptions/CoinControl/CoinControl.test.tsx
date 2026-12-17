@@ -1,6 +1,6 @@
 import { type DefaultValues, useForm } from 'react-hook-form';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 
 import { initialMetadataState } from '@suite/metadata';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
@@ -11,11 +11,12 @@ import { type Account, type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type AccountUtxo, type PROTO } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
-import { ShieldCheckIcon } from '@trezor/icons';
+import { createBitcoinSuiteNetworkModule } from '@trezor/network-bitcoin-suite';
 import {
     type PrecomposedLevels,
     type WalletAccountTransaction,
 } from '@trezor/network-module-suite-common-types';
+import { type GetCoinControlPickerDep } from '@trezor/network-module-suite-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
@@ -24,11 +25,11 @@ import { SendContext } from '#src/hooks/wallet/useSendForm';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { type SendContextValues } from '#src/types/wallet/sendForm';
 
-import { UtxoSelectionList } from './UtxoSelectionList';
+import { CoinControl } from './CoinControl';
 import {
     type MockSuiteState,
     mockInitialAppState,
-} from '../../../../../../../../mocks/mockInitialAppState';
+} from '../../../../../../../mocks/mockInitialAppState';
 
 // The editable address label of every row measures itself with an observer jsdom lacks.
 global.ResizeObserver = class MockedResizeObserver {
@@ -82,19 +83,23 @@ const mockComposedLevels = (inputs: AccountUtxo[]): PrecomposedLevels => ({
 
 const composeRequest = mock<SendContextValues['composeTransaction']>();
 
-// The address label of every row goes through Suite Sync, nothing else is injected.
-type UtxoSelectionListTestDeps = WithServices<SuiteSyncDep>;
+// The address label of every row goes through Suite Sync; the picker comes from the Bitcoin module.
+type UtxoSelectionListTestDeps = WithServices<SuiteSyncDep & GetCoinControlPickerDep>;
+
+// Coin control needs none of the module's signing dependencies.
+const bitcoinModule = createBitcoinSuiteNetworkModule(
+    {} as Parameters<typeof createBitcoinSuiteNetworkModule>[0],
+);
 
 type HarnessProps = {
     account: Account;
     defaultValues: DefaultValues<FormState>;
     composedLevels?: PrecomposedLevels;
-    utxos?: AccountUtxo[];
 };
 
 // The real selection hook feeds the list the same way useSendForm does, so the rows and the
 // check-all state react to clicks exactly as in the send form.
-const Harness = ({ account, defaultValues, composedLevels, utxos }: HarnessProps) => {
+const Harness = ({ account, defaultValues, composedLevels }: HarnessProps) => {
     const methods = useForm<FormState>({ defaultValues });
     const utxoSelection = useUtxoSelection({
         ...methods,
@@ -107,19 +112,16 @@ const Harness = ({ account, defaultValues, composedLevels, utxos }: HarnessProps
         ...methods,
         account,
         network: getNetwork(account.symbol),
+        getDefaultValue: methods.getValues,
+        outputs: [],
+        isLoading: false,
         utxoSelection,
-    } as SendContextValues;
+    } as unknown as SendContextValues;
 
     return (
         <SendContext.Provider value={value}>
             <span data-testid="all-utxos-selected">{String(utxoSelection.allUtxosSelected)}</span>
-            <UtxoSelectionList
-                description="description"
-                heading="heading"
-                icon={ShieldCheckIcon}
-                utxos={utxos ?? account.utxo ?? []}
-                withHeader={false}
-            />
+            <CoinControl close={jest.fn()} />
         </SendContext.Provider>
     );
 };
@@ -137,17 +139,24 @@ const renderList = (props: HarnessProps, transactions: WalletAccountTransaction[
                 },
             },
         },
-        services: () => ({ suiteSync: mockSuiteSync() }),
+        services: () => ({
+            suiteSync: mockSuiteSync(),
+            getCoinControlPicker: () => bitcoinModule.coinControlPicker,
+        }),
     });
 
     return renderWithProviders(services, <Harness {...props} />);
 };
 
-const getCheckedStates = () =>
-    screen.getAllByRole('checkbox').map(checkbox => (checkbox as HTMLInputElement).checked);
+const getRowCheckboxes = () =>
+    screen
+        .getAllByTestId('@coin-control/utxo')
+        .map(row => within(row).getByRole<HTMLInputElement>('checkbox'));
+
+const getCheckedStates = () => getRowCheckboxes().map(checkbox => checkbox.checked);
 
 const clickCheckbox = (index: number) => {
-    const checkbox = screen.getAllByRole('checkbox')[index];
+    const checkbox = getRowCheckboxes()[index];
     if (checkbox === undefined) {
         throw new Error(`There is no checkbox at index ${index}.`);
     }
@@ -175,9 +184,8 @@ describe('UtxoSelectionList', () => {
         it('shows the transaction of the row, not the first transaction of the account', () => {
             renderList(
                 {
-                    account: mockAccount([UTXO_A0, UTXO_B]),
+                    account: mockAccount([UTXO_B]),
                     defaultValues: { isCoinControlEnabled: true, selectedUtxos: [] },
-                    utxos: [UTXO_B],
                 },
                 [TRANSACTION_A, TRANSACTION_B],
             );

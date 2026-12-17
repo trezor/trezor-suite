@@ -13,6 +13,7 @@ import {
     createNetworkModuleSuite,
 } from '@trezor/network-module-suite-types';
 
+import { CoinControlPicker } from './send/coinControl/CoinControlPicker';
 import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
 import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
 
@@ -33,5 +34,6 @@ export const createBitcoinSuiteNetworkModule = (
                 Sign: createBitcoinSignComponent({ bitcoinSign: createBitcoinSign(deps) }),
                 Verify: createBitcoinVerifyComponent({ bitcoinVerify: createBitcoinVerify(deps) }),
             },
+            coinControlPicker: CoinControlPicker,
         },
     );

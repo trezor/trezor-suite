@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import {
     WabiSabiProtocolErrorCode,
@@ -8,24 +9,25 @@ import {
 import { useTranslation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
 import { getUtxoOutpoint } from '@suite-common/wallet-utils';
-import { type AccountUtxo } from '@trezor/connect';
+import { type CoinControlUtxo } from '@trezor/network-module-suite-types';
 import { BigNumber } from '@trezor/utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface UseCoinjoinUnavailableUtxosProps {
     account: Account;
-    utxo: AccountUtxo;
+    utxo: CoinControlUtxo;
 }
 
-// used in UtxoSelection component
-// returns memoized message if AccountUtxo is not available for coinjoin
+// returns memoized message if the UTXO is not available for coinjoin
 export const useCoinjoinUnavailableUtxos = ({
     account,
     utxo,
 }: UseCoinjoinUnavailableUtxosProps) => {
-    const coinjoinAccount = useSelector(state => selectCoinjoinAccountByKey(state, account.key));
-    const coinjoinClient = useSelector(state => selectCoinjoinClient(state, account.key));
+    const coinjoinAccount = useSelector((state: Parameters<typeof selectCoinjoinAccountByKey>[0]) =>
+        selectCoinjoinAccountByKey(state, account.key),
+    );
+    const coinjoinClient = useSelector((state: Parameters<typeof selectCoinjoinClient>[0]) =>
+        selectCoinjoinClient(state, account.key),
+    );
 
     const { translationString } = useTranslation();
 

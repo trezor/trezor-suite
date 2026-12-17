@@ -3,6 +3,9 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../../suite-common/transaction-search"
+        },
+        {
             "path": "../../../../suite-common/wallet-types"
         },
         {
