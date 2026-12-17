@@ -75,6 +75,7 @@
             "path": "../../suite-native/navigation"
         },
         { "path": "../../suite-native/search" },
+        { "path": "../../suite-native/send" },
         { "path": "../../suite-native/settings" },
         { "path": "../../suite-native/storage" },
         {
@@ -111,7 +112,16 @@
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
         {
+            "path": "../../suite-common/wallet-utils"
+        },
+        {
             "path": "../../suite-native/test-utils-store"
+        },
+        {
+            "path": "../../suite-native/transaction-management"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/requirements" }
     ],

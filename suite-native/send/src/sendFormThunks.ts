@@ -25,6 +25,7 @@ import {
     selectSendFormDraftByKey,
     selectSendFormDrafts,
     sendFormActions,
+    setBitcoinAmountUnits,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey, type FormState } from '@suite-common/wallet-types';
@@ -150,9 +151,9 @@ export const cleanupSendFormThunk = createThunk<
     },
 );
 
-export type RemoveSendFormDraftsSupportingAmountUnitThunkState = AccountsRootState & SendRootState;
+type RemoveSendFormDraftsSupportingAmountUnitThunkState = AccountsRootState & SendRootState;
 
-export const removeSendFormDraftsSupportingAmountUnitThunk = createThunk<
+const removeSendFormDraftsSupportingAmountUnitThunk = createThunk<
     void,
     void,
     { state: RemoveSendFormDraftsSupportingAmountUnitThunkState }
@@ -171,6 +172,18 @@ export const removeSendFormDraftsSupportingAmountUnitThunk = createThunk<
         });
     },
 );
+
+export type SetBitcoinAmountUnitsNativeThunkState = AccountsRootState & SendRootState;
+
+export const setBitcoinAmountUnitsNativeThunk = createThunk<
+    void,
+    Parameters<typeof setBitcoinAmountUnits>[0],
+    { state: SetBitcoinAmountUnitsNativeThunkState }
+>(`${SEND_MODULE_PREFIX}/setBitcoinAmountUnitsNativeThunk`, (amountUnit, { dispatch }) => {
+    dispatch(setBitcoinAmountUnits(amountUnit));
+    // A draft holds its amounts in the unit they were typed in.
+    dispatch(removeSendFormDraftsSupportingAmountUnitThunk());
+});
 
 export type UpdateSelectedFeeLevelThunkState = SendRootState;
 
