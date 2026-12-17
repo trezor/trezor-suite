@@ -1,9 +1,11 @@
 import * as yup from 'yup';
 
 import { type TradingAmountLimitProps } from '../../types';
+import { cryptoInputToUnits } from '../../utils/cryptoInputUtils';
 import {
     type TradingAmountError,
     validateTradingAmountDecimals,
+    validateTradingAmountIsInteger,
     validateTradingAmountIsPositive,
     validateTradingCryptoAmountLimits,
     validateTradingFiatAmountLimits,
@@ -18,7 +20,6 @@ export type BuyFormValidationContext = {
     amountInCrypto: boolean;
     amountLimits: TradingAmountLimitProps | undefined;
     fiatDecimals: number;
-    fiatCurrencyLabel: string;
     cryptoDecimals: number;
     isAmountInSats: boolean;
 };
@@ -31,24 +32,20 @@ type AmountBlock = (
 const fiatAmountBlocks: AmountBlock[] = [
     validateTradingAmountIsPositive,
     (amount, { fiatDecimals }) => validateTradingAmountDecimals(amount, { decimals: fiatDecimals }),
-    (amount, { amountLimits, fiatDecimals, fiatCurrencyLabel }) =>
-        validateTradingFiatAmountLimits(amount, {
-            amountLimits,
-            decimals: fiatDecimals,
-            currency: fiatCurrencyLabel,
-        }),
+    (amount, { amountLimits }) => validateTradingFiatAmountLimits(amount, { amountLimits }),
 ];
 
 const cryptoAmountBlocks: AmountBlock[] = [
     validateTradingAmountIsPositive,
     (amount, { cryptoDecimals, isAmountInSats }) =>
-        validateTradingAmountDecimals(amount, { decimals: isAmountInSats ? 0 : cryptoDecimals }),
+        isAmountInSats
+            ? validateTradingAmountIsInteger(amount)
+            : validateTradingAmountDecimals(amount, { decimals: cryptoDecimals }),
     (amount, { amountLimits, cryptoDecimals, isAmountInSats }) =>
-        validateTradingCryptoAmountLimits(amount, {
-            amountLimits,
-            decimals: cryptoDecimals,
-            isInSats: isAmountInSats,
-        }),
+        validateTradingCryptoAmountLimits(
+            cryptoInputToUnits({ value: amount, isAmountInSats, decimals: cryptoDecimals }),
+            { amountLimits, decimals: cryptoDecimals },
+        ),
 ];
 
 // TODO: the block-to-Yup-test wiring is written inline. Replace it with a shared

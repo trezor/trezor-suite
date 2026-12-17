@@ -39,9 +39,10 @@ test.describe(
                     });
                     await expect(page.getByText('Receive account')).toBeVisible();
                     await tradingPage.inputs.fiatAmount.fill('1000000000');
-                    await expect(
-                        page.getByText(/Maximum is (5000000|5,000,000)(\.00)? EUR/),
-                    ).toBeVisible();
+                    await expect(tradingPage.inputs.youPayError).toHaveTranslation(
+                        'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
+                        { values: { maximum: '€5,000,000.00' } },
+                    );
                     await expect(tradingPage.buyBestOfferButton).toBeHidden();
                 });
 
@@ -51,7 +52,10 @@ test.describe(
                     });
                     await expect(page.getByText('Receive account')).toBeVisible();
                     await tradingPage.inputs.fiatAmount.fill('0.01');
-                    await expect(page.getByText('Minimum is 96.61 EUR')).toBeVisible();
+                    await expect(tradingPage.inputs.youPayError).toHaveTranslation(
+                        'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO',
+                        { values: { minimum: '€96.61' } },
+                    );
                     await expect(tradingPage.buyBestOfferButton).toBeHidden();
                 });
 
