@@ -36,6 +36,7 @@ export const validateTrezorOutputs = (
             { name: 'op_return_data', type: 'string' },
             { name: 'script_type', type: 'string' },
             { name: 'multisig', type: 'object' },
+            { name: 'payment_req_index', type: 'uint' },
         ]);
 
         if (
@@ -72,6 +73,39 @@ export const validateTrezorOutputs = (
     });
 
     return trezorOutputs;
+};
+
+/**
+ * SLIP-24: every output covered by a payment request carries its index in `payment_req_index`.
+ * The device requests a payment request only for an index it sees on an output.
+ */
+export const validatePaymentRequestIndexes = (
+    outputs: PROTO.TxOutputType[],
+    paymentRequests: PROTO.PaymentRequest[] = [],
+) => {
+    const usedIndexes = new Set(
+        outputs.flatMap(output =>
+            output.payment_req_index === undefined ? [] : [Number(output.payment_req_index)],
+        ),
+    );
+
+    usedIndexes.forEach(index => {
+        if (index >= paymentRequests.length) {
+            throw ERRORS.TypedError(
+                'Method_InvalidParameter',
+                `Output payment_req_index ${index} has no matching payment request`,
+            );
+        }
+    });
+
+    paymentRequests.forEach((_, index) => {
+        if (!usedIndexes.has(index)) {
+            throw ERRORS.TypedError(
+                'Method_InvalidParameter',
+                `Payment request ${index} is not referenced by any output payment_req_index`,
+            );
+        }
+    });
 };
 
 /** *****

@@ -400,6 +400,16 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
             signEnhancement.version = 2;
         }
 
+        const hasPaymentRequests = !!paymentRequests && paymentRequests.length > 0;
+
+        // The SLIP-24 payment request covers only external outputs (the trade deposit). Change
+        // outputs (address_n) stay outside it, so the device signs them as regular change.
+        const outputs = hasPaymentRequests
+            ? precomposedTransaction.outputs.map(output =>
+                  'address' in output ? { ...output, payment_req_index: 0 } : output,
+              )
+            : precomposedTransaction.outputs;
+
         const signPayload: Params<SignTransaction> = {
             device: {
                 path: device.path,
@@ -408,7 +418,7 @@ export const signBitcoinSendFormTransactionThunk = createThunk<
                 useEmptyPassphrase: device.useEmptyPassphrase,
             },
             inputs: precomposedTransaction.inputs,
-            outputs: precomposedTransaction.outputs,
+            outputs,
             account: {
                 addresses: selectedAccount.addresses,
                 transactions: refTxs,

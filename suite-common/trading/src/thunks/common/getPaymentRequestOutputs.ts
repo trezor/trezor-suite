@@ -1,10 +1,6 @@
 import { type PaymentRequestOutput } from 'invity-api';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import type { Network } from '@suite-common/wallet-config';
-import { type Account } from '@suite-common/wallet-types';
-import TrezorConnect from '@trezor/connect';
-import { asCoinSymbol } from '@trezor/connect-common';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import solana from '@trezor/network-solana/runtime';
 import { createThunk } from '@trezor/redux-utils';
@@ -15,25 +11,19 @@ import {
     formatSlip24AddressByNetwork,
     formatSlip24SendAmountByNetwork,
 } from '../../utils/signature/signatureUtils';
-import { getConnectErrorCause, toTradingError } from '../../utils/tradingErrorUtils';
-
-export type GetPaymentRequestOutputsThunkState = DeviceRootState;
+import { toTradingError } from '../../utils/tradingErrorUtils';
 
 export const getPaymentRequestOutputsThunk = createThunk<
     PaymentRequestOutput[],
     {
-        account: Account;
         network: Network;
         composedLevels: GeneralPrecomposedTransactionFinal;
         destinationTag?: string;
     },
-    { rejectValue: TradingError; state: GetPaymentRequestOutputsThunkState }
+    { rejectValue: TradingError }
 >(
     `${TRADING_THUNK_PREFIX}/getPaymentRequestOutputs`,
-    async (
-        { account, network, composedLevels, destinationTag },
-        { getState, rejectWithValue, fulfillWithValue },
-    ) => {
+    async ({ network, composedLevels, destinationTag }, { rejectWithValue, fulfillWithValue }) => {
         const outputs: PaymentRequestOutput[] = [];
 
         for (const output of composedLevels.outputs) {
@@ -70,42 +60,6 @@ export const getPaymentRequestOutputsThunk = createThunk<
                         address: sendAddress,
                         network,
                         destinationTag,
-                    }),
-                });
-            }
-
-            if ('address_n' in output && output.address_n) {
-                const device = selectSelectedDevice(getState());
-
-                if (!device) {
-                    return rejectWithValue({
-                        type: 'sign-tx-error',
-                        code: 'device-not-connected',
-                    });
-                }
-
-                const getAddress = await TrezorConnect.getAddress({
-                    device,
-                    path: output.address_n,
-                    coin: asCoinSymbol(account.symbol),
-                    unlockPath: account.unlockPath,
-                    showOnTrezor: false,
-                    keepSession: true,
-                });
-
-                if (!getAddress.success) {
-                    return rejectWithValue({
-                        type: 'sign-tx-error',
-                        code: 'payment-requests-failed',
-                        cause: getConnectErrorCause(getAddress.error),
-                    });
-                }
-
-                outputs.push({
-                    amount: formatSlip24SendAmountByNetwork({ value: output.amount, network }),
-                    address: formatSlip24AddressByNetwork({
-                        address: getAddress.payload.address,
-                        network,
                     }),
                 });
             }
