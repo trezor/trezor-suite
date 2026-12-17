@@ -36,8 +36,6 @@ export const UI_EVENTS = {
 
     /** Firmware download/flash progress update */
     FIRMWARE_PROGRESS: 'ui-event_firmware_progress',
-    /** Firmware operation is taking unexpectedly long */
-    FIRMWARE_PROGRESS_UNEXPECTED_DELAY: 'ui-event_firmware_progress_unexpected_delay',
     /** Firmware type changed (e.g. Universal ↔ Bitcoin-only) */
     FIRMWARE_TYPE_CHANGED: 'ui-event_firmware_type_changed',
     /** Waiting for device to reconnect during firmware installation */
@@ -173,11 +171,6 @@ export interface UiEventFirmwareProgress {
     };
 }
 
-export interface UiEventFirmwareProgressUnexpectedDelay {
-    type: typeof UI_EVENTS.FIRMWARE_PROGRESS_UNEXPECTED_DELAY;
-    payload?: never;
-}
-
 export interface UiEventFirmwareTypeChanged {
     type: typeof UI_EVENTS.FIRMWARE_TYPE_CHANGED;
     payload: {
@@ -223,7 +216,6 @@ export type UiEvent =
     | UiEventDiscoveryEntropyCheck
     | UiEventWalletCreationEntropyCheck
     | UiEventFirmwareProgress
-    | UiEventFirmwareProgressUnexpectedDelay
     | UiEventFirmwareTypeChanged
     | UiEventFirmwareException
     | UiEventFirmwareReconnect

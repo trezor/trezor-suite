@@ -1,11 +1,4 @@
-import {
-    isEqual,
-    isNewer,
-    isNewerOrEqual,
-    isVersionArray,
-    isWithinRange,
-    normalizeVersion,
-} from './versionUtils';
+import { isEqual, isNewer, isNewerOrEqual, isVersionArray, normalizeVersion } from './versionUtils';
 
 const fixture = [
     [[1, 0, 0], '1.0.0-beta'],
@@ -78,18 +71,6 @@ describe('versionUtils', () => {
         it('valid cases', () => {
             expect(isVersionArray([0, 1, 2])).toEqual(true);
             expect(isVersionArray([1, 2, 3])).toEqual(true);
-        });
-    });
-
-    describe(isWithinRange.name, () => {
-        it('returns true if version is within range (inclusive)', () => {
-            expect(isWithinRange([1, 0, 0], '1.0.0', '2.0.0')).toBe(true);
-            expect(isWithinRange('1.5.0', [1, 0, 0], '2.0.0')).toBe(true);
-            expect(isWithinRange('2.0.0', '1.0.0', [2, 0, 0])).toBe(true);
-        });
-        it('returns false if version is outside of range', () => {
-            expect(isWithinRange('0.9.9', '1.0.0', [2, 0, 0])).toBe(false);
-            expect(isWithinRange([2, 0, 1], '1.0.0', '2.0.0')).toBe(false);
         });
     });
 });
