@@ -1,7 +1,3 @@
-import { Alert } from 'react-native';
-
-import * as SplashScreen from 'expo-splash-screen';
-
 import { createMockDeps } from '@trezor/dependency-injection';
 
 import {
@@ -9,35 +5,29 @@ import {
     createAlertStorageLoadFailure,
 } from './createAlertStorageLoadFailure';
 
-jest.mock('expo-splash-screen', () => ({ hideAsync: jest.fn(() => Promise.resolve()) }));
-
-const pressAlertButton = (text: string) => {
-    const buttons = jest.mocked(Alert.alert).mock.calls[0]?.[2] ?? [];
+const pressAlertButton = (
+    showAlert: jest.MockedFunction<AlertStorageLoadFailureDeps['showAlert']>,
+    text: string,
+) => {
+    const buttons = showAlert.mock.calls[0]?.[2] ?? [];
 
     buttons.find(button => button.text === text)?.onPress?.();
 };
 
 describe('createAlertStorageLoadFailure', () => {
-    beforeEach(() => {
-        jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        jest.restoreAllMocks();
-        jest.clearAllMocks();
-    });
-
     it('hides the splash screen so the alert is visible', () => {
         const deps = createMockDeps<AlertStorageLoadFailureDeps>({
             clearStorage: null,
             reloadApp: null,
+            hideSplashScreen: () => Promise.resolve(),
+            showAlert: () => {},
         });
 
         createAlertStorageLoadFailure(deps)();
 
-        expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
-        expect(Alert.alert).toHaveBeenCalledTimes(1);
-        expect(Alert.alert).toHaveBeenCalledWith(
+        expect(deps.hideSplashScreen).toHaveBeenCalledTimes(1);
+        expect(deps.showAlert).toHaveBeenCalledTimes(1);
+        expect(deps.showAlert).toHaveBeenCalledWith(
             'Unable to load app data',
             expect.any(String),
             expect.any(Array),
@@ -48,10 +38,12 @@ describe('createAlertStorageLoadFailure', () => {
         const deps = createMockDeps<AlertStorageLoadFailureDeps>({
             clearStorage: null,
             reloadApp: () => {},
+            hideSplashScreen: () => Promise.resolve(),
+            showAlert: () => {},
         });
 
         createAlertStorageLoadFailure(deps)();
-        pressAlertButton('Restart app');
+        pressAlertButton(deps.showAlert, 'Restart app');
 
         expect(deps.reloadApp).toHaveBeenCalledTimes(1);
     });
@@ -65,10 +57,12 @@ describe('createAlertStorageLoadFailure', () => {
             reloadApp: () => {
                 callOrder.push('reloadApp');
             },
+            hideSplashScreen: () => Promise.resolve(),
+            showAlert: () => {},
         });
 
         createAlertStorageLoadFailure(deps)();
-        pressAlertButton('Clear app storage');
+        pressAlertButton(deps.showAlert, 'Clear app storage');
 
         expect(deps.clearStorage).toHaveBeenCalledWith({ mmkvInstance: null });
         expect(callOrder).toEqual(['clearStorage', 'reloadApp']);

@@ -5,8 +5,8 @@ export { createEnsureEncryptionKey } from './createEnsureEncryptionKey';
 export type { EnsureEncryptionKeyDep } from './createEnsureEncryptionKey';
 export { createMMKVStorage, injectGetMMKVStorage } from './mmkvStorage';
 export type { GetMMKVStorageDep, MMKVStorageDep, MMKVStorage } from './mmkvStorage';
-export { clearStorage } from './clearStorage';
-export type { ClearStorageDep } from './clearStorage';
+export { createClearStorage, injectClearStorage } from './createClearStorage';
+export type { ClearStorage, ClearStorageDep, ClearStorageDeps } from './createClearStorage';
 export * from './atomWithUnecryptedStorage';
 export * from './isDevUtilsEnabledAtom';
 
