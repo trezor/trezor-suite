@@ -14,6 +14,7 @@
         ".": "./src/index.ts"
     },
     "dependencies": {
+        "@suite-common/transaction-search": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@trezor/connect-common": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",

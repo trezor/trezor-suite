@@ -1,8 +1,10 @@
 import { type ReactNode, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
 
-import { selectAccountTransactions } from '@suite-common/wallet-core';
+import { type TransactionsRootState, selectAccountTransactions } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import {
     Column,
     IconCircle,
@@ -10,13 +12,14 @@ import {
     type IconComponent,
     Paragraph,
 } from '@trezor/components';
-import type { AccountUtxo } from '@trezor/connect';
+import {
+    type CoinControlPickerProps,
+    type CoinControlSelection,
+    type CoinControlUtxo,
+} from '@trezor/network-module-suite-types';
 import { typography } from '@trezor/theme';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-
-import { UtxoSelection } from './UtxoSelection/UtxoSelection';
+import { UtxoSelection } from './UtxoSelection';
 
 const Header = styled.header`
     align-items: center;
@@ -26,16 +29,25 @@ const Header = styled.header`
     margin: 6px 0 12px;
 `;
 
-interface UtxoSelectionListProps {
+type UtxoSelectionListProps = Pick<
+    CoinControlPickerProps,
+    'renderTransactionTimestamp' | 'renderUtxoAnonymity'
+> & {
+    account: Account;
+    selection: CoinControlSelection;
     description: ReactNode;
     heading: ReactNode;
     icon: IconComponent;
     iconIntent?: IconCircleIntent;
-    utxos: AccountUtxo[];
+    utxos: CoinControlUtxo[];
     withHeader: boolean;
-}
+};
 
 export const UtxoSelectionList = ({
+    account,
+    selection,
+    renderTransactionTimestamp,
+    renderUtxoAnonymity,
     description,
     heading,
     icon,
@@ -43,9 +55,9 @@ export const UtxoSelectionList = ({
     utxos,
     withHeader,
 }: UtxoSelectionListProps) => {
-    const { account } = useSendFormContext();
-
-    const accountTransactions = useSelector(state => selectAccountTransactions(state, account.key));
+    const accountTransactions = useSelector((state: TransactionsRootState) =>
+        selectAccountTransactions(state, account.key),
+    );
     const transactionsByTxid = useMemo(
         () =>
             new Map(
@@ -73,6 +85,10 @@ export const UtxoSelectionList = ({
                 {utxos.map(utxo => (
                     <UtxoSelection
                         key={`${utxo.txid}-${utxo.vout}`}
+                        account={account}
+                        selection={selection}
+                        renderTransactionTimestamp={renderTransactionTimestamp}
+                        renderUtxoAnonymity={renderUtxoAnonymity}
                         transaction={transactionsByTxid.get(utxo.txid)}
                         utxo={utxo}
                     />

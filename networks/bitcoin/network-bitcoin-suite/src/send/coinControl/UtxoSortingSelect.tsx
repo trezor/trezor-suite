@@ -4,8 +4,6 @@ import { Translation } from '@suite/intl';
 import { type UtxoSorting } from '@suite-common/wallet-types';
 import { Select } from '@trezor/components';
 
-import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-
 const sortingOptions: { value: UtxoSorting; label: ReactNode }[] = [
     { value: 'newestFirst', label: <Translation id="TR_NEWEST_FIRST" /> },
     { value: 'oldestFirst', label: <Translation id="TR_OLDEST_FIRST" /> },
@@ -13,11 +11,12 @@ const sortingOptions: { value: UtxoSorting; label: ReactNode }[] = [
     { value: 'largestFirst', label: <Translation id="TR_LARGEST_FIRST" /> },
 ];
 
-export const UtxoSortingSelect = () => {
-    const {
-        utxoSelection: { utxoSorting, selectUtxoSorting },
-    } = useSendFormContext();
+type UtxoSortingSelectProps = {
+    utxoSorting?: UtxoSorting;
+    selectUtxoSorting: (sorting: UtxoSorting) => void;
+};
 
+export const UtxoSortingSelect = ({ utxoSorting, selectUtxoSorting }: UtxoSortingSelectProps) => {
     const selectedOption = sortingOptions.find(option => option.value === utxoSorting);
 
     return (

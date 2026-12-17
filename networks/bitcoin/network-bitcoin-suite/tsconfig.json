@@ -5,15 +5,60 @@
         {
             "path": "../../../suite-common/sign-verify"
         },
+        {
+            "path": "../../../suite-common/suite-sync"
+        },
+        {
+            "path": "../../../suite-common/suite-sync-storage"
+        },
+        {
+            "path": "../../../suite-common/suite-utils"
+        },
+        {
+            "path": "../../../suite-common/transaction-search"
+        },
+        {
+            "path": "../../../suite-common/wallet-config"
+        },
+        {
+            "path": "../../../suite-common/wallet-core"
+        },
+        {
+            "path": "../../../suite-common/wallet-types"
+        },
+        {
+            "path": "../../../suite-common/wallet-utils"
+        },
+        { "path": "../../../suite/address" },
+        { "path": "../../../suite/amount" },
+        { "path": "../../../suite/coinjoin" },
         { "path": "../../../suite/intl" },
+        { "path": "../../../suite/labeling" },
+        { "path": "../../../suite/metadata" },
+        { "path": "../../../suite/modal" },
         { "path": "../../../suite/sign-verify" },
+        {
+            "path": "../../../packages/components"
+        },
+        {
+            "path": "../../../packages/dependency-injection"
+        },
+        { "path": "../../../packages/icons" },
         {
             "path": "../network-bitcoin-suite-common"
         },
         { "path": "../network-bitcoin-types" },
         {
+            "path": "../../network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../network-module/suite/suite-types"
         },
+        {
+            "path": "../../../packages/redux-utils"
+        },
+        { "path": "../../../packages/theme" },
+        { "path": "../../../packages/utils" },
         { "path": "../../../packages/zod" }
     ]
 }
