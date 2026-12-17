@@ -20,7 +20,7 @@ import { asGetter, createMockDeps, mock } from '@trezor/dependency-injection';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type ReduxStoreWithThunk } from '@trezor/redux-utils';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
-import { type Ok, ok } from '@trezor/type-utils';
+import { type Ok, err, ok } from '@trezor/type-utils';
 
 import { createTradingTestStore } from './test-utils/tradingTestUtils';
 import {
@@ -109,8 +109,8 @@ type MockThunkAction<TPayload> = {
 
 const mockEnhanceTransactionResult =
     mock<() => MockThunkAction<GeneralPrecomposedTransactionFinal | SendFormError>>();
-const mockSignTransactionResult =
-    mock<() => MockThunkAction<{ serializedTx: string } | SendFormError>>();
+const mockSignSendFormTransaction =
+    mock<SignAndPushSendFormTransactionThunkDeps['services']['signSendFormTransaction']>();
 const mockPushTransactionResult =
     mock<() => MockThunkAction<Ok<{ txid: string }> | SendFormError>>();
 
@@ -122,7 +122,6 @@ jest.mock('@suite-common/wallet-core', () => {
         selectIsMevProtectionEnabled: () => false,
         enhancePrecomposedTransactionThunk: () => () =>
             Promise.resolve(mockEnhanceTransactionResult()),
-        signTransactionThunk: () => () => Promise.resolve(mockSignTransactionResult()),
         pushSendFormTransactionThunk: () => () => Promise.resolve(mockPushTransactionResult()),
         composeAllowanceTransactionThunk: () => () =>
             Promise.resolve({
@@ -549,7 +548,8 @@ describe('signAndPushSendFormTransactionThunk', () => {
                 analytics: mockNativeAnalytics(),
                 networks: createMockDeps<
                     SignAndPushSendFormTransactionThunkDeps['services']['networks']
-                >({ getAccountSyncInterval: null, signTransaction: null }),
+                >({ getAccountSyncInterval: null }),
+                signSendFormTransaction: mockSignSendFormTransaction,
                 getDebugSettings: asGetter(() => ({})),
                 getIsWindowVisible: asGetter(() => true),
                 getTradedAccountKeys: asGetter(() => []),
@@ -569,7 +569,7 @@ describe('signAndPushSendFormTransactionThunk', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockEnhanceTransactionResult.mockReturnValue(fulfilledAction(mockPrecomposedLevels.normal));
-        mockSignTransactionResult.mockReturnValue(fulfilledAction({ serializedTx: 'signed' }));
+        mockSignSendFormTransaction.mockResolvedValue(ok({ serializedTx: 'signed' }));
         mockPushTransactionResult.mockReturnValue(fulfilledAction(ok({ txid: 'txid' })));
     });
 
@@ -588,8 +588,8 @@ describe('signAndPushSendFormTransactionThunk', () => {
         [
             'sign',
             () =>
-                mockSignTransactionResult.mockReturnValue(
-                    rejectedAction({
+                mockSignSendFormTransaction.mockResolvedValue(
+                    err({
                         error: 'sign-transaction-failed',
                         errorCode: 'Device_Disconnected',
                         message: 'Device disconnected',
@@ -626,7 +626,7 @@ describe('signAndPushSendFormTransactionThunk', () => {
     });
 
     it('keeps the thrown message when signing rejects without a typed error', async () => {
-        mockSignTransactionResult.mockReturnValue(rejectedAction(undefined, 'Unexpected failure'));
+        mockSignSendFormTransaction.mockRejectedValue(new Error('Unexpected failure'));
 
         const result = await signAndPush();
 

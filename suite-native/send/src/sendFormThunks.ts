@@ -1,5 +1,3 @@
-import { isRejected } from '@reduxjs/toolkit';
-
 import { getTransactionCreatedEventPayload, events as sharedEvents } from '@suite-common/analytics';
 import { type DeviceRootState, deviceActions, selectDevicePath } from '@suite-common/device';
 import {
@@ -15,8 +13,7 @@ import {
     type PushSendFormTransactionThunkState,
     type PushTransactionError,
     type SendRootState,
-    type SignTransactionThunkDeps,
-    type SignTransactionThunkState,
+    type SignSendFormTransactionDep,
     type SignTransactionTimeoutError,
     enhancePrecomposedTransactionThunk,
     pushSendFormTransactionThunk,
@@ -25,7 +22,6 @@ import {
     selectSendFormDraftByKey,
     selectSendFormDrafts,
     sendFormActions,
-    signTransactionThunk,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
@@ -51,11 +47,10 @@ import { SEND_MODULE_PREFIX } from './constants';
 
 export type SignTransactionNativeThunkState = AccountsRootState &
     SendRootState &
-    EnhancePrecomposedTransactionThunkState &
-    SignTransactionThunkState;
+    EnhancePrecomposedTransactionThunkState;
 
 export type SignTransactionNativeThunkDeps = EnhancePrecomposedTransactionThunkDeps &
-    SignTransactionThunkDeps;
+    WithServices<SignSendFormTransactionDep>;
 
 export const signTransactionNativeThunk = createThunk<
     BlockbookTransaction | undefined,
@@ -76,7 +71,7 @@ export const signTransactionNativeThunk = createThunk<
     `${SEND_MODULE_PREFIX}/signTransactionNativeThunk`,
     async (
         { accountKey, tokenContract, feeLevel, formState: providedFormState },
-        { dispatch, rejectWithValue, fulfillWithValue, getState },
+        { dispatch, rejectWithValue, fulfillWithValue, getState, extra },
     ) => {
         const account = selectAccountByKey(getState(), accountKey);
         const formState =
@@ -103,13 +98,11 @@ export const signTransactionNativeThunk = createThunk<
                 message: 'Unable to precompose transaction for signing.',
             });
         const deviceAccessResponse = await requestPrioritizedDeviceAccess(() =>
-            dispatch(
-                signTransactionThunk({
-                    formState,
-                    precomposedTransaction,
-                    selectedAccount: account,
-                }),
-            ),
+            extra.services.signSendFormTransaction({
+                formState,
+                precomposedTransaction,
+                selectedAccount: account,
+            }),
         );
 
         if (!deviceAccessResponse.success) {
@@ -121,8 +114,8 @@ export const signTransactionNativeThunk = createThunk<
 
         const signTransactionResponse = deviceAccessResponse.payload;
 
-        if (isRejected(signTransactionResponse)) {
-            return rejectWithValue(signTransactionResponse.payload);
+        if (!signTransactionResponse.success) {
+            return rejectWithValue(signTransactionResponse.error);
         }
 
         return fulfillWithValue(signTransactionResponse.payload.signedTx);

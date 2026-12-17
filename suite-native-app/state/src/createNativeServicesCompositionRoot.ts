@@ -6,6 +6,7 @@ import * as Device from 'expo-device';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
+import { selectSelectedDevice } from '@suite-common/device';
 import { createStakingCompositionRoot } from '@suite-common/earn-staking';
 import {
     createStakingProductsCompositionRoot,
@@ -17,7 +18,9 @@ import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import { tradeApi } from '@suite-common/trading';
+import { createSignSendFormTransaction, sendFormActions } from '@suite-common/wallet-core';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -29,6 +32,7 @@ import { createNativeReadDevicePresenceSignals } from '@suite-native/regions';
 import { reportSecurityCheck } from '@suite-native/sentry';
 import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/storage';
 import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
+import { transactionManagementActions } from '@suite-native/transaction-management';
 import { createSuiteNativeNetworksCompositionRoot } from '@suite-native-app/networks';
 import { createSuiteSyncNativeCompositionRoot } from '@suite-native-app/suite-sync';
 import { type ConnectSettings, type GetTrezorConnectPrivilegedDep, initLog } from '@trezor/connect';
@@ -128,6 +132,27 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
     return {
         networks,
         getSignVerify,
+        signSendFormTransaction: createSignSendFormTransaction({
+            networks,
+            getSelectedDevice: toGetter(deps.getState, selectSelectedDevice),
+            storeSignedTransaction: params => {
+                deps.dispatch(sendFormActions.storeSignedTransaction(params));
+            },
+            notifySignError: error => {
+                deps.dispatch(
+                    notificationsActions.addToast({
+                        type: 'sign-tx-error',
+                        error,
+                    }),
+                );
+            },
+            onSignStart: () => {
+                deps.dispatch(transactionManagementActions.setSendFormError(null));
+            },
+            onSignError: error => {
+                deps.dispatch(transactionManagementActions.setSendFormError(error ?? null));
+            },
+        }),
         staking,
         queryClient,
         suiteSync,

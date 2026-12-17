@@ -87,8 +87,8 @@ const dispatchCancel = () => {
                 SignAndPushEvmCancelTransactionThunkDeps['services']['networks']
             >({
                 getAccountSyncInterval: null,
-                signTransaction: null,
             }),
+            signSendFormTransaction: jest.fn(),
             getDebugSettings: asGetter(() => ({})),
             getIsWindowVisible: asGetter(() => true),
             getTradedAccountKeys: asGetter(() => []),

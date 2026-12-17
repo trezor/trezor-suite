@@ -8,7 +8,6 @@ import {
     composeSendFormTransactionFeeLevelsThunk,
     prepareSendFormReducer as prepareCommonSendFormReducer,
     pushSendFormTransactionThunk,
-    signTransactionThunk,
 } from '@suite-common/wallet-core';
 import type {
     GeneralPrecomposedLevels,
@@ -52,6 +51,12 @@ const sendFormSlice = createSliceWithExtraDeps({
         ) => {
             state.feeLevels = payload.feeLevels;
         },
+        setSendFormError: (
+            state: NativeSendState,
+            { payload }: PayloadAction<SendFormError | null>,
+        ) => {
+            state.error = payload;
+        },
     },
     extraReducers: (builder, extra: SendFormReducerDeps) => {
         const commonSendFormReducer = prepareCommonSendFormReducer(extra);
@@ -59,7 +64,6 @@ const sendFormSlice = createSliceWithExtraDeps({
             .addMatcher(
                 isAnyOf(
                     composeSendFormTransactionFeeLevelsThunk.pending,
-                    signTransactionThunk.pending,
                     pushSendFormTransactionThunk.pending,
                 ),
                 state => {
@@ -69,7 +73,6 @@ const sendFormSlice = createSliceWithExtraDeps({
             .addMatcher(
                 isAnyOf(
                     composeSendFormTransactionFeeLevelsThunk.rejected,
-                    signTransactionThunk.rejected,
                     pushSendFormTransactionThunk.rejected,
                 ),
                 (state, { payload: error }) => {

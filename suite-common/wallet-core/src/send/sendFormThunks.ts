@@ -2,7 +2,6 @@ import { G } from '@mobily/ts-belt';
 import { isRejected } from '@reduxjs/toolkit';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type SignTransactionDep } from '@suite-common/networks';
 import { type OnModalCancelDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -30,8 +29,7 @@ import {
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
-import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
-import TrezorConnect, { type PROTO } from '@trezor/connect';
+import TrezorConnect from '@trezor/connect';
 import {
     type DefinitionsChannel,
     asCoinSymbol,
@@ -51,15 +49,11 @@ import {
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
-    type PrecomposedTransactionFinal,
     type PrecomposedTransactionFinalBumpFeeRbf,
     type PrecomposedTransactionFinalCancelRbf,
-    type PrecomposedTransactionFinalCardano,
-    type SignTransactionError,
-    type SignTransactionResult,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { type ActionsFromAsyncThunk, type WithServices, createThunk } from '@trezor/redux-utils';
+import { type ActionsFromAsyncThunk, createThunk } from '@trezor/redux-utils';
 import { type Ok, err, exhaustive } from '@trezor/type-utils';
 import { BigNumber, cloneObject, typedObjectEntries } from '@trezor/utils';
 
@@ -86,7 +80,6 @@ import {
     type ComposeFeeLevelsError,
     type EnhanceTransactionError,
     type PushTransactionError,
-    type SignTransactionTimeoutError,
 } from './sendFormTypes';
 import { accountsActions } from '../accounts/accountsActions';
 import { type AccountsRootState } from '../accounts/accountsReducer';
@@ -687,98 +680,6 @@ export const pushSendFormRawTransactionThunk = createThunk<
 
             return rejectWithValue(sentTx.error.message);
         }
-    },
-);
-
-type SignTransactionThunkParams = {
-    formState: FormState;
-    precomposedTransaction: PrecomposedTransactionFinal | PrecomposedTransactionFinalCardano;
-    selectedAccount: Account;
-    paymentRequests?: PROTO.PaymentRequest[];
-};
-
-export type SignTransactionThunkState = DeviceRootState;
-
-export type SignTransactionThunkDeps = WithServices<{ networks: SignTransactionDep }>;
-
-export const signTransactionThunk = createThunk<
-    { serializedTx: string; signedTx?: BlockbookTransaction },
-    SignTransactionThunkParams,
-    {
-        rejectValue: SignTransactionError | SignTransactionTimeoutError | undefined;
-        state: SignTransactionThunkState;
-        extra: SignTransactionThunkDeps;
-    }
->(
-    `${SEND_MODULE_PREFIX}/signTransactionThunk`,
-    async (
-        { formState, precomposedTransaction, selectedAccount, paymentRequests },
-        { dispatch, rejectWithValue, getState, extra },
-    ) => {
-        const device = selectSelectedDevice(getState());
-
-        if (!device || precomposedTransaction?.type !== 'final')
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Invalid input data.',
-            });
-
-        let result: SignTransactionResult | undefined;
-        try {
-            result = await extra.services.networks.signTransaction(selectedAccount.symbol, {
-                formState,
-                precomposedTransaction,
-                selectedAccount,
-                device,
-                paymentRequests,
-            });
-        } catch {
-            // Preserve prior inner-thunk rejection handling (toast + rejectWithValue(undefined)).
-        }
-
-        if (!result?.success) {
-            // catch manual error from TransactionReviewModal
-            const message = result?.error.message ?? 'unknown-error';
-            if (message === 'tx-timeout') {
-                return rejectWithValue({
-                    error: 'sign-transaction-timeout',
-                    message: 'Signing process timed out.',
-                });
-            }
-
-            if (message === 'tx-cancelled') {
-                return rejectWithValue({
-                    error: 'sign-transaction-failed',
-                    errorCode: 'Method_Cancel',
-                    message: 'User canceled the signing process.',
-                });
-            }
-
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: message,
-                }),
-            );
-
-            return rejectWithValue(result?.error);
-        }
-
-        const { serializedTx, signedTransaction: signedTx } = result.payload;
-
-        if (serializedTx)
-            // store serializedTx in reducer (TrezorBlockchain.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
-            dispatch(
-                sendFormActions.storeSignedTransaction({
-                    serializedTx: {
-                        tx: serializedTx,
-                        symbol: selectedAccount.symbol,
-                    },
-                    signedTx,
-                }),
-            );
-
-        return { serializedTx, signedTx };
     },
 );
 

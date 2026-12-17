@@ -21,7 +21,7 @@ import {
 } from '@suite-common/connect-init';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
-import { selectDeviceByStaticSessionId } from '@suite-common/device';
+import { selectDeviceByStaticSessionId, selectSelectedDevice } from '@suite-common/device';
 import {
     createStakingCompositionRoot,
     createStakingDeviceAccess,
@@ -44,8 +44,10 @@ import {
 } from '@suite-common/suite-sync';
 import { type GetBinFilesBaseUrlDep, type ReloadAppDep } from '@suite-common/suite-types';
 import { type ThpHostNameDep, selectThpCredentials } from '@suite-common/thp';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import { selectTradedAccountKeys, tradeApi } from '@suite-common/trading';
 import {
+    createSignSendFormTransaction,
     createTransactionRetriever,
     fetchAllTransactionsForAccountThunk,
     fetchTransactionsPageThunk,
@@ -54,6 +56,7 @@ import {
     selectAccountsByDeviceState,
     selectAccountsTransactions,
     selectWalletSettings,
+    sendFormActions,
 } from '@suite-common/wallet-core';
 import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
@@ -195,6 +198,21 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         desktopApi: deps.desktopApi,
         networks,
         getSignVerify,
+        signSendFormTransaction: createSignSendFormTransaction({
+            networks,
+            getSelectedDevice: toGetter(deps.getState, selectSelectedDevice),
+            storeSignedTransaction: params => {
+                deps.dispatch(sendFormActions.storeSignedTransaction(params));
+            },
+            notifySignError: error => {
+                deps.dispatch(
+                    notificationsActions.addToast({
+                        type: 'sign-tx-error',
+                        error,
+                    }),
+                );
+            },
+        }),
         staking,
         queryClient,
         suiteSync,

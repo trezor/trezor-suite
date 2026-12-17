@@ -83,7 +83,13 @@ it.each(
         });
         const { result } = await renderHookWithStoreProvider(
             () => useYieldApprovalReview({ flowData, flowKey: 'local-flow', transactionType }),
-            { services: { ...analyticsServices, store: { ...store, dispatch } } },
+            {
+                services: {
+                    ...analyticsServices,
+                    signSendFormTransaction: jest.fn(),
+                    store: { ...store, dispatch },
+                },
+            },
         );
         await act(() => result.current.submitApproval());
         expect(mockPush).toHaveBeenCalledWith({

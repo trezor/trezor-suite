@@ -11,11 +11,11 @@ import {
     type YieldRootState,
     formDraftActions,
     handleYieldApproveSuccessTxidThunk,
+    injectSignSendFormTransaction,
     pushSendFormTransactionThunk,
     selectIsMevProtectionEnabled,
     selectYieldSession,
     sendFormActions,
-    signTransactionThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type AllowanceLimitType, type AllowanceTransactionType } from '@suite-common/wallet-types';
@@ -72,7 +72,11 @@ export const useYieldApprovalReview = ({
     transactionType,
 }: UseYieldApprovalReviewParams): UseYieldApprovalReviewResult => {
     const navigation = useNavigation<NavigationProps>();
-    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
+    const { analytics, dispatch, signSendFormTransaction } = useServices(
+        injectNativeAnalytics,
+        injectDispatch,
+        injectSignSendFormTransaction,
+    );
     const reviewAlertType = transactionType === 'revoke' ? 'yield-revoke' : 'yield-approval';
     const handleReviewError = useHandleEarnReviewError(reviewAlertType, navigation);
     const reportApprovalReviewEvent = useCallback(
@@ -159,13 +163,11 @@ export const useYieldApprovalReview = ({
         setIsSigningApproval(true);
 
         const deviceAccessResponse = await requestPrioritizedDeviceAccess(() =>
-            dispatch(
-                signTransactionThunk({
-                    formState,
-                    precomposedTransaction,
-                    selectedAccount: flowData.account,
-                }),
-            ),
+            signSendFormTransaction({
+                formState,
+                precomposedTransaction,
+                selectedAccount: flowData.account,
+            }),
         );
 
         if (!deviceAccessResponse.success) {
@@ -181,11 +183,11 @@ export const useYieldApprovalReview = ({
 
         const signTransactionResponse = deviceAccessResponse.payload;
 
-        if (isRejected(signTransactionResponse)) {
+        if (!signTransactionResponse.success) {
             setIsSigningApproval(false);
 
             if (
-                isUserCancelledSignError(signTransactionResponse.payload) ||
+                isUserCancelledSignError(signTransactionResponse.error) ||
                 wasReviewCancelledByUser()
             ) {
                 analytics.report({
@@ -202,7 +204,7 @@ export const useYieldApprovalReview = ({
             }
 
             reportApprovalReviewEvent({ errorMessage: 'submit-failed' });
-            handleReviewError(signTransactionResponse.payload);
+            handleReviewError(signTransactionResponse.error);
 
             return 'failed';
         }
@@ -212,13 +214,13 @@ export const useYieldApprovalReview = ({
         return 'signed';
     }, [
         analytics,
-        dispatch,
         flowData.account,
         handleReviewError,
         isApprovalSigned,
         isSigningApproval,
         reportApprovalReviewEvent,
         reviewTransaction,
+        signSendFormTransaction,
         wasReviewCancelledByUser,
     ]);
 

@@ -1,19 +1,13 @@
-import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { notificationsActions } from '@suite-common/toast-notifications';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asGetter, createMockDeps } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { err } from '@trezor/type-utils';
 
 import {
-    type SignTransactionThunkDeps,
-    type SignTransactionThunkState,
-    signTransactionThunk,
-} from './sendFormThunks';
-
-jest.mock('@suite-common/device', () => ({
-    ...jest.requireActual('@suite-common/device'),
-    selectSelectedDevice: () => ({ path: 'test-device' }),
-}));
+    type SignSendFormTransactionDeps,
+    createSignSendFormTransaction,
+} from './createSignSendFormTransaction';
 
 const createSignParams = () => ({
     selectedAccount: mockWalletAccount({
@@ -41,58 +35,60 @@ const createSignParams = () => ({
 });
 
 it('preserves a machine-readable cancellation code when translating the app cancellation marker', async () => {
-    const { store } = createTestCompositionRoot<
-        SignTransactionThunkDeps,
-        SignTransactionThunkState
-    >({
-        preloadedState: {},
-        services: () => ({
-            networks: {
-                signTransaction: () =>
-                    Promise.resolve(
-                        err({
-                            error: 'sign-transaction-failed',
-                            errorCode: 'Method_Cancel',
-                            message: 'tx-cancelled',
-                        }),
-                    ),
-            },
-        }),
-    }).services;
+    const deps = createMockDeps<SignSendFormTransactionDeps>({
+        getSelectedDevice: asGetter(() => mockSuiteDevice()),
+        networks: {
+            signTransaction: () =>
+                Promise.resolve(
+                    err({
+                        error: 'sign-transaction-failed',
+                        errorCode: 'Method_Cancel',
+                        message: 'tx-cancelled',
+                    }),
+                ),
+        },
+        notifySignError: jest.fn(),
+        storeSignedTransaction: jest.fn(),
+        onSignStart: jest.fn(),
+        onSignError: jest.fn(),
+    });
+    const signSendFormTransaction = createSignSendFormTransaction(deps);
 
-    await expect(
-        store.dispatch(signTransactionThunk(createSignParams())).unwrap(),
-    ).rejects.toMatchObject({
+    const result = await signSendFormTransaction(createSignParams());
+
+    expect(result).toEqual(
+        err({
+            error: 'sign-transaction-failed',
+            errorCode: 'Method_Cancel',
+            message: 'User canceled the signing process.',
+        }),
+    );
+    expect(deps.notifySignError).not.toHaveBeenCalled();
+    expect(deps.onSignStart).toHaveBeenCalledTimes(1);
+    expect(deps.onSignError).toHaveBeenCalledWith({
         error: 'sign-transaction-failed',
         errorCode: 'Method_Cancel',
+        message: 'User canceled the signing process.',
     });
 });
 
-it('dispatches a sign-tx-error toast and rejects via rejectWithValue when signTransaction throws', async () => {
-    const { store } = createTestCompositionRoot<
-        SignTransactionThunkDeps,
-        SignTransactionThunkState
-    >({
-        preloadedState: {},
-        services: () => ({
-            networks: {
-                signTransaction: () => Promise.reject(new Error('No gas price provided')),
-            },
-        }),
-    }).services;
+it('notifies sign-tx-error and returns undefined error when signTransaction throws', async () => {
+    const deps = createMockDeps<SignSendFormTransactionDeps>({
+        getSelectedDevice: asGetter(() => mockSuiteDevice()),
+        networks: {
+            signTransaction: () => Promise.reject(new Error('No gas price provided')),
+        },
+        notifySignError: jest.fn(),
+        storeSignedTransaction: jest.fn(),
+        onSignStart: jest.fn(),
+        onSignError: jest.fn(),
+    });
+    const signSendFormTransaction = createSignSendFormTransaction(deps);
 
-    const result = await store.dispatch(signTransactionThunk(createSignParams()));
+    const result = await signSendFormTransaction(createSignParams());
 
-    expect(result.meta.requestStatus).toBe('rejected');
-    expect(result.payload).toBeUndefined();
-    expect('error' in result ? result.error.message : undefined).toBe('Rejected');
-    expect(store.getActions()).toContainEqual(
-        expect.objectContaining({
-            type: notificationsActions.addToast.type,
-            payload: expect.objectContaining({
-                type: 'sign-tx-error',
-                error: 'unknown-error',
-            }),
-        }),
-    );
+    expect(result).toEqual(err(undefined));
+    expect(deps.notifySignError).toHaveBeenCalledWith('unknown-error');
+    expect(deps.onSignStart).toHaveBeenCalledTimes(1);
+    expect(deps.onSignError).toHaveBeenCalledWith(undefined);
 });

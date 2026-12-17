@@ -7,6 +7,7 @@ import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { mockGetIsWindowVisible } from '@suite-common/suite-types/mocks';
 import {
     type SerializedTx,
+    type SignSendFormTransaction,
     type SignTransactionTimeoutError,
     type pushSendFormTransactionThunk,
     sendFormActions,
@@ -21,6 +22,7 @@ import {
 } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
+import { err, ok } from '@trezor/type-utils';
 
 import {
     type SignAndPushSendFormTransactionThunkDeps,
@@ -29,7 +31,7 @@ import {
 } from './sendFormThunks';
 
 const mockEnhanceTransaction = jest.fn();
-const mockSignTransaction = jest.fn();
+const mockSignTransaction = mock<SignSendFormTransaction>();
 const mockOpenReview = jest.fn();
 let mockIsYieldTransaction = true;
 let mockApprovalType: 'approve' | 'revoke' = 'approve';
@@ -74,7 +76,6 @@ jest.mock('@suite-common/wallet-core', () => ({
             });
     },
     enhancePrecomposedTransactionThunk: () => mockEnhanceTransaction(),
-    signTransactionThunk: () => mockSignTransaction(),
 }));
 jest.mock('@suite/modal', () => ({
     ...jest.requireActual('@suite/modal'),
@@ -120,8 +121,8 @@ const signAndPush = async ({
             getTradedAccountKeys: mockGetTradedAccountKeys(),
             networks: {
                 getAccountSyncInterval: mockGetAccountSyncInterval(),
-                signTransaction: mock(),
             },
+            signSendFormTransaction: mockSignTransaction,
         },
     };
     const { actions, dispatch } = createMockDispatch({ getState, extra });
@@ -139,12 +140,8 @@ const signAndPush = async ({
 const send = async (options?: { shouldShowApprovalToast?: boolean }) =>
     (await signAndPush(options)).actions;
 
-const rejectedSign = (payload: SignTransactionError | SignTransactionTimeoutError) => () =>
-    Promise.resolve({
-        type: 'test/sign/rejected',
-        payload,
-        meta: { requestStatus: 'rejected', requestId: 'test-sign' },
-    });
+const rejectedSign = (payload: SignTransactionError | SignTransactionTimeoutError) =>
+    Promise.resolve(err(payload));
 const cancelEvents = () =>
     jest
         .mocked(analytics.report)
@@ -168,14 +165,7 @@ describe('Send device confirmation and Earn allowance cancellation', () => {
 
             return Object.assign(result, { unwrap: () => result });
         });
-        mockSignTransaction.mockImplementation(
-            () => () =>
-                Promise.resolve({
-                    type: 'test/sign/fulfilled',
-                    payload: { serializedTx: 'signed' },
-                    meta: { requestStatus: 'fulfilled', requestId: 'test-sign' },
-                }),
-        );
+        mockSignTransaction.mockResolvedValue(ok({ serializedTx: 'signed' }));
         mockOpenReview.mockImplementation(() => () => Promise.resolve(false));
     });
 
@@ -298,14 +288,7 @@ describe('signAndPushSendFormTransactionThunk result', () => {
 
             return Object.assign(result, { unwrap: () => result });
         });
-        mockSignTransaction.mockImplementation(
-            () => () =>
-                Promise.resolve({
-                    type: 'test/sign/fulfilled',
-                    payload: { serializedTx: 'signed' },
-                    meta: { requestStatus: 'fulfilled', requestId: 'test-sign' },
-                }),
-        );
+        mockSignTransaction.mockResolvedValue(ok({ serializedTx: 'signed' }));
         mockOpenReview.mockImplementation(() => () => Promise.resolve(true));
     });
 

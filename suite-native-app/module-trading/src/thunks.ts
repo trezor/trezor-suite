@@ -31,8 +31,7 @@ import {
     type FormDraftRootState,
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
-    type SignTransactionThunkDeps,
-    type SignTransactionThunkState,
+    type SignSendFormTransactionDep,
     type SignTransactionTimeoutError,
     composeAllowanceTransactionThunk,
     composeSendFormTransactionFeeLevelsThunk,
@@ -42,7 +41,6 @@ import {
     selectDeepCopyOfFormDraft,
     selectIsMevProtectionEnabled,
     sendFormActions,
-    signTransactionThunk,
 } from '@suite-common/wallet-core';
 import { type Account, type FeeInfo, type FeeLevelLabel } from '@suite-common/wallet-types';
 import { buildApprovalTransactionData, getAllowanceAmount } from '@suite-common/wallet-utils';
@@ -438,46 +436,49 @@ export const composeEvmApprovalFeeLevelsThunk = createThunk<
     },
 );
 
-export type SignTradingTransactionThunkState = SignTransactionThunkState;
-
-export type SignTradingTransactionThunkDeps = SignTransactionThunkDeps;
+export type SignTradingTransactionThunkDeps = WithServices<SignSendFormTransactionDep>;
 
 export const signTradingTransactionThunk = createThunk<
     BlockbookTransaction | undefined,
     TradingSignAndPushSendFormTransactionProps,
     {
         rejectValue: SignTransactionError | SignTransactionTimeoutError;
-        state: SignTradingTransactionThunkState;
         extra: SignTradingTransactionThunkDeps;
     }
 >(
     `${NATIVE_TRADING_EXCHANGE_THUNK_PREFIX}/signTransaction`,
     async (
         { formState, precomposedTransaction, selectedAccount, paymentRequests },
-        { dispatch, rejectWithValue, fulfillWithValue },
+        { rejectWithValue, fulfillWithValue, extra },
     ) => {
         const deviceAccessResponse = await requestPrioritizedDeviceAccess(() =>
-            dispatch(
-                signTransactionThunk({
-                    formState,
-                    precomposedTransaction,
-                    selectedAccount,
-                    paymentRequests,
-                }),
-            ),
+            extra.services.signSendFormTransaction({
+                formState,
+                precomposedTransaction,
+                selectedAccount,
+                paymentRequests,
+            }),
         );
 
         if (!deviceAccessResponse.success) {
             return rejectWithValue({
                 error: 'sign-transaction-failed',
-                message: 'Prioritized device access failed.',
+                message:
+                    deviceAccessResponse.error instanceof Error
+                        ? deviceAccessResponse.error.message
+                        : 'Prioritized device access failed.',
             });
         }
 
         const signTransactionResponse = deviceAccessResponse.payload;
 
-        if (isRejected(signTransactionResponse)) {
-            return rejectWithValue(getSignAndPushRejectionError(signTransactionResponse));
+        if (!signTransactionResponse.success) {
+            return rejectWithValue(
+                signTransactionResponse.error ?? {
+                    error: 'sign-transaction-failed',
+                    message: 'Signing failed.',
+                },
+            );
         }
 
         return fulfillWithValue(signTransactionResponse.payload.signedTx);
@@ -490,7 +491,6 @@ type SignAndPushSendFormTransactionThunkParams = TradingSignAndPushSendFormTrans
 
 export type SignAndPushSendFormTransactionThunkState = MevProtectionRootState &
     EnhancePrecomposedTransactionThunkState &
-    SignTradingTransactionThunkState &
     PushSendFormTransactionThunkState &
     AddTransactionLabelingThunkState;
 

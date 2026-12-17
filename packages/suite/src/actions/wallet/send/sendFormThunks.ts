@@ -35,8 +35,7 @@ import {
     type PushSendFormTransactionThunkState,
     type ReplaceTransactionThunkState,
     type SendRootState,
-    type SignTransactionThunkDeps,
-    type SignTransactionThunkState,
+    type SignSendFormTransactionDep,
     type YieldRootState,
     cancelSignSendFormTransactionThunk,
     enhancePrecomposedTransactionThunk,
@@ -49,7 +48,6 @@ import {
     selectSendSerializedTx,
     selectYieldApprovalInReview,
     sendFormActions,
-    signTransactionThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
@@ -268,17 +266,15 @@ export type SignAndPushSendFormTransactionThunkState = ApplySendFormMetadataLabe
     ModalRootState &
     MessageSystemRootState &
     PushSendFormTransactionThunkState &
-    SignTransactionThunkState &
     UpdateRbfLabelsThunkState &
     YieldRootState;
 
 export type SignAndPushSendFormTransactionThunkDeps = ApplySendFormMetadataLabelsThunkDeps &
     CancelSignSendFormTransactionThunkDeps &
     PushSendFormTransactionThunkDeps &
-    SignTransactionThunkDeps &
     UpdateRbfLabelsThunkDeps &
     EnhancePrecomposedTransactionThunkDeps &
-    WithServices<DesktopAnalyticsDep>;
+    WithServices<DesktopAnalyticsDep & SignSendFormTransactionDep>;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
     any,
@@ -341,30 +337,28 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             },
         });
 
-        const signResponse = await dispatch(
-            signTransactionThunk({
-                formState,
-                precomposedTransaction: enhancedPrecomposedTransaction,
-                selectedAccount,
-                paymentRequests,
-            }),
-        );
+        const signResponse = await extra.services.signSendFormTransaction({
+            formState,
+            precomposedTransaction: enhancedPrecomposedTransaction,
+            selectedAccount,
+            paymentRequests,
+        });
 
-        if (isRejected(signResponse)) {
+        if (!signResponse.success) {
             // Do not close the modal, as we need that modal to display the error state.
-            if (signResponse.payload?.message === RBF_ERROR_ALREADY_MINED) {
+            if (signResponse.error?.message === RBF_ERROR_ALREADY_MINED) {
                 return;
             }
 
             // Keep the modal open to show the expired transaction state.
-            if (signResponse.payload?.error === 'sign-transaction-timeout') {
-                return { success: false, error: signResponse.payload };
+            if (signResponse.error?.error === 'sign-transaction-timeout') {
+                return { success: false, error: signResponse.error };
             }
 
             if (
                 isEarnSigningCancelled({
-                    code: signResponse.payload?.errorCode,
-                    message: signResponse.payload?.message,
+                    code: signResponse.error?.errorCode,
+                    message: signResponse.error?.message,
                 })
             ) {
                 reportYieldCancellation('signing');
