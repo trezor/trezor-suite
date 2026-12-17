@@ -13,15 +13,17 @@ import {
     type StackProps,
 } from '@suite-native/navigation';
 import {
+    AddressOriginHelpButton,
+    AddressReviewStep,
+    CompareAddressHelpButton,
+} from '@suite-native/send';
+import {
     SlidingFooterOverlay,
     type TransactionReviewOutputsState,
     selectIsTransactionReviewInProgress,
 } from '@suite-native/transaction-management';
 import { LIST_VERTICAL_SPACING, useActiveStepOffset } from '@suite-native/transaction-review';
 
-import { AddressOriginHelpButton } from './AddressOriginHelpButton';
-import { AddressReviewStep } from './AddressReviewStep';
-import { CompareAddressHelpButton } from './CompareAddressHelpButton';
 import { wasAppLeftDuringReviewAtom } from '../atoms/wasAppLeftDuringReviewAtom';
 import { useHandleOnDeviceTransactionReview } from '../hooks/useHandleOnDeviceTransactionReview';
 

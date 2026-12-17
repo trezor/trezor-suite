@@ -1,4 +1,3 @@
-import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
@@ -14,17 +13,7 @@ import {
     selectAccountTokenSymbol,
 } from '@suite-native/tokens';
 
-type ParagraphProps = {
-    header: ReactNode;
-    body: ReactNode;
-};
-
-const Paragraph = ({ header, body }: ParagraphProps) => (
-    <VStack spacing="sp4">
-        <Text variant="body-md-strong">{header}</Text>
-        <Text color="contentSecondary">{body}</Text>
-    </VStack>
-);
+import { AddressReviewSheetSection } from './AddressReviewSheetSection';
 
 export const TokenOfNetworkAlertBody = ({
     accountKey,
@@ -68,22 +57,22 @@ export const TokenOfNetworkAlertBody = ({
                     }}
                 />
             </Text>
-            <Paragraph
-                header={
+            <AddressReviewSheetSection
+                title={
                     <Translation id="moduleSend.outputs.tokenOfNetworkSheet.body.self.subtitle" />
                 }
-                body={
+                content={
                     <Translation
                         id="moduleSend.outputs.tokenOfNetworkSheet.body.self.text"
                         values={{ networkName }}
                     />
                 }
             />
-            <Paragraph
-                header={
+            <AddressReviewSheetSection
+                title={
                     <Translation id="moduleSend.outputs.tokenOfNetworkSheet.body.outside.subtitle" />
                 }
-                body={
+                content={
                     <Translation
                         id="moduleSend.outputs.tokenOfNetworkSheet.body.outside.text"
                         values={{ networkName }}
