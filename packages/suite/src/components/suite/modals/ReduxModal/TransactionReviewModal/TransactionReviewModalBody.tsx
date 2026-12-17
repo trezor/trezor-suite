@@ -113,7 +113,6 @@ export const TransactionReviewModalBody = ({
                     outputs,
                     deadline,
                     shouldCheckTxTimeValidity,
-                    hasTxReviewExpired,
                     isSending,
                     decision,
                     setIsSending,

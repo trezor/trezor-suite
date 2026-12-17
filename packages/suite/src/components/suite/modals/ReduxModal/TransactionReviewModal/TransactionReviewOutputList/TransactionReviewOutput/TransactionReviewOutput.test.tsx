@@ -8,6 +8,7 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type Account,
+    type StakeFormState,
     type TransactionReviewOutput as TransactionReviewOutputType,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -16,10 +17,8 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
-import {
-    TransactionReviewOutput,
-    type TransactionReviewOutputProps,
-} from './TransactionReviewOutput';
+import { TransactionReviewOutput } from './TransactionReviewOutput';
+import { type TransactionReviewOutputProps } from './TransactionReviewOutputProps';
 import {
     type MockSuiteState,
     mockInitialAppState,
@@ -41,6 +40,15 @@ const clearSigningDevice = mockSuiteDevice(undefined, {
 
 const RECIPIENT = '0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3';
 const CLAIM_DATA = `0x71ee95c0${'00'.repeat(32 * 4)}`;
+const WETH_ADDRESS = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2';
+const ADDRESS_WORD = RECIPIENT.slice(2).toLowerCase().padStart(64, '0');
+const AMOUNT_WORD = (1000).toString(16).padStart(64, '0');
+// deposit(uint256 assets, address receiver) of an ERC-4626 vault.
+const VAULT_DEPOSIT_DATA = `0x6e553f65${AMOUNT_WORD}${ADDRESS_WORD}`;
+// approve(address spender, uint256 amount).
+const APPROVE_DATA = `0x095ea7b3${ADDRESS_WORD}${AMOUNT_WORD}`;
+// deposit() of the wrapped native token.
+const WRAP_DATA = '0xd0e30db0';
 
 const ethereumAccount = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
@@ -54,6 +62,9 @@ type RenderOutputParams = {
     state: TransactionReviewOutputProps['state'];
     account?: Account;
     transactionData?: string;
+    form?: Partial<StakeFormState>;
+    /** The contract the transaction calls. */
+    to?: string;
 };
 
 const renderOutput = ({
@@ -62,6 +73,8 @@ const renderOutput = ({
     state,
     account = ethereumAccount,
     transactionData,
+    form,
+    to = 'address',
 }: RenderOutputParams) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: mockInitialAppState,
@@ -73,7 +86,11 @@ const renderOutput = ({
         <TransactionReviewContext.Provider
             value={{
                 ...context,
-                precomposedForm: { ...context.precomposedForm, transactionData },
+                precomposedTx: {
+                    ...context.precomposedTx,
+                    outputs: [{ address: to, amount: '100000' }],
+                },
+                precomposedForm: { ...context.precomposedForm, transactionData, ...form },
             }}
         >
             <TransactionReviewOutput output={output} state={state} />
@@ -170,6 +187,102 @@ describe('TransactionReviewOutput', () => {
                 screen.getByText(messages.TR_EARN_YIELD_REVIEW_CLAIM_TITLE.defaultMessage),
             ).toBeInTheDocument();
             expect(outputValueText('data')).toBe(EARN_YIELD_CLAIM_PROVIDER);
+        });
+    });
+
+    describe('flows', () => {
+        const title = (message: { defaultMessage: string }) =>
+            screen.queryByText(message.defaultMessage);
+
+        it('shows a payment as the device does', () => {
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'amount', value: '1000' },
+                state: 'active',
+            });
+
+            expect(title(messages.TR_AMOUNT_SENT)).toBeInTheDocument();
+            expect(screen.getByTestId('@modal/output-amount')).toBeInTheDocument();
+        });
+
+        it('says what a stake does in place of the contract address', () => {
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'address', value: RECIPIENT },
+                state: 'active',
+                form: { stakeType: 'stake' },
+            });
+
+            expect(title(messages.TR_STAKE_STAKE)).toBeInTheDocument();
+            expect(screen.getByTestId('@modal/output-data')).toBeInTheDocument();
+            expect(screen.queryByTestId('@modal/output-address')).not.toBeInTheDocument();
+        });
+
+        it('names the vault of a deposit and the chain of its amount', () => {
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'address', value: 'Steakhouse USDC' },
+                state: 'confirmed',
+                transactionData: VAULT_DEPOSIT_DATA,
+            });
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'amount', value: '1000', value2: 'Ethereum' },
+                state: 'active',
+                transactionData: VAULT_DEPOSIT_DATA,
+            });
+
+            expect(title(messages.TR_EARN_YIELD_DEPOSIT_TO)).toBeInTheDocument();
+            expect(outputValueText('address')).toBe('SteakhouseUSDC');
+            expect(outputValueText('chain')).toBe('Ethereum');
+        });
+
+        it('describes an approval and titles its contract as the token', () => {
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'address', value: RECIPIENT },
+                state: 'active',
+                transactionData: APPROVE_DATA,
+            });
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'contract', value: RECIPIENT },
+                state: 'active',
+                transactionData: APPROVE_DATA,
+            });
+
+            expect(title(messages.TR_APPROVE_TITLE)).toBeInTheDocument();
+            expect(title(messages.TR_APPROVE_DESCRIPTION)).toBeInTheDocument();
+            expect(title(messages.TR_CONTRACT_APPROVE_TITLE)).toBeInTheDocument();
+        });
+
+        it('leaves the amount of a wrap without a label of its own', () => {
+            renderOutput({
+                device: clearSigningDevice,
+                output: { type: 'amount', value: '1000' },
+                state: 'active',
+                transactionData: WRAP_DATA,
+                to: WETH_ADDRESS,
+            });
+
+            expect(screen.getByTestId('@modal/output-amount')).toBeInTheDocument();
+            expect(screen.queryByTestId('@modal/output-headline')).not.toBeInTheDocument();
+        });
+
+        it('titles the address of Tron staking for a resource as an address, not a recipient', () => {
+            renderOutput({
+                device: clearSigningDevice,
+                account: mockWalletAccount({
+                    symbol: asNetworkSymbol('trx'),
+                    accountType: 'normal',
+                }),
+                output: { type: 'address', value: 'TRecipient' },
+                state: 'confirmed',
+                form: { tronStaking: { kind: 'freeze', resource: 'energy' } },
+            });
+
+            expect(title(messages.TR_ADDRESS)).toBeInTheDocument();
+            expect(title(messages.TR_RECIPIENT_ADDRESS)).not.toBeInTheDocument();
         });
     });
 });

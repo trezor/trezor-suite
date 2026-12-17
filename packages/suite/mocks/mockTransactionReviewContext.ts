@@ -40,7 +40,6 @@ export const mockTransactionReviewContext = (
         lastButtonRequestCode: null,
         deadline: 0,
         shouldCheckTxTimeValidity: false,
-        hasTxReviewExpired: false,
         isSending: false,
         decision: undefined,
         setIsSending: () => undefined,

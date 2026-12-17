@@ -4,15 +4,16 @@ import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { formatDurationStrict } from '@suite-common/suite-utils';
+import { getIsTxValidityTimerShown } from '@suite-common/transaction-review';
 import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
-import { selectRawNetworkFeeInfo, selectSendFormDrafts } from '@suite-common/wallet-core';
 import {
-    type Account,
-    type FeeInfo,
-    type SendFormDraftKey,
-    type StakeType,
-} from '@suite-common/wallet-types';
-import { asAmountUnit, getFee, unitsToSubunits } from '@suite-common/wallet-utils';
+    type WalletCoreCompoundRootState,
+    selectIsTxOutputInternal,
+    selectRawNetworkFeeInfo,
+    selectSendFormDrafts,
+} from '@suite-common/wallet-core';
+import { type FeeInfo, type SendFormDraftKey } from '@suite-common/wallet-types';
+import { asAmountUnit, getFee, getStakeType, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Box, IconButton, Note, Row, Text } from '@trezor/components';
 import { BroadcastIcon, ClockIcon, ComputerTowerIcon, InfoIcon, ReceiptIcon } from '@trezor/icons';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
@@ -23,7 +24,9 @@ import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { useConnectedDateFnsLocale } from '#src/hooks/suite/useConnectedDateFnsLocale';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { useTransactionReviewContext } from './TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewEthereumNotes } from './TransactionReviewEthereumNotes';
+import { TransactionReviewOutputTimer } from './TransactionReviewOutputList/TransactionReviewOutputTimer';
 import { TransactionReviewTronFeeNotes } from './TransactionReviewTronFeeNotes';
 
 const getEstimatedTime = (
@@ -42,24 +45,36 @@ const getEstimatedTime = (
 };
 
 type TransactionReviewSummaryProps = {
-    tx: GeneralPrecomposedTransactionFinal;
-    account: Account;
-    broadcast?: boolean;
     onDetailsClick: () => void;
-    stakeType?: StakeType | null;
-    timer?: React.JSX.Element;
-    formFeeLimit: string | undefined;
 };
 
-export const TransactionReviewSummary = ({
-    tx,
-    account,
-    broadcast,
-    onDetailsClick,
-    stakeType,
-    timer,
-    formFeeLimit,
-}: TransactionReviewSummaryProps) => {
+/** The header of the review: the signing account, the fee and how long the transaction is valid. */
+export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSummaryProps) => {
+    const {
+        account,
+        precomposedTx: tx,
+        precomposedForm,
+        serializedTx,
+        outputs,
+        isFirstStep,
+        deadline,
+        shouldCheckTxTimeValidity,
+        isSending,
+        onTryAgain,
+    } = useTransactionReviewContext();
+    const stakeType = getStakeType(precomposedForm);
+    const isInternalTransfer = useSelector((state: WalletCoreCompoundRootState) =>
+        selectIsTxOutputInternal(state, account.symbol, outputs[0]),
+    );
+    const isTimerShown = getIsTxValidityTimerShown({
+        deadline,
+        shouldCheckTxTimeValidity,
+        isFirstStep,
+        hasSignedTx: !!serializedTx,
+        isInternalTransfer,
+        isTrading: !!precomposedForm.trading?.activeSection,
+        stakeType,
+    });
     const drafts = useSelector(selectSendFormDrafts);
     const currentAccountKey = useSelector(selectSelectedAccountKey) as string;
     const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
@@ -74,8 +89,7 @@ export const TransactionReviewSummary = ({
     const formFeeRate = drafts[currentAccountKey as SendFormDraftKey]?.feePerUnit; // Todo: is this cast correct? https://github.com/trezor/trezor-suite/issues/24918
     const isFeeCustom = drafts[currentAccountKey as SendFormDraftKey]?.selectedFee === 'custom'; // Todo: is this cast correct? https://github.com/trezor/trezor-suite/issues/24918
     const isComposedFeeRateDifferent = isFeeCustom && formFeeRate !== fee;
-
-    const isEthereumNetworkType = networkType === 'ethereum';
+    const isBroadcast = precomposedForm.options.includes('broadcast');
 
     return (
         <>
@@ -100,9 +114,7 @@ export const TransactionReviewSummary = ({
                         </Note>
                     )}
 
-                    {isEthereumNetworkType && (
-                        <TransactionReviewEthereumNotes account={account} tx={tx} />
-                    )}
+                    {networkType === 'ethereum' && <TransactionReviewEthereumNotes />}
 
                     {!['ethereum', 'solana', 'tron'].includes(networkType) && (
                         <Note data-testid="@modal/header/fee-rate" icon={ReceiptIcon}>
@@ -110,13 +122,7 @@ export const TransactionReviewSummary = ({
                         </Note>
                     )}
 
-                    {networkType === 'tron' && (
-                        <TransactionReviewTronFeeNotes
-                            tx={tx}
-                            account={account}
-                            formFeeLimit={formFeeLimit}
-                        />
-                    )}
+                    {networkType === 'tron' && <TransactionReviewTronFeeNotes />}
 
                     {isComposedFeeRateDifferent && network.networkType === 'bitcoin' && (
                         <Text data-testid="@modal/header/fee-rate-changed">
@@ -124,7 +130,7 @@ export const TransactionReviewSummary = ({
                         </Text>
                     )}
 
-                    {!stakeType && !broadcast && connectPopupCall?.state !== 'ongoing' && (
+                    {!stakeType && !isBroadcast && connectPopupCall?.state !== 'ongoing' && (
                         <Note data-testid="@modal/header/broadcast" icon={BroadcastIcon}>
                             <Translation id="BROADCAST" />
                             {': '}
@@ -154,7 +160,16 @@ export const TransactionReviewSummary = ({
                         </Box>
                     )}
                 </Row>
-                {timer}
+                {isTimerShown && (
+                    <Row gap={8} flex="none">
+                        <TransactionReviewOutputTimer
+                            deadline={deadline}
+                            onTryAgain={onTryAgain}
+                            isMinimal
+                            isSending={isSending}
+                        />
+                    </Row>
+                )}
             </Row>
             {networkType === 'solana' && isDebug && (
                 <Row margin={{ top: 8 }} gap={8}>

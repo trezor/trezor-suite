@@ -1,4 +1,3 @@
-import { isApprovalFlowSupported } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import {
@@ -8,11 +7,6 @@ import {
     isClearSignedWrappedNativeTransaction,
 } from '@suite-common/wallet-utils';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
-import {
-    getEvmTransactionTextSignature,
-    isEvmApprovalTx,
-    isEvmYieldTxByTextSignature,
-} from '@trezor/network-ethereum-suite-common';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -62,7 +56,7 @@ const getLines = ({
     device,
     precomposedTx,
     precomposedForm,
-    flow: { isRbfAction, stakeType, nativeToken },
+    flow: { kind, isRbfAction, stakeType, nativeToken },
     tronResource,
     isClearSignedTradingSwap,
     isClearSignedWrapUnwrap,
@@ -73,8 +67,7 @@ const getLines = ({
     const hasMaxFee = isEthereum || networkType === 'stellar';
     const { token, fee, totalSpent } = precomposedTx;
     const amountWithoutFee = new BigNumber(totalSpent).minus(fee).toString();
-    const evmTxType = getEvmTransactionTextSignature(precomposedForm.transactionData);
-    const isYieldOrClaimOperation = isEvmYieldTxByTextSignature(evmTxType) || evmTxType === 'claim';
+    const isYieldOrClaimOperation = kind === 'vault' || kind === 'claim';
 
     const getIncludingFeeKind = () => {
         if (hasMaxFee) return 'maxFee';
@@ -104,7 +97,7 @@ const getLines = ({
         const isFeeOnly =
             // A fee bump of anything but a stake does not know the amount.
             (isRbfAction && stakeType !== 'stake') ||
-            (isEvmApprovalTx(precomposedForm.transactionData) && isApprovalFlowSupported(device)) ||
+            kind === 'approval' ||
             isYieldOrClaimOperation ||
             // A clear-signed wrap/unwrap already confirms the amount on its own row, and the
             // device leaves it off its summary screen for the same reason.

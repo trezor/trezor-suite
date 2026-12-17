@@ -1,5 +1,6 @@
 export { hasTxValidityExpired } from './transactionReviewDeadline';
 export {
+    type TransactionReviewFlowKind,
     getIsTxValidityTimerShown,
     getIsVerifyAddressStep,
     getTransactionReviewFlow,

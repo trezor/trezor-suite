@@ -25,7 +25,6 @@ export type TransactionReviewContextValue = {
     lastButtonRequestCode: ButtonRequest['code'] | null;
     deadline: number;
     shouldCheckTxTimeValidity: boolean;
-    hasTxReviewExpired: boolean;
     isSending: boolean;
     decision: Deferred<boolean, string | number | undefined> | undefined;
     setIsSending: (isSending: boolean) => void;

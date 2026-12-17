@@ -1,27 +1,23 @@
-import { useSelector } from 'react-redux';
-
-import { selectRouteName } from '@suite/router';
-import { getStakeType, isRbfCancelTransaction } from '@suite-common/wallet-utils';
-
-import { getTransactionReviewModalActionTranslation } from '#src/utils/suite/transactionReview';
+import { isRbfCancelTransaction } from '@suite-common/wallet-utils';
 
 import {
     useTransactionReviewContext,
     useTransactionReviewFlow,
 } from './TransactionReviewContext/useTransactionReviewContext';
+import { getTransactionReviewModalActionTranslation } from './getTransactionReviewModalActionTranslation';
 
 /** What the review calls its action, in the modal's heading and on its confirming button. */
 export const useTransactionReviewActionTranslation = (source: 'heading' | 'button') => {
     const { account, precomposedTx, precomposedForm, isSending } = useTransactionReviewContext();
-    const { isRbfAction } = useTransactionReviewFlow();
-    const routeName = useSelector(selectRouteName);
+    const { stakeType, evmTxType, isRbfAction } = useTransactionReviewFlow();
 
     return getTransactionReviewModalActionTranslation({
         symbol: account.symbol,
-        stakeType: getStakeType(precomposedForm),
-        precomposedForm,
+        stakeType,
+        evmTxType,
+        tradingSection: precomposedForm.trading?.activeSection,
+        tronStakingKind: precomposedForm.tronStaking?.kind,
         approvalToken: precomposedTx.token,
-        routeName,
         isBumpFeeRbfAction: isRbfAction,
         isCancelRbfAction: isRbfCancelTransaction(precomposedTx),
         isSending,
