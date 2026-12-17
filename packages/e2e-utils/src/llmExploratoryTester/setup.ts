@@ -36,6 +36,7 @@ async function runOnboardingSpec({
             cwd: join(REPO_ROOT, 'suite/e2e'),
             env: {
                 ...process.env,
+                E2E_TEST_MNEMONIC: process.env.LLM_EXPLORATORY_TESTER_MNEMONIC,
                 BASE_URL: suiteUrl,
                 LLM_EXPLORATORY_TESTER_PLATFORM: platform,
                 LLM_EXPLORATORY_TESTER_READY_FILE: SETUP_READY_FILE,

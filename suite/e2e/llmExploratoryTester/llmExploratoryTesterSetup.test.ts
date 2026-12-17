@@ -70,13 +70,17 @@ const desktopTest = suiteTest.extend({
 const test = process.env.LLM_EXPLORATORY_TESTER_PLATFORM === 'desktop' ? desktopTest : webTest;
 
 test.use({
-    deviceSetup: {
-        mnemonic: 'mnemonic_academic',
-        passphrase_protection: true,
-    },
+    deviceSetup: { mnemonic: 'mnemonic_secret' },
 });
 
 test.describe('LLM Exploratory Tester setup', { tag: ['@T2T1', '@T3B1', '@T3T1', '@T3W1'] }, () => {
+    test.beforeAll(() => {
+        // Direct Playwright runs can pick up the trading wallet from suite/e2e/.env.
+        if (!process.env.LLM_EXPLORATORY_TESTER_READY_FILE) {
+            throw new Error('Run via llm-exploratory-tester:setup to select the tester wallet');
+        }
+    });
+
     test('complete onboarding', async ({ onboardingPage, dashboardPage, settingsPage }) => {
         await test.step('Complete onboarding', async () => {
             await onboardingPage.completeOnboarding();
@@ -99,10 +103,7 @@ test.describe('LLM Exploratory Tester setup', { tag: ['@T2T1', '@T3B1', '@T3T1',
             });
         });
 
-        await test.step('Open hidden wallet', async () => {
-            await dashboardPage.openDeviceSwitcher();
-            await dashboardPage.addHiddenWallet(process.env.LLM_EXPLORATORY_TESTER_PASSPHRASE!);
-        });
+        await dashboardPage.dashboardMenuButton.click();
 
         await test.step('Signal readiness and stay alive', async () => {
             // Stay alive so the agent can attach over CDP to this Playwright browser.
