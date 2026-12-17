@@ -186,5 +186,14 @@ const CoinItem = ({ symbol }: CoinItemProps) => {
 export const Backends = () => {
     const enabledNetworks = useSelector(selectEnabledNetworks);
 
+    if (enabledNetworks.length === 0) {
+        return (
+            <SectionItem
+                title="No networks enabled"
+                description="Enable a network in Settings > Networks to see its backend connections here."
+            />
+        );
+    }
+
     return enabledNetworks.map(symbol => <CoinItem key={symbol} symbol={symbol} />);
 };
