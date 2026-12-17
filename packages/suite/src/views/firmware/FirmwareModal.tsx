@@ -1,9 +1,6 @@
 import { type ReactNode, useState } from 'react';
 
-import {
-    useFirmwareDesktopUpdate,
-    useFirmwareInstallationProgressCheck,
-} from '@suite/firmware-upgrade';
+import { useFirmwareDesktopUpdate } from '@suite/firmware-upgrade';
 import { closeModal } from '@suite/modal';
 import { closeModalAppThunk } from '@suite/router';
 import { ThpPairingStep } from '@suite/thp';
@@ -14,7 +11,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { ConnectionGlobalModalManager } from '#src/components/connection/ConnectionGlobalModalManager';
-import { FirmwareInstallationProgressCheck } from '#src/components/firmware/ProgressCheck/FirmwareInstallationProgressCheck';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StepCheckSeed } from './Steps/StepCheckSeed';
@@ -42,8 +38,6 @@ export const FirmwareModal = ({
 
     const { dispatch } = useServices(injectDispatch);
     const [isChecked, setIsChecked] = useState(false);
-    const { isProgressCheckDisplayed, handleDismissProgressCheck } =
-        useFirmwareInstallationProgressCheck();
 
     // The 'started' is NOT cancellable as the FW is streamed into the device.
     // It can be canceled only via `trezorCancel`
@@ -87,16 +81,6 @@ export const FirmwareModal = ({
                     />
                 );
             case 'started':
-                if (isProgressCheckDisplayed) {
-                    return (
-                        <Modal width={760}>
-                            <FirmwareInstallationProgressCheck
-                                handleDismiss={handleDismissProgressCheck}
-                            />
-                        </Modal>
-                    );
-                }
-
                 return (
                     <StepStarted
                         modalHeading={heading}

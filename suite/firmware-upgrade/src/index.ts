@@ -10,4 +10,3 @@ export {
     validateFirmware,
 } from './firmwareUtils';
 export { useFirmwareDesktopUpdate } from './useFirmwareDesktopUpdate';
-export { useFirmwareInstallationProgressCheck } from './useFirmwareInstallationProgressCheck';

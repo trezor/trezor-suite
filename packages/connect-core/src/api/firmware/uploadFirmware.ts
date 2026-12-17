@@ -3,9 +3,7 @@
 import { DEVICE, UI_EVENTS, createUiEventMessage } from '@trezor/connect-common';
 import type { CoreEventMessage, FirmwareUpdateFlowType, PROTO } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
-import { getFirmwareVersionArray } from '@trezor/device-utils';
 import { TRANSPORT } from '@trezor/transport-common';
-import { isWithinRange } from '@trezor/utils/src/versionUtils';
 
 import type { TypedCall } from '../../device/DeviceCommands';
 import type { IDevice } from '../../types/idevice';
@@ -45,10 +43,6 @@ const postFirmwareTypeChangedMessage = (
     );
 };
 
-const FIRMWARE_ERASE_TIMEOUT_MILLISECONDS = 15_000;
-const TIMEOUT_MIN_FW_VERSION = '1.12.1';
-const TIMEOUT_MAX_FW_VERSION = '1.13.0';
-
 type UploadFirmwareProps = {
     typedCall: TypedCall;
     postMessage: (message: CoreEventMessage) => void;
@@ -69,18 +63,7 @@ export const uploadFirmware = async ({
     if (device.features.major_version === 1) {
         postConfirmationMessage(device, updateFlowType);
 
-        // If FirmwareErase takes too long, it can be simply because we're waiting for the user pressing the confirm button,
-        // but it may also indicate that something is wrong with the device, so inform Suite which can then display warning.
-        // this may be removed in future if we confirm that the issue was resolved
-        const timeoutId = setTimeout(() => {
-            const version = getFirmwareVersionArray(device.toMessageObject());
-            if (version === null) return;
-            if (isWithinRange(version, TIMEOUT_MIN_FW_VERSION, TIMEOUT_MAX_FW_VERSION)) {
-                postMessage(createUiEventMessage(UI_EVENTS.FIRMWARE_PROGRESS_UNEXPECTED_DELAY));
-            }
-        }, FIRMWARE_ERASE_TIMEOUT_MILLISECONDS);
         await typedCall('FirmwareErase', 'Success', {});
-        clearTimeout(timeoutId);
 
         postProgressMessage(device, 0, postMessage);
 

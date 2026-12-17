@@ -5,18 +5,15 @@ import {
     Fingerprint,
     getSuiteFirmwareTypeString,
     useFirmwareDesktopUpdate,
-    useFirmwareInstallationProgressCheck,
 } from '@suite/firmware-upgrade';
 import { Translation } from '@suite/intl';
 import { selectDeviceContextWindowType } from '@suite/modal';
 import { OnboardingCard } from '@suite/onboarding-components';
 import { selectSelectedDevice } from '@suite-common/device';
-import { Card } from '@trezor/components';
 import { getFirmwareVersion } from '@trezor/device-utils';
 import { CircuitryIcon } from '@trezor/icons';
 import { exhaustive } from '@trezor/type-utils';
 
-import { FirmwareInstallationProgressCheck } from '#src/components/firmware/ProgressCheck/FirmwareInstallationProgressCheck';
 import { ThpPairingStep } from '#src/components/onboarding/ThpPairingStep/ThpPairingStep';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 
@@ -28,8 +25,6 @@ export const FirmwareStep = () => {
     const device = useSelector(selectSelectedDevice);
     const { goToNextStep, updateAnalytics } = useOnboarding();
     const { error, resetReducer, firmwareUpdate, targetType, status } = useFirmwareDesktopUpdate();
-    const { isProgressCheckDisplayed, handleDismissProgressCheck } =
-        useFirmwareInstallationProgressCheck();
 
     const install = () => firmwareUpdate({ firmwareType: targetType });
     const goToNextStepAndResetReducer = useCallback(() => {
@@ -134,16 +129,6 @@ export const FirmwareStep = () => {
             return <FirmwareInitialStep />;
         case 'started': // called from firmwareUpdate()
         case 'done': // This is shown only for NON-THP devices, THP device goes directly to the next step after successful THP pairing. see onboardingMiddleware
-            if (isProgressCheckDisplayed) {
-                return (
-                    <Card paddingType="large" type="contrast">
-                        <FirmwareInstallationProgressCheck
-                            handleDismiss={handleDismissProgressCheck}
-                        />
-                    </Card>
-                );
-            }
-
             return (
                 <FirmwareInstallationStep
                     install={install}

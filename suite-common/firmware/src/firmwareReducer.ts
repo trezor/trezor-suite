@@ -9,7 +9,6 @@ import {
     UI_EVENTS,
     UI_REQUESTS,
     type UiEventFirmwareProgress,
-    type UiEventFirmwareProgressUnexpectedDelay,
     type UiEventFirmwareReconnect,
     type UiRequestConfirmation,
 } from '@trezor/connect';
@@ -18,10 +17,7 @@ import { type ActionTypesDep, createReducerWithExtraDeps } from '@trezor/redux-u
 import { firmwareActions } from './firmwareActions';
 
 type FirmwareUpdateUiEvent =
-    | DeviceButtonRequest
-    | UiEventFirmwareProgress
-    | UiEventFirmwareReconnect
-    | UiEventFirmwareProgressUnexpectedDelay;
+    DeviceButtonRequest | UiEventFirmwareProgress | UiEventFirmwareReconnect;
 
 type FirmwareUpdateCommon = {
     // Device before installation begun. Used to display the original firmware type and version during the installation.
@@ -120,7 +116,6 @@ export const prepareFirmwareReducer = createReducerWithExtraDeps(
                 (action: FirmwareUpdateUiEvent) =>
                     action.type === UI_EVENTS.FIRMWARE_RECONNECT ||
                     action.type === UI_EVENTS.FIRMWARE_PROGRESS ||
-                    action.type === UI_EVENTS.FIRMWARE_PROGRESS_UNEXPECTED_DELAY ||
                     action.type === DEVICE.BUTTON,
                 (state, action) => {
                     // DEVICE.BUTTON can be dispatched outside the firmware update flow and that should not change the uiEvent,

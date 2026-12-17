@@ -2,7 +2,6 @@ export type ImageType = keyof typeof IMAGES;
 
 export const IMAGES = {
     APP_STORE: 'app-store.svg',
-    CONFIRM_FW_INSTALLATION_SCREEN_T1B1: 'confirm-fw-installation-screen-t1b1.png',
     CONNECTOR: 'connector.webp',
     CONNECT_DEVICE: 'connect-device.svg',
     DASHBOARD_PROMO_BANNER_BFH26_TS7_ACCESSORY_PACK:
