@@ -1,3 +1,5 @@
+export { type TronBandwidthFeeLevel, computeBandwidthFeeLevel } from './bandwidthFee';
+
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 

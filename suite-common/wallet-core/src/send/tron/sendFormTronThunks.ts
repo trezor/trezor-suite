@@ -2,7 +2,6 @@ import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     asAmountSubunit,
     asAmountUnit,
-    computeBandwidthFeeLevel,
     getAccountIdentity,
     getExternalComposeOutput,
     subunitsToUnits,
@@ -157,7 +156,7 @@ export const composeTronTransactionFeeLevelsThunk = createThunk<
                       to: token ? token.contract : to,
                       data: calldata.data,
                   })
-                : computeBandwidthFeeLevel({
+                : tronUtils.computeBandwidthFeeLevel({
                       availableStakedBandwidth:
                           account.misc?.tronResources?.availableStakedBandwidth ?? 0,
                       availableFreeBandwidth:

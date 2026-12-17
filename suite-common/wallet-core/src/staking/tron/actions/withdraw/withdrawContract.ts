@@ -1,21 +1,6 @@
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import * as tronUtils from '@trezor/network-tron/utils';
-
-type BuildWithdrawExpireUnfreezeContractParams = { ownerHex: string };
-
-export const buildWithdrawExpireUnfreezeContract = ({
-    ownerHex,
-}: BuildWithdrawExpireUnfreezeContractParams) =>
-    ({
-        type: 'WithdrawExpireUnfreezeContract' as const,
-        parameter: {
-            value: {
-                owner_address: ownerHex,
-            },
-        },
-    }) as const;
-
-export type TronWithdrawContract = ReturnType<typeof buildWithdrawExpireUnfreezeContract>;
+import { buildWithdrawExpireUnfreezeContract } from '@trezor/network-tron-suite-common';
 
 export const buildWithdrawContract = (account: Account) => {
     const ownerHex = tronUtils.tronAddressToHex(account.descriptor);

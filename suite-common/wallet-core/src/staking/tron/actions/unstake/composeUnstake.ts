@@ -3,16 +3,13 @@ import { type Account, type TronResourceType } from '@suite-common/wallet-types'
 import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import TrezorConnect from '@trezor/connect';
 import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
+import { TRON_DUMMY_BLOCK_HASH, TRON_DUMMY_BLOCK_HEIGHT } from '@trezor/network-tron/constants';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { buildUnstakeContract } from './unstakeContract';
 import { composeTronStakingFeeLevels } from '../../shared/composeTronStakingFeeLevels';
-import {
-    TRON_DUMMY_BLOCK_HASH,
-    TRON_DUMMY_BLOCK_HEIGHT,
-    TRON_STAKE_MODULE,
-} from '../../shared/constants';
+import { TRON_STAKE_MODULE } from '../../shared/constants';
 import { type TronStakeError } from '../../tronStakingTypes';
 
 export interface UnstakeThunkArguments {
