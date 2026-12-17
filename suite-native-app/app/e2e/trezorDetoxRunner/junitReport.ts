@@ -88,6 +88,7 @@ const applySuiteQuarantine = (
         const identity = {
             testTitle: tc.$?.name ?? '',
             titlePath: getTitlePath(suite.$?.name ?? '', tc),
+            spec: suite.$?.name ?? '',
         };
 
         if (!isQuarantined(identity, quarantinedActions)) return;

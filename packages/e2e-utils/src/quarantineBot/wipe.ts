@@ -1,4 +1,4 @@
-import { extractKeyFromAction } from './actions';
+import { extractKeyFromAction, parseTestKey } from './actions';
 import { getAutoQuarantineActions } from './api';
 import { PROJECTS } from './config';
 import { deleteAction } from '../currentsApi/api';
@@ -29,7 +29,7 @@ export async function wipeAllAutoQuarantineActions(): Promise<void> {
             for (const action of actions) {
                 const testKey = extractKeyFromAction(action);
                 const testTitle = testKey
-                    ? (JSON.parse(testKey) as string[]).join(' > ')
+                    ? parseTestKey(testKey).titlePath.join(' > ')
                     : action.name;
                 logger.log(`  ↳ Deleting: "${testTitle.slice(0, 80)}"`);
                 logger.debug(`    actionId=${action.actionId} name="${action.name}"`);

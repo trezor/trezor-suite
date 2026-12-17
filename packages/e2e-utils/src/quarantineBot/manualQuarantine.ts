@@ -1,6 +1,6 @@
 import * as readline from 'readline';
 
-import { extractKeyFromAction } from './actions';
+import { extractKeyFromAction, toTestKey } from './actions';
 import { createManualQuarantineAction } from './api';
 import { PROJECTS } from './config';
 import type { FailedTestFromRun, SlackEvent } from './types';
@@ -90,7 +90,7 @@ export async function quarantineFromRun(
         // comparison works consistently against both auto- and manual-quarantine
         // actions that may store titles as concatenated ' > ' strings.
         const normalizedTitlePath = test.titlePath.flatMap(part => part.split(' > '));
-        const titleKey = JSON.stringify(normalizedTitlePath);
+        const titleKey = toTestKey({ spec: test.spec, titlePath: normalizedTitlePath });
         const testTitle = normalizedTitlePath.join(' > ');
 
         if (existingTitleKeys.has(titleKey)) {

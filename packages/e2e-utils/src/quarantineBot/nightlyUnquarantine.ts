@@ -1,4 +1,4 @@
-import { extractKeyFromAction, formatEvidence } from './actions';
+import { extractKeyFromAction, formatEvidence, parseTestKey } from './actions';
 import { findSignaturesForTitleKeys, getAutoQuarantineActions } from './api';
 import { DEVELOP_BRANCH, EXPLORER_LOOKBACK_DAYS } from './config';
 import { createLogger } from '../logger';
@@ -59,7 +59,7 @@ export async function nightlyUnquarantineFromLatestRun(
             titleKeys.add(key);
         } else {
             logger.warn(
-                `Could not extract titlePath from action "${action.name}" (${action.actionId}), skipping.`,
+                `Could not extract spec and titlePath from action "${action.name}" (${action.actionId}), skipping.`,
             );
             logger.debug(`  matcher: ${JSON.stringify(action.matcher)}`);
         }
@@ -81,7 +81,7 @@ export async function nightlyUnquarantineFromLatestRun(
         logger.warn(
             `${unresolved.length} quarantined test(s) have no signature in the last ` +
                 `${EXPLORER_LOOKBACK_DAYS}d explorer window — cannot be auto-unquarantined:\n` +
-                unresolved.map(k => `    • ${(JSON.parse(k) as string[]).join(' > ')}`).join('\n'),
+                unresolved.map(k => `    • ${parseTestKey(k).titlePath.join(' > ')}`).join('\n'),
         );
     }
 
@@ -128,7 +128,8 @@ export async function nightlyUnquarantineFromLatestRun(
     let unquarantinedCount = 0;
 
     for (const [testKey, action] of quarantinedByKey) {
-        const testTitle = (JSON.parse(testKey) as string[]).join(' > ');
+        const { titlePath } = parseTestKey(testKey);
+        const testTitle = titlePath.join(' > ');
         const stats = instanceStats.get(testKey);
 
         if (!stats || stats.total === 0) {
@@ -153,7 +154,7 @@ export async function nightlyUnquarantineFromLatestRun(
         slackEvents.push({
             kind: 'unquarantined',
             projectId,
-            titlePath: JSON.parse(testKey) as string[],
+            titlePath,
             signature: undefined,
             passes: stats.passed,
             executions: stats.total,
