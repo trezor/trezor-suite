@@ -47,6 +47,7 @@ export const submitTronFreezeThunk = createThunk<
     ) => {
         const { key: accountKey } = account;
         const flow: TronFlow = 'stake';
+        const transaction = { flow: 'freeze', parentFlow: flow } as const;
 
         if (account.networkType !== 'tron') {
             dispatch(
@@ -118,6 +119,8 @@ export const submitTronFreezeThunk = createThunk<
                         type: events.transactionCancelEvent.name,
                         payload: {
                             txType: 'stake',
+                            flow: transaction.flow,
+                            parentFlow: transaction.parentFlow,
                             networkSymbol: account.symbol,
                             stage: 'signing',
                         },
@@ -142,7 +145,13 @@ export const submitTronFreezeThunk = createThunk<
             if (!isPushApproved) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
-                    payload: { txType: 'stake', networkSymbol: account.symbol, stage: 'review' },
+                    payload: {
+                        txType: 'stake',
+                        flow: transaction.flow,
+                        parentFlow: transaction.parentFlow,
+                        networkSymbol: account.symbol,
+                        stage: 'review',
+                    },
                 });
                 dispatch(
                     tronStakeActions.submitFinished({
@@ -165,7 +174,7 @@ export const submitTronFreezeThunk = createThunk<
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
-                        flow,
+                        ...transaction,
                         status: 'error',
                     }),
                 );
@@ -207,7 +216,9 @@ export const submitTronFreezeThunk = createThunk<
                 }),
             );
 
-            dispatch(notifyEarnTransactionBroadcastThunk({ account, device, txid, flow }));
+            dispatch(
+                notifyEarnTransactionBroadcastThunk({ account, device, txid, ...transaction }),
+            );
             dispatch(
                 tronStakeActions.submitFinished({
                     accountKey,

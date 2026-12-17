@@ -22,11 +22,10 @@ import { TRON_STAKE_MODULE } from '../../shared/constants';
 import { reportTronVoteTxId } from '../../shared/reportTronVoteTxId';
 import { signTronContract } from '../../shared/signTronContract';
 import { tronStakeActions } from '../../tronStakingReducer';
-import { type TronFlow } from '../../tronStakingTypes';
 
 interface SubmitVoteThunkArguments extends VoteThunkArguments {
     device: TrezorDevice;
-    flow: TronFlow;
+    flow: 'stake' | 'vote';
     requestVoteConsent?: () => Promise<boolean>;
     requestPushApproval: () => Promise<boolean>;
     onSigningStart?: () => void;
@@ -58,6 +57,7 @@ export const submitTronVoteThunk = createThunk<
         { dispatch, extra },
     ) => {
         const { key: accountKey } = account;
+        const transaction = { flow: 'vote', parentFlow: flow } as const;
 
         if (requestVoteConsent) {
             const isConsentGiven = await requestVoteConsent();
@@ -141,6 +141,8 @@ export const submitTronVoteThunk = createThunk<
                         type: events.transactionCancelEvent.name,
                         payload: {
                             txType: 'stake',
+                            flow: transaction.flow,
+                            parentFlow: transaction.parentFlow,
                             networkSymbol: account.symbol,
                             stage: 'signing',
                         },
@@ -165,7 +167,13 @@ export const submitTronVoteThunk = createThunk<
             if (!isPushApproved) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
-                    payload: { txType: 'stake', networkSymbol: account.symbol, stage: 'review' },
+                    payload: {
+                        txType: 'stake',
+                        flow: transaction.flow,
+                        parentFlow: transaction.parentFlow,
+                        networkSymbol: account.symbol,
+                        stage: 'review',
+                    },
                 });
                 dispatch(
                     tronStakeActions.submitFinished({
@@ -202,7 +210,7 @@ export const submitTronVoteThunk = createThunk<
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
-                        flow,
+                        ...transaction,
                         status: 'error',
                     }),
                 );
@@ -265,7 +273,9 @@ export const submitTronVoteThunk = createThunk<
                 }),
             );
 
-            dispatch(notifyEarnTransactionBroadcastThunk({ account, device, txid, flow }));
+            dispatch(
+                notifyEarnTransactionBroadcastThunk({ account, device, txid, ...transaction }),
+            );
             dispatch(tronStakeActions.submitFinished({ accountKey, flow, txid }));
         } finally {
             onSettled?.();

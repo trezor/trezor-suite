@@ -138,7 +138,7 @@ export const useTronStakeActions = ({
                 break;
             }
             case 'vote': {
-                if (isVotingDisabled) break;
+                if (isVotingDisabled || (flow !== 'stake' && flow !== 'vote')) break;
 
                 const allocations = parseVoteAllocations(form.methods.getValues('voteAllocations'));
                 const votingDelegation = getVotingDelegationAnalyticsValue(allocations, stats.data);

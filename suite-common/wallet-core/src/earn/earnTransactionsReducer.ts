@@ -1,6 +1,6 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
-import { type events } from '@suite-common/analytics';
+import { type EarnParentFlow, type events } from '@suite-common/analytics';
 import { type AccountKey } from '@suite-common/wallet-types';
 
 import { accountsActions } from '../accounts/accountsActions';
@@ -12,6 +12,7 @@ export type TrackedEarnTransaction = {
     accountKey: AccountKey;
     txid: string;
     flow: EarnTransactionFlow;
+    parentFlow?: EarnParentFlow;
     isCancellation: boolean;
     isRbf: boolean;
 };
@@ -26,6 +27,7 @@ export type EarnTransactionsRootState = {
 
 export const EARN_TRANSACTION_TOAST_TYPE = {
     stake: 'tx-staked',
+    freeze: 'tx-staked',
     unstake: 'tx-unstaked',
     claim: 'tx-claimed',
     withdraw: 'tx-withdrawn',
@@ -68,6 +70,7 @@ const earnTransactionsSlice = createSlice({
                         accountKey: payload.account.key,
                         txid: payload.txid,
                         flow: payload.flow,
+                        parentFlow: payload.parentFlow,
                         isCancellation: payload.isCancellation ?? false,
                         isRbf: payload.isRbf ?? false,
                     };
