@@ -3,13 +3,13 @@ import { useSelector } from 'react-redux';
 
 import { commonQueryKeys, useQuery } from '@suite-common/react-query';
 import { type AccountWithNetworkType } from '@suite-common/wallet-types';
+import { tryGetAccountIdentity } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { asCoinSymbol } from '@trezor/connect-common';
 import {
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
-    tryGetAccountIdentity,
-} from '@suite-common/wallet-utils';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
-import { asCoinSymbol } from '@trezor/connect-common';
+} from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { type AccountsRootState } from '../accounts/accountsReducer';

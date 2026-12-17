@@ -47,5 +47,6 @@ export const mockNetworksServices = (
         getNamedAddressSupport: overrides.getNamedAddressSupport ?? null,
         getNetworkByCoingeckoId: overrides.getNetworkByCoingeckoId ?? null,
         loadNetworkModules: overrides.loadNetworkModules ?? null,
+        signTransaction: overrides.signTransaction ?? null,
     });
 };

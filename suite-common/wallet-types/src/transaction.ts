@@ -1,4 +1,4 @@
-import type { ComposeOutput, FeeLevel, PROTO, TokenInfo } from '@trezor/connect';
+import type { ComposeOutput, FeeLevel } from '@trezor/connect';
 import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Branded } from '@trezor/type-utils';
@@ -31,20 +31,6 @@ export type FeesState = Partial<
         }
     >
 >;
-
-export type EthTransactionData = {
-    token?: TokenInfo;
-    chainId: number;
-    to: string;
-    amount: string;
-    data?: string;
-    gasLimit: string;
-    gasPrice?: string;
-    maxFeePerGas?: string;
-    maxPriorityFeePerGas?: string;
-    nonce: string;
-    payment_req?: PROTO.PaymentRequest;
-};
 
 export type ExternalOutput = Exclude<ComposeOutput, { type: 'opreturn' } | { address_n: number[] }>;
 

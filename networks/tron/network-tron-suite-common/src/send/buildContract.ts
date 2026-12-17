@@ -1,15 +1,15 @@
-interface BuildContractParams {
+type BuildContractParams = {
     ownerHex: string;
     recipientHex: string;
-}
+};
 
-interface BuildTriggerContractParams extends BuildContractParams {
+type BuildTriggerContractParams = BuildContractParams & {
     data: string;
-}
+};
 
-interface BuildTransferContractParams extends BuildContractParams {
+type BuildTransferContractParams = BuildContractParams & {
     amount: string;
-}
+};
 
 export const buildTriggerContract = ({
     ownerHex,

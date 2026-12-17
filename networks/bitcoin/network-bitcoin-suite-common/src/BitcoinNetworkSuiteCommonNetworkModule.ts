@@ -7,13 +7,22 @@ import {
 
 import { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
+import {
+    type BitcoinSignTransactionDeps,
+    createBitcoinSignTransaction,
+} from './send/signBitcoinTransaction';
+
+export type BitcoinSuiteCommonNetworkModuleDeps = BitcoinSignTransactionDeps;
 
 export type BitcoinSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
-export const createBitcoinSuiteCommonNetworkModule = (): BitcoinSuiteCommonNetworkModule =>
+export const createBitcoinSuiteCommonNetworkModule = (
+    deps: BitcoinSuiteCommonNetworkModuleDeps,
+): BitcoinSuiteCommonNetworkModule =>
     createNetworkModule(supportedBitcoinNetworks, {
         icon: bitcoinAssets,
         addressValidator: bitcoinValidator,
         getNetworkConfig,
         getAccountSyncInterval,
+        signTransaction: createBitcoinSignTransaction(deps),
     });

@@ -17,7 +17,6 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import {
     formatNetworkAmount,
     getPendingEvmNonceStatus,
-    isSignedByAccount,
     isTransactionBumpable,
     isTransactionCancellable,
     isTxFeePaid,
@@ -25,6 +24,7 @@ import {
 import { Button, Icon, Row, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { GaugeIcon, WarningIcon, XIcon } from '@trezor/icons';
+import { isSignedByAccount } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { OutlineHighlight } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';

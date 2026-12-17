@@ -1,11 +1,12 @@
 import {
     type EvmTransactionPurpose,
     getWalletEvmTransactionPurpose,
+    isSignedByAccount,
 } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
-import { isPending, isSignedByAccount } from './transactionUtils';
+import { isPending } from './transactionUtils';
 
 export type EvmPendingTxStatus = 'pending' | 'confirmed' | 'failed';
 

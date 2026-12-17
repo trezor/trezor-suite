@@ -10,7 +10,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { createCardanoSuiteCommonNetworkModule } from '@trezor/network-cardano-suite-common';
 import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
-import { mockGetTrezorBlockchain } from '@trezor/network-module-suite-common-types/mocks';
+import { mockNetworkSuiteCommonModuleApi } from '@trezor/network-module-suite-common-types/mocks';
 import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { createSolanaSuiteCommonNetworkModule } from '@trezor/network-solana-suite-common';
 import { createStellarSuiteCommonNetworkModule } from '@trezor/network-stellar-suite-common';
@@ -32,15 +32,17 @@ type TranslationValues = Record<string, string | number | RegExp>;
 const DISPLAY_CHAR_LIMIT_T3T1 = 18;
 const STRING_UP_TO_T3T1_DISPLAY_LIMIT = new RegExp(`.{1,${DISPLAY_CHAR_LIMIT_T3T1}}`, 'g');
 
+const networkModuleDeps = mockNetworkSuiteCommonModuleApi();
+
 const networkModuleRepository = createNetworkModuleRepository({
     networkModules: [
-        createBitcoinSuiteCommonNetworkModule(),
-        createEthereumSuiteCommonNetworkModule({ getTrezorBlockchain: mockGetTrezorBlockchain }),
-        createRippleSuiteCommonNetworkModule(),
-        createCardanoSuiteCommonNetworkModule(),
-        createSolanaSuiteCommonNetworkModule(),
-        createStellarSuiteCommonNetworkModule(),
-        createTronSuiteCommonNetworkModule(),
+        createBitcoinSuiteCommonNetworkModule(networkModuleDeps),
+        createEthereumSuiteCommonNetworkModule(networkModuleDeps),
+        createRippleSuiteCommonNetworkModule(networkModuleDeps),
+        createCardanoSuiteCommonNetworkModule(networkModuleDeps),
+        createSolanaSuiteCommonNetworkModule(networkModuleDeps),
+        createStellarSuiteCommonNetworkModule(networkModuleDeps),
+        createTronSuiteCommonNetworkModule(networkModuleDeps),
     ],
 });
 const addressValidator = createAddressValidator({ networkModuleRepository });

@@ -1,4 +1,4 @@
-import { type SignTransactionError } from '@suite-common/wallet-core';
+import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { isTradingError } from './typeGuards';

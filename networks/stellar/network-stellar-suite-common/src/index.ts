@@ -1,5 +1,6 @@
 export {
     type StellarSuiteCommonNetworkModule,
+    type StellarSuiteCommonNetworkModuleDeps,
     createStellarSuiteCommonNetworkModule,
 } from './StellarNetworkSuiteCommonNetworkModule';
 

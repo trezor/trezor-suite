@@ -1,5 +1,5 @@
 import type { NetworkAssetsModule } from '@trezor/network-assets-types';
-import { asNetworkSymbols, createNarrow } from '@trezor/network-module-types';
+import { asNetworkSymbols, createNarrow, createNarrowAsync } from '@trezor/network-module-types';
 
 import type { IsWrappedNativeToken } from './IsWrappedNativeToken';
 import type { SuiteCommonNetworkConfig } from './SuiteCommonNetworkConfig';
@@ -7,6 +7,7 @@ import type { SuiteCommonNetworkModule } from './SuiteCommonNetworkModule';
 import type { AddressValidator } from './addressValidator/AddressValidator';
 import type { NamedAddressResolver } from './namedAddressResolver/NamedAddressResolver';
 import { createNamedAddressResolver } from './namedAddressResolver/createNamedAddressResolver';
+import type { SignTransaction } from './send/SignTransaction';
 
 /**
  * A module's own capabilities, stated in terms of the symbols that module supports.
@@ -25,6 +26,8 @@ export type NetworkModuleDefinition<TNetworkSymbol extends string> = {
     getNetworkConfig: (networkSymbol: TNetworkSymbol) => SuiteCommonNetworkConfig;
 
     getAccountSyncInterval: (networkSymbol: TNetworkSymbol) => number;
+
+    signTransaction: SignTransaction<TNetworkSymbol>;
 };
 
 /**
@@ -41,6 +44,7 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
     definition: NetworkModuleDefinition<TNetworkSymbol>,
 ): SuiteCommonNetworkModule => {
     const narrow = createNarrow(supportedNetworks);
+    const narrowAsync = createNarrowAsync(supportedNetworks);
 
     const { isWrappedNativeToken, namedAddressResolver } = definition;
     const { autocorrectAddress } = definition.addressValidator;
@@ -59,5 +63,6 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
         getSupportedNetworks: () => asNetworkSymbols(supportedNetworks),
         getNetworkConfig: narrow(definition.getNetworkConfig),
         getAccountSyncInterval: narrow(definition.getAccountSyncInterval),
+        signTransaction: narrowAsync(definition.signTransaction),
     };
 };

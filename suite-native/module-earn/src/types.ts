@@ -1,11 +1,11 @@
 import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
 import {
-    type SignTransactionError,
     type SignTransactionTimeoutError,
     type StakeLiveStateInvalidError,
 } from '@suite-common/wallet-core';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { type StakingPendingTxParams } from '@suite-native/navigation';
+import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 
 export type EarnType = 'staking' | 'yield';
 

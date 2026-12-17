@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { selectBlockchainHeightBySymbol } from '@suite-common/wallet-core';
-import { datetimeToLocktime } from '@suite-common/wallet-utils';
 import { Card, Column, IconButton, Row, Select, Tooltip } from '@trezor/components';
 import { XIcon } from '@trezor/icons';
+import { datetimeToLocktime } from '@trezor/network-bitcoin-suite-common';
 
 import { OpenGuideFromTooltip } from '#src/components/guide/OpenGuideFromTooltip';
 import { useSelector } from '#src/hooks/suite/useSelector';

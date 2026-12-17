@@ -12,6 +12,7 @@ import { getSuiteVersion } from '@trezor/env-utils';
 import {
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
+    type SignTransactionError,
 } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import solana from '@trezor/network-solana/runtime';
@@ -37,7 +38,6 @@ import {
 } from '../../blockchain/blockchainReducer';
 import { selectConvertedNetworkFeeInfo } from '../../fees/feesReducer';
 import { type FeesRootState } from '../../fees/feesSelectors';
-import { type SignTransactionError } from '../../send/sendFormTypes';
 import { STAKE_MODULE_PREFIX } from '../stakingActions';
 import {
     composeSolanaStakingTransaction,
