@@ -1,5 +1,5 @@
 import { getDisplaySymbol } from '@suite-common/wallet-config';
-import { AddressDisplayOptions, type ExternalOutput } from '@suite-common/wallet-types';
+import { type ExternalOutput } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
     calculateMax,
@@ -8,44 +8,26 @@ import {
     formatNetworkAmount,
     getExternalComposeOutput,
     isTestnet,
-    networkAmountToSmallestUnit,
     resolveStellarContractId,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import TrezorConnect, {
-    type AccountInfo,
-    type FeeLevel,
-    type RipplePayment,
-    type TokenInfo,
-} from '@trezor/connect';
+import { type AccountInfo, type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import {
     type PrecomposedLevels,
     type PrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
-import { XRP_FLAG } from '@trezor/network-ripple/constants';
 import stellar from '@trezor/network-stellar/runtime';
-import type { StellarTransaction } from '@trezor/network-stellar/types';
-import { StellarAssetType } from '@trezor/protobuf/src/definitions';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
-import {
-    type ComposeFeeLevelsError,
-    type ComposeTransactionThunkArguments,
-    type SignTransactionError,
-    type SignTransactionThunkArguments,
-} from './sendFormTypes';
+import { type ComposeFeeLevelsError, type ComposeTransactionThunkArguments } from './sendFormTypes';
 import {
     type BlockchainRootState,
     selectBlockchainUrlBySymbol,
 } from '../blockchain/blockchainReducer';
-import {
-    type WalletSettingsRootState,
-    selectAddressDisplayType,
-} from '../settings/walletSettingsReducer';
 
 const calculate = (
     availableBalance: string,
@@ -387,214 +369,5 @@ export const composeRippleStellarTransactionFeeLevelsThunk = createThunk<
         });
 
         return resultLevels;
-    },
-);
-
-type SignRippleStellarSendFormTransactionThunkState = WalletSettingsRootState & BlockchainRootState;
-
-export const signRippleStellarSendFormTransactionThunk = createThunk<
-    { serializedTx: string },
-    SignTransactionThunkArguments,
-    {
-        rejectValue: SignTransactionError;
-        state: SignRippleStellarSendFormTransactionThunkState;
-    }
->(
-    `${SEND_MODULE_PREFIX}/signRippleStellarSendFormTransactionThunk`,
-    async (
-        { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
-        { getState, rejectWithValue },
-    ) => {
-        const addressDisplayType = selectAddressDisplayType(getState());
-
-        let response;
-
-        const { outputs: signOutputs } = formState;
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const firstSignOutput: (typeof signOutputs)[number] = signOutputs[0];
-
-        if (selectedAccount.networkType === 'ripple') {
-            const payment: RipplePayment = {
-                destination: firstSignOutput.address,
-                amount: networkAmountToSmallestUnit(firstSignOutput.amount, selectedAccount.symbol),
-            };
-
-            if (formState.destinationTag) {
-                payment.destinationTag = parseInt(formState.destinationTag, 10);
-            }
-
-            response = await TrezorConnect.rippleSignTransaction({
-                device: {
-                    path: device.path,
-                    instance: device.instance,
-                    state: device.state,
-                    useEmptyPassphrase: device.useEmptyPassphrase,
-                },
-                path: selectedAccount.path,
-                transaction: {
-                    fee: precomposedTransaction.feePerByte,
-                    flags: XRP_FLAG,
-                    sequence: selectedAccount.misc.sequence,
-                    payment,
-                },
-                payment_req: paymentRequests?.[0],
-                chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
-            });
-            if (response.success) {
-                return { serializedTx: response.payload.serializedTx };
-            }
-        } else if (selectedAccount.networkType === 'stellar') {
-            const { token: sentToken } = precomposedTransaction;
-
-            if (sentToken?.standard === 'STELLAR-CONTRACT') {
-                const backendUrl = selectBlockchainUrlBySymbol(getState(), selectedAccount.symbol);
-                if (!backendUrl) {
-                    return rejectWithValue({
-                        error: 'sign-transaction-failed',
-                        message: 'Not connected to a Stellar backend.',
-                    });
-                }
-
-                // Composing already put the amount in the token's base units; converting the form
-                // value again would have to repeat that conversion with the same decimals.
-                const [composedOutput] = precomposedTransaction.outputs;
-                if (!composedOutput) {
-                    return rejectWithValue({
-                        error: 'sign-transaction-failed',
-                        message: 'Nothing composed to sign.',
-                    });
-                }
-
-                const { prepareContractTokenTransfer, serializeSignedTransaction } =
-                    await stellar();
-                const testnet = isTestnet(selectedAccount.symbol);
-
-                let prepared: StellarTransaction;
-                try {
-                    ({ transaction: prepared } = await prepareContractTokenTransfer({
-                        backendUrl,
-                        descriptor: selectedAccount.descriptor,
-                        sequence: selectedAccount.misc.stellarSequence,
-                        // What composing priced and the user approved: inclusion only, since
-                        // preparing adds back the resource fee the displayed `fee` already carries.
-                        inclusionFee: precomposedTransaction.feePerByte,
-                        contract: sentToken.contract,
-                        destination: firstSignOutput.address,
-                        amount: String(composedOutput.amount),
-                        isTestnet: testnet,
-                    }));
-                } catch (error) {
-                    // Nothing worth asking the user to approve on the device.
-                    return rejectWithValue({
-                        error: 'sign-transaction-failed',
-                        message: error instanceof Error ? error.message : 'Simulation failed.',
-                    });
-                }
-
-                const contractResponse = await TrezorConnect.stellarSignTransaction({
-                    device: {
-                        path: device.path,
-                        instance: device.instance,
-                        state: device.state,
-                        useEmptyPassphrase: device.useEmptyPassphrase,
-                    },
-                    payment_req: paymentRequests?.[0],
-                    path: selectedAccount.path,
-                    xdrBase64: prepared.toXdr(),
-                    testnet,
-                });
-
-                if (contractResponse.success) {
-                    return {
-                        serializedTx: serializeSignedTransaction(
-                            prepared,
-                            selectedAccount.descriptor,
-                            contractResponse.payload.signature,
-                        ),
-                    };
-                }
-
-                return rejectWithValue({
-                    error: 'sign-transaction-failed',
-                    errorCode: contractResponse.error.code,
-                    message: contractResponse.error.message,
-                });
-            }
-
-            const destinationAccount = await TrezorBlockchain.getAccountInfo({
-                descriptor: firstSignOutput.address,
-                coin: asCoinSymbol(selectedAccount.symbol),
-            });
-
-            const destinationActivated =
-                destinationAccount.success && !destinationAccount.payload.empty;
-
-            const { token } = precomposedTransaction;
-            let asset: { type: StellarAssetType; code?: string; issuer?: string };
-            if (token) {
-                const tokenContractParts = token.contract.split('-');
-                // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                const code: string = tokenContractParts[0];
-                // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                const issuer: string = tokenContractParts[1];
-                asset = {
-                    type:
-                        code.length <= 4 ? StellarAssetType.ALPHANUM4 : StellarAssetType.ALPHANUM12,
-                    code,
-                    issuer,
-                };
-            } else {
-                asset = { type: StellarAssetType.NATIVE };
-            }
-
-            const { buildSendTransaction } = await stellar();
-
-            const testnet = isTestnet(selectedAccount.symbol);
-            const transaction = buildSendTransaction({
-                descriptor: selectedAccount.descriptor,
-                sequence: selectedAccount.misc.stellarSequence,
-                fee: precomposedTransaction.feePerByte,
-                destinationActivated,
-                destination: firstSignOutput.address,
-                amount: firstSignOutput.amount,
-                asset,
-                memo: formState.destinationTag,
-                isTestnet: testnet,
-            });
-
-            const xdrBase64 = transaction.toXdr();
-
-            response = await TrezorConnect.stellarSignTransaction({
-                device: {
-                    path: device.path,
-                    instance: device.instance,
-                    state: device.state,
-                    useEmptyPassphrase: device.useEmptyPassphrase,
-                },
-                payment_req: paymentRequests?.[0],
-                path: selectedAccount.path,
-                xdrBase64,
-                testnet,
-            });
-
-            if (response.success) {
-                const signature = Buffer.from(response.payload.signature, 'hex').toString('base64');
-                transaction.addSignature(selectedAccount.descriptor, signature);
-
-                return { serializedTx: transaction.toEnvelope().toXdr('hex') };
-            }
-        } else {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Invalid network type.',
-            });
-        }
-
-        // catch manual error from TransactionReviewModal
-        return rejectWithValue({
-            error: 'sign-transaction-failed',
-            errorCode: response.error.code,
-            message: response.error.message,
-        });
     },
 );

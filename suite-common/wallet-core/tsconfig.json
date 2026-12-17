@@ -54,9 +54,6 @@
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/eslint" },
         {
-            "path": "../../networks/bitcoin/network-bitcoin-suite-common"
-        },
-        {
             "path": "../../networks/cardano/network-cardano"
         },
         {
@@ -70,9 +67,6 @@
         },
         {
             "path": "../../networks/network-module/network-module-types"
-        },
-        {
-            "path": "../../networks/ripple/network-ripple"
         },
         {
             "path": "../../networks/solana/network-solana"

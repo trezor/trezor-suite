@@ -7,7 +7,6 @@ import {
 } from '@suite-common/mev';
 import {
     type PushTransactionError,
-    type SignTransactionError,
     type SynchronizeSentTransactionThunkDeps,
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
@@ -25,6 +24,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
+import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';

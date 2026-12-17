@@ -16,14 +16,16 @@ import {
     verifyEthereumStakingCalldata,
     verifyEthereumStakingLiveState,
 } from '@trezor/network-ethereum-suite-common';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import {
+    type PrecomposedTransactionFinal,
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { type AccountsRootState } from '../../accounts/accountsReducer';
 import { selectAccountByKey } from '../../accounts/accountsSelectors';
 import { type FormDraftRootState } from '../../formDrafts/formDraftSlice';
 import { selectFormDraft } from '../../formDrafts/selectors';
-import { type SignTransactionError } from '../../send/sendFormTypes';
 
 const PREPARE_LOG_PREFIX = 'prepareEthereumStakingContext';
 const LIVE_STATE_LOG_PREFIX = 'verifyEthereumStakingLiveStateForSign';

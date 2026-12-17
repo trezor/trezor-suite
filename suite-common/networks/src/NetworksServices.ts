@@ -8,6 +8,7 @@ import type { GetNetworkConfigDep } from './createGetNetworkConfig';
 import type { IsWrappedNativeTokenDep } from './createIsWrappedNativeToken';
 import type { LoadNetworkModulesDep } from './createLoadNetworkModules';
 import type { NetworkIconDep } from './createNetworkIcon';
+import type { SignTransactionDep } from './createSignTransaction';
 
 export type NetworksServices = NetworkIconDep &
     GetIconPathsDep &
@@ -18,6 +19,7 @@ export type NetworksServices = NetworkIconDep &
     GetNamedAddressSupportDep &
     GetNetworkConfigDep &
     GetNetworkByCoingeckoIdDep &
-    LoadNetworkModulesDep;
+    LoadNetworkModulesDep &
+    SignTransactionDep;
 
 export type NetworksDep = { networks: NetworksServices };

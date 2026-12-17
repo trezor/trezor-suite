@@ -12,6 +12,7 @@ import { createGetNetworkConfigs } from './createGetNetworkConfigs';
 import { createIsWrappedNativeToken } from './createIsWrappedNativeToken';
 import { createLoadNetworkModules } from './createLoadNetworkModules';
 import { createNetworkIcon } from './createNetworkIcon';
+import { createSignTransaction } from './createSignTransaction';
 
 export type NetworksCompositionRootDeps = NetworkModuleRepositoryDep & { dispatch: Dispatch };
 
@@ -42,5 +43,6 @@ export const createNetworksCompositionRoot = (
             dispatch: deps.dispatch,
             getNetworkConfigs,
         }),
+        signTransaction: createSignTransaction({ networkModuleRepository }),
     };
 };
