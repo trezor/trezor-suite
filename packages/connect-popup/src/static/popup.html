@@ -164,6 +164,7 @@
             // Workaround for popup-content-script-loaded earlier than popup-loaded
             let contentScriptLoadedPayload = null;
             const handlePopupContentScriptLoaded = event => {
+                if (event.source !== window || event.origin !== window.location.origin) return;
                 if (event.data.type === 'popup-content-script-loaded') {
                     contentScriptLoadedPayload = event.data;
                 } else if (event.data.type === 'popup-loaded') {
