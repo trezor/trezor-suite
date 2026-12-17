@@ -451,7 +451,7 @@ const onCall = async (context: CoreContext, message: IFrameCallMessage) => {
         return Promise.resolve();
     }
 
-    if (method.isManagementRestricted({ origin: DataManager.getSettings('origin') })) {
+    if (method.isManagementRestricted(DataManager.getSettings())) {
         sendCoreMessage(createPopupMessage(POPUP.CANCEL_POPUP_REQUEST));
         sendCoreMessage(
             createResponseMessage(responseID, false, {
