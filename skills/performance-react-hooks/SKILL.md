@@ -204,8 +204,7 @@ compilation. Restructure instead: subscribe with `useWatch()`, convert the memo 
 used to be the first suggestion here; in a compiled path it is the frozen-read bug above, so keep it to
 event handlers and effects. When the value is genuinely read through a stable callback and the linter
 therefore cannot see it, keep the dependency listed and reference it with a `void` statement so the rule
-stays live rather than suppressed — `useTradingBuyFormDefaultValues.ts:45` does exactly that with
-`void coins;`, and carries no `eslint-disable` at all.
+stays live rather than suppressed.
 [`useFreshRef`](../../packages/react-utils/src/hooks/useFreshRef.ts) assigns during render, so `.current`
 is always the newest value; in an uncompiled tree it is the right choice when the ref is read in render
 or inside a `useMemo`. In a compiled tree it is wrong either way: a `.current` read during render is the
