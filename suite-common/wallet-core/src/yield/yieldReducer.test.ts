@@ -349,7 +349,10 @@ describe('yieldReducer', () => {
                 }),
             );
 
-            expect(getSession(state, 'withdraw')?.step).toBe('unwrap');
+            expect(getSession(state, 'withdraw')).toMatchObject({
+                step: 'unwrap',
+                result: { completedReceivedAmount: '10' },
+            });
         });
 
         it('stores the unwrapped amount and completes the flow', () => {
@@ -528,11 +531,11 @@ describe('yieldReducer', () => {
                         flowType: 'deposit',
                         flowKey: FLOW_KEY,
                         amount: '10',
-                        receiptAmount: '9.4',
+                        receivedAmount: '9.4',
                     }),
                 );
 
-                expect(getSession(state, 'deposit')?.result.completedReceiptAmount).toBe('9.4');
+                expect(getSession(state, 'deposit')?.result.completedReceivedAmount).toBe('9.4');
             });
 
             it('keeps the pre-signing estimate when the minted amount is unknown', () => {
@@ -545,7 +548,7 @@ describe('yieldReducer', () => {
                     }),
                 );
 
-                expect(getSession(state, 'deposit')?.result.completedReceiptAmount).toBe('9.5');
+                expect(getSession(state, 'deposit')?.result.completedReceivedAmount).toBe('9.5');
             });
         });
 
@@ -729,7 +732,11 @@ describe('yieldReducer', () => {
             });
 
             const reopenedAfterConfirmation = [
-                yieldActions.completeAction({ ...withdraw, amount: tx.amount }),
+                yieldActions.completeAction({
+                    ...withdraw,
+                    amount: tx.amount,
+                    receivedAmount: '10.01',
+                }),
                 yieldActions.disposeSession(withdraw),
                 yieldActions.enterSession(withdraw),
                 switchToAssets,
@@ -739,7 +746,7 @@ describe('yieldReducer', () => {
                 step: 'unwrap',
                 withdrawOperation: 'redeem',
                 action: { pendingTransaction: null },
-                result: { completedAmount: '8', completedReceiptAmount: '10' },
+                result: { completedAmount: '8', completedReceivedAmount: '10.01' },
             });
         });
 

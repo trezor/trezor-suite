@@ -28,7 +28,7 @@ jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
     useYieldPendingTxStatus: () => ({
         status: mockGetPendingTxStatus(),
-        confirmedReceiptAmount: mockGetConfirmedReceiptAmount(),
+        confirmedReceivedAmount: mockGetConfirmedReceiptAmount(),
     }),
 }));
 
@@ -90,7 +90,7 @@ const renderTracking = (
     const setPendingTransaction = (tx: YieldPendingTransactionState) =>
         store.dispatch(yieldActions.setPendingTx({ flowType, flowKey, tx }));
     const getCompletedReceiptAmount = () =>
-        selectYieldSession(store.getState(), flowType, flowKey).result.completedReceiptAmount;
+        selectYieldSession(store.getState(), flowType, flowKey).result.completedReceivedAmount;
 
     return { ...remount(), store, remount, setPendingTransaction, getCompletedReceiptAmount };
 };
@@ -143,6 +143,7 @@ describe('useYieldPendingTransactionTracking', () => {
         expect(selectYieldSession(store.getState(), flowType, flowKey)).toMatchObject({
             step: 'unwrap',
             withdrawOperation: 'redeem',
+            result: { completedReceivedAmount: '' },
         });
         expect(mockReport).toHaveBeenCalledWith({
             type: events.yieldWithdrawEvent.name,

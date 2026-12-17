@@ -410,6 +410,38 @@ describe('useYieldForm', () => {
         expect(result.current.methods.getValues('amountInput')).toBe('7');
     });
 
+    it.each(['0.002100000000000019', ''])(
+        'enters the unwrap step with the received amount "%s"',
+        completedReceivedAmount => {
+            mockSession.step = 'action';
+            const { result, rerender } = renderYieldForm({ flowType: 'withdraw' });
+
+            mockSession = {
+                ...mockSession,
+                step: 'unwrap',
+                action: { ...mockSession.action, amount: '5' },
+                result: { ...mockSession.result, completedReceivedAmount },
+            };
+            rerender();
+
+            expect(result.current.methods.getValues('amountInput')).toBe(completedReceivedAmount);
+        },
+    );
+
+    it('restores the received amount when re-entering the unwrap step', () => {
+        mockSession = {
+            ...mockSession,
+            step: 'unwrap',
+            hasBroadcastTransaction: true,
+            action: { ...mockSession.action, amount: '5' },
+            result: { ...mockSession.result, completedReceivedAmount: '0.002100000000000019' },
+        };
+
+        const { result } = renderYieldForm({ flowType: 'withdraw' });
+
+        expect(result.current.methods.getValues('amountInput')).toBe('0.002100000000000019');
+    });
+
     it('resets the form when the flow key changes', () => {
         const { result, rerender } = renderHookWithStoreProvider(
             ({ currentFlowKey }) =>

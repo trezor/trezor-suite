@@ -205,11 +205,12 @@ export const useYieldPendingTransactionTracking = ({
         action: { pendingTransaction },
         withdrawOperation,
     } = useSelector(state => selectYieldSession(state, flowType, flowKey));
-    const { status: pendingTxStatus, confirmedReceiptAmount } = useYieldPendingTxStatus({
+    const { status: pendingTxStatus, confirmedReceivedAmount } = useYieldPendingTxStatus({
         account,
         flowType,
         flowKey,
         pendingTransaction,
+        assetToken: vault?.token,
         receiptToken: vault?.outputToken,
     });
 
@@ -324,8 +325,8 @@ export const useYieldPendingTransactionTracking = ({
                         flowType,
                         flowKey,
                         amount: pendingTransaction.amount,
-                        ...(confirmedReceiptAmount !== null && {
-                            receiptAmount: confirmedReceiptAmount,
+                        ...(confirmedReceivedAmount !== null && {
+                            receivedAmount: confirmedReceivedAmount,
                         }),
                     }),
                 );
@@ -362,7 +363,7 @@ export const useYieldPendingTransactionTracking = ({
         flowType,
         pendingTransaction,
         pendingTxStatus,
-        confirmedReceiptAmount,
+        confirmedReceivedAmount,
         dispatch,
         analytics,
         account.symbol,

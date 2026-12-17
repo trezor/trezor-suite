@@ -118,7 +118,8 @@ export type YieldSessionState = {
     };
     result: {
         completedAmount: string;
-        completedReceiptAmount: string;
+        /** Received token units. Empty when a redemption has no matching transfer. */
+        completedReceivedAmount: string;
         completedRewards: YieldFlowCompleteRewardItem[];
         unwrappedAmount: string | null;
         wrappedAmount: string | null;
@@ -165,7 +166,7 @@ export const initialStablecoinYieldSessionState: YieldSessionState = {
     },
     result: {
         completedAmount: '0',
-        completedReceiptAmount: '0',
+        completedReceivedAmount: '0',
         completedRewards: [],
         unwrappedAmount: null,
         wrappedAmount: null,
@@ -754,11 +755,8 @@ const yieldSlice = createSlice({
             action: PayloadAction<
                 YieldSessionActionPayload & {
                     amount: string;
-                    /**
-                     * The receipt amount the confirmed transaction credited. Without
-                     * it the estimate made before signing stays the completed value.
-                     */
-                    receiptAmount?: string;
+                    /** Shares credited by a deposit or assets credited by a redemption. */
+                    receivedAmount?: string;
                 }
             >,
         ) {
@@ -767,8 +765,15 @@ const yieldSlice = createSlice({
                     session.result.completedRewards = session.action.review.rewards;
                 } else {
                     session.result.completedAmount = action.payload.amount;
-                    session.result.completedReceiptAmount =
-                        action.payload.receiptAmount ?? session.action.pendingReceiptAmount;
+                    if (action.payload.flowType === 'withdraw') {
+                        session.result.completedReceivedAmount =
+                            session.withdrawOperation === 'redeem'
+                                ? (action.payload.receivedAmount ?? '')
+                                : action.payload.amount;
+                    } else {
+                        session.result.completedReceivedAmount =
+                            action.payload.receivedAmount ?? session.action.pendingReceiptAmount;
+                    }
                 }
 
                 session.action.pendingTransaction = null;

@@ -86,12 +86,13 @@ export const YieldWithdrawCompleteScreen = () => {
             return [];
         }
 
-        const { completedAmount, unwrappedAmount } = session.result;
+        const { completedAmount, completedReceivedAmount, unwrappedAmount } = session.result;
 
         const { input, output } = getYieldWithdrawCompletedValues({
             networkSymbol: account.symbol,
             operation: session.withdrawOperation,
             completedAmount,
+            completedReceivedAmount,
             unwrappedAmount,
             token,
             receiptToken,

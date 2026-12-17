@@ -228,7 +228,6 @@ describe('submitYieldWithdrawThunk', () => {
                 fee: '31500000000',
                 submittedAt: expect.any(Number),
             },
-            receiptAmount: '100',
         });
 
         const toast = store
@@ -252,23 +251,8 @@ describe('submitYieldWithdrawThunk', () => {
         ]);
     });
 
-    it('persists the asset output converted at submit for a redeem', async () => {
-        const store = await dispatchWithdraw(jest.fn(), {
-            operation: 'redeem',
-            flowData: {
-                ...flowData,
-                vault: {
-                    id: 'vault-1',
-                    state: {
-                        pricePerShareState: {
-                            shareToken: { symbol: 'musdc', decimals: 18 },
-                            quoteToken: { symbol: 'usdc', decimals: 6 },
-                            price: '1.05',
-                        },
-                    },
-                },
-            } as unknown as YieldFlowResolvedData,
-        });
+    it('tracks a redemption in shares until confirmation', async () => {
+        const store = await dispatchWithdraw(jest.fn(), { operation: 'redeem' });
 
         const pendingTxAction = store
             .getActions()
@@ -277,7 +261,6 @@ describe('submitYieldWithdrawThunk', () => {
         expect(pendingTxAction?.payload).toMatchObject({
             flowType: 'withdraw',
             tx: { type: 'redeem', amount: '100' },
-            receiptAmount: '105',
         });
         expect(
             store.getActions().filter(transactionsActions.transactionBroadcastStatus.match),

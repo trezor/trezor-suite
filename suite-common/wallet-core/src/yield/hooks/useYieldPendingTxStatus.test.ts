@@ -28,12 +28,11 @@ const account = mockWalletAccount({ symbol: ethSymbol });
 const WETH_ADDRESS = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
 const FLOW_KEY = 'account-key:yield-id:0xtoken';
 const ORIGINAL_TXID = '0xoriginal';
-const DEPOSIT_TXID = '0xdeposit';
+const TXID = '0xconfirmed';
 const NONCE = 7;
 const VAULT_ADDRESS = '0x2222222222222222222222222222222222222222';
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
-const flow = { flowType: 'deposit', flowKey: FLOW_KEY } as const;
 const receiptToken = { address: VAULT_ADDRESS, decimals: 18 };
 
 const createWrapTransaction = (
@@ -64,11 +63,11 @@ const mintedShares = (amount: string): WalletAccountTransaction['tokens'][number
     decimals: receiptToken.decimals,
 });
 
-const createConfirmedDepositTransaction = (
+const createConfirmedTransaction = (
     tokens: WalletAccountTransaction['tokens'],
 ): WalletAccountTransaction =>
     testMocks.getWalletTransaction({
-        txid: DEPOSIT_TXID,
+        txid: TXID,
         blockHeight: 1,
         symbol: ethSymbol,
         descriptor: account.descriptor,
@@ -94,6 +93,10 @@ const renderTracking = (
     transactions: WalletAccountTransaction[],
     { pendingTransaction, receiptToken: trackedReceiptToken }: RenderTrackingOptions,
 ) => {
+    const flow = {
+        flowType: pendingTransaction.type === 'redeem' ? 'withdraw' : 'deposit',
+        flowKey: FLOW_KEY,
+    } as const;
     const { services } = createTestCompositionRoot<void, RootState>({
         reducer: combineReducers({
             wallet: combineReducers({
@@ -119,6 +122,7 @@ const renderTracking = (
                 ...flow,
                 pendingTransaction: storedPendingTransaction,
                 receiptToken: trackedReceiptToken,
+                assetToken: { address: WETH_ADDRESS, decimals: 18 },
             });
         },
         { services },
@@ -148,7 +152,7 @@ const renderDepositTracking = (
     options: Pick<RenderTrackingOptions, 'receiptToken'> = {},
 ) =>
     renderTracking(transactions, {
-        pendingTransaction: { type: 'deposit', txid: DEPOSIT_TXID, amount: '100', fee: '100' },
+        pendingTransaction: { type: 'deposit', txid: TXID, amount: '100', fee: '100' },
         ...options,
     });
 
@@ -186,16 +190,36 @@ describe('useYieldPendingTxStatus', () => {
         expect(getPendingTransaction()).toMatchObject({ txid: ORIGINAL_TXID, fee: '100' });
     });
 
-    describe('confirmed receipt amount', () => {
+    describe('confirmed received amount', () => {
+        it('reads the assets the confirmed redemption transferred', () => {
+            const assets = {
+                ...mintedShares('2000000000000019'),
+                contract: WETH_ADDRESS,
+                from: VAULT_ADDRESS,
+            };
+            const { result } = renderTracking(
+                [createConfirmedTransaction([mintedShares('100'), assets])],
+                {
+                    pendingTransaction: { type: 'redeem', txid: TXID, amount: '1' },
+                    receiptToken,
+                },
+            );
+
+            expect(result.current).toEqual({
+                status: 'confirmed',
+                confirmedReceivedAmount: '0.002000000000000019',
+            });
+        });
+
         it('reads the shares the confirmed deposit minted', () => {
             const { result } = renderDepositTracking(
-                [createConfirmedDepositTransaction([mintedShares('98250000000000000000')])],
+                [createConfirmedTransaction([mintedShares('98250000000000000000')])],
                 { receiptToken },
             );
 
             expect(result.current).toEqual({
                 status: 'confirmed',
-                confirmedReceiptAmount: '98.25',
+                confirmedReceivedAmount: '98.25',
             });
         });
 
@@ -203,32 +227,30 @@ describe('useYieldPendingTxStatus', () => {
             const { result } = renderDepositTracking(
                 [
                     {
-                        ...createConfirmedDepositTransaction([
-                            mintedShares('98250000000000000000'),
-                        ]),
+                        ...createConfirmedTransaction([mintedShares('98250000000000000000')]),
                         blockHeight: 0,
                     },
                 ],
                 { receiptToken },
             );
 
-            expect(result.current).toEqual({ status: 'pending', confirmedReceiptAmount: null });
+            expect(result.current).toEqual({ status: 'pending', confirmedReceivedAmount: null });
         });
 
         it('is null when the confirmed deposit lists no minted shares', () => {
-            const { result } = renderDepositTracking([createConfirmedDepositTransaction([])], {
+            const { result } = renderDepositTracking([createConfirmedTransaction([])], {
                 receiptToken,
             });
 
-            expect(result.current).toEqual({ status: 'confirmed', confirmedReceiptAmount: null });
+            expect(result.current).toEqual({ status: 'confirmed', confirmedReceivedAmount: null });
         });
 
         it('is null without the receipt token', () => {
             const { result } = renderDepositTracking([
-                createConfirmedDepositTransaction([mintedShares('98250000000000000000')]),
+                createConfirmedTransaction([mintedShares('98250000000000000000')]),
             ]);
 
-            expect(result.current).toEqual({ status: 'confirmed', confirmedReceiptAmount: null });
+            expect(result.current).toEqual({ status: 'confirmed', confirmedReceivedAmount: null });
         });
     });
 });

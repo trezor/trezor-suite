@@ -15,12 +15,14 @@ type YieldCompleteAmountValueParams = {
     accountSymbol: NetworkSymbol;
     amount: YieldFormattedAmountValue;
     numberOfLines?: 1 | 2;
+    isExactTokenAmount?: boolean;
 };
 
 const getYieldCompleteAmountValue = ({
     accountSymbol,
     amount,
     numberOfLines = 2,
+    isExactTokenAmount,
 }: YieldCompleteAmountValueParams): ReactNode => (
     <HStack spacing="sp4" alignItems="center" flexShrink={1}>
         <TokenIcon
@@ -29,14 +31,20 @@ const getYieldCompleteAmountValue = ({
             size="extraSmall"
         />
         <Box flexShrink={1}>
-            <YieldFormattedAmount
-                {...amount}
-                networkSymbol={accountSymbol}
-                variant="body-md-strong"
-                color="contentPrimary"
-                numberOfLines={numberOfLines}
-                textAlign="right"
-            />
+            {amount.value ? (
+                <YieldFormattedAmount
+                    {...amount}
+                    networkSymbol={accountSymbol}
+                    isExactTokenAmount={isExactTokenAmount}
+                    variant="body-md-strong"
+                    color="contentPrimary"
+                    adjustsFontSizeToFit={isExactTokenAmount}
+                    numberOfLines={numberOfLines}
+                    textAlign="right"
+                />
+            ) : (
+                <Text variant="body-md-strong">—</Text>
+            )}
         </Box>
     </HStack>
 );
@@ -118,6 +126,8 @@ export const getYieldWithdrawCompleteRows = ({
         value: getYieldCompleteAmountValue({
             accountSymbol,
             amount: receivedAmount,
+            numberOfLines: 1,
+            isExactTokenAmount: true,
         }),
     },
 ];
