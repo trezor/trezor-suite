@@ -44,7 +44,7 @@ export const YieldDepositForm = () => {
         receiptToken,
         apy,
         completedAmount,
-        completedReceiptAmount,
+        completedReceivedAmount,
         wrappedAmount,
         maxAmount,
         liveAmount,
@@ -574,7 +574,7 @@ export const YieldDepositForm = () => {
                                         }}
                                         output={{
                                             token: receiptToken,
-                                            amount: completedReceiptAmount,
+                                            amount: completedReceivedAmount,
                                         }}
                                     />
                                 ),

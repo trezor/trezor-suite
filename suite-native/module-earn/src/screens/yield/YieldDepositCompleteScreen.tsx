@@ -120,7 +120,7 @@ export const YieldDepositCompleteScreen = () => {
                 </ApyDottedUnderline>
             ),
             receivedAmount: {
-                value: session.result.completedReceiptAmount,
+                value: session.result.completedReceivedAmount,
                 tokenContract: flowData.receiptToken.contractAddress,
             },
             sentAmount: {

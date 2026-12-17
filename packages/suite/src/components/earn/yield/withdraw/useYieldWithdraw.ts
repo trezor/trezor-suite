@@ -117,11 +117,12 @@ export const useYieldWithdraw = ({
         return null;
     }
 
-    const { completedAmount, unwrappedAmount } = flowResult;
+    const { completedAmount, completedReceivedAmount, unwrappedAmount } = flowResult;
     const { input: completedInput, output: completedOutput } = getYieldWithdrawCompletedValues({
         networkSymbol: account.symbol,
         operation,
         completedAmount,
+        completedReceivedAmount,
         unwrappedAmount,
         token,
         receiptToken,

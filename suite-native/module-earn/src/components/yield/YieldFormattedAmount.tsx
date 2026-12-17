@@ -4,6 +4,7 @@ import {
     CompactCryptoAmountFormatter,
     CompactTokenAmountFormatter,
     type DiscreetMode,
+    ExactTokenAmountFormatter,
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -15,6 +16,7 @@ export type YieldFormattedAmountValue = {
 
 type YieldFormattedAmountProps = YieldFormattedAmountValue & {
     networkSymbol: NetworkSymbol;
+    isExactTokenAmount?: boolean;
     discreetMode?: DiscreetMode;
 } & Pick<
         TextProps,
@@ -30,14 +32,19 @@ type YieldFormattedAmountProps = YieldFormattedAmountValue & {
 export const YieldFormattedAmount = ({
     networkSymbol,
     tokenContract,
+    isExactTokenAmount,
     value,
     // Keep transaction amounts and allowance limits readable during yield actions.
     discreetMode = 'disabled',
     ...textProps
 }: YieldFormattedAmountProps) => {
     if (tokenContract) {
+        const TokenAmountFormatter = isExactTokenAmount
+            ? ExactTokenAmountFormatter
+            : CompactTokenAmountFormatter;
+
         return (
-            <CompactTokenAmountFormatter
+            <TokenAmountFormatter
                 networkSymbol={networkSymbol}
                 contractAddress={toTokenAddress(tokenContract)}
                 value={asDecimalTokenAmount(value)}

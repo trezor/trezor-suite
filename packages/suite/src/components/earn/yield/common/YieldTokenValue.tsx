@@ -33,13 +33,17 @@ export const YieldTokenValue = ({
             isBordered={false}
         />
         <Text typographyStyle="body-md-strong">
-            <FormattedCryptoAmount
-                value={amount}
-                networkSymbol={token.symbol}
-                tokenDecimals={token.decimals}
-                isCompact={isCompact}
-                data-testid={dataTestId}
-            />
+            {amount ? (
+                <FormattedCryptoAmount
+                    value={amount}
+                    networkSymbol={token.symbol}
+                    tokenDecimals={token.decimals}
+                    isCompact={isCompact}
+                    data-testid={dataTestId}
+                />
+            ) : (
+                '—'
+            )}
         </Text>
     </Row>
 );

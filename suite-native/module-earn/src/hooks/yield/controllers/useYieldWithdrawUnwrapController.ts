@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
@@ -8,7 +8,6 @@ import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeYieldWrapErrorReason,
     type YieldRootState,
-    getConvertedOutputTokenBalanceToInputTokenAmount,
     selectYieldWithdrawOperation,
 } from '@suite-common/wallet-core';
 import { useMessageSystemWrappedNative, useYieldFlowData } from '@suite-native/earn';
@@ -17,7 +16,6 @@ import {
     type YieldStackParamList,
     YieldStackRoutes,
 } from '@suite-native/navigation';
-import { BigNumber } from '@trezor/utils';
 
 import { useYieldCurrencyToggleAnalytics } from '../useYieldCurrencyToggleAnalytics';
 import { useYieldFlowAnalytics } from '../useYieldFlowAnalytics';
@@ -35,8 +33,7 @@ export const useYieldWithdrawUnwrapController = () => {
     const isFocused = useIsFocused();
 
     const yieldFlowData = useYieldFlowData(route.params);
-    const { account, flowKey, isWrappedNativeVault, token, vault, resolutionStatus } =
-        yieldFlowData;
+    const { account, flowKey, isWrappedNativeVault, token, vault } = yieldFlowData;
 
     const operation = useSelector((state: YieldRootState) =>
         selectYieldWithdrawOperation(state, flowKey),
@@ -104,48 +101,6 @@ export const useYieldWithdrawUnwrapController = () => {
     });
     const { amountValue, fees, isSheetPresented, session, simulation } = step;
 
-    const completedAmount = session?.result.completedAmount;
-    const isUnwrapSessionReady = step.isStepSessionReady;
-    const withdrawnAmount = useMemo(() => {
-        if (
-            resolutionStatus !== 'resolved' ||
-            !isUnwrapSessionReady ||
-            !completedAmount ||
-            !vault.outputToken
-        ) {
-            return undefined;
-        }
-
-        const withdrawnWrappedAmount =
-            operation === 'redeem'
-                ? getConvertedOutputTokenBalanceToInputTokenAmount({
-                      networkSymbol: account.symbol,
-                      token: vault.token,
-                      outputToken: vault.outputToken,
-                      outputTokenBalance: completedAmount,
-                      pricePerShareState: vault.state?.pricePerShareState,
-                  })
-                : completedAmount;
-        const clampedAmount = BigNumber.min(
-            new BigNumber(withdrawnWrappedAmount).decimalPlaces(
-                token.decimals,
-                BigNumber.ROUND_DOWN,
-            ),
-            wrappedBalance,
-        );
-
-        return clampedAmount.gt(0) ? clampedAmount.toFixed() : undefined;
-    }, [
-        account,
-        completedAmount,
-        operation,
-        isUnwrapSessionReady,
-        resolutionStatus,
-        token,
-        vault,
-        wrappedBalance,
-    ]);
-
     useEffect(() => {
         if (!isFocused) {
             return;
@@ -197,7 +152,9 @@ export const useYieldWithdrawUnwrapController = () => {
         form: step.form,
         amountInput: {
             balance: wrappedBalance,
-            defaultAmount: withdrawnAmount,
+            defaultAmount: step.isStepSessionReady
+                ? session?.result.completedReceivedAmount
+                : undefined,
             onCurrencyChange: reportCurrencyToggle,
             onMaxPress: reportMaxSelected,
         },

@@ -76,7 +76,7 @@ export type UseYieldFlowResult = {
     flowType: YieldPositionFlowType;
     liveAmount: string;
     completedAmount: string;
-    completedReceiptAmount: string;
+    completedReceivedAmount: string;
     unwrappedAmount: string | null;
     wrappedAmount: string | null;
     errorMessage: TranslationKey | undefined;
@@ -691,7 +691,7 @@ export const useYieldFlow = ({
         flowType,
         liveAmount,
         completedAmount: session.result.completedAmount,
-        completedReceiptAmount: session.result.completedReceiptAmount,
+        completedReceivedAmount: session.result.completedReceivedAmount,
         unwrappedAmount: session.result.unwrappedAmount,
         wrappedAmount: session.result.wrappedAmount,
         errorMessage: session.error ?? undefined,
