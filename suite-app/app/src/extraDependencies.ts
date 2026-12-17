@@ -2,11 +2,11 @@ import { forgetBluetoothDeviceThunk } from '@suite/bluetooth';
 import { metadataActions, metadataLabelingActions } from '@suite/metadata';
 import { closeModal, openModal } from '@suite/modal';
 import { type ExtraDependenciesStatic } from '@suite-common/extra-dependencies';
-import { type TokenDefinitionsMiddlewareDeps } from '@suite-common/token-definitions';
 import { changeNetworks } from '@suite-common/wallet-core';
 import { type WithServices } from '@trezor/redux-utils';
 import { storageLoadReducers } from '@trezor/suite';
 
+import { type TokenDefinitionsMiddlewareDeps } from './middlewares/tokenDefinitionsMiddleware';
 import { type SuiteServices } from './suiteServices';
 
 export type ExtraDependenciesSuite = ExtraDependenciesStatic &
