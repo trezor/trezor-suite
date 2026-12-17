@@ -1,19 +1,6 @@
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import * as tronUtils from '@trezor/network-tron/utils';
-
-type BuildWithdrawBalanceContractParams = { ownerHex: string };
-
-export const buildWithdrawBalanceContract = ({ ownerHex }: BuildWithdrawBalanceContractParams) =>
-    ({
-        type: 'WithdrawBalanceContract' as const,
-        parameter: {
-            value: {
-                owner_address: ownerHex,
-            },
-        },
-    }) as const;
-
-export type TronClaimContract = ReturnType<typeof buildWithdrawBalanceContract>;
+import { buildWithdrawBalanceContract } from '@trezor/network-tron-suite-common';
 
 export const buildClaimContract = (account: Account) => {
     const ownerHex = tronUtils.tronAddressToHex(account.descriptor);
