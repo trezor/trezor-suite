@@ -121,6 +121,7 @@
         "@pmmmwh/react-refresh-webpack-plugin": "^0.6.3",
         "@sentry/webpack-plugin": "^5.4.1",
         "@suite-common/analytics": "workspace:*",
+        "@suite-common/earn-staking-api": "workspace:*",
         "@suite-common/earn-staking-common": "workspace:*",
         "@suite-common/test-utils": "workspace:*",
         "@testing-library/jest-dom": "7.0.1",

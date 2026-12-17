@@ -168,6 +168,9 @@
             "path": "../../suite-common/analytics"
         },
         {
+            "path": "../../suite-common/earn-staking-api"
+        },
+        {
             "path": "../../suite-common/earn-staking-common"
         },
         {
