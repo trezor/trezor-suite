@@ -170,7 +170,7 @@ describe('AmountInput', () => {
     it('should have default color for valid input value', async () => {
         const { getByLabelText } = await renderAmountInput({ value: '1' });
 
-        expect(getByLabelText('INPUT')).toHaveStyle({ color: palette.lightCoolGreyAlpha900 });
+        expect(getByLabelText('INPUT')).toHaveStyle({ color: palette.lightBlueGreyAlpha900 });
     });
 
     it('should have alert color for invalid input value', async () => {
