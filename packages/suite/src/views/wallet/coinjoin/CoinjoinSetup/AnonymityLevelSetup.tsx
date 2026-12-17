@@ -70,16 +70,13 @@ export const AnonymityLevelSetup = ({ accountKey, targetAnonymity }: AnonymityLe
 
     const isErrorDisplayed = anonymityStatus === AnonymityStatus.Bad;
 
-    const trackStyle = {
-        background: `\
-            linear-gradient(270deg,\
-                ${GRADIENT_SLIDER_GREEN_START} 0%,\
-                ${GRADIENT_SLIDER_GREEN_END} 60%,\
-                ${GRADIENT_SLIDER_YELLOW_START} 70%,\
-                ${GRADIENT_SLIDER_YELLOW_END} 85%,\
-                ${GRADIENT_SLIDER_RED_END} 100%\
-            );`,
-    };
+    const trackBackground = `linear-gradient(270deg,
+            ${GRADIENT_SLIDER_GREEN_START} 0%,
+            ${GRADIENT_SLIDER_GREEN_END} 60%,
+            ${GRADIENT_SLIDER_YELLOW_START} 70%,
+            ${GRADIENT_SLIDER_YELLOW_END} 85%,
+            ${GRADIENT_SLIDER_RED_END} 100%
+        )`;
 
     const updateAnonymity = (value: number) => {
         if (value !== targetAnonymity) {
@@ -148,7 +145,7 @@ export const AnonymityLevelSetup = ({ accountKey, targetAnonymity }: AnonymityLe
             sliderValue={sliderPosition}
             min={1}
             max={100}
-            trackStyle={trackStyle}
+            trackBackground={trackBackground}
             labels={labels}
             modifyPosition={getValue}
         >

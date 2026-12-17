@@ -15,18 +15,7 @@ const OFFSET_LIMIT_HORIZONTAL = 125;
 // The Tooltip is centered above the hovered point, but ancestors of the chart clip horizontal
 // overflow (the app content is a scroll container), so the box is clamped to the chart's left
 // edge and only the arrow keeps following the cursor
-const getTooltipXPosition = (x: number, width: number): string =>
-    x >= width - OFFSET_LIMIT_HORIZONTAL ? `calc(${x}px + 25%)` : `max(0px, calc(${x}px - 50%))`;
-
-const getTooltipArrowXPosition = (x: number, width: number): string =>
-    x >= width - OFFSET_LIMIT_HORIZONTAL ? `left: calc(75% + 1px);` : `left: min(${x}px, 50%);`;
-
-interface WrapperProps {
-    $positionX: number;
-    $boxWidth: number;
-}
-
-const CustomTooltipWrapper = styled.div<WrapperProps>`
+const CustomTooltipWrapper = styled.div`
     display: flex;
     flex-direction: column;
     color: ${({ theme }) => theme.contentPrimary};
@@ -36,17 +25,13 @@ const CustomTooltipWrapper = styled.div<WrapperProps>`
     border-radius: 4px;
     box-shadow: ${({ theme }) => theme.surfaceShadowModeless};
     font-variant-numeric: tabular-nums;
-    ${({ $positionX, $boxWidth }) =>
-        $positionX >= $boxWidth - OFFSET_LIMIT_HORIZONTAL && `position: absolute; right: 0;`}
-    transform: translate(${({ $positionX, $boxWidth }) =>
-        getTooltipXPosition($positionX, $boxWidth)}, -90px);
     line-height: 1.5;
 
     &::after {
         position: absolute;
         content: '';
         top: 100%;
-        ${({ $positionX, $boxWidth }) => getTooltipArrowXPosition($positionX, $boxWidth)}
+        left: var(--arrow-left);
         margin-left: -10px;
         width: 0;
         height: 0;
@@ -132,6 +117,10 @@ export const GraphTooltipBase = (props: GraphTooltipBaseProps) => {
         return null;
     }
 
+    const x = props.coordinate!.x!;
+    const isNearRightEdge = x >= props.viewBox!.width! - OFFSET_LIMIT_HORIZONTAL;
+    const translateX = isNearRightEdge ? `calc(${x}px + 25%)` : `max(0px, calc(${x}px - 50%))`;
+
     const date = new Date(firstEntry.payload.time * 1000);
     const dateFormat =
         props.selectedRange?.label === 'year' || props.selectedRange?.label === 'all'
@@ -141,8 +130,12 @@ export const GraphTooltipBase = (props: GraphTooltipBaseProps) => {
     return (
         <ThemeProvider theme={{ variant: 'dark', ...intermediaryTheme.dark }}>
             <CustomTooltipWrapper
-                $positionX={props.coordinate!.x!}
-                $boxWidth={props.viewBox!.width!}
+                style={{
+                    position: isNearRightEdge ? 'absolute' : undefined,
+                    right: isNearRightEdge ? 0 : undefined,
+                    transform: `translate(${translateX}, -90px)`,
+                    '--arrow-left': isNearRightEdge ? 'calc(75% + 1px)' : `min(${x}px, 50%)`,
+                }}
                 data-testid="@dashboard/customtooltip"
             >
                 <Row margin={{ bottom: 4, left: 8, right: 8 }}>

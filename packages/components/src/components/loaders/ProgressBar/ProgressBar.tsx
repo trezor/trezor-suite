@@ -9,8 +9,6 @@ const Wrapper = styled.div<{ $color: CSSColor }>`
 `;
 
 type ValueProps = {
-    $max: number;
-    $value: number;
     $color: CSSColor;
 };
 
@@ -19,7 +17,6 @@ const Value = styled.div<ValueProps>`
     height: 5px;
     width: 100%;
     transform-origin: left;
-    transform: scaleX(${({ $max, $value }) => Math.min($value / ($max || 1), 1)});
     transition: transform 0.5s;
 `;
 
@@ -46,7 +43,10 @@ export const ProgressBar = ({
             data-component="ProgressBar"
             data-testid={dataTestId}
         >
-            <Value $max={max} $value={value} $color={foregroundColor || theme.contentBrand} />
+            <Value
+                style={{ transform: `scaleX(${Math.min(value / (max || 1), 1)})` }}
+                $color={foregroundColor || theme.contentBrand}
+            />
         </Wrapper>
     );
 };

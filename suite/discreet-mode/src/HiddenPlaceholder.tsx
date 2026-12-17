@@ -15,7 +15,6 @@ const approxEqual = (a: number, b: number) => Math.abs(a - b) < PIXELS_TOLERANCE
 type WrapperProps = {
     $intensity?: number;
     $discreetMode: boolean;
-    $minWidth?: number;
 };
 
 const Wrapper = styled.span<WrapperProps>`
@@ -31,13 +30,6 @@ const Wrapper = styled.span<WrapperProps>`
             &:hover {
                 filter: none;
             }
-        `}
-
-    ${({ $minWidth }: WrapperProps) =>
-        !!$minWidth &&
-        css`
-            display: inline-block;
-            min-width: ${$minWidth}px;
         `}
 `;
 
@@ -99,7 +91,7 @@ export const HiddenPlaceholder = ({
     // edge case: user enters the element, and then leaves through the same pixel. onMouseLeave would then return
     const onMouseMove = () => setmouseEnteredAtCoords(null);
 
-    const shouldEnforceMinWidth = discreetMode && !disableKeepingWidth;
+    const minWidth = discreetMode && !disableKeepingWidth ? wrapperMinWidth : undefined;
 
     return (
         <Wrapper
@@ -108,7 +100,7 @@ export const HiddenPlaceholder = ({
             onMouseMove={onMouseMove}
             $discreetMode={discreetMode}
             $intensity={enforceIntensity}
-            $minWidth={shouldEnforceMinWidth ? wrapperMinWidth : undefined}
+            style={minWidth ? { display: 'inline-block', minWidth } : undefined}
             className={className}
             ref={ref}
             data-testid={dataTestId}
