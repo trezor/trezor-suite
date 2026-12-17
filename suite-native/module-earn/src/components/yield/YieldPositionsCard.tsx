@@ -21,6 +21,7 @@ import {
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
+import { YieldClaimRewardsError } from './YieldClaimRewardsError';
 import { YieldClaimRewardsSummaryCard } from './YieldClaimRewardsSummaryCard';
 import { YieldPositionsBottomSheet } from './YieldPositionsBottomSheet';
 import { YieldPositionsIcons } from './YieldPositionsIcons';
@@ -30,7 +31,8 @@ export const YieldPositionsCard = () => {
     const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
 
     const { yieldOpportunities } = useYieldOpportunities();
-    const { claimRewardsWithFiat, isClaimLoading } = useYieldClaimRewardsWithFiat();
+    const { claimRewardsWithFiat, isClaimLoading, isClaimError, refetchClaimRewards } =
+        useYieldClaimRewardsWithFiat();
 
     const positions = useSelector((state: EarnListRootState) =>
         selectYieldListItems(state, yieldOpportunities),
@@ -78,7 +80,13 @@ export const YieldPositionsCard = () => {
                         </PressableOpacity>
                     )}
 
-                    {isClaimRewardsVisible && <YieldClaimRewardsSummaryCard />}
+                    {isClaimError ? (
+                        <Box padding="sp16">
+                            <YieldClaimRewardsError onRetry={() => refetchClaimRewards()} />
+                        </Box>
+                    ) : (
+                        isClaimRewardsVisible && <YieldClaimRewardsSummaryCard />
+                    )}
                 </VStack>
             </Card>
 

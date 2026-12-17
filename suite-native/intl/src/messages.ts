@@ -3646,6 +3646,7 @@ export const messages = {
         yieldClaimFlowScreen: {
             title: 'Claim rewards',
             rewards: 'Bonus rewards',
+            rewardsLoadError: 'Unable to load bonus rewards',
             noRewards: 'No rewards to claim.',
             claimPendingTitle: 'Confirming claim…',
             feeWarning: {

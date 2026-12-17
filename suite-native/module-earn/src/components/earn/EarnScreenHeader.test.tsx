@@ -129,6 +129,7 @@ describe('EarnScreenHeader', () => {
         });
         jest.mocked(useYieldClaimRewardsWithFiat).mockReturnValue({
             claimRewardsWithFiat: [],
+            refetchClaimRewards: mock(),
             isClaimLoading: false,
             isClaimError: false,
         });
@@ -231,6 +232,7 @@ describe('EarnScreenHeader', () => {
     ])('waits for successful rewards ($isClaimLoading, $isClaimError)', async status => {
         jest.mocked(useYieldClaimRewardsWithFiat).mockReturnValue({
             claimRewardsWithFiat: [],
+            refetchClaimRewards: mock(),
             ...status,
         });
         const services = createServices();

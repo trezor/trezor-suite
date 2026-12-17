@@ -34,6 +34,7 @@ import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGu
 import { YieldClaimFeeWarning } from './YieldClaimFeeWarning';
 import { YieldRewardsList } from './YieldRewardsList';
 import { useMerklRewards } from './hooks/useMerklRewards';
+import { EarnRewardsErrorBanner } from '../../common/EarnRewardsErrorBanner';
 import { YieldDisabledBanner } from '../common/YieldDisabledBanner';
 import { YieldFlowCompleteClaim } from '../common/YieldFlowCompleteClaim';
 import { YieldFlowStepList } from '../common/YieldFlowStepList';
@@ -71,8 +72,9 @@ export const YieldClaim = ({ account }: YieldClaimProps) => {
 
     const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
     const { merklRewardsQuery, missingRateTickersQuery } = useMerklRewards(account);
-    const accountRewards: YieldAccountRewards | undefined =
-        merklRewardsQuery.data?.accountsRewards[0];
+    const accountRewards: YieldAccountRewards | undefined = merklRewardsQuery.isError
+        ? undefined
+        : merklRewardsQuery.data.accountsRewards[0];
     const isRewardsLoading = merklRewardsQuery.isLoading || missingRateTickersQuery.isLoading;
 
     const currentStep = claimSession.step === 'complete' ? 'complete' : 'action';
@@ -189,10 +191,17 @@ export const YieldClaim = ({ account }: YieldClaimProps) => {
                                                     <Translation id="TR_EARN_YIELD_BONUS_REWARDS" />
                                                 </Text>
 
-                                                <YieldRewardsList
-                                                    accountRewards={accountRewards}
-                                                    isLoading={isRewardsLoading}
-                                                />
+                                                {merklRewardsQuery.isError ? (
+                                                    <EarnRewardsErrorBanner
+                                                        title="TR_EARN_CLAIM_REWARDS_LOAD_ERROR"
+                                                        onRetry={() => merklRewardsQuery.refetch()}
+                                                    />
+                                                ) : (
+                                                    <YieldRewardsList
+                                                        accountRewards={accountRewards}
+                                                        isLoading={isRewardsLoading}
+                                                    />
+                                                )}
                                             </Column>
                                         </Card>
 
