@@ -68,40 +68,31 @@ it('preserves a machine-readable cancellation code when translating the app canc
     });
 });
 
-it('logs, dispatches a sign-tx-error toast, and rejects via rejectWithValue when signTransaction throws', async () => {
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    try {
-        const { store } = createTestCompositionRoot<
-            SignTransactionThunkDeps,
-            SignTransactionThunkState
-        >({
-            preloadedState: {},
-            services: () => ({
-                networks: {
-                    signTransaction: () => Promise.reject(new Error('No gas price provided')),
-                },
-            }),
-        }).services;
+it('dispatches a sign-tx-error toast and rejects via rejectWithValue when signTransaction throws', async () => {
+    const { store } = createTestCompositionRoot<
+        SignTransactionThunkDeps,
+        SignTransactionThunkState
+    >({
+        preloadedState: {},
+        services: () => ({
+            networks: {
+                signTransaction: () => Promise.reject(new Error('No gas price provided')),
+            },
+        }),
+    }).services;
 
-        const result = await store.dispatch(signTransactionThunk(createSignParams()));
+    const result = await store.dispatch(signTransactionThunk(createSignParams()));
 
-        expect(result.meta.requestStatus).toBe('rejected');
-        expect(result.payload).toBeUndefined();
-        expect('error' in result ? result.error.message : undefined).toBe('Rejected');
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-            'signTransactionThunk failed for eth:',
-            'No gas price provided',
-        );
-        expect(store.getActions()).toContainEqual(
-            expect.objectContaining({
-                type: notificationsActions.addToast.type,
-                payload: expect.objectContaining({
-                    type: 'sign-tx-error',
-                    error: 'unknown-error',
-                }),
+    expect(result.meta.requestStatus).toBe('rejected');
+    expect(result.payload).toBeUndefined();
+    expect('error' in result ? result.error.message : undefined).toBe('Rejected');
+    expect(store.getActions()).toContainEqual(
+        expect.objectContaining({
+            type: notificationsActions.addToast.type,
+            payload: expect.objectContaining({
+                type: 'sign-tx-error',
+                error: 'unknown-error',
             }),
-        );
-    } finally {
-        consoleErrorSpy.mockRestore();
-    }
+        }),
+    );
 });

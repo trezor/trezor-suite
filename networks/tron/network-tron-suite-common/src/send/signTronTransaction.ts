@@ -3,7 +3,6 @@ import { type GetTrezorConnectDep, asCoinSymbol } from '@trezor/connect-common';
 import {
     type GetIsAddressChunkifiedDep,
     type SignTransaction,
-    connectErrorToSignError,
     toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import * as tronUtils from '@trezor/network-tron/utils';
@@ -133,7 +132,10 @@ export const createTronSignTransaction =
         });
 
         if (!signed.success) {
-            return err(connectErrorToSignError(signed.error));
+            return err({
+                error: 'sign-transaction-failed',
+                message: signed.error.message,
+            });
         }
 
         if (!signed.payload.serializedTx) {

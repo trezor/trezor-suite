@@ -442,18 +442,6 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
     },
 );
 
-/**
- * Resolves the nonce to use for the next Ethereum transaction.
- *
- * For RBF (cancel / speed-up) the original tx's nonce is reused. Otherwise:
- *  - `confirmedNonce` = the mined-only nonce from blockbook when `fetchConfirmedNonce` is true and
- *    the backend supports it (trezor/blockbook#1562), trusted as-is; otherwise the account's
- *    last-synced nonce from the backend (account.misc.nonce), reconciled against local tx data
- *    since it can be stale/pending-inclusive.
- *  - `nonce` (signing default) = `confirmedNonce` advanced past any *contiguous* outgoing pending
- *    txs. Gapped pending txs (e.g. a stuck tx far above the confirmed nonce) are ignored, so the
- *    suggestion fills the gap instead of queueing behind an unmineable tx.
- */
 const resolveEthereumNonce = createResolveEthereumNonce({
     getTrezorBlockchain: () => TrezorBlockchain,
 });

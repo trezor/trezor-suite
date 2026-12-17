@@ -30,7 +30,7 @@ type UseEvmNonceInfoOptions = {
  * pending-tx list to derive the next available nonce (see `getEvmNonceInfo`). This is a
  * point-in-time display value, not a live guarantee — the authoritative check that actually gates
  * signing happens again, independently, right before broadcasting (`resolveEthereumNonce`'s
- * `fetchConfirmedNonce` inside `signEthereumSendFormTransactionThunk`).
+ * `fetchConfirmedNonce` inside `createEthereumSignTransaction`).
  *
  * `account` may be `undefined` (e.g. a non-ethereum account, or not yet resolved) — the query is
  * then disabled and this returns `{ nonceInfo: undefined, isLoading: false }`, so callers that

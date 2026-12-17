@@ -1,66 +1,15 @@
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
-import type { TokenInfo } from '@trezor/blockchain-link-types';
-import { solanaUtils } from '@trezor/blockchain-link-utils';
-import {
-    type GetTrezorConnectDep,
-    type SolanaComposeTransaction,
-    asCoinSymbol,
-} from '@trezor/connect-common';
+import { type GetTrezorConnectDep, asCoinSymbol } from '@trezor/connect-common';
 import {
     type GetIsAddressChunkifiedDep,
     type SignTransaction,
-    type SignTransactionAccount,
     connectErrorToSignError,
     toConnectDevice,
 } from '@trezor/network-module-suite-common-types';
 import type { SolanaNetworkSymbol } from '@trezor/network-solana-types';
 import { err, ok } from '@trezor/type-utils';
 
-const getTokenTransferInfo = async (
-    deps: GetTrezorBlockchainDep<'getAccountInfo'>,
-    symbol: SolanaNetworkSymbol,
-    account: Pick<SignTransactionAccount, 'deviceState'>,
-    tokenInfo: TokenInfo | undefined,
-    descriptor: string | undefined,
-    serialized: boolean,
-) => {
-    if (!tokenInfo) {
-        return { success: true as const, payload: undefined };
-    }
-
-    const payload: SolanaComposeTransaction['tokenTransfer'] = {
-        mint: tokenInfo.contract,
-        program: solanaUtils.tokenStandardToTokenProgramName(tokenInfo.standard),
-        decimals: tokenInfo.decimals,
-        accounts: tokenInfo.accounts ?? [],
-        recipientAccountOwner: null,
-        recipientTokenAccounts: [],
-    };
-
-    if (!descriptor || serialized) {
-        return { success: true as const, payload };
-    }
-
-    const recipientAccountInfo = await deps.getTrezorBlockchain().getAccountInfo({
-        descriptor,
-        coin: asCoinSymbol(symbol),
-        identity: account.deviceState,
-    });
-
-    if (!recipientAccountInfo.success) {
-        return recipientAccountInfo;
-    }
-
-    const recipientAccountOwner = recipientAccountInfo.payload.misc?.owner ?? null;
-    const recipientTokenAccounts =
-        recipientAccountInfo.payload.tokens?.find(t => t.contract === tokenInfo.contract)
-            ?.accounts ?? [];
-
-    return {
-        success: true as const,
-        payload: { ...payload, recipientAccountOwner, recipientTokenAccounts },
-    };
-};
+import { getTokenTransferInfo } from './getTokenTransferInfo';
 
 export type SolanaSignTransactionDeps = GetTrezorBlockchainDep<'getAccountInfo' | 'getInfo'> &
     GetTrezorConnectDep<'solanaComposeTransaction' | 'solanaSignTransaction'> &

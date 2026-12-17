@@ -88,4 +88,57 @@ describe(createTronSignTransaction.name, () => {
         expect(result).toEqual({ success: true, payload: { serializedTx: 'serialized' } });
         expect(tronSignTransaction).toHaveBeenCalledWith(expect.objectContaining({ chunkify }));
     });
+
+    it('preserves the Tron signing error shape without errorCode', async () => {
+        const getInfo = mock<ReturnType<TronSignTransactionDeps['getTrezorBlockchain']>['getInfo']>(
+            () =>
+                Promise.resolve({
+                    success: true,
+                    payload: { blockHash: '00'.repeat(32), blockHeight: 1 },
+                } as any),
+        );
+        const tronComposeTransaction = mock<
+            ReturnType<TronSignTransactionDeps['getTrezorConnect']>['tronComposeTransaction']
+        >(() =>
+            Promise.resolve({
+                success: true,
+                payload: {
+                    rawDataHex: '',
+                    ref_block_bytes: '0001',
+                    ref_block_hash: '0000000000000000',
+                    expiration: 1,
+                    timestamp: 0,
+                    bandwidth: 300,
+                },
+            }),
+        );
+        const tronSignTransaction = mock<
+            ReturnType<TronSignTransactionDeps['getTrezorConnect']>['tronSignTransaction']
+        >(() =>
+            Promise.resolve({
+                success: false,
+                error: { code: 'Failure_ActionCancelled', message: 'Cancelled' },
+            } as any),
+        );
+        const deps = createMockDeps<TronSignTransactionDeps>({
+            getTrezorBlockchain: () => ({ getInfo }),
+            getTrezorConnect: () => ({ tronComposeTransaction, tronSignTransaction }),
+            getIsAddressChunkified: () => false,
+        });
+
+        const result = await createTronSignTransaction(deps)(trxSymbol, {
+            formState: { outputs: [{ address: COLD_RECIPIENT, amount: '1' }] },
+            precomposedTransaction,
+            selectedAccount: account,
+            device,
+        });
+
+        expect(result).toEqual({
+            success: false,
+            error: {
+                error: 'sign-transaction-failed',
+                message: 'Cancelled',
+            },
+        });
+    });
 });

@@ -36,7 +36,7 @@ export const EthereumOptions = () => {
 
     // Gated on isEditingNonce (the user deliberately opening the nonce override) so this doesn't
     // fetch on every account update; the authoritative check normally deferred to signing time
-    // (signEthereumSendFormTransactionThunk) is worth paying for here too, since a stale display
+    // (`createEthereumSignTransaction`) is worth paying for here too, since a stale display
     // both misleads the user and can suggest a nonce that's already in use. This component only
     // ever renders for ethereum accounts (see Options.tsx), hence the cast.
     const { nonceInfo } = useEvmNonceInfo(account as AccountWithNetworkType<'ethereum'>, {
