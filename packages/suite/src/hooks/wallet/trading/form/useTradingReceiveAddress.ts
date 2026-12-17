@@ -18,7 +18,6 @@ import {
     selectTradingExchangeAccountKey,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeReceiveAddress,
-    tradingBuyActions,
     tradingExchangeActions,
 } from '@suite-common/trading';
 import {
@@ -313,13 +312,7 @@ export const useTradingReceiveAddress = ({
             dispatch(tradingExchangeActions.setReceiveAddress(receiveAddress));
             dispatch(tradingExchangeActions.setReceiveAccountKey(receiveAccount?.key));
         }
-
-        if (type === 'buy') {
-            dispatch(tradingBuyActions.setReceiveAddress(receiveAddress));
-            dispatch(tradingBuyActions.setExtraField(extraField));
-            dispatch(tradingBuyActions.setReceiveAccountKey(receiveAccount?.key));
-        }
-    }, [receiveAddress, extraField, receiveAccount, type, dispatch]);
+    }, [receiveAddress, receiveAccount, type, dispatch]);
 
     const { formState } = methods;
 

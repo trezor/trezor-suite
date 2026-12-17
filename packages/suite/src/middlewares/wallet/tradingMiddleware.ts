@@ -192,7 +192,8 @@ export const tradingMiddleware =
             tradingActions.bindTradingAccount.match(action) ||
             tradingExchangeActions.setTradingAccountKey.match(action) ||
             tradingSellActions.setTradingAccountKey.match(action) ||
-            tradingBuyActions.setReceiveAccountKey.match(action);
+            tradingBuyActions.setReceiveAccountKey.match(action) ||
+            tradingBuyActions.setReceiveInfo.match(action);
 
         if (shouldUpdateTradeApiKey) {
             const activeSection = selectTradingActiveSection(api.getState());

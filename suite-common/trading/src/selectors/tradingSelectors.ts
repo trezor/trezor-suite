@@ -139,9 +139,6 @@ export const selectTradingSellState = (state: TradingRootState) => state.wallet.
 export const selectTradingBuyQuotesRequest = (state: TradingRootState) =>
     selectTradingBuyState(state).quotesRequest;
 
-export const selectTradingBuyFormValues = (state: TradingRootState) =>
-    selectTradingBuyState(state).formValues;
-
 export const selectTradingExchangeQuotesRequest = (state: TradingRootState) =>
     selectTradingExchangeState(state).quotesRequest;
 

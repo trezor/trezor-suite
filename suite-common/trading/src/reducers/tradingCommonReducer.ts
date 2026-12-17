@@ -127,7 +127,9 @@ const tradingCommonSlice = createSlice({
             if (section.tradingAccountKey !== accountKey) {
                 section.quotes = [];
                 section.quotesRequest = undefined;
-                section.formValues = undefined;
+                if ('formValues' in section) {
+                    section.formValues = undefined;
+                }
                 section.selectedQuote = undefined;
                 section.amountLimits = undefined;
             }

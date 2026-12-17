@@ -49,10 +49,6 @@ import {
 } from '#src/types/trading/trading';
 import { type SendContextValues } from '#src/types/wallet/sendForm';
 
-export interface TradingBuyFormDefaultValuesProps {
-    defaultValues: TradingBuyFormProps;
-}
-
 export type TradingBuySellFormProps = TradingBuyFormProps | TradingSellFormProps;
 export type TradingSellExchangeFormProps = TradingSellFormProps | TradingExchangeFormProps;
 export type TradingAllFormProps =
