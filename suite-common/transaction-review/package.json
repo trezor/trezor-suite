@@ -13,6 +13,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite-common/connect-popup": "workspace:*",
         "@suite-common/device": "workspace:*",
         "@suite-common/earn-stablecoin": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
@@ -25,7 +26,6 @@
         "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/network-module-types": "workspace:*",
-        "@trezor/redux-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1"

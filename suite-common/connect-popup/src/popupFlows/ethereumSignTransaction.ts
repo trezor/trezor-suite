@@ -94,7 +94,7 @@ export class EthereumSignTransaction extends AbstractSignTransactionFlow<'ethere
     ) {
         const { transaction } = this.payload;
 
-        this.storePrecomposedTransaction(
+        this.reviewTransaction(
             getPrecomposedTxWithAccountToken({
                 precomposedTx,
                 contract: transaction.to,
@@ -102,10 +102,9 @@ export class EthereumSignTransaction extends AbstractSignTransactionFlow<'ethere
                 accountTokens: account.tokens,
             }),
             {
-                options: ['ethereumNonce', 'transactionData'],
                 transactionData: transaction.data?.replace(/^0x/, ''),
-                // The signing payload carries the nonce in hex; show it as a decimal string in the
-                // review modal to match the Send flow (otherwise it renders e.g. "0x5").
+                // The signing payload carries the nonce in hex; the review shows it as a decimal
+                // string to match the Send flow (otherwise it renders e.g. "0x5").
                 ethereumNonce: transaction.nonce
                     ? parseInt(transaction.nonce, 16).toString()
                     : transaction.nonce,

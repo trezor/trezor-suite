@@ -1,13 +1,8 @@
 export { hasTxValidityExpired } from './transactionReviewDeadline';
+export { type TransactionReviewFlowKind, getIsTxValidityTimerShown } from './transactionReviewFlow';
 export {
-    type TransactionReviewFlowKind,
-    getIsTxValidityTimerShown,
-    getIsVerifyAddressStep,
-    getTransactionReviewFlow,
-} from './transactionReviewFlow';
-export {
-    type TransactionReview,
-    selectTransactionReview,
+    type TransactionReviewSource,
+    selectTransactionReviewSource,
     selectTransactionReviewTxType,
 } from './transactionReviewSource';
 export {
@@ -15,10 +10,14 @@ export {
     getTransactionReviewRowState,
 } from './transactionReviewStep';
 export {
+    type TransactionReviewAfterSigning,
+    type TransactionReviewSubject,
+    getTransactionReviewSubject,
+} from './transactionReviewSubject';
+export {
     type TransactionReviewTotal,
     type TransactionReviewTotalLine,
-    getTransactionReviewTotal,
 } from './transactionReviewTotal';
 export { useTransactionReviewDeadline } from './useTransactionReviewDeadline';
-export { useTransactionReviewOutputs } from './useTransactionReviewOutputs';
 export { useTransactionReviewProgress } from './useTransactionReviewProgress';
+export { useTransactionReviewSubject } from './useTransactionReviewSubject';

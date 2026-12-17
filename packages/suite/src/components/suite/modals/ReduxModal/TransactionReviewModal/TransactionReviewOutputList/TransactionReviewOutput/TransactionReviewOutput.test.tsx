@@ -79,19 +79,16 @@ const renderOutput = ({
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: mockInitialAppState,
     });
-    const context = mockTransactionReviewContext({ device, account });
 
     renderWithProviders(
         services,
         <TransactionReviewContext.Provider
-            value={{
-                ...context,
-                precomposedTx: {
-                    ...context.precomposedTx,
-                    outputs: [{ address: to, amount: '100000' }],
-                },
-                precomposedForm: { ...context.precomposedForm, transactionData, ...form },
-            }}
+            value={mockTransactionReviewContext({
+                device,
+                account,
+                precomposedTx: { outputs: [{ address: to, amount: '100000' }] },
+                precomposedForm: { transactionData, ...form },
+            })}
         >
             <TransactionReviewOutput output={output} state={state} />
         </TransactionReviewContext.Provider>,

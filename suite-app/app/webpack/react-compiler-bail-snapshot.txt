@@ -18,7 +18,6 @@ packages/suite/src/components/suite/FindBar/useFindInPage.ts	bail	(BuildHIR::low
 packages/suite/src/components/suite/layouts/SuiteLayout/DeviceSelector/DeviceSelector.tsx	partial	Cannot access refs during render
 packages/suite/src/components/suite/layouts/SuiteLayout/PageHeader/GlobalSendReceive/GlobalSendModal/hooks/useAccountWithTokensOptions.ts	bail	Cannot access refs during render
 packages/suite/src/components/suite/layouts/SuiteLayout/PageHeader/PageNames/AccountName/AccountName.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
-packages/suite/src/components/suite/modals/ReduxModal/TransactionReviewModal/TransactionReviewModal.tsx	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/AddAccountModal.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/useNetworkActivationQueue.ts	bail	(BuildHIR::lowerAssignment) Handle computed properties in ObjectPattern
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause

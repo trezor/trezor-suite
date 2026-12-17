@@ -350,7 +350,7 @@ export const isRbfCancelTransaction = (
 
 export const getDecreaseOutputId = (
     precomposedTx: GeneralPrecomposedTransactionFinal | undefined,
-    precomposedForm: FormState | null | undefined,
+    precomposedForm: Pick<FormState, 'setMaxOutputId'> | null | undefined,
 ) =>
     precomposedTx && isRbfBumpFeeTransaction(precomposedTx) && precomposedTx.useNativeRbf
         ? precomposedForm?.setMaxOutputId

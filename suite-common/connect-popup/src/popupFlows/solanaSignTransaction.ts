@@ -20,7 +20,7 @@ export class SolanaSignTransaction extends AbstractSignTransactionFlow<'solanaSi
         // depend on it, so a WalletConnect call still gets scanned without one.
         const described = await TrezorConnect.solanaDescribeTransaction(this.payload);
         if (described.success) {
-            this.storePrecomposedTransaction({
+            this.reviewTransaction({
                 ...described.payload,
                 createdTimestamp: described.payload.createdTimestamp && this.startedAt,
             });

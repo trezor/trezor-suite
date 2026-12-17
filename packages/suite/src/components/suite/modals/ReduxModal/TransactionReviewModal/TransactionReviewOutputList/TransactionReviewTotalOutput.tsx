@@ -10,7 +10,7 @@ import { Text } from '@trezor/components';
 import { TransactionReviewAmount } from '../TransactionReviewCard/TransactionReviewAmount';
 import { TransactionReviewCard } from '../TransactionReviewCard/TransactionReviewCard';
 import { TransactionReviewLine } from '../TransactionReviewCard/TransactionReviewLine';
-import { useTransactionReviewContext } from '../TransactionReviewContext/useTransactionReviewContext';
+import { useTransactionReviewSubject } from '../TransactionReviewContext/useTransactionReviewContext';
 
 const TITLES: Record<TransactionReviewTotal['title'], TranslationKey> = {
     networkFee: 'TR_NETWORK_FEE',
@@ -41,7 +41,7 @@ export const TransactionReviewTotalOutput = ({
     total,
     state,
 }: TransactionReviewTotalOutputProps) => {
-    const { symbol, accountType } = useTransactionReviewContext().account;
+    const { symbol, accountType } = useTransactionReviewSubject().account;
 
     return (
         <TransactionReviewCard

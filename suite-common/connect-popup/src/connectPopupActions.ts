@@ -6,6 +6,7 @@ import {
     type AppRememberedPermission,
     type ConnectPopupCall,
     type ConnectPopupCallWithState,
+    type ConnectPopupTransactionReview,
     type ConnectSerializedError,
 } from './connectPopupTypes';
 
@@ -93,6 +94,13 @@ const setSelectedAccountKey = createAction(
     }),
 );
 
+const setTransactionReview = createAction(
+    `${ACTION_PREFIX}/setTransactionReview`,
+    (payload: ConnectPopupTransactionReview) => ({
+        payload,
+    }),
+);
+
 type DeeplinkCallbackPayload = Pick<
     ConnectPopupCall & { state: 'deeplink-callback' },
     'callbackUrl'
@@ -175,6 +183,7 @@ export const connectPopupActions = {
     selectAccount,
     updateSelectAccount,
     setSelectedAccountKey,
+    setTransactionReview,
     deeplinkCallback,
     setError,
     rememberAppPermissions,

@@ -6,8 +6,8 @@ import { isTestnet } from '@suite-common/wallet-utils';
 
 import { TransactionReviewCard } from '../../TransactionReviewCard/TransactionReviewCard';
 import {
-    useTransactionReviewContext,
     useTransactionReviewFlow,
+    useTransactionReviewSubject,
 } from '../../TransactionReviewContext/useTransactionReviewContext';
 
 export type TransactionReviewOutputCardProps = {
@@ -25,7 +25,7 @@ export const TransactionReviewOutputCard = ({
     hasFiat = false,
     children,
 }: TransactionReviewOutputCardProps) => {
-    const { symbol } = useTransactionReviewContext().account;
+    const { symbol } = useTransactionReviewSubject().account;
     const { nativeToken } = useTransactionReviewFlow();
 
     return (

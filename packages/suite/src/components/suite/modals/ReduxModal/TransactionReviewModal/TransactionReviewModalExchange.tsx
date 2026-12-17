@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { closeModal } from '@suite/modal';
@@ -7,29 +7,20 @@ import {
     hasExpiringProviderTransaction,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
-import { type TransactionReview } from '@suite-common/transaction-review';
-import { sendFormActions } from '@suite-common/wallet-core';
+import { cancelSignSendFormTransactionThunk, sendFormActions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
 
-import { TransactionReviewModalBody } from './TransactionReviewModalBody';
-import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
 import { TransactionReviewModalRefreshedQuoteGate } from './TransactionReviewModalRefreshedQuoteGate';
-
-type TransactionReviewModalExchangeProps = {
-    review: TransactionReview;
-    cancelSignTx: () => void;
-    children: ReactNode;
-} & Pick<TransactionReviewModalProps, 'decision'>;
+import { TransactionReviewSendBody } from './TransactionReviewSource/TransactionReviewSendBody';
+import { type TransactionReviewSourceProps } from './TransactionReviewSource/TransactionReviewSourceProps';
 
 export const TransactionReviewModalExchange = ({
     decision,
-    review,
-    cancelSignTx,
     children,
-}: TransactionReviewModalExchangeProps) => {
+}: TransactionReviewSourceProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { account, refreshSelectedQuote, sendTransaction } = useTradingExchangeTradeActions();
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
@@ -40,13 +31,9 @@ export const TransactionReviewModalExchange = ({
         account?.networkType,
     );
 
-    if (!review.txInfoState.precomposedForm) {
-        return null;
-    }
-
     const closeWithoutSigning = () => {
         dispatch(closeModal());
-        cancelSignTx();
+        dispatch(cancelSignSendFormTransactionThunk());
         decision?.resolve(false);
     };
 
@@ -95,14 +82,9 @@ export const TransactionReviewModalExchange = ({
                     onSettled={handleRefreshedQuoteSettled}
                 />
             )}
-            <TransactionReviewModalBody
-                decision={decision}
-                review={review}
-                tryAgainSignTx={handleTryAgainSignTx}
-                cancelSignTx={cancelSignTx}
-            >
+            <TransactionReviewSendBody decision={decision} tryAgainSignTx={handleTryAgainSignTx}>
                 {children}
-            </TransactionReviewModalBody>
+            </TransactionReviewSendBody>
         </>
     );
 };

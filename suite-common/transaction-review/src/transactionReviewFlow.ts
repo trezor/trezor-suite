@@ -2,15 +2,16 @@ import { isApprovalFlowSupported } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import {
     type Account,
-    type FormState,
     type StakeType,
-    type TransactionReviewOutput,
+    type TransactionReviewForm,
 } from '@suite-common/wallet-types';
-import { getStakeType, isRbfBumpFeeTransaction } from '@suite-common/wallet-utils';
 import {
-    type EvmTransactionPurpose,
+    getStakeType,
+    isRbfBumpFeeTransaction,
+    isRbfTransaction,
+} from '@suite-common/wallet-utils';
+import {
     getEvmTransactionPurpose,
-    isEvmApprovalTx,
     isEvmApprovalTxByTextSignature,
     isEvmYieldTxByTextSignature,
 } from '@trezor/network-ethereum-suite-common';
@@ -20,7 +21,7 @@ type GetTransactionReviewFlowParams = {
     account: Pick<Account, 'accountType' | 'symbol'>;
     device: TrezorDevice;
     precomposedTx: GeneralPrecomposedTransactionFinal;
-    precomposedForm: FormState;
+    precomposedForm: TransactionReviewForm;
 };
 
 /**
@@ -70,7 +71,10 @@ export const getTransactionReviewFlow = ({
         stakeType,
         evmTxType,
         isRbfAction: isRbfBumpFeeTransaction(precomposedTx),
+        rbfType: isRbfTransaction(precomposedTx) ? precomposedTx.rbfType : undefined,
         isTrading: !!precomposedForm.trading,
+        tradingSection: precomposedForm.trading?.activeSection,
+        tronStakingKind: tronStaking?.kind,
         // The native currency of a network Suite has no account for (a Connect call on an unknown
         // chain), which amounts are then shown in.
         nativeToken:
@@ -82,42 +86,6 @@ export const getTransactionReviewFlow = ({
 
 export type TransactionReviewFlow = ReturnType<typeof getTransactionReviewFlow>;
 
-type GetIsVerifyAddressStepParams = {
-    outputs: TransactionReviewOutput[];
-    isFirstStep: boolean;
-    hasSignedTx: boolean;
-    /** The recipient is an address of any account Suite knows, of this wallet or another. */
-    isRecipientOwnAccount: boolean;
-    isTrading: boolean;
-    stakeType?: StakeType;
-    evmTxType?: EvmTransactionPurpose;
-    transactionData?: string;
-};
-
-/**
- * Whether the review opens with the prompt to compare the recipient address with the device,
- * instead of the rows. Only a payment to an address Suite does not know starts with it.
- */
-export const getIsVerifyAddressStep = ({
-    outputs,
-    isFirstStep,
-    hasSignedTx,
-    isRecipientOwnAccount,
-    isTrading,
-    stakeType,
-    evmTxType,
-    transactionData,
-}: GetIsVerifyAddressStepParams) =>
-    outputs[0]?.type === 'address' &&
-    isFirstStep &&
-    !hasSignedTx &&
-    !isRecipientOwnAccount &&
-    !isTrading &&
-    !stakeType &&
-    !isEvmApprovalTx(transactionData) &&
-    !isEvmYieldTxByTextSignature(evmTxType) &&
-    evmTxType !== 'claim';
-
 type GetIsTxValidityTimerShownParams = {
     deadline: number;
     shouldCheckTxTimeValidity: boolean;
@@ -125,7 +93,7 @@ type GetIsTxValidityTimerShownParams = {
     hasSignedTx: boolean;
     isInternalTransfer: boolean;
     isTrading: boolean;
-    stakeType: StakeType | null;
+    stakeType: StakeType | undefined;
 };
 
 /**

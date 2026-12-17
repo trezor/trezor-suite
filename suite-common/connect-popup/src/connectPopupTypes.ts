@@ -8,6 +8,7 @@ import {
 } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type AddressSelection } from '@trezor/connect-common/src/types/api/selectAccount';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 // UTXO coins have accounts with many addresses (mirrors `isUtxoBased` in
@@ -174,9 +175,21 @@ export type SelectAccountOptions = {
     isAccountOnly?: boolean;
 };
 
+/**
+ * The transaction a signing call asks for, as Connect described it, for the review Suite shows
+ * while the device signs, with what the call itself says about it.
+ */
+export type ConnectPopupTransactionReview = {
+    precomposedTx: GeneralPrecomposedTransactionFinal;
+    /** The calldata of an EVM call, without the `0x` prefix. */
+    transactionData?: string;
+    ethereumNonce?: string;
+};
+
 type TxSimulationConnectPopupCallLoaded = {
     state: 'tx-simulation';
     selectedAccountKey?: AccountKey;
+    transactionReview?: ConnectPopupTransactionReview;
 } & Omit<TxSimulationAction, 'sourceOrigin'>;
 
 type ConnectPopupCallLoaded = {
@@ -195,6 +208,7 @@ type ConnectPopupCallLoaded = {
           method: HostMethodKeys;
           state: 'ongoing';
           selectedAccountKey?: AccountKey;
+          transactionReview?: ConnectPopupTransactionReview;
           payload: any;
       }
     | {

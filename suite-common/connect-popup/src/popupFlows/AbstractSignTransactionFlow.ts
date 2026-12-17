@@ -1,10 +1,6 @@
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
-import {
-    accountsActions,
-    selectAccountForNetworkSymbolAndPath,
-    sendFormActions,
-} from '@suite-common/wallet-core';
-import { type Account, type FormState } from '@suite-common/wallet-types';
+import { accountsActions, selectAccountForNetworkSymbolAndPath } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import type { HostMethodKeys } from '@trezor/connect';
 import {
     type Address,
@@ -24,10 +20,11 @@ import {
 import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
+import { type ConnectPopupTransactionReview } from '../connectPopupTypes';
 
 type SigningAccountNetwork = Pick<Network, 'symbol' | 'name' | 'isHidden'>;
 
-/** Shows the transaction review modal of the Suite send form instead of the generic popup UI. */
+/** Shows Suite's transaction review instead of the generic popup UI. */
 export abstract class AbstractSignTransactionFlow<
     M extends HostMethodKeys,
 > extends CommonPopupFlow<M> {
@@ -106,27 +103,12 @@ export abstract class AbstractSignTransactionFlow<
         return createAccountAction.payload.account;
     }
 
-    protected storePrecomposedTransaction(
-        precomposedTransaction: GeneralPrecomposedTransactionFinal,
-        formState?: Partial<FormState>,
+    /** Hands the transaction, as Connect described it, to the review shown while the device signs. */
+    protected reviewTransaction(
+        precomposedTx: GeneralPrecomposedTransactionFinal,
+        review: Omit<ConnectPopupTransactionReview, 'precomposedTx'> = {},
     ) {
-        this.dispatch(
-            sendFormActions.storePrecomposedTransaction({
-                formState: {
-                    // Can be left empty, not used in tx review modal
-                    outputs: [],
-                    feeLimit: '',
-                    feePerUnit: '',
-                    selectedUtxos: [],
-                    isCoinControlEnabled: false,
-                    hasCoinControlBeenOpened: false,
-                    selectedFee: 'custom',
-                    options: [],
-                    ...formState,
-                },
-                precomposedTransaction,
-            }),
-        );
+        this.dispatch(connectPopupActions.setTransactionReview({ ...review, precomposedTx }));
     }
 
     protected async simulateTransaction(

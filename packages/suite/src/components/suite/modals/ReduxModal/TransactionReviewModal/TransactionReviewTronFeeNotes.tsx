@@ -5,14 +5,14 @@ import { calculateTronFeeBreakdown } from '@suite-common/wallet-utils';
 import { Note } from '@trezor/components';
 import { ReceiptIcon } from '@trezor/icons';
 
-import { useTransactionReviewContext } from './TransactionReviewContext/useTransactionReviewContext';
+import { useTransactionReviewSubject } from './TransactionReviewContext/useTransactionReviewContext';
 
 export const TransactionReviewTronFeeNotes = () => {
-    const { account, precomposedTx: tx, precomposedForm } = useTransactionReviewContext();
+    const { account, tx, fee } = useTransactionReviewSubject();
     const { translationString } = useTranslation();
 
     const tronResources = account.networkType === 'tron' ? account.misc.tronResources : undefined;
-    const feeLimitSun = getTronFeeLimitSun({ tx, formFeeLimit: precomposedForm.feeLimit });
+    const feeLimitSun = getTronFeeLimitSun({ tx, formFeeLimit: fee.enteredLimit });
     const { trxBurned, coveredEnergy, coveredBandwidth } =
         calculateTronFeeBreakdown(tx, tronResources, account.symbol, feeLimitSun) ?? {};
 

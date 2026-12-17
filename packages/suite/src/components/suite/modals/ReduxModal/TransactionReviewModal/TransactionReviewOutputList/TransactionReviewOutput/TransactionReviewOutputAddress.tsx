@@ -5,8 +5,8 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TransactionReviewAddress } from '../../TransactionReviewCard/TransactionReviewAddress';
 import {
-    useTransactionReviewContext,
     useTransactionReviewFlow,
+    useTransactionReviewSubject,
 } from '../../TransactionReviewContext/useTransactionReviewContext';
 
 type TransactionReviewOutputAddressProps = {
@@ -18,7 +18,7 @@ type TransactionReviewOutputAddressProps = {
  * user did not type it: a trade's or a stake's address, or one of their own accounts.
  */
 export const TransactionReviewOutputAddress = ({ value }: TransactionReviewOutputAddressProps) => {
-    const { symbol } = useTransactionReviewContext().account;
+    const { symbol } = useTransactionReviewSubject().account;
     const { isTrading, stakeType } = useTransactionReviewFlow();
     const accounts = useSelector(selectAccounts);
 

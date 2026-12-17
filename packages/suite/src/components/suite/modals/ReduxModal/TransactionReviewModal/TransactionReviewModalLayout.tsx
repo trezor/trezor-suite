@@ -1,5 +1,3 @@
-import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
-
 import { useTransactionReviewContext } from './TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewFollowDevice } from './TransactionReviewFollowDevice';
 import { TransactionReviewModalFrame } from './TransactionReviewModalFrame';
@@ -9,10 +7,9 @@ import { TransactionReviewOutputList } from './TransactionReviewOutputList/Trans
 
 /** A transaction being signed: the device pill, the rows it confirms and the buttons to send it. */
 export const TransactionReviewModalLayout = () => {
-    const { precomposedTx, serializedTx } = useTransactionReviewContext();
+    const { subject, serializedTx } = useTransactionReviewContext();
 
-    // Suite cannot break such a transaction down into rows and only points at the device.
-    if (isDeviceReviewOnlyTransaction(precomposedTx)) {
+    if (subject.isDeviceReviewOnly) {
         return (
             <TransactionReviewModalFrame
                 pill={<TransactionReviewModalConfirmOnDevice />}

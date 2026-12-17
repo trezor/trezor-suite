@@ -2,7 +2,6 @@ import { AccountLabel, selectSelectedAccountKey } from '@suite/account';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
-import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { formatDurationStrict } from '@suite-common/suite-utils';
 import { getIsTxValidityTimerShown } from '@suite-common/transaction-review';
 import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
@@ -13,10 +12,9 @@ import {
     selectSendFormDrafts,
 } from '@suite-common/wallet-core';
 import { type FeeInfo, type SendFormDraftKey } from '@suite-common/wallet-types';
-import { asAmountUnit, getFee, getStakeType, unitsToSubunits } from '@suite-common/wallet-utils';
+import { asAmountUnit, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Box, IconButton, Note, Row, Text } from '@trezor/components';
 import { BroadcastIcon, ClockIcon, ComputerTowerIcon, InfoIcon, ReceiptIcon } from '@trezor/icons';
-import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
@@ -32,11 +30,11 @@ import { TransactionReviewTronFeeNotes } from './TransactionReviewTronFeeNotes';
 const getEstimatedTime = (
     networkType: NetworkType,
     feeInfo: FeeInfo | undefined,
-    tx: GeneralPrecomposedTransactionFinal,
+    feePerUnit: string,
 ): number | undefined => {
     if (!feeInfo) return;
 
-    const matchedFeeLevel = feeInfo.levels.find(item => item.feePerUnit === tx.feePerByte);
+    const matchedFeeLevel = feeInfo.levels.find(item => item.feePerUnit === feePerUnit);
 
     // TODO: estimated EVM time, blocks logic in connect
     if (networkType !== 'bitcoin' || !matchedFeeLevel) return;
@@ -51,20 +49,18 @@ type TransactionReviewSummaryProps = {
 /** The header of the review: the signing account, the fee and how long the transaction is valid. */
 export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSummaryProps) => {
     const {
-        account,
-        precomposedTx: tx,
-        precomposedForm,
+        subject,
         serializedTx,
-        outputs,
         isFirstStep,
         deadline,
         shouldCheckTxTimeValidity,
         isSending,
         onTryAgain,
     } = useTransactionReviewContext();
-    const stakeType = getStakeType(precomposedForm);
+    const { account, flow, fee, afterSigning } = subject;
+    const { stakeType } = flow;
     const isInternalTransfer = useSelector((state: WalletCoreCompoundRootState) =>
-        selectIsTxOutputInternal(state, account.symbol, outputs[0]),
+        selectIsTxOutputInternal(state, account.symbol, subject.rows[0]),
     );
     const isTimerShown = getIsTxValidityTimerShown({
         deadline,
@@ -72,7 +68,7 @@ export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSu
         isFirstStep,
         hasSignedTx: !!serializedTx,
         isInternalTransfer,
-        isTrading: !!precomposedForm.trading?.activeSection,
+        isTrading: !!flow.tradingSection,
         stakeType,
     });
     const drafts = useSelector(selectSendFormDrafts);
@@ -81,15 +77,12 @@ export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSu
     const locale = useConnectedDateFnsLocale();
     const { symbol, networkType } = account;
     const network = getNetwork(symbol);
-    const fee = getFee(account.networkType, tx);
-    const estimateTime = getEstimatedTime(networkType, rawFeeInfo, tx);
-    const connectPopupCall = useSelector(selectConnectPopupCall);
+    const estimateTime = getEstimatedTime(networkType, rawFeeInfo, fee.feePerUnit);
     const isDebug = useSelector(selectIsDebugModeActive);
 
     const formFeeRate = drafts[currentAccountKey as SendFormDraftKey]?.feePerUnit; // Todo: is this cast correct? https://github.com/trezor/trezor-suite/issues/24918
     const isFeeCustom = drafts[currentAccountKey as SendFormDraftKey]?.selectedFee === 'custom'; // Todo: is this cast correct? https://github.com/trezor/trezor-suite/issues/24918
-    const isComposedFeeRateDifferent = isFeeCustom && formFeeRate !== fee;
-    const isBroadcast = precomposedForm.options.includes('broadcast');
+    const isComposedFeeRateDifferent = isFeeCustom && formFeeRate !== fee.rate;
 
     return (
         <>
@@ -118,7 +111,7 @@ export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSu
 
                     {!['ethereum', 'solana', 'tron'].includes(networkType) && (
                         <Note data-testid="@modal/header/fee-rate" icon={ReceiptIcon}>
-                            <FeeRate feeRate={fee} networkType={network.networkType} />
+                            <FeeRate feeRate={fee.rate} networkType={network.networkType} />
                         </Note>
                     )}
 
@@ -130,7 +123,7 @@ export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSu
                         </Text>
                     )}
 
-                    {!stakeType && !isBroadcast && connectPopupCall?.state !== 'ongoing' && (
+                    {!stakeType && afterSigning === 'export' && (
                         <Note data-testid="@modal/header/broadcast" icon={BroadcastIcon}>
                             <Translation id="BROADCAST" />
                             {': '}
@@ -140,11 +133,11 @@ export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSu
                         </Note>
                     )}
 
-                    {connectPopupCall?.state === 'ongoing' && (
+                    {afterSigning === 'return' && (
                         <ConnectCallSource data-testid="@modal/header/connect-source" />
                     )}
 
-                    {tx.inputs.length > 0 && (
+                    {subject.tx.inputs.length > 0 && (
                         // TODO: IconButton doesn't take margin even though it should
                         <Box margin={{ left: 'auto' }}>
                             <IconButton
@@ -177,14 +170,14 @@ export const TransactionReviewSummary = ({ onDetailsClick }: TransactionReviewSu
                     <Note data-testid="@modal/header/cu-limit" icon={ComputerTowerIcon}>
                         CU Limit
                         {': '}
-                        <Text data-testid="@modal/header/cu-limit/value">{tx.feeLimit}</Text> CU
+                        <Text data-testid="@modal/header/cu-limit/value">{fee.limit}</Text> CU
                     </Note>
                     <Note data-testid="@modal/header/cu-price" icon={ComputerTowerIcon}>
                         CU Price
                         {': '}
                         <FeeRate
                             feeRate={unitsToSubunits({
-                                value: asAmountUnit(new BigNumber(tx.feePerByte)),
+                                value: asAmountUnit(new BigNumber(fee.feePerUnit)),
                                 decimals: -6,
                             })}
                             networkType={network.networkType}

@@ -1,7 +1,33 @@
 import { type TokenInfo } from '@trezor/connect';
 
-import { type FormStateTradingCryptoCurrency, type FormStateTradingFiatCurrency } from './sendForm';
+import { type StakeType } from './ethereumStaking';
+import {
+    type FormState,
+    type FormStateTradingCryptoCurrency,
+    type FormStateTradingFiatCurrency,
+} from './sendForm';
 import { type YieldClaimReward } from './stablecoinYield';
+
+/**
+ * What a transaction review reads of the form that composed the transaction. A source without a
+ * form, such as a Connect call, gives only what it knows.
+ */
+export type TransactionReviewForm = Partial<
+    Pick<
+        FormState,
+        | 'transactionData'
+        | 'trading'
+        | 'tronStaking'
+        | 'destinationTag'
+        | 'feeLimit'
+        | 'bitcoinLocktimeBlockHeight'
+        | 'bitcoinLocktimeDatetime'
+        | 'setMaxOutputId'
+        | 'outputs'
+    >
+> & {
+    stakeType?: StakeType;
+};
 
 export type TransactionReviewOutput =
     | {

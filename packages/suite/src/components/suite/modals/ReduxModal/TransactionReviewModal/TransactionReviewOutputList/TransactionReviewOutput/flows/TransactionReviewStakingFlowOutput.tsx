@@ -3,8 +3,8 @@ import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type StakeType } from '@suite-common/wallet-types';
 
 import {
-    useTransactionReviewContext,
     useTransactionReviewFlow,
+    useTransactionReviewSubject,
 } from '../../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewAmountOutput } from '../TransactionReviewAmountOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
@@ -37,7 +37,7 @@ export const TransactionReviewStakingFlowOutput = ({
     output,
     state,
 }: TransactionReviewOutputProps) => {
-    const { networkType, symbol } = useTransactionReviewContext().account;
+    const { networkType, symbol } = useTransactionReviewSubject().account;
     const { stakeType, isRbfAction } = useTransactionReviewFlow();
 
     if (!stakeType) {

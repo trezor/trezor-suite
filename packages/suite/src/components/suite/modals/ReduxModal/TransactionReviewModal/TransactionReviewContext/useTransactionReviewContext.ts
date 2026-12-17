@@ -1,10 +1,5 @@
 import { useContext } from 'react';
 
-import {
-    getTransactionReviewFlow,
-    getTransactionReviewTotal,
-} from '@suite-common/transaction-review';
-
 import { TransactionReviewContext } from './TransactionReviewContext';
 
 export const useTransactionReviewContext = () => {
@@ -16,10 +11,8 @@ export const useTransactionReviewContext = () => {
     return context;
 };
 
-/** What kind of transaction is in review: staking, a contract call's purpose, an RBF, a trade. */
-export const useTransactionReviewFlow = () =>
-    getTransactionReviewFlow(useTransactionReviewContext());
+/** What is being signed: its account, flow, rows, summary and fee. */
+export const useTransactionReviewSubject = () => useTransactionReviewContext().subject;
 
-/** The summary the review ends with, when the device shows one. */
-export const useTransactionReviewTotal = () =>
-    getTransactionReviewTotal(useTransactionReviewContext());
+/** What kind of transaction is in review: its flow, staking, an RBF, a trade. */
+export const useTransactionReviewFlow = () => useTransactionReviewSubject().flow;

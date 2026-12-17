@@ -1,5 +1,4 @@
 import { getNetwork } from '@suite-common/wallet-config';
-import { sendFormActions } from '@suite-common/wallet-core';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import TrezorConnect from '@trezor/connect';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
@@ -136,7 +135,7 @@ const runTokenTransferPreCall = async () => {
 
     return dispatch.mock.calls
         .map(([action]) => action)
-        .find(sendFormActions.storePrecomposedTransaction.match);
+        .find(connectPopupActions.setTransactionReview.match);
 };
 
 describe('EthereumSignTransaction.preCall', () => {
@@ -176,15 +175,15 @@ describe('EthereumSignTransaction.preCall', () => {
         );
     });
 
-    it('stores a token transfer connect could not decode with the account token', async () => {
-        const storeAction = await runTokenTransferPreCall();
+    it('reviews a token transfer connect could not decode with the account token', async () => {
+        const reviewAction = await runTokenTransferPreCall();
 
-        expect(storeAction?.payload.precomposedTransaction).toMatchObject({
+        expect(reviewAction?.payload.precomposedTx).toMatchObject({
             outputs: [{ address: RECIPIENT, amount: '1500000' }],
             token: accountToken,
             isTokenKnown: false,
         });
-        expect(storeAction?.payload.formState).toMatchObject({
+        expect(reviewAction?.payload).toMatchObject({
             transactionData: TRANSFER_DATA.slice(2),
             ethereumNonce: '5',
         });

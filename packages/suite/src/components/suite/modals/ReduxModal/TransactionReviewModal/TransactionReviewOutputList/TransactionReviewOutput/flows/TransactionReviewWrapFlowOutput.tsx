@@ -5,8 +5,8 @@ import { getWrappedNativeSymbol } from '@trezor/network-ethereum-suite-common';
 import { TransactionReviewAmount } from '../../../TransactionReviewCard/TransactionReviewAmount';
 import { TransactionReviewLine } from '../../../TransactionReviewCard/TransactionReviewLine';
 import {
-    useTransactionReviewContext,
     useTransactionReviewFlow,
+    useTransactionReviewSubject,
 } from '../../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewDataOutput } from '../TransactionReviewDataOutput';
 import { TransactionReviewDefaultOutput } from '../TransactionReviewDefaultOutput';
@@ -18,7 +18,7 @@ export const TransactionReviewWrapFlowOutput = ({
     output,
     state,
 }: TransactionReviewOutputProps) => {
-    const { symbol } = useTransactionReviewContext().account;
+    const { symbol } = useTransactionReviewSubject().account;
     const { evmTxType, nativeToken } = useTransactionReviewFlow();
     const { translationString } = useTranslation();
 

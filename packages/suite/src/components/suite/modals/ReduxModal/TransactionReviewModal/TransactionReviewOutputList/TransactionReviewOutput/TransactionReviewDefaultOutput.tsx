@@ -18,8 +18,8 @@ import { TransactionReviewAddress } from '../../TransactionReviewCard/Transactio
 import { TransactionReviewAmount } from '../../TransactionReviewCard/TransactionReviewAmount';
 import { TransactionReviewLine } from '../../TransactionReviewCard/TransactionReviewLine';
 import {
-    useTransactionReviewContext,
     useTransactionReviewFlow,
+    useTransactionReviewSubject,
 } from '../../TransactionReviewContext/useTransactionReviewContext';
 import { TransactionReviewOutputAssets } from '../TransactionReviewOutputAssets';
 
@@ -44,7 +44,7 @@ const FIXED_TEXTS = {
  * in its own way renders this for the rest.
  */
 export const TransactionReviewDefaultOutput = ({ output, state }: TransactionReviewOutputProps) => {
-    const { networkType } = useTransactionReviewContext().account;
+    const { networkType } = useTransactionReviewSubject().account;
     const { isRbfAction, nativeToken } = useTransactionReviewFlow();
     const { translationString } = useTranslation();
     const locale = useSelector(selectLanguage);

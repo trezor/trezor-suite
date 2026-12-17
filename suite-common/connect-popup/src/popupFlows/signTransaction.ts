@@ -1,6 +1,5 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { selectConsensusBranchId } from '@suite-common/wallet-core';
-import { type FormOptions } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { getOriginalTxids, getPreviousTxids } from '@trezor/connect-common';
@@ -105,19 +104,7 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
 
         this.selectSigningAccount(accountPath.address_n.slice(0, 3), network);
 
-        // Send form options
-        const options: FormOptions[] = [];
-        if (this.payload.push) {
-            options.push('broadcast');
-        }
-        if (this.payload.locktime) {
-            options.push('bitcoinLocktime');
-        }
-        this.storePrecomposedTransaction(txSigningPrecomposed, {
-            options,
-            bitcoinLocktimeBlockHeight: '',
-            bitcoinLocktimeDatetime: '',
-        });
+        this.reviewTransaction(txSigningPrecomposed);
     }
 
     private async describeTransaction() {

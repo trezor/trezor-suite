@@ -8,8 +8,8 @@ import { TransactionReviewOutputCard } from './TransactionReviewOutputCard';
 import { TransactionReviewAmount } from '../../TransactionReviewCard/TransactionReviewAmount';
 import { TransactionReviewLine } from '../../TransactionReviewCard/TransactionReviewLine';
 import {
-    useTransactionReviewContext,
     useTransactionReviewFlow,
+    useTransactionReviewSubject,
 } from '../../TransactionReviewContext/useTransactionReviewContext';
 
 type TransactionReviewAmountOutputProps = {
@@ -27,7 +27,7 @@ export const TransactionReviewAmountOutput = ({
     state,
     title = 'TR_AMOUNT_SENT',
 }: TransactionReviewAmountOutputProps) => {
-    const { account } = useTransactionReviewContext();
+    const { account } = useTransactionReviewSubject();
     const { nativeToken } = useTransactionReviewFlow();
 
     const cardanoToken = account.networkType === 'cardano' ? token : undefined;

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectAccountIncludingChosenInTrading } from '@suite/account';
+import { type TransactionCreatedEventAction } from '@suite/analytics';
 import { closeModal } from '@suite/modal';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
@@ -9,11 +9,11 @@ import {
     transactionReviewOutputsToTokenMetadataSources,
 } from '@suite-common/token';
 import {
-    type TransactionReview,
+    type TransactionReviewSubject,
     useTransactionReviewDeadline,
-    useTransactionReviewOutputs,
     useTransactionReviewProgress,
 } from '@suite-common/transaction-review';
+import { type SerializedTx } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
@@ -25,41 +25,34 @@ import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/Expire
 
 export type TransactionReviewModalBodyProps = {
     decision: Deferred<boolean, string | number | undefined> | undefined;
-    review: TransactionReview;
-    tryAgainSignTx: () => void;
+    /** What is being signed, once its source can describe it. */
+    subject: TransactionReviewSubject | undefined;
+    serializedTx: SerializedTx | undefined;
+    /** Signs the transaction again after its validity ran out, where the source can. */
+    tryAgainSignTx?: () => void;
     cancelSignTx: () => void;
+    /** Reports the transaction to analytics once it is sent, copied or downloaded. */
+    reportCreated?: (action: TransactionCreatedEventAction) => void;
     /** What the modal shows of the review. */
     children: ReactNode;
 };
 
-/** Gathers the state of the review and provides it to what the modal renders. */
+/** Follows the device through the review of a subject and provides it to what the modal renders. */
 export const TransactionReviewModalBody = ({
     decision,
-    review,
+    subject,
+    serializedTx,
     tryAgainSignTx,
     cancelSignTx,
+    reportCreated,
     children,
 }: TransactionReviewModalBodyProps) => {
-    const { precomposedTx, precomposedForm, serializedTx } = review.txInfoState;
-
-    const account = useSelector(selectAccountIncludingChosenInTrading);
     const device = useSelector(selectSelectedDevice);
     const [isSending, setIsSending] = useState(false);
     const { dispatch } = useServices(injectDispatch);
 
-    const outputs = useTransactionReviewOutputs({ account, precomposedTx, precomposedForm });
-    const progress = useTransactionReviewProgress({
-        networkSymbol: account?.symbol,
-        networkType: account?.networkType,
-        outputs,
-        precomposedTx,
-        precomposedForm,
-    });
-    const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
-        networkType: account?.networkType,
-        precomposedTx,
-        precomposedForm,
-    });
+    const progress = useTransactionReviewProgress(subject);
+    const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline(subject);
     const { hasTxReviewExpired, handleTryAgain } = useTransactionReviewExpiry({
         deadline,
         shouldCheckTxTimeValidity,
@@ -77,13 +70,7 @@ export const TransactionReviewModalBody = ({
     };
 
     if (!device) return null;
-    if (
-        !account ||
-        !precomposedTx ||
-        !precomposedForm ||
-        (account.networkType === 'cardano' && review.source === 'stake')
-    ) {
-        // TODO: special case for Connect Popup
+    if (!subject) {
         return <ConfirmActionModal device={device} />;
     }
 
@@ -96,26 +83,23 @@ export const TransactionReviewModalBody = ({
     return (
         <TokenMetadataProvider
             sources={transactionReviewOutputsToTokenMetadataSources(
-                account.symbol,
-                outputs,
-                precomposedTx.token,
+                subject.account.symbol,
+                subject.rows,
+                subject.token,
             )}
         >
             <TransactionReviewContext.Provider
                 value={{
                     ...progress,
-                    review,
-                    account,
+                    subject,
                     device,
-                    precomposedTx,
-                    precomposedForm,
                     serializedTx,
-                    outputs,
                     deadline,
                     shouldCheckTxTimeValidity,
                     isSending,
                     decision,
                     setIsSending,
+                    reportCreated,
                     onTryAgain: handleTryAgain,
                     onCancel,
                 }}
