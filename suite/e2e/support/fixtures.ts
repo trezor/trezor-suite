@@ -47,6 +47,7 @@ import { PaginationControl } from './pageObjects/pagination';
 import { PromoBanner } from './pageObjects/promoBanner';
 import { RecoveryModal } from './pageObjects/recoveryModal';
 import { SettingsPage } from './pageObjects/settings/settingsPage';
+import { SidebarBannersSection } from './pageObjects/sidebarBannersSection';
 import { EarnStakingDashboardSection } from './pageObjects/staking/earnStakingDashboardSection';
 import { StakingSection } from './pageObjects/staking/stakingSection';
 import { TronStakingSection } from './pageObjects/staking/tronStakingSection';
@@ -108,6 +109,7 @@ type Fixtures = {
     txSimulationModal: TxSimulationModal;
     paginationControl: PaginationControl;
     toastSection: ToastSection;
+    sidebarBannersSection: SidebarBannersSection;
     clipboard: ClipboardFixture;
     evoluClient: EvoluClient;
     perf: {
@@ -286,6 +288,9 @@ const test = suiteBaseTest.extend<Fixtures>({
     },
     toastSection: async ({ page }, use) => {
         await use(new ToastSection(page));
+    },
+    sidebarBannersSection: async ({ page }, use) => {
+        await use(new SidebarBannersSection(page));
     },
     clipboard: async ({ page, electronApp, target, webClipboardRead }, use) => {
         if (!isDesktopProject(target) && !webClipboardRead) {

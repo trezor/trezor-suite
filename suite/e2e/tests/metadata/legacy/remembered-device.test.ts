@@ -31,7 +31,7 @@ test.describe('Remembered device', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optio
             device,
             onboardingPage,
             settingsPage,
-            dashboardPage,
+            sidebarBannersSection,
             metadataPage,
             walletPage,
         }) => {
@@ -50,7 +50,7 @@ test.describe('Remembered device', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optio
             });
 
             await test.step('Verify metadata loaded from provider', async () => {
-                await dashboardPage.closeLegacyNotification();
+                await sidebarBannersSection.closeLegacyNotification();
                 await walletPage.openAccount();
                 await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toContainText(
                     'already existing label',

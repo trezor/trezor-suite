@@ -11,12 +11,18 @@ import { createTestAnnotation } from '../../support/reporters/annotations';
 
 test.describe('Import a BTC csv file', { tag: ['@webOnly', '@T3W1', '@T3T1', '@optional'] }, () => {
     test.beforeEach(
-        async ({ metadataMock, onboardingPage, dashboardPage, settingsPage, metadataPage }) => {
+        async ({
+            metadataMock,
+            onboardingPage,
+            sidebarBannersSection,
+            settingsPage,
+            metadataPage,
+        }) => {
             await metadataMock.start(MetadataProvider.DROPBOX);
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
             await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
-            await dashboardPage.closeLegacyNotification();
+            await sidebarBannersSection.closeLegacyNotification();
         },
     );
 
