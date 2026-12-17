@@ -9,9 +9,6 @@
         },
         { "path": "../../suite-common/networks" },
         {
-            "path": "../../suite-common/suite-sync"
-        },
-        {
             "path": "../../suite-common/token-definitions"
         },
         { "path": "../../suite-common/tokens" },
@@ -37,7 +34,6 @@
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../../suite-native/accounts" },
-        { "path": "../../suite-native/address" },
         { "path": "../../suite-native/alerts" },
         {
             "path": "../../suite-native/analytics"
@@ -55,7 +51,6 @@
         { "path": "../../suite-native/helpers" },
         { "path": "../../suite-native/icons" },
         { "path": "../../suite-native/intl" },
-        { "path": "../../suite-native/labeling" },
         { "path": "../../suite-native/link" },
         {
             "path": "../../suite-native/navigation"
@@ -67,9 +62,6 @@
         },
         {
             "path": "../../suite-native/transaction-review"
-        },
-        {
-            "path": "../../suite-native/transactions"
         },
         {
             "path": "../../packages/blockchain-core"
@@ -86,6 +78,9 @@
         },
         {
             "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/suite-native/suite-native-types"
         },
         {
             "path": "../../networks/network-module/network-module-types"

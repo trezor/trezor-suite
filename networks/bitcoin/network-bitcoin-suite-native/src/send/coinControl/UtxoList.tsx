@@ -6,7 +6,7 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { isSameUtxo } from '@suite-common/wallet-utils';
 import { Box } from '@suite-native/atoms';
 import { type Utxo } from '@trezor/blockchain-link-types';
-import { type StaticSessionId } from '@trezor/connect';
+import { type StaticSessionId } from '@trezor/device-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -17,6 +17,10 @@ const UtxoListStyle = prepareNativeStyle(utils => ({ paddingBottom: utils.spacin
 const spacerStyle = prepareNativeStyle(utils => ({
     height: utils.spacings.sp16,
 }));
+
+type UtxoListItem = {
+    item: Utxo;
+};
 
 type UtxoListProps = {
     deviceStaticSessionId: StaticSessionId;
@@ -43,7 +47,7 @@ export const UtxoList = ({
     );
 
     const renderItem = useCallback(
-        ({ item }: { item: Utxo }) => (
+        ({ item }: UtxoListItem) => (
             <UtxoCard
                 isSelected={isSelected(item)}
                 onToggle={onUtxoToggle}

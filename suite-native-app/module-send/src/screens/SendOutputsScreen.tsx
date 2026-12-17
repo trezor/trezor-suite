@@ -15,6 +15,8 @@ import {
     type StackProps,
 } from '@suite-native/navigation';
 import { SendOutputsScreenFooter } from '@suite-native/send';
+import { useServices } from '@trezor/dependency-injection';
+import { injectHasCoinControl } from '@trezor/network-module-suite-native-types';
 
 import { AccountBalanceScreenHeader } from '../components/AccountBalanceScreenHeader';
 import { SwitchCoinControlButton } from '../components/CoinControl/SwitchCoinControlButton';
@@ -35,6 +37,7 @@ export const SendOutputsScreen = ({
 }: StackProps<SendStackParamList, SendStackRoutes.SendOutputs>) => {
     const { accountKey, tokenContract, postNavigationAction, initialAddress, initialAmount } =
         params;
+    const { hasCoinControl } = useServices(injectHasCoinControl);
     const sendForm = useSendForm(accountKey, tokenContract);
     const { totalSelectedAmount, selectedUtxos } = useUtxoSelection(accountKey);
     const isCardanoTokenSendAdaInsufficient = useSelector((state: CardanoTokenSendRootState) =>
@@ -102,7 +105,7 @@ export const SendOutputsScreen = ({
                         maxAmount={maxSpendableAmount}
                         maxAmountForReserve={maxAmountForReserve}
                     />
-                    {network?.networkType === 'bitcoin' && (
+                    {network && hasCoinControl(network.symbol) && (
                         <Box flexDirection="row" justifyContent="center" marginTop="sp24">
                             <SwitchCoinControlButton amount={amount} accountKey={accountKey} />
                         </Box>

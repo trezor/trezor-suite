@@ -13,6 +13,7 @@ import {
     createNetworkModuleSuiteNative,
 } from '@trezor/network-module-suite-native-types';
 
+import { CoinControlPicker } from './send/coinControl/CoinControlPicker';
 import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
 import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
 
@@ -40,5 +41,6 @@ export const createBitcoinSuiteNativeNetworkModule = (
                     signVerifyReporter: deps.signVerifyReporter,
                 }),
             },
+            coinControlPicker: CoinControlPicker,
         },
     );

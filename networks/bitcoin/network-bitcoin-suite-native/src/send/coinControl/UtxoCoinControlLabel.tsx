@@ -6,7 +6,7 @@ import { HStack, Text, type TextProps } from '@suite-native/atoms';
 import { AddressFormatter } from '@suite-native/formatters';
 import { selectIsLabellingAllowed } from '@suite-native/labeling';
 import { TransactionOutputLabel } from '@suite-native/transactions';
-import type { StaticSessionId } from '@trezor/connect';
+import { type StaticSessionId } from '@trezor/device-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const ADDRESS_LABEL_MAX_LENGTH = 25;
