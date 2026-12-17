@@ -34,6 +34,7 @@ import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGu
 import { YieldClaimFeeWarning } from './YieldClaimFeeWarning';
 import { YieldRewardsList } from './YieldRewardsList';
 import { useMerklRewards } from './hooks/useMerklRewards';
+import { YieldClaimRewardsErrorBanner } from '../common/YieldClaimRewardsErrorBanner';
 import { YieldDisabledBanner } from '../common/YieldDisabledBanner';
 import { YieldFlowCompleteClaim } from '../common/YieldFlowCompleteClaim';
 import { YieldFlowStepList } from '../common/YieldFlowStepList';
@@ -189,10 +190,16 @@ export const YieldClaim = ({ account }: YieldClaimProps) => {
                                                     <Translation id="TR_EARN_YIELD_BONUS_REWARDS" />
                                                 </Text>
 
-                                                <YieldRewardsList
-                                                    accountRewards={accountRewards}
-                                                    isLoading={isRewardsLoading}
-                                                />
+                                                {merklRewardsQuery.isLoadingError ? (
+                                                    <YieldClaimRewardsErrorBanner
+                                                        onRetry={() => merklRewardsQuery.refetch()}
+                                                    />
+                                                ) : (
+                                                    <YieldRewardsList
+                                                        accountRewards={accountRewards}
+                                                        isLoading={isRewardsLoading}
+                                                    />
+                                                )}
                                             </Column>
                                         </Card>
 

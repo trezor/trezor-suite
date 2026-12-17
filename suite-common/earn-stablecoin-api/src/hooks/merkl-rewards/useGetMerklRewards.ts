@@ -74,6 +74,7 @@ export function useGetMerklRewards<Address extends string>(
         error: queryResult.error,
         isError: queryResult.isError,
         isLoading: queryResult.isLoading,
+        isLoadingError: queryResult.isLoadingError,
         isSuccess: queryResult.isSuccess,
         refetch: queryResult.refetch,
         waitForMerklToResolveClaim,
