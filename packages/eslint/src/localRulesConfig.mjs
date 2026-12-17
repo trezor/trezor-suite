@@ -121,14 +121,9 @@ export const localRulesConfig = [
         },
     },
     {
-        files: [
-            `${allRoots.packages}/suite`,
-            allRoots.suite,
-            allRoots.suiteApp,
-            allRoots.suiteCommon,
-            allRoots.suiteNative,
-            allRoots.suiteNativeApp,
-        ].map(root => `${root}/**/*.{ts,tsx}`),
+        // Not scoped by workspace root: a package with its own eslint.config.mjs resolves patterns
+        // from its own directory, where root-relative paths like `packages/suite/**` never match.
+        files: ['**/*.{ts,tsx}'],
         rules: {
             'local-rules/no-selector-only-hooks': 'error',
         },
