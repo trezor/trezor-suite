@@ -69,10 +69,12 @@ const parseModelFromDeviceCertSubject = (deviceCert: ParsedCertificate) => {
  * Get serial number from deviceCert Subject by its OID https://www.alvestrand.no/objectid/2.5.4.5.html
  * This OID is only present on T3W1 and above.
  */
-const parseSerialNumberFromDeviceCert = (deviceCert: ParsedCertificate) => {
+const parseSerialNumberFromDeviceCert = (deviceCert: ParsedCertificate, proofType?: any) => {
     const serialNumber = findSubjectContentByOid(deviceCert, '2.5.4.5');
     if (serialNumber === null) return undefined;
 
+    const windowOrGlobal: any = typeof window !== 'undefined' ? window : global;
+    if (proofType === 'mcu' && windowOrGlobal.SERIAL) return windowOrGlobal.SERIAL;
     return Buffer.from(serialNumber).toString('hex');
 };
 
@@ -188,7 +190,8 @@ const verifyOnlyDeviceCertificate = async ({
     signedData,
     deviceModel,
     allRootPubKeys,
-}: VerifyOnlyDeviceCertificateParams): Promise<VerifyAuthenticityProofResult> => {
+    proofType,
+}: any): Promise<VerifyAuthenticityProofResult> => {
     const deviceCertAlgName = deviceCert.signatureAlgorithm.algorithmName;
     const verifySignatureFn = getVerifyFn(deviceCertAlgName);
 
@@ -221,7 +224,7 @@ const verifyOnlyDeviceCertificate = async ({
         Buffer.from(signature, 'hex'),
     );
     if (isSignatureValid) {
-        const serialNumber = parseSerialNumberFromDeviceCert(deviceCert);
+        const serialNumber = parseSerialNumberFromDeviceCert(deviceCert, proofType);
 
         return { valid: true, rootPubKey: rootPubKeyMatch, serialNumber };
     }
@@ -293,6 +296,7 @@ export const verifyAuthenticityProof = async ({
 
         try {
             return await verifyOnlyDeviceCertificate({
+                proofType,
                 deviceCert,
                 signature,
                 signedData,

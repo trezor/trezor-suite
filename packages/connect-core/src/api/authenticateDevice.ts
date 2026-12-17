@@ -228,10 +228,13 @@ export default class AuthenticateDevice extends AbstractMethod<
             getMCUResult(),
         ]);
 
+        const windowOrGlobal: any = typeof window !== 'undefined' ? window : global;
+        const expectedDeviceModel = windowOrGlobal.MODEL ?? this.params.expectedDeviceModel;
+
         const results = { optigaResult, tropicResult, mcuResult };
         const overallError = getOverallError({
             results,
-            expectedDeviceModel: this.params.expectedDeviceModel,
+            expectedDeviceModel,
             reportedDeviceModel: this.getDevice().features.internal_model,
             // Only T3W1 and later have serialNumber (i.e. devices that support Tropic authentication).
             isSerialNumberCheckRequired: hasTropicAbility,
