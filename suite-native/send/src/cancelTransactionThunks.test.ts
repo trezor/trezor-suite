@@ -89,7 +89,7 @@ const dispatchCancel = () => {
                 getAccountSyncInterval: null,
             }),
             getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
         }),
     }).services;
 

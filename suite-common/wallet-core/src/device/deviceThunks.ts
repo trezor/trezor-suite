@@ -46,7 +46,7 @@ import {
 } from '@suite-common/suite-utils';
 import { removeThpCredentialsThunk } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type AccountKey, type GetTradedAccountKeysDep } from '@suite-common/wallet-types';
+import { type AccountKey, type GetIsAccountTradedDep } from '@suite-common/wallet-types';
 import { getAddressForNetworkType } from '@suite-common/wallet-utils';
 import TrezorConnect, {
     type Address,
@@ -303,7 +303,7 @@ type DeviceConnectThunkParams = {
 
 export type DeviceConnectThunkState = FirmwareRootState & DeviceRootState;
 
-export type DeviceConnectThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
+export type DeviceConnectThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep>;
 
 export const deviceConnectThunk = createThunk<
     void,

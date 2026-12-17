@@ -70,7 +70,7 @@ const buildStore = (storeAccount: Account) =>
             analytics: mockNativeAnalytics(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
         }),
     }).services.store;
 

@@ -2,7 +2,7 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import type { accountsActions as AccountsActions } from '@suite-common/wallet-core';
-import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import type { TrezorBlockchainApi } from '@trezor/blockchain-core';
 import { type StaticSessionId } from '@trezor/connect';
@@ -65,7 +65,7 @@ const initStore = ({ symbol, deviceState = SELECTED_DEVICE_STATE }: InitStorePar
         },
         services: () => ({
             analytics: mockNativeAnalytics(),
-            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            getIsAccountTraded: mockGetIsAccountTraded(),
         }),
     }).services;
 

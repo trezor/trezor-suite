@@ -543,7 +543,7 @@ describe('signAndPushSendFormTransactionThunk', () => {
                     SignAndPushSendFormTransactionThunkDeps['services']['networks']
                 >({ getAccountSyncInterval: null }),
                 getIsWindowVisible: asGetter(() => true),
-                getTradedAccountKeys: asGetter(() => []),
+                getIsAccountTraded: asGetter(() => false),
                 suiteSync: mockSuiteSync(),
             },
         };

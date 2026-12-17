@@ -11,7 +11,7 @@ import {
     type DiscoveryTrigger,
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { type StaticSessionId, asDeviceUniquePath } from '@trezor/connect';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
@@ -112,7 +112,7 @@ const createState = ({
 const createExtra = (): ActivateNetworkWithDiscoveryThunkDeps => ({
     services: {
         analytics: mockAnalytics<AnalyticsSharedEvents>(),
-        getTradedAccountKeys: mockGetTradedAccountKeys(),
+        getIsAccountTraded: mockGetIsAccountTraded(),
         reportSecurityCheck: jest.fn(),
     },
 });

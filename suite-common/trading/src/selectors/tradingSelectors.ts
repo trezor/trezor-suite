@@ -539,6 +539,9 @@ export const selectTradedAccountKeys = createMemoizedSelector([selectTradingTrad
     ),
 );
 
+export const selectIsAccountTraded = (state: TradingRootState, accountKey: AccountKey) =>
+    selectTradedAccountKeys(state).includes(accountKey);
+
 export const selectDeviceTradingTrades: (
     state: TradingRootStateWithDeviceAndAccounts,
 ) => TradingTransaction[] = createMemoizedSelectorWithDeviceAndAccounts(

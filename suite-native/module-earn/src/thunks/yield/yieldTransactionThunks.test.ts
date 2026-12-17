@@ -130,7 +130,7 @@ const precomposedTransaction = {
 const services = (): PushYieldActionReviewThunkDeps['services'] => ({
     analytics: mockNativeAnalytics(),
     getIsWindowVisible: asGetter(() => true),
-    getTradedAccountKeys: asGetter(() => []),
+    getIsAccountTraded: asGetter(() => false),
     networks: {
         getAccountSyncInterval: mockGetAccountSyncInterval(),
     },

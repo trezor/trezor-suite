@@ -44,8 +44,8 @@ import {
     initialWalletSettingsState,
     observeSelectedDeviceThunk,
 } from '@suite-common/wallet-core';
-import { type GetTradedAccountKeysDep } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { type GetIsAccountTradedDep } from '@suite-common/wallet-types';
+import { mockGetIsAccountTraded } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 import { type WithServices } from '@trezor/redux-utils';
@@ -79,7 +79,7 @@ const deviceReducer = prepareDeviceReducer({
 type SuiteActionsTestState = SuiteRootState & ConnectInitThunkState;
 
 type SuiteActionsTestDeps = ConnectInitThunkDeps &
-    WithServices<AnalyticsDep & GetTradedAccountKeysDep> & {
+    WithServices<AnalyticsDep & GetIsAccountTradedDep> & {
         thunks: FetchAndSaveMetadataDep;
     };
 
@@ -112,7 +112,7 @@ const createTestRoot = (preloadedState: SuiteActionsTestState) =>
             getBinFilesBaseUrl: mockGetBinFilesBaseUrl(),
             getDebugSettings: mockGetDebugSettings(),
             getThpSettings: mockGetThpSettings(),
-            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            getIsAccountTraded: mockGetIsAccountTraded(),
             lockDevice: mock<LockDevice>(),
         }),
         reducer: {

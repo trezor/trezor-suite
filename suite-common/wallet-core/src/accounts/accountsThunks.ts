@@ -10,7 +10,7 @@ import { type TokenDefinitionsRootState } from '@suite-common/token-definitions'
 import {
     type Account,
     type AccountKey,
-    type GetTradedAccountKeysDep,
+    type GetIsAccountTradedDep,
 } from '@suite-common/wallet-types';
 import {
     analyzeTransactions,
@@ -130,7 +130,7 @@ export const reportWalletBalanceThunk = createThunk<
 
 export type ReportAccountInfoThunkState = AccountsRootState & TokenDefinitionsRootState;
 
-export type ReportAccountInfoThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
+export type ReportAccountInfoThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep>;
 
 export const reportAccountInfoThunk = createThunk<
     void,
@@ -175,7 +175,7 @@ export type FetchAndUpdateAccountThunkState = AccountsRootState &
     TransactionsRootState &
     WalletSettingsRootState;
 
-export type FetchAndUpdateAccountThunkDeps = WithServices<AnalyticsDep & GetTradedAccountKeysDep>;
+export type FetchAndUpdateAccountThunkDeps = WithServices<AnalyticsDep & GetIsAccountTradedDep>;
 
 export const fetchAndUpdateAccountThunk = createThunk<
     void,

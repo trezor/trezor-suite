@@ -133,8 +133,8 @@ export type AccountFailureSpecific =
 export type AccountKey = `${AccountDescriptor}-${NetworkSymbol}-${StaticSessionId}` &
     Branded<'AccountKey'>;
 
-export type GetTradedAccountKeysDep = {
-    getTradedAccountKeys: Getter<[], AccountKey[]>;
+export type GetIsAccountTradedDep = {
+    getIsAccountTraded: Getter<[AccountKey], boolean>;
 };
 
 type CreateAccountKeyParams = {

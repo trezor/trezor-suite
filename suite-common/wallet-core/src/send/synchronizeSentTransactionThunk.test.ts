@@ -26,7 +26,7 @@ const initStore = (preloadedState?: unknown) =>
             analytics: mockAnalytics<AnalyticsSharedEvents>(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
         }),
     }).services.store;
 

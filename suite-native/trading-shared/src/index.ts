@@ -1,4 +1,4 @@
-export { selectTradedAccountKeys } from '@suite-common/trading';
+export { selectIsAccountTraded } from '@suite-common/trading';
 export {
     migrateTradingAddTradeApiInstallSalt,
     prepareTradingLastErrorSentryMiddleware,

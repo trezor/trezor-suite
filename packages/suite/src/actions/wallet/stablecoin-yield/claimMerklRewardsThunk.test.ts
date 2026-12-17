@@ -140,7 +140,7 @@ const dispatchClaim = (report: jest.Mock, isReviewModalConfirmed = true) => {
             analytics: mockAnalytics(report),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: asGetter(() => true),
-            getTradedAccountKeys: asGetter(() => []),
+            getIsAccountTraded: asGetter(() => false),
         }),
     }).services;
 

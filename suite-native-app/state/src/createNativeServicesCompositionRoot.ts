@@ -28,7 +28,7 @@ import { selectTokenDefinitionsEnabledNetworks } from '@suite-native/discovery';
 import { selectSupportedLanguageLocale } from '@suite-native/intl';
 import { reportSecurityCheck } from '@suite-native/sentry';
 import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/storage';
-import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
+import { selectIsAccountTraded, selectTradingEnvironment } from '@suite-native/trading-shared';
 import {
     createGetSignVerify,
     createSuiteNativeNetworkModuleRepository,
@@ -201,7 +201,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         ),
         getDebugSettings: toGetter(deps.getState, () => ({ transports })),
         getTradingEnvironment: toGetter(deps.getState, selectTradingEnvironment),
-        getTradedAccountKeys: toGetter(deps.getState, selectTradedAccountKeys),
+        getIsAccountTraded: toGetter(deps.getState, selectIsAccountTraded),
         // This getter is not used in native app, but it is used in @suite-common/trading in loadInitialDataThunk.
         getSelectedAccount: toGetter(deps.getState, () => ({
             status: 'none',

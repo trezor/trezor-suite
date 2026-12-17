@@ -36,7 +36,7 @@ import {
     type WalletSettings,
     asAccountDescriptor,
 } from '@suite-common/wallet-types';
-import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockGetIsAccountTraded, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
@@ -167,7 +167,7 @@ const mockStore = (preloadedState: State) =>
             analytics: mockDesktopAnalytics(),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
             getIsWindowVisible: mockGetIsWindowVisible(),
-            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            getIsAccountTraded: mockGetIsAccountTraded(),
         }),
     }).services.store;
 

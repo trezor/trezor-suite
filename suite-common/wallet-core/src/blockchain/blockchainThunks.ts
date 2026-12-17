@@ -10,7 +10,7 @@ import {
     isNetworkSymbol,
     isNetworkUsingExternalBackend,
 } from '@suite-common/wallet-config';
-import type { Account, CustomBackend, GetTradedAccountKeysDep } from '@suite-common/wallet-types';
+import type { Account, CustomBackend, GetIsAccountTradedDep } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     findAccountDevice,
@@ -278,7 +278,7 @@ export type SyncAccountsWithBlockchainThunkState = BlockchainRootState &
 export type SyncAccountsWithBlockchainThunkDeps = WithServices<
     AnalyticsDep &
         GetIsWindowVisibleDep &
-        GetTradedAccountKeysDep & { networks: GetAccountSyncIntervalDep }
+        GetIsAccountTradedDep & { networks: GetAccountSyncIntervalDep }
 >;
 
 export const syncAccountsWithBlockchainThunk = createThunk<
@@ -422,7 +422,7 @@ type OnBlockchainNotificationThunkState = DeviceRootState &
     WalletSettingsRootState;
 
 type OnBlockchainNotificationThunkDeps = WithServices<
-    AnalyticsDep & GetIsWindowVisibleDep & GetTradedAccountKeysDep
+    AnalyticsDep & GetIsWindowVisibleDep & GetIsAccountTradedDep
 >;
 
 export const onBlockchainNotificationThunk = createThunk<
