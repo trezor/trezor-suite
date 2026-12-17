@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 
 import { events } from '@suite-common/analytics';
 import { injectNativeAnalytics } from '@suite-native/analytics';
@@ -9,9 +9,9 @@ import {
     type BluetoothDevice,
     BluetoothDeviceList,
     type NativeBluetoothRootState,
+    injectBluetoothService,
     selectKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothDevice,
 } from '@suite-native/bluetooth';
 import {
     type AuthorizeDeviceStackParamList,
@@ -29,9 +29,12 @@ type NavigationProps = StackNavigationProps<
 >;
 
 export const ConnectBluetoothDeviceScreen = () => {
-    const { connectBluetoothDevice } = useBluetoothDevice();
     const navigation = useNavigation<NavigationProps>();
-    const { analytics } = useServices(injectNativeAnalytics);
+    const isFocused = useIsFocused();
+    const { analytics, bluetoothService } = useServices(
+        injectNativeAnalytics,
+        injectBluetoothService,
+    );
 
     // Once a device is connected, it's added to known devices and thus disappears from the list
     // before the transition to the next screen finishes. This ensures it doesn't feel glitchy.
@@ -40,24 +43,22 @@ export const ConnectBluetoothDeviceScreen = () => {
         selectNearbyPairableBluetoothDevices(state, knownBluetoothDevices),
     );
 
-    const handleDeviceButtonPress = useCallback(
-        (device: BluetoothDevice) => {
-            analytics.report({
-                type: events.deviceConnectionDeviceFoundEvent.name,
-                payload: {
-                    option: 'connect',
-                },
-            });
-            connectBluetoothDevice(device);
-        },
-        [analytics, connectBluetoothDevice],
-    );
+    const handleDeviceButtonPress = (device: BluetoothDevice) => {
+        analytics.report({
+            type: events.deviceConnectionDeviceFoundEvent.name,
+            payload: {
+                option: 'connect',
+            },
+        });
+        void bluetoothService.connect(device.id);
+    };
 
+    // Going back from a screen below e.g. the THP confirmation would close it without canceling.
     useEffect(() => {
-        if (nearbyPairableBluetoothDevices.length === 0) {
+        if (isFocused && nearbyPairableBluetoothDevices.length === 0) {
             navigation.goBack();
         }
-    }, [nearbyPairableBluetoothDevices, navigation]);
+    }, [isFocused, nearbyPairableBluetoothDevices, navigation]);
 
     return (
         <Screen header={<BluetoothDeviceScreenHeader />}>

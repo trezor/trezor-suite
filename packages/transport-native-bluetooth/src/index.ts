@@ -1,4 +1,8 @@
-export { BleError, BleErrorCode, type DeviceId } from 'react-native-ble-plx';
+export { type DeviceId } from 'react-native-ble-plx';
 export type * from './api/types';
-export * from './api/bluetoothManager';
+export {
+    type BluetoothManager,
+    type BluetoothManagerDep,
+    createBluetoothManager,
+} from './api/createBluetoothManager';
 export * from './transport';

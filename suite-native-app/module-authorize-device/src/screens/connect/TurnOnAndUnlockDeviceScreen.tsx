@@ -1,15 +1,16 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
 import { useAlert } from '@suite-native/alerts';
 import {
+    injectBluetoothAlerts,
+    injectBluetoothService,
     selectBluetoothAdapterStatus,
     selectHasKnownBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
-    useBluetoothManager,
 } from '@suite-native/bluetooth';
 import { TurnOnAndUnlockDeviceScreenContent } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -18,7 +19,10 @@ import {
     AuthorizeDeviceStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { useServices } from '@trezor/dependency-injection';
 
+import { getPairingCancelAction } from './getPairingCancelAction';
+import { initialDeviceListState, shouldOpenDeviceList } from './shouldOpenDeviceList';
 import { BluetoothPairingAnimation } from '../../components/connect/BluetoothPairingAnimation';
 import { BluetoothPairingSettings } from '../../components/connect/BluetoothPairingSettings';
 import { ConnectDeviceScreen } from '../../components/connect/ConnectDeviceScreen';
@@ -29,9 +33,20 @@ type NavigationProps = StackNavigationProps<
     AuthorizeDeviceStackRoutes.TurnOnAndUnlockDevice
 >;
 
+const cancelPairing = (navigation: NavigationProps, pairingRouteKey: string) => {
+    const action = getPairingCancelAction(navigation.getState(), pairingRouteKey);
+    if (action.type === 'closeStack') {
+        navigation.getParent()?.goBack();
+    } else if (action.type === 'pop') {
+        navigation.pop(action.count);
+    }
+};
+
 export const TurnOnAndUnlockDeviceScreen = () => {
     const { showAlert, hideAlert } = useAlert();
     const navigation = useNavigation<NavigationProps>();
+    const { key: routeKey } = useRoute();
+    const isFocused = useIsFocused();
 
     const bluetoothAdapterStatus = useSelector(selectBluetoothAdapterStatus);
     const hasKnownBluetoothDevices = useSelector(selectHasKnownBluetoothDevices);
@@ -114,13 +129,31 @@ export const TurnOnAndUnlockDeviceScreen = () => {
         }, [bluetoothAdapterStatus, showBluetoothPairingHintsAlert, hideAlert]),
     );
 
+    const deviceListStateRef = useRef(initialDeviceListState);
     useEffect(() => {
-        if (nearbyPairableBluetoothDevices.length > 0) {
-            navigation.navigate(AuthorizeDeviceStackRoutes.ConnectBluetoothDevice);
-        }
-    }, [nearbyPairableBluetoothDevices, hideAlert, navigation]);
+        const { shouldOpen, state } = shouldOpenDeviceList({
+            isFocused,
+            pairableDeviceIds: nearbyPairableBluetoothDevices.map(({ id }) => id),
+            state: deviceListStateRef.current,
+        });
+        deviceListStateRef.current = state;
+        if (shouldOpen) navigation.navigate(AuthorizeDeviceStackRoutes.ConnectBluetoothDevice);
+    }, [isFocused, nearbyPairableBluetoothDevices, navigation]);
 
-    useBluetoothManager();
+    // This screen owns pairing even while the device list is on top of it.
+    const { bluetoothService, bluetoothAlerts } = useServices(
+        injectBluetoothService,
+        injectBluetoothAlerts,
+    );
+    useEffect(
+        () =>
+            bluetoothService.startPairing(status =>
+                bluetoothAlerts.showPairingStatus(status, () =>
+                    cancelPairing(navigation, routeKey),
+                ),
+            ),
+        [bluetoothService, bluetoothAlerts, navigation, routeKey],
+    );
 
     return (
         <ConnectDeviceScreen closeActionType={Platform.select({ android: 'back' })}>

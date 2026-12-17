@@ -1,11 +1,10 @@
-import { type BluetoothAdapterStatus, prepareInitialState } from '@suite-common/bluetooth';
+import { prepareInitialState } from '@suite-common/bluetooth';
 import { asBluetoothDeviceId } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
 
 import { type NativeBluetoothState } from './bluetoothSlice';
 import {
     selectHasKnownBluetoothDevices,
-    selectIsBluetoothScanningRequired,
     selectKnownConnectableBluetoothDevices,
     selectNearbyBluetoothDevices,
     selectNearbyPairableBluetoothDevices,
@@ -19,7 +18,6 @@ const initialState: NativeBluetoothState = {
             type: 'autoconnect-disabled',
         },
     },
-    isManagerActive: false,
     permissionStatus: 'granted',
 };
 
@@ -85,6 +83,11 @@ const knownUserDisconnectedDevice: BluetoothDevice = {
         },
     },
 };
+const knownStaleDevice: BluetoothDevice = {
+    ...knownDevice,
+    id: asBluetoothDeviceId('9b0e4c51-3f7a-4d2e-8c61-5a2f0d8e7b14'),
+    isStale: true,
+};
 
 const pairableDevice: BluetoothDevice = {
     id: asBluetoothDeviceId('653ab4bc-d0b5-47d7-ab5d-ad834e4956f5'),
@@ -117,48 +120,6 @@ describe('selectHasKnownBluetoothDevices', () => {
             }),
         ).toStrictEqual(expectedValue);
     });
-});
-
-describe('selectIsBluetoothScanningRequired', () => {
-    test.each<BluetoothAdapterStatus>([
-        'unknown',
-        'disabled',
-        'permission-denied',
-        'not-compatible',
-        'power-suspending',
-    ])('returns false for adapter status %s', adapterStatus => {
-        expect(
-            selectIsBluetoothScanningRequired({
-                bluetooth: {
-                    ...initialState,
-                    adapterStatus,
-                    isManagerActive: true,
-                    knownDevices: [knownDevice],
-                },
-            }),
-        ).toStrictEqual(false);
-    });
-
-    test.each([
-        ['manager is not active and known devices are empty', false, [], false],
-        ['manager is active and known devices are empty', true, [], true],
-        ['manager is not active and known devices are not empty', false, [knownDevice], true],
-        ['manager is active and known devices are not empty', true, [knownDevice], true],
-    ])(
-        'returns correct value for adapter status enabled when %s',
-        (_, isManagerActive, knownDevices, expectedValue) => {
-            expect(
-                selectIsBluetoothScanningRequired({
-                    bluetooth: {
-                        ...initialState,
-                        adapterStatus: 'enabled',
-                        isManagerActive,
-                        knownDevices,
-                    },
-                }),
-            ).toStrictEqual(expectedValue);
-        },
-    );
 });
 
 describe('selectNearbyBluetoothDevices', () => {
@@ -229,6 +190,7 @@ describe('selectKnownConnectableBluetoothDevices', () => {
                 knownConnectingDevice,
                 knownPairableDevice,
                 knownUserDisconnectedDevice,
+                knownStaleDevice,
             ],
             [
                 knownDevice,
@@ -236,6 +198,7 @@ describe('selectKnownConnectableBluetoothDevices', () => {
                 knownConnectingDevice,
                 knownPairableDevice,
                 knownUserDisconnectedDevice,
+                knownStaleDevice,
             ],
             [knownDevice, knownUserDisconnectedDevice],
         ],

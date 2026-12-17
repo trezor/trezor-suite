@@ -15715,7 +15715,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite-native/bluetooth@workspace:suite-native/bluetooth"
   dependencies:
-    "@react-navigation/native": "npm:7.1.31"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@suite-common/analytics": "workspace:*"
     "@suite-common/bluetooth": "workspace:*"
@@ -15725,6 +15724,7 @@ __metadata:
     "@suite-native/atoms": "workspace:*"
     "@suite-native/device-mutex": "workspace:*"
     "@suite-native/intl": "workspace:*"
+    "@suite-native/test-utils-store": "workspace:*"
     "@suite-native/toasts": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"

@@ -16,9 +16,6 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<
     NativeBluetoothRootState & DeviceRootState
 >();
 
-export const selectIsBluetoothManagerActive = (state: NativeBluetoothRootState) =>
-    state.bluetooth.isManagerActive;
-
 export const selectBluetoothPermissionStatus = (state: NativeBluetoothRootState) =>
     state.bluetooth.permissionStatus;
 
@@ -38,14 +35,11 @@ export const selectIsKnownBluetoothDeviceById = createMemoizedSelector(
     (knownBluetoothDevices, id) => knownBluetoothDevices.some(device => device.id === id),
 );
 
-export const selectIsBluetoothScanningRequired = createMemoizedSelector(
-    [selectBluetoothAdapterStatus, selectIsBluetoothManagerActive, selectHasKnownBluetoothDevices],
-    (adapterStatus, isManagerActive, hasKnownBluetoothDevices) =>
-        adapterStatus === 'enabled' && (isManagerActive || hasKnownBluetoothDevices),
-);
-
 export const selectNearbyBluetoothDevices = (state: NativeBluetoothRootState) =>
     selectNearbyDevices(state);
+
+export const selectIsStaleNearbyBluetoothDevice = (state: NativeBluetoothRootState, id: DeviceId) =>
+    selectNearbyBluetoothDevices(state).some(device => device.id === id && device.isStale === true);
 
 export const selectNearbyPairableBluetoothDevices = createMemoizedSelector(
     [
@@ -68,13 +62,29 @@ export const selectKnownConnectableBluetoothDevices = createMemoizedSelector(
     (nearbyBluetoothDevices, knownBluetoothDevices, autoConnectPolicy) =>
         returnStableArrayIfEmpty(
             nearbyBluetoothDevices.filter(
-                ({ id, manufacturerData, connectionStatus }) =>
+                ({ id, manufacturerData, connectionStatus, isStale }) =>
                     knownBluetoothDevices.some(knownDevice => knownDevice.id === id) &&
                     autoConnectPolicy[id]?.type !== 'autoconnect-disabled' &&
                     manufacturerData.filterPolicy?.pairing !== true &&
-                    connectionStatus.type === 'disconnected',
+                    connectionStatus.type === 'disconnected' &&
+                    !isStale,
             ),
         ),
+);
+
+export const selectBluetoothDiscovery = createMemoizedSelector(
+    [
+        selectBluetoothPermissionStatus,
+        selectBluetoothAdapterStatus,
+        selectHasKnownBluetoothDevices,
+        selectKnownConnectableBluetoothDevices,
+    ],
+    (permission, adapter, hasKnownDevices, connectableDevices) => ({
+        permission,
+        adapter,
+        hasKnownDevices,
+        connectableDevices,
+    }),
 );
 
 export const selectIsBluetoothDeviceOsUnpairingRequired = (state: NativeBluetoothRootState) =>

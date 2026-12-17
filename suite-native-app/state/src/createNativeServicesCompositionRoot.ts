@@ -25,6 +25,10 @@ import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-comm
 import { tradeApi } from '@suite-common/trading';
 import { analytics } from '@suite-native/analytics';
 import {
+    type BluetoothFeedbackDeps,
+    createBluetoothCompositionRoot,
+} from '@suite-native/bluetooth';
+import {
     rerunFwAuthenticityChecksThunk,
     selectShouldRetryFirmwareRevisionCheckError,
 } from '@suite-native/device';
@@ -52,7 +56,10 @@ import { createSolanaSuiteNativeNetworkModule } from '@trezor/network-solana-sui
 import { createStellarSuiteNativeNetworkModule } from '@trezor/network-stellar-suite-native';
 import { createTronSuiteNativeNetworkModule } from '@trezor/network-tron-suite-native';
 import { BridgeTransport } from '@trezor/transport-common';
-import { NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
+import {
+    NativeBluetoothTransport,
+    createBluetoothManager,
+} from '@trezor/transport-native-bluetooth';
 import { NativeUsbTransport } from '@trezor/transport-native-usb';
 
 import { type NativeServices } from './NativeServices';
@@ -74,10 +81,11 @@ const transportsPerDeviceType = {
 
 const transports = transportsPerDeviceType[deviceType];
 
-type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch'> &
+type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch' | 'subscribe'> &
     EnsureEncryptionKeyDep &
     MMKVStorageDep &
-    GetTrezorConnectPrivilegedDep;
+    GetTrezorConnectPrivilegedDep &
+    BluetoothFeedbackDeps;
 
 export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): NativeServices => {
     const platformEncryption = createNativePlatformEncryption({
@@ -159,8 +167,21 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         initLog(prefix, false);
 
     const logger = createLogger('native-transport');
+    const bluetoothManager = createBluetoothManager();
+    const bluetooth = createBluetoothCompositionRoot({
+        bluetoothManager,
+        analytics,
+        dispatch: deps.dispatch,
+        getState: deps.getState,
+        subscribe: deps.subscribe,
+        getTrezorConnect: deps.getTrezorConnect,
+        showAlert: deps.showAlert,
+        hideAlert: deps.hideAlert,
+        showToast: deps.showToast,
+    });
 
     return {
+        ...bluetooth,
         networks,
         getSignVerify: createGetSignVerify({ suiteNativeNetworkModuleRepository }),
         staking,
@@ -200,7 +221,11 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
                     case 'NativeUsbTransport':
                         return new NativeUsbTransport({ id: 'native-usb', logger });
                     case 'NativeBluetoothTransport':
-                        return new NativeBluetoothTransport({ id: 'native-bluetooth', logger });
+                        return new NativeBluetoothTransport({
+                            id: 'native-bluetooth',
+                            logger,
+                            bluetoothManager,
+                        });
                 }
             }),
         getLanguage: toGetter(deps.getState, selectSupportedLanguageLocale),

@@ -46,7 +46,10 @@ export const BluetoothDeviceCard = ({
     const { deviceModel, deviceColor } = device.manufacturerData;
     const modelConfig = models[deviceModel];
 
-    const isConnecting = variant === 'connect' && device.connectionStatus.type !== 'disconnected';
+    const isConnecting =
+        variant === 'connect' &&
+        device.connectionStatus.type !== 'disconnected' &&
+        device.connectionStatus.type !== 'connection-error';
     const isPairingInProgress = variant === 'connect' && device.connectionStatus.type === 'pairing';
     const pairingHintInlineAlert: BannerInlineProps = {
         title: <Translation id="bluetooth.deviceCard.connect.pairingHint" />,
@@ -78,7 +81,8 @@ export const BluetoothDeviceCard = ({
             </Box>
             <Button
                 isLoading={isConnecting}
-                isDisabled={isConnecting}
+                // A stale device may be gone, it becomes connectable once it advertises again.
+                isDisabled={isConnecting || (variant === 'connect' && device.isStale === true)}
                 onPress={() => onButtonPress(device)}
                 style={applyStyle(buttonStyle)}
             >
