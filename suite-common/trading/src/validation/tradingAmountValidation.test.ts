@@ -1,9 +1,10 @@
 import { type TradingAmountLimitProps } from '../types';
 import {
     type TradingAmountError,
-    getTradingAmountErrorValues,
+    getTradingAmountErrorLimit,
     isTradingAmountError,
     validateTradingAmountDecimals,
+    validateTradingAmountIsInteger,
     validateTradingAmountIsPositive,
     validateTradingCryptoAmountLimits,
     validateTradingFiatAmountLimits,
@@ -27,10 +28,21 @@ describe('validateTradingAmountIsPositive', () => {
     });
 
     it.each(['0', '0.00', '-1'])('rejects %s', value => {
-        expect(validateTradingAmountIsPositive(value)).toEqual({
-            type: 'min',
-            key: 'AMOUNT_IS_TOO_LOW',
-        });
+        expect(validateTradingAmountIsPositive(value)).toEqual({ type: 'notPositive' });
+    });
+});
+
+describe('validateTradingAmountIsInteger', () => {
+    it('skips an empty amount', () => {
+        expect(validateTradingAmountIsInteger('')).toBeUndefined();
+    });
+
+    it('accepts a whole number', () => {
+        expect(validateTradingAmountIsInteger('150000')).toBeUndefined();
+    });
+
+    it('rejects a fraction', () => {
+        expect(validateTradingAmountIsInteger('150000.5')).toEqual({ type: 'integer' });
     });
 });
 
@@ -46,49 +58,43 @@ describe('validateTradingAmountDecimals', () => {
     it('rejects an amount with too many decimals', () => {
         expect(validateTradingAmountDecimals('10.255', { decimals: 2 })).toEqual({
             type: 'decimals',
-            key: 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS',
-            values: { decimals: 2 },
+            decimals: 2,
         });
     });
 });
 
 describe('validateTradingFiatAmountLimits', () => {
-    const context = { amountLimits, decimals: 2, currency: 'EUR' };
+    const context = { amountLimits };
 
     it('skips an empty amount', () => {
         expect(validateTradingFiatAmountLimits('', context)).toBeUndefined();
     });
 
     it('skips when the limits are not known yet', () => {
-        expect(
-            validateTradingFiatAmountLimits('1', { ...context, amountLimits: undefined }),
-        ).toBeUndefined();
+        expect(validateTradingFiatAmountLimits('1', { amountLimits: undefined })).toBeUndefined();
     });
 
-    it.each(['20.005', '100', '5000.999'])('accepts %s inside the limits', value => {
+    it.each(['20.01', '100', '5000.99'])('accepts %s inside the limits', value => {
         expect(validateTradingFiatAmountLimits(value, context)).toBeUndefined();
     });
 
-    it('rounds the minimum up to the currency decimals', () => {
+    it('rounds the minimum up to the fiat decimals', () => {
         expect(validateTradingFiatAmountLimits('20', context)).toEqual({
             type: 'minFiat',
-            key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_FIAT',
-            values: { minimum: '20.01', currency: 'EUR' },
+            amount: '20.01',
         });
     });
 
-    it('rounds the maximum down to the currency decimals', () => {
+    it('rounds the maximum down to the fiat decimals', () => {
         expect(validateTradingFiatAmountLimits('5001', context)).toEqual({
             type: 'maxFiat',
-            key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_FIAT',
-            values: { maximum: '5000.99', currency: 'EUR' },
+            amount: '5000.99',
         });
     });
 });
 
 describe('validateTradingCryptoAmountLimits', () => {
-    const context = { amountLimits, decimals: 8, isInSats: false };
-    const satsContext = { ...context, isInSats: true };
+    const context = { amountLimits, decimals: 8 };
 
     it('skips an empty amount', () => {
         expect(validateTradingCryptoAmountLimits('', context)).toBeUndefined();
@@ -104,71 +110,48 @@ describe('validateTradingCryptoAmountLimits', () => {
         expect(validateTradingCryptoAmountLimits(value, context)).toBeUndefined();
     });
 
-    it('reports the minimum with the asset symbol', () => {
+    it('reports the minimum', () => {
         expect(validateTradingCryptoAmountLimits('0.0001', context)).toEqual({
             type: 'minCrypto',
-            key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO',
-            values: { minimum: '0.0002 BTC' },
-            limit: { placeholder: 'minimum', amount: '0.0002', unitLabel: 'BTC' },
+            amount: '0.0002',
         });
     });
 
-    it('reports the maximum with the asset symbol', () => {
+    it('reports the maximum', () => {
         expect(validateTradingCryptoAmountLimits('0.6', context)).toEqual({
             type: 'maxCrypto',
-            key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
-            values: { maximum: '0.5 BTC' },
-            limit: { placeholder: 'maximum', amount: '0.5', unitLabel: 'BTC' },
-        });
-    });
-
-    it('reports the minimum in sats', () => {
-        expect(validateTradingCryptoAmountLimits('19999', satsContext)).toEqual({
-            type: 'minCrypto',
-            key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO',
-            values: { minimum: '20000 sat' },
-            limit: { placeholder: 'minimum', amount: '20000', unitLabel: 'sat' },
-        });
-    });
-
-    it('reports the maximum in sats', () => {
-        expect(validateTradingCryptoAmountLimits('50000001', satsContext)).toEqual({
-            type: 'maxCrypto',
-            key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
-            values: { maximum: '50000000 sat' },
-            limit: { placeholder: 'maximum', amount: '50000000', unitLabel: 'sat' },
+            amount: '0.5',
         });
     });
 });
 
-describe('getTradingAmountErrorValues', () => {
-    it('groups the thousands of a limit in sats', () => {
-        const error = validateTradingCryptoAmountLimits('19999', {
-            amountLimits,
-            decimals: 8,
-            isInSats: true,
-        });
-
-        expect(error && getTradingAmountErrorValues(error, 'en')).toEqual({
-            minimum: '20,000 sat',
+describe('getTradingAmountErrorLimit', () => {
+    it.each([
+        { type: 'minFiat', limit: 'min', amountType: 'fiat' },
+        { type: 'maxFiat', limit: 'max', amountType: 'fiat' },
+        { type: 'minCrypto', limit: 'min', amountType: 'crypto' },
+        { type: 'maxCrypto', limit: 'max', amountType: 'crypto' },
+    ] as const)('reads the $limit $amountType limit', ({ type, limit, amountType }) => {
+        expect(getTradingAmountErrorLimit({ type, amount: '10' })).toEqual({
+            limit,
+            amountType,
+            amount: '10',
         });
     });
 
-    it('keeps the values of an error without a limit', () => {
-        const error = validateTradingAmountDecimals('1.123', { decimals: 2 });
-
-        expect(error && getTradingAmountErrorValues(error, 'en')).toEqual({ decimals: 2 });
+    it('returns no limit for an error that is not a limit', () => {
+        expect(getTradingAmountErrorLimit({ type: 'decimals', decimals: 2 })).toBeUndefined();
     });
 });
 
 describe('isTradingAmountError', () => {
     it('accepts a trading amount error', () => {
-        const error: TradingAmountError = { type: 'min', key: 'AMOUNT_IS_TOO_LOW' };
+        const error: TradingAmountError = { type: 'notPositive' };
 
         expect(isTradingAmountError(error)).toBe(true);
     });
 
-    it.each([undefined, null, 'AMOUNT_IS_TOO_LOW', { type: 'min' }])('rejects %p', value => {
+    it.each([undefined, null, 'notPositive', {}])('rejects %p', value => {
         expect(isTradingAmountError(value)).toBe(false);
     });
 });

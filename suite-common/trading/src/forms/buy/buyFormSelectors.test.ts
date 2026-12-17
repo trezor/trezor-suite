@@ -288,9 +288,8 @@ describe('selectBuyFormAmountError', () => {
     });
 
     it('rejects a fraction of a sat', () => {
-        expect(selectBuyFormAmountError(createState({ amount: '150000.5' }))).toMatchObject({
-            type: 'decimals',
-            values: { decimals: 0 },
+        expect(selectBuyFormAmountError(createState({ amount: '150000.5' }))).toEqual({
+            type: 'integer',
         });
     });
 });
