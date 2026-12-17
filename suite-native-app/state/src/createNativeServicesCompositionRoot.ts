@@ -99,12 +99,13 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         getTrezorConnect: deps.getTrezorConnect,
         fetch: globalThis.fetch.bind(globalThis),
     });
-    const { networks, getSignVerify } = createSuiteNativeNetworksCompositionRoot({
-        dispatch: deps.dispatch,
-        getState: deps.getState,
-        getTrezorConnect: deps.getTrezorConnect,
-        analytics,
-    });
+    const { networks, getCoinControlPicker, getSignVerify, hasCoinControl } =
+        createSuiteNativeNetworksCompositionRoot({
+            dispatch: deps.dispatch,
+            getState: deps.getState,
+            getTrezorConnect: deps.getTrezorConnect,
+            analytics,
+        });
 
     const queryClient = createQueryClient({ shouldRefetchOnEvents: false });
 
@@ -127,7 +128,9 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
 
     return {
         networks,
+        getCoinControlPicker,
         getSignVerify,
+        hasCoinControl,
         staking,
         queryClient,
         suiteSync,

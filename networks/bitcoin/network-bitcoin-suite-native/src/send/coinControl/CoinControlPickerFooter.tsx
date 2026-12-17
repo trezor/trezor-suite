@@ -14,7 +14,7 @@ import { Translation } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-type SendUtxoScreenFooterProps = {
+type CoinControlPickerFooterProps = {
     selectedTotal: string;
     onSubmit: () => void;
     symbol: NetworkSymbol;
@@ -30,12 +30,12 @@ const footerStyle = prepareNativeStyle(utils => ({
     backgroundColor: utils.colors.surfaceFillPage,
 }));
 
-export const SendUtxoScreenFooter = ({
+export const CoinControlPickerFooter = ({
     selectedTotal,
     onSubmit,
     amount,
     symbol,
-}: SendUtxoScreenFooterProps) => {
+}: CoinControlPickerFooterProps) => {
     const { applyStyle } = useNativeStyles();
     const missingToAmount = useMemo(
         () =>

@@ -95,6 +95,7 @@ const renderScreen = ({
             navigation={{ setParams: jest.fn() } as never}
         />,
         {
+            services: { hasCoinControl: () => false },
             preloadedState: {
                 wallet: {
                     accounts: [account],

@@ -1,18 +1,17 @@
-import { type AccountKey } from '@suite-common/wallet-types';
 import { useAlert } from '@suite-native/alerts';
 import { IconButton } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
 
-import { useUtxoSelection } from '../../hooks/useUtxoSelection';
-
-type SendUtxoScreenHeaderProps = {
-    accountKey: AccountKey;
-    onDelete?: () => void;
+type CoinControlPickerHeaderProps = {
+    hasSelection: boolean;
+    onClear: () => void;
 };
 
-export const SendUtxoScreenHeader = ({ onDelete, accountKey }: SendUtxoScreenHeaderProps) => {
-    const { selectedUtxos, setSelectedUtxos } = useUtxoSelection(accountKey);
+export const CoinControlPickerHeader = ({
+    hasSelection,
+    onClear,
+}: CoinControlPickerHeaderProps) => {
     const { translate } = useTranslate();
     const { showAlert } = useAlert();
 
@@ -22,10 +21,7 @@ export const SendUtxoScreenHeader = ({ onDelete, accountKey }: SendUtxoScreenHea
             description: translate('moduleSend.coinControl.disable.description'),
             primaryButtonTitle: translate('moduleSend.coinControl.disable.primaryButton'),
             secondaryButtonTitle: translate('moduleSend.coinControl.disable.secondaryButton'),
-            onPressPrimaryButton: () => {
-                setSelectedUtxos([]);
-                onDelete?.();
-            },
+            onPressPrimaryButton: onClear,
             primaryButtonColorProps: { intent: 'critical', priority: 'primary' },
             secondaryButtonColorProps: { intent: 'critical', priority: 'secondary' },
         });
@@ -36,7 +32,7 @@ export const SendUtxoScreenHeader = ({ onDelete, accountKey }: SendUtxoScreenHea
             title={translate('moduleSend.coinControl.title')}
             closeActionType="close"
             rightIcon={
-                selectedUtxos.length > 0 && (
+                hasSelection && (
                     <IconButton
                         iconName="trash"
                         intent="critical"

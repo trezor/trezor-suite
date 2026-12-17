@@ -2,16 +2,12 @@ import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { SendUtxoScreenFooter } from './SendUtxoScreenFooter';
+import { CoinControlPickerFooter } from './CoinControlPickerFooter';
 
-jest.mock('../../hooks/useUtxoSelection', () => ({
-    useUtxoSelection: jest.fn(),
-}));
-
-describe('SendUtxosScreenFooter', () => {
+describe('CoinControlPickerFooter', () => {
     it('should render footer with selected total and continue button', async () => {
         const { getByText } = await renderWithStoreProvider(
-            <SendUtxoScreenFooter
+            <CoinControlPickerFooter
                 symbol={asNetworkSymbol('btc')}
                 selectedTotal="800000000"
                 onSubmit={jest.fn()}
@@ -25,7 +21,7 @@ describe('SendUtxosScreenFooter', () => {
 
     it('should show remaining amount when amount is provided and selected total is less than amount', async () => {
         const { getByText } = await renderWithStoreProvider(
-            <SendUtxoScreenFooter
+            <CoinControlPickerFooter
                 symbol={asNetworkSymbol('btc')}
                 selectedTotal="500000000"
                 onSubmit={jest.fn()}
@@ -39,7 +35,7 @@ describe('SendUtxosScreenFooter', () => {
 
     it('should not show remaining amount when selected total is equal to or greater than amount', async () => {
         const { queryByText } = await renderWithStoreProvider(
-            <SendUtxoScreenFooter
+            <CoinControlPickerFooter
                 symbol={asNetworkSymbol('btc')}
                 selectedTotal="800000000"
                 onSubmit={jest.fn()}

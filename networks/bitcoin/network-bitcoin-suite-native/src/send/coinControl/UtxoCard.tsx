@@ -33,7 +33,7 @@ import {
     TransactionDetailStackRoutes,
 } from '@suite-native/navigation';
 import { type Utxo } from '@trezor/blockchain-link-types';
-import type { StaticSessionId } from '@trezor/connect';
+import { type StaticSessionId } from '@trezor/device-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 

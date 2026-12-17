@@ -14,7 +14,9 @@ import { createBitcoinSuiteNativeNetworkModule } from '@trezor/network-bitcoin-s
 import { createCardanoSuiteNativeNetworkModule } from '@trezor/network-cardano-suite-native';
 import { createEthereumSuiteNativeNetworkModule } from '@trezor/network-ethereum-suite-native';
 import type {
+    GetCoinControlPicker,
     GetSignVerify,
+    HasCoinControl,
     NetworkSuiteNativeModuleApi,
     SuiteNativeNetworkModule,
 } from '@trezor/network-module-suite-native-types';
@@ -24,6 +26,7 @@ import { createStellarSuiteNativeNetworkModule } from '@trezor/network-stellar-s
 import { createTronSuiteNativeNetworkModule } from '@trezor/network-tron-suite-native';
 
 import { createSuiteNativeNetworkModuleRepository } from './SuiteNativeNetworkModuleRepository';
+import { createGetCoinControlPicker, createHasCoinControl } from './createGetCoinControl';
 import { createGetSignVerify } from './createGetSignVerify';
 
 export type SuiteNativeNetworksCompositionRootDeps = Omit<
@@ -35,7 +38,9 @@ export type SuiteNativeNetworksCompositionRootDeps = Omit<
 
 export type SuiteNativeNetworksCompositionRoot = {
     networks: NetworksServices;
+    getCoinControlPicker: GetCoinControlPicker;
     getSignVerify: GetSignVerify;
+    hasCoinControl: HasCoinControl;
 };
 
 export const createSuiteNativeNetworksCompositionRoot = (
@@ -70,6 +75,8 @@ export const createSuiteNativeNetworksCompositionRoot = (
             networkModuleRepository,
             dispatch: deps.dispatch,
         }),
+        getCoinControlPicker: createGetCoinControlPicker({ suiteNativeNetworkModuleRepository }),
         getSignVerify: createGetSignVerify({ suiteNativeNetworkModuleRepository }),
+        hasCoinControl: createHasCoinControl({ suiteNativeNetworkModuleRepository }),
     };
 };
