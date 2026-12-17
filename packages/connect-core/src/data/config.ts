@@ -201,6 +201,21 @@ export const config: Config = {
             ],
         },
         {
+            capabilities: ['solanaReplaceBlockhash'],
+            min: {
+                T1B1: '0',
+                T2T1: '2.13.3',
+                T2B1: '2.13.3',
+                T3B1: '2.13.3',
+                T3T1: '2.13.3',
+                T3W1: '2.13.3',
+            },
+            comment: [
+                'SolanaSignTx.replace_blockhash, the device asking for a recent blockhash after the',
+                "user's review (trezor/trezor-firmware#8570). Older firmware ignores the field.",
+            ],
+        },
+        {
             capabilities: ['chunkify'],
             min: {
                 T1B1: '0',

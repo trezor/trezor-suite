@@ -4,6 +4,7 @@ import { type Account, type FormState } from '@suite-common/wallet-types';
 import { type DefinitionsChannel } from '@trezor/connect-common';
 import { asGetter } from '@trezor/dependency-injection';
 
+import { sendFormActions } from './sendFormActions';
 import {
     type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
@@ -96,6 +97,56 @@ describe('enhancePrecomposedTransactionThunk', () => {
             expect(fetchMock).toHaveBeenCalledWith(url, { method: 'HEAD' });
         },
     );
+
+    describe('Solana review deadline', () => {
+        const solanaAccount = {
+            symbol: 'sol',
+            networkType: 'solana',
+            key: 'sol-account',
+        } as unknown as Account;
+
+        const getStoredCreatedTimestamp = async (
+            unavailableCapabilities: Record<string, 'update-required'>,
+        ) => {
+            const { store } = createTestCompositionRoot<
+                EnhancePrecomposedTransactionThunkDeps,
+                EnhancePrecomposedTransactionThunkState
+            >({
+                preloadedState: {
+                    device: {
+                        selectedDevice: { ...mockSuiteDevice(), unavailableCapabilities },
+                    },
+                } as EnhancePrecomposedTransactionThunkState,
+                services: () => ({ getDebugSettings: asGetter(() => ({})) }),
+            }).services;
+
+            await store
+                .dispatch(
+                    enhancePrecomposedTransactionThunk({
+                        transactionFormValues: formState,
+                        precomposedTransaction: { type: 'final', outputs: [] } as any,
+                        selectedAccount: solanaAccount,
+                    }),
+                )
+                .unwrap();
+
+            const storeAction = store
+                .getActions()
+                .find(sendFormActions.storePrecomposedTransaction.match);
+
+            return storeAction?.payload.precomposedTransaction.createdTimestamp;
+        };
+
+        it('has no deadline when the device replaces the blockhash after the review', async () => {
+            expect(await getStoredCreatedTimestamp({})).toBeUndefined();
+        });
+
+        it('counts down when the firmware cannot replace the blockhash', async () => {
+            expect(
+                await getStoredCreatedTimestamp({ solanaReplaceBlockhash: 'update-required' }),
+            ).toEqual(expect.any(Number));
+        });
+    });
 
     it('rejects with a typed send form error when no device is selected', async () => {
         const { store } = createTestCompositionRoot<

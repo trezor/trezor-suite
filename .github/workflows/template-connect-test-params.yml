@@ -19,6 +19,10 @@ on:
         description: "Firmware model for the tests (example: T3T1)"
         type: "string"
         required: false
+      testsFirmwareBranch:
+        description: "Firmware branch whose emulator the tests run on instead of testsFirmware (example: main)"
+        type: "string"
+        required: false
       testDescription:
         description: "A description to make test title more descriptive (example: T3T1-latest)"
         type: "string"
@@ -84,6 +88,10 @@ jobs:
         env:
           TEST_FIRMWARE_MODEL: ${{ inputs.testFirmwareModel }}
         run: echo "ADDITIONAL_ARGS=$ADDITIONAL_ARGS -m $TEST_FIRMWARE_MODEL" >> "$GITHUB_ENV"
+      - if: ${{ inputs.testsFirmwareBranch }}
+        env:
+          TESTS_FIRMWARE_BRANCH: ${{ inputs.testsFirmwareBranch }}
+        run: echo "ADDITIONAL_ARGS=$ADDITIONAL_ARGS -b $TESTS_FIRMWARE_BRANCH" >> "$GITHUB_ENV"
       - if: ${{ inputs.includeFilter }}
         env:
           INCLUDE_FILTER: ${{ inputs.includeFilter }}

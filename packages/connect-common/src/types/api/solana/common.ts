@@ -42,12 +42,20 @@ export const SolanaSignTransaction = Type.Object({
     payment_req: Type.Optional(PROTO.PaymentRequest),
     serialize: Type.Optional(Type.Boolean()),
     chunkify: Type.Optional(Type.Boolean()),
+    /**
+     * Lets the device sign with a recent blockhash in place of the one in `serializedTx`. It asks
+     * for one after the user's review with `UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH`. Firmware without
+     * the support and transactions with a durable nonce are signed as they are.
+     */
+    replaceBlockhash: Type.Optional(Type.Boolean()),
 });
 
 export type SolanaSignedTransaction = Static<typeof SolanaSignedTransaction>;
 export const SolanaSignedTransaction = Type.Object({
     signature: Type.String(),
     serializedTx: Type.Optional(Type.String()),
+    /** The blockhash the transaction was signed with, set when it replaced the original one. */
+    blockhash: Type.Optional(Type.String()),
 });
 
 export type SolanaProgramName = Static<typeof SolanaProgramName>;

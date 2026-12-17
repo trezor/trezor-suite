@@ -245,7 +245,16 @@ export class TrezorUserEnvLinkClass extends TypedEmitter<WebsocketClientEvents> 
 
         return null;
     }
+    // trezor-user-env starts the Tropic Square model server that a T3W1 emulator needs only for
+    // `emulator-start`. A T3W1 emulator from a branch or URL exits without it. Such builds come
+    // from main, so the model runs with the config of main.
+    private async startTropicForModel(model: Model) {
+        if (model !== Model.T3W1) return;
+
+        await this.client.send({ type: 'tropic-start', version: '2-main' });
+    }
     async startEmuFromUrl({ url, model, wipe }: StartEmuFromUrl) {
+        await this.startTropicForModel(model);
         await this.client.send({
             type: 'emulator-start-from-url',
             url,
@@ -256,6 +265,7 @@ export class TrezorUserEnvLinkClass extends TypedEmitter<WebsocketClientEvents> 
         return null;
     }
     async startEmuFromBranch({ branch, btcOnly = false, model, wipe }: StartEmuFromBranch) {
+        await this.startTropicForModel(model);
         await this.client.send({
             type: 'emulator-start-from-branch',
             branch,

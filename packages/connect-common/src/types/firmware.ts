@@ -38,7 +38,8 @@ export type FirmwareCapability =
     | 'monero'
     | 'telemetry'
     | 'evmClearSigning'
-    | 'solanaV1Transaction';
+    | 'solanaV1Transaction'
+    | 'solanaReplaceBlockhash';
 
 type RuleSelector = RequireAtLeastOne<{
     coin: Lowercase<string>[];

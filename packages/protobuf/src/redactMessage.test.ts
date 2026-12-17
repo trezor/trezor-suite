@@ -714,6 +714,8 @@ const REVIEWED_NON_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
     'StellarSignTx.network_passphrase',
     'StellarSignSorobanAuthorization.network_passphrase',
     'StellarContractExecutable.wasm_hash',
+    // A recent Solana blockhash from the backend, the same for every transaction signed at that time.
+    'SolanaBlockhash.blockhash',
     // Function selectors and EIP-712 member indexes of Ethereum requests.
     'EthereumDefinitionRequest.func_sig',
     'EthereumTypedDataValueRequest.member_path',

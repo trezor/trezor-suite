@@ -6,7 +6,7 @@ import type { ProtobufDict } from './dict';
 
 export const dict: SolanaProtobufDict = {
     fileContent:
-        'ChVtZXNzYWdlcy1zb2xhbmEucHJvdG8SGWh3LnRyZXpvci5tZXNzYWdlcy5zb2xhbmEiPQoSU29sYW5hR2V0UHVibGljS2V5EhEKCWFkZHJlc3NfbhgBIAMoDRIUCgxzaG93X2Rpc3BsYXkYAiABKAgiJQoPU29sYW5hUHVibGljS2V5EhIKCnB1YmxpY19rZXkYASACKAwiTQoQU29sYW5hR2V0QWRkcmVzcxIRCglhZGRyZXNzX24YASADKA0SFAoMc2hvd19kaXNwbGF5GAIgASgIEhAKCGNodW5raWZ5GAMgASgIIi0KDVNvbGFuYUFkZHJlc3MSDwoHYWRkcmVzcxgBIAIoCRILCgNtYWMYAiABKAwicgoYU29sYW5hVHhUb2tlbkFjY291bnRJbmZvEhQKDGJhc2VfYWRkcmVzcxgBIAIoCRIVCg10b2tlbl9wcm9ncmFtGAIgAigJEhIKCnRva2VuX21pbnQYAyACKAkSFQoNdG9rZW5fYWNjb3VudBgEIAIoCSKCAQoWU29sYW5hVHhBZGRpdGlvbmFsSW5mbxJRChR0b2tlbl9hY2NvdW50c19pbmZvcxgBIAMoCzIzLmh3LnRyZXpvci5tZXNzYWdlcy5zb2xhbmEuU29sYW5hVHhUb2tlbkFjY291bnRJbmZvEhUKDWVuY29kZWRfdG9rZW4YAiABKAwi1gEKDFNvbGFuYVNpZ25UeBIRCglhZGRyZXNzX24YASADKA0SFQoNc2VyaWFsaXplZF90eBgCIAIoDBJKCg9hZGRpdGlvbmFsX2luZm8YAyABKAsyMS5ody50cmV6b3IubWVzc2FnZXMuc29sYW5hLlNvbGFuYVR4QWRkaXRpb25hbEluZm8SPgoLcGF5bWVudF9yZXEYBCABKAsyKS5ody50cmV6b3IubWVzc2FnZXMuY29tbW9uLlBheW1lbnRSZXF1ZXN0EhAKCGNodW5raWZ5GAUgASgIIiYKEVNvbGFuYVR4U2lnbmF0dXJlEhEKCXNpZ25hdHVyZRgBIAIoDCI7ChdTb2xhbmFPZmZjaGFpbk1lc3NhZ2VWMRIPCgdtZXNzYWdlGAEgAigJEg8KB3NpZ25lcnMYAiADKAwigwEKEVNvbGFuYVNpZ25NZXNzYWdlEhEKCWFkZHJlc3NfbhgBIAMoDRIQCghjaHVua2lmeRgDIAEoCBJDCgdtZXNzYWdlGAQgAigLMjIuaHcudHJlem9yLm1lc3NhZ2VzLnNvbGFuYS5Tb2xhbmFPZmZjaGFpbk1lc3NhZ2VWMUoECAIQAyJAChZTb2xhbmFNZXNzYWdlU2lnbmF0dXJlEhEKCXNpZ25hdHVyZRgBIAIoDBITCgtzaWduZWRfZGF0YRgCIAEoDCKGAQoTU29sYW5hVmVyaWZ5TWVzc2FnZRIQCghjaHVua2lmeRgCIAEoCBJDCgdtZXNzYWdlGAMgAigLMjIuaHcudHJlem9yLm1lc3NhZ2VzLnNvbGFuYS5Tb2xhbmFPZmZjaGFpbk1lc3NhZ2VWMRISCgpzaWduYXR1cmVzGAQgAygMSgQIARACQjoKI2NvbS5zYXRvc2hpbGFicy50cmV6b3IubGliLnByb3RvYnVmQhNUcmV6b3JNZXNzYWdlU29sYW5h',
+        'ChVtZXNzYWdlcy1zb2xhbmEucHJvdG8SGWh3LnRyZXpvci5tZXNzYWdlcy5zb2xhbmEiPQoSU29sYW5hR2V0UHVibGljS2V5EhEKCWFkZHJlc3NfbhgBIAMoDRIUCgxzaG93X2Rpc3BsYXkYAiABKAgiJQoPU29sYW5hUHVibGljS2V5EhIKCnB1YmxpY19rZXkYASACKAwiTQoQU29sYW5hR2V0QWRkcmVzcxIRCglhZGRyZXNzX24YASADKA0SFAoMc2hvd19kaXNwbGF5GAIgASgIEhAKCGNodW5raWZ5GAMgASgIIi0KDVNvbGFuYUFkZHJlc3MSDwoHYWRkcmVzcxgBIAIoCRILCgNtYWMYAiABKAwicgoYU29sYW5hVHhUb2tlbkFjY291bnRJbmZvEhQKDGJhc2VfYWRkcmVzcxgBIAIoCRIVCg10b2tlbl9wcm9ncmFtGAIgAigJEhIKCnRva2VuX21pbnQYAyACKAkSFQoNdG9rZW5fYWNjb3VudBgEIAIoCSKCAQoWU29sYW5hVHhBZGRpdGlvbmFsSW5mbxJRChR0b2tlbl9hY2NvdW50c19pbmZvcxgBIAMoCzIzLmh3LnRyZXpvci5tZXNzYWdlcy5zb2xhbmEuU29sYW5hVHhUb2tlbkFjY291bnRJbmZvEhUKDWVuY29kZWRfdG9rZW4YAiABKAwi8QEKDFNvbGFuYVNpZ25UeBIRCglhZGRyZXNzX24YASADKA0SFQoNc2VyaWFsaXplZF90eBgCIAIoDBJKCg9hZGRpdGlvbmFsX2luZm8YAyABKAsyMS5ody50cmV6b3IubWVzc2FnZXMuc29sYW5hLlNvbGFuYVR4QWRkaXRpb25hbEluZm8SPgoLcGF5bWVudF9yZXEYBCABKAsyKS5ody50cmV6b3IubWVzc2FnZXMuY29tbW9uLlBheW1lbnRSZXF1ZXN0EhAKCGNodW5raWZ5GAUgASgIEhkKEXJlcGxhY2VfYmxvY2toYXNoGAYgASgIIhgKFlNvbGFuYUJsb2NraGFzaFJlcXVlc3QiJAoPU29sYW5hQmxvY2toYXNoEhEKCWJsb2NraGFzaBgBIAIoDCImChFTb2xhbmFUeFNpZ25hdHVyZRIRCglzaWduYXR1cmUYASACKAwiOwoXU29sYW5hT2ZmY2hhaW5NZXNzYWdlVjESDwoHbWVzc2FnZRgBIAIoCRIPCgdzaWduZXJzGAIgAygMIoMBChFTb2xhbmFTaWduTWVzc2FnZRIRCglhZGRyZXNzX24YASADKA0SEAoIY2h1bmtpZnkYAyABKAgSQwoHbWVzc2FnZRgEIAIoCzIyLmh3LnRyZXpvci5tZXNzYWdlcy5zb2xhbmEuU29sYW5hT2ZmY2hhaW5NZXNzYWdlVjFKBAgCEAMiQAoWU29sYW5hTWVzc2FnZVNpZ25hdHVyZRIRCglzaWduYXR1cmUYASACKAwSEwoLc2lnbmVkX2RhdGEYAiABKAwihgEKE1NvbGFuYVZlcmlmeU1lc3NhZ2USEAoIY2h1bmtpZnkYAiABKAgSQwoHbWVzc2FnZRgDIAIoCzIyLmh3LnRyZXpvci5tZXNzYWdlcy5zb2xhbmEuU29sYW5hT2ZmY2hhaW5NZXNzYWdlVjESEgoKc2lnbmF0dXJlcxgEIAMoDEoECAEQAkI6CiNjb20uc2F0b3NoaWxhYnMudHJlem9yLmxpYi5wcm90b2J1ZkITVHJlem9yTWVzc2FnZVNvbGFuYQ',
     fileName: 'solana',
     dependencies: ['common'],
     messages: {
@@ -17,11 +17,13 @@ export const dict: SolanaProtobufDict = {
         SolanaTxTokenAccountInfo: ['messageDesc', 4],
         SolanaTxAdditionalInfo: ['messageDesc', 5],
         SolanaSignTx: ['messageDesc', 6],
-        SolanaTxSignature: ['messageDesc', 7],
-        SolanaOffchainMessageV1: ['messageDesc', 8],
-        SolanaSignMessage: ['messageDesc', 9],
-        SolanaMessageSignature: ['messageDesc', 10],
-        SolanaVerifyMessage: ['messageDesc', 11],
+        SolanaBlockhashRequest: ['messageDesc', 7],
+        SolanaBlockhash: ['messageDesc', 8],
+        SolanaTxSignature: ['messageDesc', 9],
+        SolanaOffchainMessageV1: ['messageDesc', 10],
+        SolanaSignMessage: ['messageDesc', 11],
+        SolanaMessageSignature: ['messageDesc', 12],
+        SolanaVerifyMessage: ['messageDesc', 13],
     },
     messageType: {
         SolanaGetPublicKey: 900,
@@ -29,6 +31,8 @@ export const dict: SolanaProtobufDict = {
         SolanaGetAddress: 902,
         SolanaAddress: 903,
         SolanaSignTx: 904,
+        SolanaBlockhashRequest: 909,
+        SolanaBlockhash: 910,
         SolanaTxSignature: 905,
         SolanaSignMessage: 906,
         SolanaMessageSignature: 907,
@@ -43,11 +47,16 @@ export type SolanaWireInMessage =
     | 'SolanaGetPublicKey'
     | 'SolanaGetAddress'
     | 'SolanaSignTx'
+    | 'SolanaBlockhash'
     | 'SolanaSignMessage'
     | 'SolanaVerifyMessage';
 
 export type SolanaWireOutMessage =
-    'SolanaPublicKey' | 'SolanaAddress' | 'SolanaTxSignature' | 'SolanaMessageSignature';
+    | 'SolanaPublicKey'
+    | 'SolanaAddress'
+    | 'SolanaBlockhashRequest'
+    | 'SolanaTxSignature'
+    | 'SolanaMessageSignature';
 
 export type SolanaProtobufMessage = SolanaWireInMessage | SolanaWireOutMessage;
 

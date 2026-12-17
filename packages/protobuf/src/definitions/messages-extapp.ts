@@ -71,7 +71,6 @@ export const ExtAppResponse = Type.Object(
     {
         message_id: Type.Number(),
         data: Type.String(),
-        finished: Type.Optional(Type.Boolean()),
     },
     { $id: 'ExtAppResponse' },
 );

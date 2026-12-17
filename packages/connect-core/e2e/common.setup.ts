@@ -2,10 +2,11 @@ import { UI_EVENTS, UI_REQUESTS, UI_RESPONSE } from '@trezor/connect-common';
 import type { ApplySettings } from '@trezor/protobuf/src/definitions';
 import { BridgeTransport } from '@trezor/transport-common';
 import type { EmuStartOptsType, TrezorUserEnvLinkClass } from '@trezor/trezor-user-env-link';
-import { MNEMONICS, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
+import { MNEMONICS, Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { createDeferred, versionUtils } from '@trezor/utils';
 
 import TrezorConnect from '../src';
+import { E2E_SOLANA_BLOCKHASH } from './common-solana-blockhash';
 import { THP_CREDENTIALS_AUTOCONNECT } from './common-thp-credentials';
 
 // Read emulator start options from EMULATOR_START_OPTS env var (JSON string set by run.ts).
@@ -15,7 +16,7 @@ const emulatorStartOpts: EmuStartOptsType = process.env.EMULATOR_START_OPTS
     : {};
 
 const emuStartType = emulatorStartOpts.type;
-const firmware: string | null =
+const firmwareVersion: string | null =
     'version' in emulatorStartOpts ? emulatorStartOpts.version || null : null;
 const deviceModel = emulatorStartOpts.model;
 
@@ -26,7 +27,7 @@ if (!deviceModel) {
 switch (emuStartType) {
     case 'emulator-start':
     case undefined:
-        if (!firmware) {
+        if (!firmwareVersion) {
             throw new Error('Firmware version must be provided');
         }
         break;
@@ -220,6 +221,14 @@ export const initTrezorConnect = async (
         });
     });
 
+    TrezorConnect.on(UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH, ({ requestId }) => {
+        TrezorConnect.uiResponse({
+            type: UI_RESPONSE.RECEIVE_SOLANA_BLOCKHASH,
+            payload: { success: true, payload: { blockhash: E2E_SOLANA_BLOCKHASH } },
+            requestId,
+        });
+    });
+
     if (autoConfirm) {
         TrezorConnect.on(UI_EVENTS.BUTTON_REQUEST, async e => {
             if (e.code === 'ButtonRequest_PinEntry') return;
@@ -270,7 +279,9 @@ export const initTrezorConnect = async (
 // "*T3T1" - run only on specific device models
 export const skipTest = (rules: string[]) => {
     if (!rules || !Array.isArray(rules)) return;
-    if (!firmware) return;
+    // An emulator from a branch or URL has no version. Such builds come from main, so the rules
+    // match it as main, which keeps the model rules applied.
+    const firmware = firmwareVersion ?? (deviceModel === Model.T1B1 ? '1-main' : '2-main');
     const fwModel = firmware.substring(0, 1);
     const fwMaster = firmware.includes('-main');
     const deviceRuleNegative = rules.find(skip => skip === '!' + deviceModel);

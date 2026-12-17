@@ -133,6 +133,8 @@ jobs:
       testEnv: ${{ matrix.env }}
       testFirmwareModel: ${{ matrix.model }}
       testGroup: PR-check
+      # Temporary: the firmware branch of trezor/trezor-firmware#8570, until it reaches a release.
+      testsFirmwareBranch: jjanku/solana/replace-blockhash
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.set-matrix.outputs.dailyMatrix) }}
@@ -151,6 +153,8 @@ jobs:
       testEnv: ${{ matrix.env }}
       testFirmwareModel: ${{ matrix.model }}
       testGroup: PR-check-web
+      # Temporary: the firmware branch of trezor/trezor-firmware#8570, until it reaches a release.
+      testsFirmwareBranch: jjanku/solana/replace-blockhash
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.set-matrix.outputs.dailyWebMatrix) }}

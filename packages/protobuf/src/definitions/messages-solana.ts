@@ -14,6 +14,19 @@ export const SolanaAddress = Type.Object(
     { $id: 'SolanaAddress' },
 );
 
+export type SolanaBlockhash = Static<typeof SolanaBlockhash>;
+export const SolanaBlockhash = Type.Object(
+    {
+        blockhash: Type.String(),
+    },
+    { $id: 'SolanaBlockhash' },
+);
+
+export type SolanaBlockhashRequest = Static<typeof SolanaBlockhashRequest>;
+export const SolanaBlockhashRequest = Type.Record(Type.Never(), Type.Never(), {
+    $id: 'SolanaBlockhashRequest',
+});
+
 export type SolanaGetAddress = Static<typeof SolanaGetAddress>;
 export const SolanaGetAddress = Type.Object(
     {
@@ -97,6 +110,7 @@ export const SolanaSignTx = Type.Object(
         additional_info: Type.Optional(SolanaTxAdditionalInfo),
         payment_req: Type.Optional(PaymentRequest),
         chunkify: Type.Optional(Type.Boolean()),
+        replace_blockhash: Type.Optional(Type.Boolean()),
     },
     { $id: 'SolanaSignTx' },
 );

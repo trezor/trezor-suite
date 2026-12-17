@@ -1,4 +1,9 @@
-import { address, isJsonRpcPayload } from '@solana/kit';
+import {
+    SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
+    address,
+    isJsonRpcPayload,
+    isSolanaError,
+} from '@solana/kit';
 import type {
     Base64EncodedWireTransaction,
     Rpc,
@@ -131,6 +136,34 @@ describe(getMevRelayApi.name, () => {
             getEpochInfo: URL,
             getSignatureStatuses: URL,
         });
+    });
+
+    it('reports a failed relay simulation as a preflight failure', async () => {
+        jest.spyOn(globalThis, 'fetch').mockImplementation((_url, init) =>
+            Promise.resolve(
+                new Response(
+                    JSON.stringify({
+                        jsonrpc: '2.0',
+                        id: JSON.parse(String(init?.body)).id,
+                        // The relay leaves out the simulation details.
+                        error: { code: -32002, message: 'Transaction simulation failed' },
+                    }),
+                ),
+            ),
+        );
+        const { rpc } = getMevRelayApi(getApi(URL, 'test'), 'test');
+
+        const error = await rpc
+            .sendTransaction('AA==' as Base64EncodedWireTransaction, { encoding: 'base64' })
+            .send()
+            .catch(e => e);
+
+        expect(
+            isSolanaError(
+                error,
+                SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
+            ),
+        ).toBe(true);
     });
 
     it('replaces only the RPC used for broadcasting', () => {

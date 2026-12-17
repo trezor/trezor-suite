@@ -1,3 +1,4 @@
+import { isSolanaBlockhashReplacementSupported } from '@suite-common/device';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type Account,
@@ -21,7 +22,7 @@ import {
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { solanaUtils } from '@trezor/blockchain-link-utils';
-import TrezorConnect, { type FeeLevel } from '@trezor/connect';
+import TrezorConnect, { type FeeLevel, UI_REQUESTS } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import {
     type PrecomposedLevels,
@@ -38,6 +39,7 @@ import {
     type SignTransactionError,
     type SignTransactionThunkArguments,
 } from './sendFormTypes';
+import { createSolanaBlockhashRequestListener } from './solanaBlockhashRequestListener';
 import {
     type BlockchainRootState,
     selectBlockchainBlockInfoBySymbol,
@@ -478,7 +480,20 @@ export const signSolanaSendFormTransactionThunk = createThunk<
 
         const payment_req = paymentRequests?.[0];
 
+        const replaceBlockhash = isSolanaBlockhashReplacementSupported(device);
+        const callId = crypto.randomUUID();
+        const onBlockhashRequest = createSolanaBlockhashRequestListener({
+            callId,
+            coin: asCoinSymbol(selectedAccount.symbol),
+            identity: getAccountIdentity(selectedAccount),
+        });
+        if (replaceBlockhash) {
+            TrezorConnect.on(UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH, onBlockhashRequest);
+        }
+
         const response = await TrezorConnect.solanaSignTransaction({
+            callId,
+            replaceBlockhash,
             device: {
                 path: device.path,
                 instance: device.instance,
@@ -495,6 +510,8 @@ export const signSolanaSendFormTransactionThunk = createThunk<
                   }
                 : undefined,
             chunkify: selectAddressDisplayType(getState()) === AddressDisplayOptions.CHUNKED,
+        }).finally(() => {
+            TrezorConnect.off(UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH, onBlockhashRequest);
         });
 
         if (!response.success) {

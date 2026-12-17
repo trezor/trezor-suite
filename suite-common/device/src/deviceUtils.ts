@@ -27,6 +27,13 @@ export const isApprovalFlowSupported = (device: TrezorDevice | undefined) =>
 export const isEvmClearSigningSupported = (device: TrezorDevice | undefined) =>
     !device?.unavailableCapabilities?.['evmClearSigning'];
 
+/**
+ * Whether the device signs a Solana transaction with a recent blockhash it asks for after the
+ * review, so the blockhash cannot expire while the user reviews the transaction.
+ */
+export const isSolanaBlockhashReplacementSupported = (device: TrezorDevice | undefined) =>
+    device?.type === 'acquired' && !device.unavailableCapabilities.solanaReplaceBlockhash;
+
 // The instance is ignored, the same wallet can be referenced through a different one after a reconnect.
 export const isSameWallet = (first: StaticSessionId, second: StaticSessionId) => {
     const firstParts = parseStaticSessionId(first);

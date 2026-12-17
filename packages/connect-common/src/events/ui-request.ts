@@ -19,6 +19,7 @@ export const UI_REQUESTS = {
     REQUEST_FEE: 'ui-request_fee', // sent within Trezor Suite only, by its sendTransaction popup flow
     REQUEST_WORD: 'ui-request_word', // -> RECEIVE_WORD
     REQUEST_DISCOVERY_ACCOUNT_INFO: 'ui-request_discovery_account_info', // -> RECEIVE_DISCOVERY_ACCOUNT_INFO
+    REQUEST_SOLANA_BLOCKHASH: 'ui-request_solana_blockhash', // -> RECEIVE_SOLANA_BLOCKHASH
 } as const;
 
 export type UiRequestDeviceAction =
@@ -72,12 +73,24 @@ export interface UiRequestDiscoveryAccountInfo {
     payload: DiscoveryAccountInfoParams;
 }
 
+/**
+ * Sent by solanaSignTransaction called with `replaceBlockhash` once the user has reviewed the
+ * transaction on the device. The caller answers with `UI_RESPONSE.RECEIVE_SOLANA_BLOCKHASH`.
+ */
+export interface UiRequestSolanaBlockhash {
+    type: typeof UI_REQUESTS.REQUEST_SOLANA_BLOCKHASH;
+    payload: {
+        device: Device;
+    };
+}
+
 export type UiRequestEvent = (
     | UiRequestDeviceAction
     | UiRequestConfirmation
     | UiRequestSelectFee
     | UiRequestThpPairing
     | UiRequestDiscoveryAccountInfo
+    | UiRequestSolanaBlockhash
 ) & { requestId: string };
 
 export const isUiRequestOfType = createTypeGuardByType<UiRequestEvent>();
