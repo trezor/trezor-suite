@@ -127,6 +127,10 @@ export { AssetFirstHomeExperiment } from './src/views/home/AssetFirstHomeExperim
 export { useIsAssetFirstHome } from './src/views/home/useIsAssetFirstHome';
 export { HiddenTokensList } from './src/views/dashboard/HiddenTokens/HiddenTokensList';
 export { useDiscovery } from './src/hooks/suite/useDiscovery';
+export {
+    type SelectAccountLabelsForSearchState,
+    selectAccountsLabelsForSearch,
+} from './src/selectors/suite/selectAccountLabelsForSearch';
 export { AssetDetailBalance } from './src/views/home/AssetDetail/AssetDetailBalance';
 export { AssetDetailBalanceSkeleton } from './src/views/home/AssetDetail/AssetDetailBalance';
 export { AssetDetailEarn } from './src/views/home/AssetDetail/AssetDetailEarn';

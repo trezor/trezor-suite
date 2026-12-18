@@ -15078,4 +15078,133 @@ export const messages = defineMessages({
         id: 'KILLSWITCH_SCREEN_DEFAULT_CONTENT',
         defaultMessage: 'Update to continue using Trezor Suite. Your funds are secure.',
     },
+    TR_EXPERIMENTAL_GLOBAL_SEARCH: {
+        id: 'TR_EXPERIMENTAL_GLOBAL_SEARCH',
+        defaultMessage: 'Top bar with global search',
+    },
+    TR_EXPERIMENTAL_GLOBAL_SEARCH_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_GLOBAL_SEARCH_DESCRIPTION',
+        defaultMessage:
+            'Adds a bar at the top of the app with back and forward buttons, a refresh button and a search for your assets, accounts, actions, pages and settings.',
+    },
+    TR_GLOBAL_SEARCH_PLACEHOLDER: {
+        id: 'TR_GLOBAL_SEARCH_PLACEHOLDER',
+        defaultMessage: 'Search assets, accounts or addresses...',
+    },
+    TR_GLOBAL_SEARCH_NO_RESULTS: {
+        id: 'TR_GLOBAL_SEARCH_NO_RESULTS',
+        defaultMessage: 'Nothing matches "{query}"',
+    },
+    TR_GLOBAL_SEARCH_SECTION_PAGES: {
+        id: 'TR_GLOBAL_SEARCH_SECTION_PAGES',
+        defaultMessage: 'Pages',
+    },
+    TR_GLOBAL_SEARCH_SECTION_ACTIONS: {
+        id: 'TR_GLOBAL_SEARCH_SECTION_ACTIONS',
+        defaultMessage: 'Actions',
+    },
+    TR_GLOBAL_SEARCH_SECTION_ASSETS: {
+        id: 'TR_GLOBAL_SEARCH_SECTION_ASSETS',
+        defaultMessage: 'Assets',
+    },
+    TR_GLOBAL_SEARCH_SECTION_ACCOUNTS: {
+        id: 'TR_GLOBAL_SEARCH_SECTION_ACCOUNTS',
+        defaultMessage: 'Accounts',
+    },
+    TR_GLOBAL_SEARCH_SECTION_TRANSACTIONS: {
+        id: 'TR_GLOBAL_SEARCH_SECTION_TRANSACTIONS',
+        defaultMessage: 'Transactions',
+    },
+    TR_GLOBAL_SEARCH_SECTION_SETTINGS: {
+        id: 'TR_GLOBAL_SEARCH_SECTION_SETTINGS',
+        defaultMessage: 'Settings',
+    },
+    TR_GLOBAL_SEARCH_ACTION_WITH_ASSET: {
+        id: 'TR_GLOBAL_SEARCH_ACTION_WITH_ASSET',
+        defaultMessage: '{action} {asset}',
+    },
+    TR_GLOBAL_SEARCH_ACTION_SELL: {
+        id: 'TR_GLOBAL_SEARCH_ACTION_SELL',
+        defaultMessage: 'Sell',
+    },
+    TR_GLOBAL_SEARCH_ASSET_NOT_OWNED: {
+        id: 'TR_GLOBAL_SEARCH_ASSET_NOT_OWNED',
+        defaultMessage: 'Not in your portfolio',
+    },
+    TR_GLOBAL_SEARCH_ASSET_NOT_ENABLED: {
+        id: 'TR_GLOBAL_SEARCH_ASSET_NOT_ENABLED',
+        defaultMessage: 'Not enabled. Open network settings',
+    },
+    TR_GLOBAL_SEARCH_ADDRESS_MATCH: {
+        id: 'TR_GLOBAL_SEARCH_ADDRESS_MATCH',
+        defaultMessage: 'Your address in this account',
+    },
+    TR_GLOBAL_SEARCH_SETTINGS_APPLICATION: {
+        id: 'TR_GLOBAL_SEARCH_SETTINGS_APPLICATION',
+        defaultMessage: 'Application settings',
+    },
+    TR_GLOBAL_SEARCH_SETTINGS_DEVICE: {
+        id: 'TR_GLOBAL_SEARCH_SETTINGS_DEVICE',
+        defaultMessage: 'Device settings',
+    },
+    TR_GLOBAL_SEARCH_SETTINGS_NETWORKS: {
+        id: 'TR_GLOBAL_SEARCH_SETTINGS_NETWORKS',
+        defaultMessage: 'Network settings',
+    },
+    TR_GLOBAL_SEARCH_SETTING_LABELING: {
+        id: 'TR_GLOBAL_SEARCH_SETTING_LABELING',
+        defaultMessage: 'Labeling',
+    },
+    TR_GLOBAL_SEARCH_SETTING_FIRMWARE_VERSION: {
+        id: 'TR_GLOBAL_SEARCH_SETTING_FIRMWARE_VERSION',
+        defaultMessage: 'Firmware version',
+    },
+    TR_GLOBAL_SEARCH_SETTING_FIRMWARE_TYPE: {
+        id: 'TR_GLOBAL_SEARCH_SETTING_FIRMWARE_TYPE',
+        defaultMessage: 'Firmware type',
+    },
+    TR_GLOBAL_SEARCH_SETTING_WIPE_DEVICE: {
+        id: 'TR_GLOBAL_SEARCH_SETTING_WIPE_DEVICE',
+        defaultMessage: 'Wipe device',
+    },
+    TR_GLOBAL_SEARCH_HINT_HOME: {
+        id: 'TR_GLOBAL_SEARCH_HINT_HOME',
+        defaultMessage: 'Portfolio overview',
+    },
+    TR_GLOBAL_SEARCH_HINT_SWAP: {
+        id: 'TR_GLOBAL_SEARCH_HINT_SWAP',
+        defaultMessage: 'Exchange one asset for another',
+    },
+    TR_GLOBAL_SEARCH_HINT_EARN: {
+        id: 'TR_GLOBAL_SEARCH_HINT_EARN',
+        defaultMessage: 'Staking and yield',
+    },
+    TR_GLOBAL_SEARCH_HINT_HISTORY: {
+        id: 'TR_GLOBAL_SEARCH_HINT_HISTORY',
+        defaultMessage: 'Every transaction, with details',
+    },
+    TR_GLOBAL_SEARCH_HINT_ACTIVITY: {
+        id: 'TR_GLOBAL_SEARCH_HINT_ACTIVITY',
+        defaultMessage: 'Notifications and updates',
+    },
+    TR_TOP_BAR_COLLAPSE_SIDEBAR: {
+        id: 'TR_TOP_BAR_COLLAPSE_SIDEBAR',
+        defaultMessage: 'Collapse sidebar',
+    },
+    TR_TOP_BAR_EXPAND_SIDEBAR: {
+        id: 'TR_TOP_BAR_EXPAND_SIDEBAR',
+        defaultMessage: 'Expand sidebar',
+    },
+    TR_TOP_BAR_GO_BACK: {
+        id: 'TR_TOP_BAR_GO_BACK',
+        defaultMessage: 'Back',
+    },
+    TR_TOP_BAR_GO_FORWARD: {
+        id: 'TR_TOP_BAR_GO_FORWARD',
+        defaultMessage: 'Forward',
+    },
+    TR_TOP_BAR_REFRESH: {
+        id: 'TR_TOP_BAR_REFRESH',
+        defaultMessage: 'Refresh balances and transactions',
+    },
 } as const);

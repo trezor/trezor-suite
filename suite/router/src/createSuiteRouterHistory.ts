@@ -10,34 +10,72 @@ const isSuiteEntry = (state: unknown) =>
     'isSuiteEntry' in state &&
     state.isSuiteEntry === true;
 
-export const createSuiteRouterHistory = (deps: SuiteRouterHistoryDeps): SuiteRouterHistory => ({
-    getLocation: () => {
-        const { location } = deps.history;
+// The position of an entry among those Suite pushed; the entry Suite was opened on counts as zero.
+const getEntryIndex = (state: unknown): number =>
+    typeof state === 'object' &&
+    state !== null &&
+    'entryIndex' in state &&
+    typeof state.entryIndex === 'number'
+        ? state.entryIndex
+        : 0;
 
-        return ensureRouterPath({ ...location, pathname: stripPrefixedURL(location.pathname) });
-    },
-    navigate: (to, state) =>
-        deps.history.push(
-            { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
-            { ...state, ...SUITE_ENTRY_STATE },
-        ),
-    // The entry keeps its origin: one opened from outside Suite still has no Suite page behind it.
-    replace: (to, state) =>
-        deps.history.replace(
-            { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
-            isSuiteEntry(deps.history.location.state) ? { ...state, ...SUITE_ENTRY_STATE } : state,
-        ),
-    back: () => {
-        if (!isSuiteEntry(deps.history.location.state)) {
-            return false;
-        }
+export const createSuiteRouterHistory = (deps: SuiteRouterHistoryDeps): SuiteRouterHistory => {
+    // A push drops every entry ahead of the current one, so the last pushed entry is always the
+    // furthest one a forward can reach.
+    let lastEntryIndex = getEntryIndex(deps.history.location.state);
 
-        deps.history.back();
+    const canGoBack = () => isSuiteEntry(deps.history.location.state);
+    const canGoForward = () => getEntryIndex(deps.history.location.state) < lastEntryIndex;
 
-        return true;
-    },
-    listen: listener =>
-        deps.history.listen(({ location, action }) =>
-            listener({ location: ensureRouterPath(location), action }),
-        ),
-});
+    return {
+        getLocation: () => {
+            const { location } = deps.history;
+
+            return ensureRouterPath({ ...location, pathname: stripPrefixedURL(location.pathname) });
+        },
+        navigate: (to, state) => {
+            const entryIndex = getEntryIndex(deps.history.location.state) + 1;
+            lastEntryIndex = entryIndex;
+
+            deps.history.push(
+                { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
+                { ...state, ...SUITE_ENTRY_STATE, entryIndex },
+            );
+        },
+        // The entry keeps its origin: one opened from outside Suite still has no Suite page behind it.
+        replace: (to, state) => {
+            const currentState = deps.history.location.state;
+
+            deps.history.replace(
+                { ...to, pathname: to.pathname ? getPrefixedURL(to.pathname) : undefined },
+                isSuiteEntry(currentState)
+                    ? { ...state, ...SUITE_ENTRY_STATE, entryIndex: getEntryIndex(currentState) }
+                    : state,
+            );
+        },
+        back: () => {
+            if (!canGoBack()) {
+                return false;
+            }
+
+            deps.history.back();
+
+            return true;
+        },
+        forward: () => {
+            if (!canGoForward()) {
+                return false;
+            }
+
+            deps.history.forward();
+
+            return true;
+        },
+        canGoBack,
+        canGoForward,
+        listen: listener =>
+            deps.history.listen(({ location, action }) =>
+                listener({ location: ensureRouterPath(location), action }),
+            ),
+    };
+};

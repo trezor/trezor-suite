@@ -104,4 +104,8 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
             }
         },
     },
+    'global-search': {
+        title: { id: 'TR_EXPERIMENTAL_GLOBAL_SEARCH' },
+        description: { id: 'TR_EXPERIMENTAL_GLOBAL_SEARCH_DESCRIPTION' },
+    },
 };
