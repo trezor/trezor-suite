@@ -1137,63 +1137,6 @@ export const hasTransactionsPageAfter = (
             !!result.marker ||
             !!result.stellarCursor));
 
-type FetchUtxoTransactionsForAccountThunkParams = {
-    accountKey: AccountKey;
-};
-
-type FetchUtxoTransactionsForAccountThunkState = AccountsRootState & TransactionsRootState;
-
-export const fetchUtxoTransactionsForAccountThunk = createSingleInstanceThunk<
-    FetchUtxoTransactionsForAccountThunkParams,
-    WalletAccountTransaction[],
-    { state: FetchUtxoTransactionsForAccountThunkState }
->(
-    `${TRANSACTIONS_MODULE_PREFIX}/fetchUtxoTransactionsForAccountThunk`,
-    async (
-        { accountKey }: FetchUtxoTransactionsForAccountThunkParams,
-        { dispatch, getState, signal },
-    ) => {
-        const account = selectAccountByKey(getState(), accountKey);
-        if (!account) {
-            throw new Error(`Account not found: ${accountKey}`);
-        }
-
-        if (account.utxo === undefined || account.utxo.length === 0) {
-            return selectAccountTransactions(getState(), accountKey);
-        }
-
-        // The coinjoin backend already stores every transaction of the account. Connect does not
-        // know the account, so its copies would come back unlinked from it (type 'unknown', no
-        // owned inputs or outputs) and replace the stored ones.
-        if (!isTrezorConnectBackendType(account.backendType)) {
-            return selectAccountTransactions(getState(), accountKey);
-        }
-
-        const result = await TrezorBlockchain.getTransactions({
-            coin: asCoinSymbol(account.symbol),
-            txs: account.utxo.map(utxo => utxo.txid),
-            descriptor: account.descriptor,
-        });
-
-        if (signal.aborted) {
-            throw new Error('Aborted');
-        }
-
-        if (!result.success) {
-            throw new Error(result.error.message);
-        }
-
-        dispatch(
-            transactionsActions.addTransaction({
-                transactions: result.payload,
-                account,
-            }),
-        );
-
-        return selectAccountTransactions(getState(), accountKey);
-    },
-);
-
 /**
  * @param noLoading - disable loading indicator, it's not used directly in this thunk, but it's used in reducer
  */

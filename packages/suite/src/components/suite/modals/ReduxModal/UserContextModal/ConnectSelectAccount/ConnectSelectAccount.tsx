@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AccountLabel } from '@suite/account';
 import { useDevice } from '@suite/device';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { selectLanguage } from '@suite/settings';
 import { Pagination } from '@suite/wallet';
 import {
     SELECT_ACCOUNT_PAGE_SIZE,
@@ -42,6 +43,7 @@ const ACCOUNT_TYPE_LABELS: Partial<Record<AccountType, TranslationKey>> = {
 export const ConnectSelectAccount = () => {
     const { dispatch } = useServices(injectDispatch);
     const { device } = useDevice();
+    const locale = useSelector(selectLanguage);
     const popupCall = useSelector(selectConnectPopupCall);
     const accounts = useSelector(selectAccounts);
 
@@ -339,6 +341,7 @@ export const ConnectSelectAccount = () => {
 
                         {!exported && (
                             <Pagination
+                                locale={locale}
                                 currentPage={page + 1}
                                 perPage={SELECT_ACCOUNT_PAGE_SIZE}
                                 totalItems={paginationTotalItems}

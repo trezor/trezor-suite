@@ -1,7 +1,9 @@
 import type { FunctionComponent } from 'react';
 
+import type { Locale } from '@suite-common/locale';
 import type { SearchOutputLabels } from '@suite-common/transaction-search';
 import type { Account, UtxoSorting } from '@suite-common/wallet-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type CoinControlUtxo = NonNullable<Account['utxo']>[number];
@@ -34,12 +36,17 @@ export type CoinControlPickerProps<TNetworkSymbol extends string = NetworkSymbol
     networkSymbol: NetworkSymbol & TNetworkSymbol;
     account: Account;
     selection: CoinControlSelection;
-    /** Sum of the output amounts as they are typed in the form. */
-    totalOutputs: number;
+    /** The amount of each output as it is typed in the form. */
+    outputAmounts: readonly string[];
+    /** The type of the amount error of each output, undefined where the amount is valid. */
+    outputAmountErrorTypes: readonly (string | undefined)[];
     isLoading: boolean;
-    hasAmountError: boolean;
-    hasNotEnoughFundsSelectedError: boolean;
     outputLabels: SearchOutputLabels;
+    /** The stored transactions of the account, the source of each coin's details. */
+    transactions: readonly WalletAccountTransaction[];
+    /** Undefined for an account that does not mix its coins. */
+    targetAnonymity: number | undefined;
+    locale: Locale;
     onClose: () => void;
 };
 
@@ -57,4 +64,15 @@ export type GetCoinControlPickerDep = {
 
 export const injectGetCoinControlPicker = (services: any): GetCoinControlPickerDep => ({
     getCoinControlPicker: services.getCoinControlPicker,
+});
+
+/** @serviceContract */
+export type HasCoinControl = (networkSymbol: NetworkSymbol) => boolean;
+
+export type HasCoinControlDep = {
+    hasCoinControl: HasCoinControl;
+};
+
+export const injectHasCoinControl = (services: any): HasCoinControlDep => ({
+    hasCoinControl: services.hasCoinControl,
 });

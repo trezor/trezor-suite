@@ -1,4 +1,6 @@
-import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
+import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
+import { selectLanguage } from '@suite/settings';
+import { selectAccountTransactions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectGetCoinControlPicker } from '@trezor/network-module-suite-types';
 
@@ -13,7 +15,7 @@ type CoinControlProps = {
 export const CoinControl = ({ close }: CoinControlProps) => {
     // React Compiler: `getDefaultValue` reads the form imperatively, so a compiled render-time read
     // of it freezes as soon as its own identity is stable -- including the one inside the
-    // `outputs.reduce` below, which runs during render. Remove once these reads move to `useWatch`
+    // `outputs.map` below, which runs during render. Remove once these reads move to `useWatch`
     // or out of render.
     'use no memo';
 
@@ -27,31 +29,32 @@ export const CoinControl = ({ close }: CoinControlProps) => {
         utxoSelection,
     } = useSendFormContext();
     const { outputLabels } = useSelector(state => selectAccountLabelsForSearch(state, account));
+    const transactions = useSelector(state => selectAccountTransactions(state, account.key));
+    const targetAnonymity = useSelector(state =>
+        selectEffectiveTargetAnonymityByAccountKey(state, account.key),
+    );
+    const locale = useSelector(selectLanguage);
 
     const CoinControlPicker = getCoinControlPicker(account.symbol);
 
     if (CoinControlPicker === null) return null;
-
-    const totalOutputs = outputs.reduce(
-        (total, _, index) => total + Number(getDefaultValue(`outputs.${index}.amount`, '')),
-        0,
-    );
 
     return (
         <CoinControlPicker
             networkSymbol={account.symbol}
             account={account}
             selection={utxoSelection}
-            totalOutputs={totalOutputs}
+            outputAmounts={outputs.map((_, index) =>
+                getDefaultValue(`outputs.${index}.amount`, ''),
+            )}
+            outputAmountErrorTypes={outputs.map(
+                (_, index) => errors.outputs?.[index]?.amount?.type,
+            )}
             isLoading={isLoading}
-            // relevant when input is a number, but there is an error, e.g. decimals in sats
-            hasAmountError={!!errors.outputs?.some?.(error => error?.amount)}
-            hasNotEnoughFundsSelectedError={
-                !!errors.outputs?.some?.(
-                    error => error?.amount?.type === COMPOSE_ERROR_TYPES.COIN_CONTROL,
-                )
-            }
             outputLabels={outputLabels}
+            transactions={transactions}
+            targetAnonymity={targetAnonymity}
+            locale={locale}
             onClose={close}
         />
     );

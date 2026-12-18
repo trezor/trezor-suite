@@ -86,10 +86,13 @@ const composeRequest = mock<SendContextValues['composeTransaction']>();
 // The address label of every row goes through Suite Sync; the picker comes from the Bitcoin module.
 type UtxoSelectionListTestDeps = WithServices<SuiteSyncDep & GetCoinControlPickerDep>;
 
-// Coin control needs none of the module's signing dependencies.
-const bitcoinModule = createBitcoinSuiteNetworkModule(
-    {} as Parameters<typeof createBitcoinSuiteNetworkModule>[0],
-);
+// Coin control needs none of the module's signing dependencies, and the transactions behind the
+// UTXOs are already in the store here.
+const bitcoinModule = createBitcoinSuiteNetworkModule({
+    getUtxoTransactionsAccount: () => undefined,
+} as Partial<Parameters<typeof createBitcoinSuiteNetworkModule>[0]> as Parameters<
+    typeof createBitcoinSuiteNetworkModule
+>[0]);
 
 type HarnessProps = {
     account: Account;

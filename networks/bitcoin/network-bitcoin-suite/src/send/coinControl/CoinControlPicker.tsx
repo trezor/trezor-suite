@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { FormattedCryptoAmount, useBitcoinAmountUnit } from '@suite/amount';
-import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { Translation } from '@suite/intl';
 import { Pagination } from '@suite/wallet';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { filterAndCategorizeUtxos } from '@suite-common/transaction-search';
 import { getNetwork } from '@suite-common/wallet-config';
-import { fetchUtxoTransactionsForAccountThunk } from '@suite-common/wallet-core';
+import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { convertAmountUnitsToSubunits, formatNetworkAmount } from '@suite-common/wallet-utils';
 import {
     Banner,
@@ -22,11 +20,10 @@ import {
     Switch,
     Text,
 } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { CaretUpIcon, InfoIcon, ShieldCheckIcon, ShieldWarningIcon } from '@trezor/icons';
+import { type FetchBitcoinUtxoTransactionsDep } from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import { type CoinControlPickerProps } from '@trezor/network-module-suite-types';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { UtxoSearch } from './UtxoSearch';
 import { UtxoSelectionList } from './UtxoSelectionList';
@@ -35,13 +32,16 @@ import { UtxoSortingSelect } from './UtxoSortingSelect';
 export const CoinControlPicker = ({
     account,
     selection,
-    totalOutputs,
+    outputAmounts,
+    outputAmountErrorTypes,
     isLoading,
-    hasAmountError,
-    hasNotEnoughFundsSelectedError,
     outputLabels,
+    transactions,
+    targetAnonymity,
+    locale,
     onClose,
-}: CoinControlPickerProps<BitcoinNetworkSymbol>) => {
+    fetchBitcoinUtxoTransactions,
+}: CoinControlPickerProps<BitcoinNetworkSymbol> & FetchBitcoinUtxoTransactionsDep) => {
     const [currentPage, setSelectedPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     const {
@@ -55,12 +55,6 @@ export const CoinControlPicker = ({
         toggleCheckAllUtxos,
         toggleCoinControl,
     } = selection;
-    const targetAnonymity = useSelector(
-        (state: Parameters<typeof selectEffectiveTargetAnonymityByAccountKey>[0]) =>
-            selectEffectiveTargetAnonymityByAccountKey(state, account.key),
-    );
-    const { dispatch } = useServices(injectDispatch);
-
     const { shouldSendInSats } = useBitcoinAmountUnit(account.symbol);
 
     const getTotal = (amounts: number[]) =>
@@ -71,6 +65,7 @@ export const CoinControlPicker = ({
     // calculate and format amounts
     const inputs = isCoinControlEnabled ? selectedUtxos : composedInputs;
     const totalInputs = getTotal(inputs.map(input => Number(input.amount)));
+    const totalOutputs = getTotal(outputAmounts.map(Number));
     const totalOutputsInSats = shouldSendInSats
         ? totalOutputs
         : Number(
@@ -82,6 +77,10 @@ export const CoinControlPicker = ({
     const missingToInput = totalOutputsInSats - totalInputs;
     const isMissingToAmount = missingToInput > 0; // relevant when the amount field is not validated, e.g. there is an error in the address
     const missingAmountTooBig = missingToInput > Number.MAX_SAFE_INTEGER;
+    const hasAmountError = outputAmountErrorTypes.some(errorType => errorType !== undefined); // relevant when input is a number, but there is an error, e.g. decimals in sats
+    const hasNotEnoughFundsSelectedError = outputAmountErrorTypes.includes(
+        COMPOSE_ERROR_TYPES.COIN_CONTROL,
+    );
     const isMissingVisible =
         isCoinControlEnabled &&
         !isLoading &&
@@ -133,16 +132,13 @@ export const CoinControlPicker = ({
 
     // fetch all transactions so that we can show a transaction timestamp for each UTXO
     useEffect(() => {
-        const promise = dispatch(
-            fetchUtxoTransactionsForAccountThunk({
-                accountKey: account.key,
-            }),
-        );
+        const abortController = new AbortController();
+        fetchBitcoinUtxoTransactions({ accountKey: account.key, signal: abortController.signal });
 
         return () => {
-            promise.abort();
+            abortController.abort();
         };
-    }, [account, dispatch]);
+    }, [account, fetchBitcoinUtxoTransactions]);
 
     const missingToInputValues = {
         amount: <FormattedCryptoAmount value={formattedMissing} networkSymbol={account.symbol} />,
@@ -214,6 +210,7 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
+                        transactions={transactions}
                         withHeader={shouldShowAnonymityCategories}
                         heading={<Translation id="TR_PRIVATE" />}
                         description={
@@ -228,6 +225,7 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
+                        transactions={transactions}
                         withHeader
                         heading={<Translation id="TR_NOT_PRIVATE" />}
                         description={
@@ -253,6 +251,7 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
+                        transactions={transactions}
                         withHeader
                         heading={<Translation id="TR_DUST" />}
                         description={<Translation id="TR_DUST_DESCRIPTION" />}
@@ -266,6 +265,7 @@ export const CoinControlPicker = ({
                         currentPage={currentPage}
                         totalItems={totalItems}
                         perPage={utxosPerPage}
+                        locale={locale}
                         onPageSelected={setSelectedPage}
                     />
                 )}
