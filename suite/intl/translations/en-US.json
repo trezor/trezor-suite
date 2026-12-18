@@ -435,6 +435,7 @@
   "TR_APPROVE_OVER_BALANCE": "You can approve more than your current balance, reuse it later, and revoke it anytime.",
   "TR_APPROVE_TITLE": "Token approval",
   "TR_APPS_EMBEDDING": "Apps embedding",
+  "TR_BUTTON_PROTOTYPE": "Button prototype",
   "TR_ASCII_ONLY": "Only ASCII characters are allowed",
   "TR_ASSET": "Asset",
   "TR_ASSETS": "Network",

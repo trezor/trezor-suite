@@ -1,6 +1,7 @@
 import { type ComponentType } from 'react';
 
 import { type PageName } from '@suite/router';
+import { ButtonPrototypePage } from '@suite-app/app';
 import { NftsPage, TokensPage, WalletDetailsPage } from '@suite-app/module-account-detail';
 import { NotificationPage } from '@suite-app/module-activity-center';
 import { AppsEmbeddingPage } from '@suite-app/module-apps-embedding';
@@ -93,6 +94,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'earn-tron-withdraw': EarnTronWithdrawPage,
     'earn-tron-claim': EarnTronClaimPage,
     'apps-embedding-index': AppsEmbeddingPage,
+    'button-prototype-index': ButtonPrototypePage,
     'suite-connect-popup': ConnectPopupPage,
     'notifications-index': NotificationPage,
 

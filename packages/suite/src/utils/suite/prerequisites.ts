@@ -150,6 +150,11 @@ export const isPrerequisiteGloballyExcluded = ({
         return true;
     }
 
+    // Prototype page comparing button designs, works without a device.
+    if (router.app === 'button-prototype') {
+        return true;
+    }
+
     if (router.route?.name.startsWith('wallet-trading')) {
         return true;
     }

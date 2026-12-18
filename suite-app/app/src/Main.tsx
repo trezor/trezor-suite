@@ -15,6 +15,7 @@ import {
 } from '@trezor/suite';
 
 import { RouterHandler } from './RouterHandler';
+import { ButtonVariantSwitch } from './buttonPrototype/ButtonVariantSwitch';
 
 type MainProps = {
     trafficLightOffset?: React.ReactNode;
@@ -39,6 +40,7 @@ export const Main = ({ trafficLightOffset, children }: MainProps) => {
                             <Protocol />
                             <OnlineStatus />
                             <RouterHandler />
+                            <ButtonVariantSwitch />
                             <ConnectedIntlProvider>
                                 <ConnectedFormatterProvider>{children}</ConnectedFormatterProvider>
                             </ConnectedIntlProvider>

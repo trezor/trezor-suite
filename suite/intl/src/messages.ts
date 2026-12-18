@@ -5882,6 +5882,10 @@ export const messages = defineMessages({
         id: 'TR_APPS_EMBEDDING',
         defaultMessage: 'Apps embedding',
     },
+    TR_BUTTON_PROTOTYPE: {
+        id: 'TR_BUTTON_PROTOTYPE',
+        defaultMessage: 'Button prototype',
+    },
     TR_WALLET: {
         id: 'TR_WALLET',
         defaultMessage: 'Accounts',

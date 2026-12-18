@@ -2,6 +2,7 @@ import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { selectIsDebugModeActive } from '@suite/debug';
 import {
     NewContentIndicatorId,
     markNewContentIndicatorAsSeen,
@@ -14,7 +15,14 @@ import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectHasUnseenTransactionNotifications } from '@suite-common/toast-notifications';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { AppWindowIcon, BellIcon, HouseIcon, PiggyBankIcon, RepeatIcon } from '@trezor/icons';
+import {
+    AppWindowIcon,
+    BellIcon,
+    FlaskIcon,
+    HouseIcon,
+    PiggyBankIcon,
+    RepeatIcon,
+} from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { useIsAssetFirstHome, useResponsiveContext } from '@trezor/suite';
 
@@ -50,6 +58,7 @@ export const Navigation = ({ children }: NavigationProps) => {
     const isBtcOnly = useSelector(selectHasBitcoinOnlyFirmware);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAppsEmbeddingAvailable = useSelector(selectIsAppsEmbeddingAvailable);
+    const isDebugModeActive = useSelector(selectIsDebugModeActive);
 
     const hasUnseenNotifications = useSelector(selectHasUnseenTransactionNotifications);
     const isActivityNewContentIndicatorVisible = useSelector(
@@ -199,6 +208,17 @@ export const Navigation = ({ children }: NavigationProps) => {
                           } as NavigationItemProps,
                       ]
                     : []),
+                // PROTOTYPE: comparison page for the button redesign, debug mode only.
+                ...(isDebugModeActive
+                    ? [
+                          {
+                              nameId: 'TR_BUTTON_PROTOTYPE',
+                              icon: FlaskIcon,
+                              goToRoute: 'button-prototype-index',
+                              routes: ['button-prototype-index'],
+                          } as NavigationItemProps,
+                      ]
+                    : []),
                 {
                     nameId: 'TR_NOTIFICATIONS',
                     icon: BellIcon,
@@ -218,6 +238,7 @@ export const Navigation = ({ children }: NavigationProps) => {
                 isBtcOnly,
                 isRegionRestricted,
                 isAppsEmbeddingAvailable,
+                isDebugModeActive,
                 isTradingOpen,
                 handleSwapNavigation,
                 isSwapNewContentIndicatorVisible,

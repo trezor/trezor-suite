@@ -13,3 +13,4 @@ export { createHydrateReduxStore, type HydrateReduxStoreDep } from './createHydr
 export { AppRouter } from './AppRouter/AppRouter';
 export { Main } from './Main';
 export { Preloader } from './Preloader/Preloader';
+export { ButtonPrototypePage } from './buttonPrototype/ButtonPrototypePage';

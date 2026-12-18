@@ -159,6 +159,11 @@ export const routes = [
         app: 'apps-embedding',
     },
     {
+        name: 'button-prototype-index',
+        pattern: '/button-prototype',
+        app: 'button-prototype',
+    },
+    {
         name: 'suite-version',
         pattern: '/version',
         app: 'version',

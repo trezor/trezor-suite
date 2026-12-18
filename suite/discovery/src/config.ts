@@ -14,6 +14,7 @@ export const SHOULD_ROUTER_APP_START_DISCOVERY: Record<RouterApp, boolean> = {
     'earn-staking': true,
 
     'apps-embedding': false,
+    'button-prototype': false,
     version: false,
     'bridge-requested': false,
     bridge: false,

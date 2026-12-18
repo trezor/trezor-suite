@@ -5,6 +5,7 @@ export type RouterApp =
     | 'earn-yield'
     | 'earn-staking'
     | 'apps-embedding'
+    | 'button-prototype'
     | 'version'
     | 'bridge-requested'
     | 'bridge'

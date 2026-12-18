@@ -91,6 +91,14 @@ export const PageName = () => {
         );
     }
 
+    if (currentRoute === 'button-prototype-index') {
+        return (
+            <BasicName>
+                <Translation id="TR_BUTTON_PROTOTYPE" />
+            </BasicName>
+        );
+    }
+
     if (selectedAccount && isAccountTabPage) {
         return (
             <AccountName
