@@ -128,6 +128,50 @@ describe('selectTickerFromAccounts', () => {
 
         expect(result.map(ticker => ticker.tokenAddress)).not.toContain(UNLISTED_TOKEN);
     });
+
+    it('keeps the same reference when unrelated state changes', () => {
+        const baseState = { ...getState(STANDARD_WALLET) };
+        const first = selectTickerFromAccounts(baseState);
+        const second = selectTickerFromAccounts({
+            ...baseState,
+            wallet: {
+                ...baseState.wallet,
+                fiat: { current: {}, lastWeek: {}, historic: {} },
+            },
+            device: {
+                ...baseState.device,
+                selectedDevice: PASSPHRASE_WALLET,
+            },
+        });
+
+        expect(second).toBe(first);
+    });
+
+    it('recomputes when tokenDefinitions change', () => {
+        const accounts = [evmAccount(STANDARD_WALLET_SSID, UNLISTED_TOKEN)];
+        const initialState = { ...getState(STANDARD_WALLET, accounts) };
+        const before = selectTickerFromAccounts(initialState);
+
+        expect(before.map(ticker => ticker.tokenAddress)).not.toContain(UNLISTED_TOKEN);
+
+        const after = selectTickerFromAccounts({
+            ...initialState,
+            tokenDefinitions: {
+                eth: {
+                    coin: {
+                        data: [USDT, USDC, UNLISTED_TOKEN],
+                        error: false,
+                        isLoading: false,
+                        hide: [],
+                        show: [],
+                    },
+                },
+            },
+        });
+
+        expect(after).not.toBe(before);
+        expect(after.map(ticker => ticker.tokenAddress)).toContain(UNLISTED_TOKEN);
+    });
 });
 
 describe('selectIsTokenFiatRateDisallowed', () => {
