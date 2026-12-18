@@ -4,6 +4,7 @@ import bleProto from '@trezor/protobuf/src/definitions/messages-ble_dict';
 import bootloaderProto from '@trezor/protobuf/src/definitions/messages-bootloader_dict';
 import cardanoProto from '@trezor/protobuf/src/definitions/messages-cardano_dict';
 import commonProto from '@trezor/protobuf/src/definitions/messages-common_dict';
+import contactsProto from '@trezor/protobuf/src/definitions/messages-contacts_dict';
 import cryptoProto from '@trezor/protobuf/src/definitions/messages-crypto_dict';
 import definitionsProto from '@trezor/protobuf/src/definitions/messages-definitions_dict';
 import ethereumEip712Proto from '@trezor/protobuf/src/definitions/messages-ethereum-eip712_dict';
@@ -26,6 +27,7 @@ const definitionModules = [
     bootloaderProto,
     cardanoProto,
     commonProto,
+    contactsProto,
     cryptoProto,
     definitionsProto,
     ethereumEip712Proto,

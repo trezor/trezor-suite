@@ -36,6 +36,10 @@ export const connectPrivilegedMethods = [
     'solanaDescribeTransaction',
     // Suite's own Ethereum transactions.
     'ethereumDescribeTransaction',
+    // Suite's own contacts: the wallet's contact identity and the names its Trezor shows when it pays
+    // a contact.
+    'contactGetIdentity',
+    'contactAuthorize',
 ] as const;
 
 // Served by Trezor Suite itself, see TrezorConnectPopup.
