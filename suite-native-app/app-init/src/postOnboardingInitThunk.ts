@@ -18,7 +18,6 @@ import {
     type PeriodicFetchFiatRatesThunkDeps,
     connectAccountBackendsThunk,
     periodicFetchFiatRatesThunk,
-    selectBaseCurrency,
 } from '@suite-common/wallet-core';
 import {
     type WalletConnectInitThunkDeps,
@@ -55,12 +54,7 @@ export const postOnboardingInitThunk = createThunk<
     const accountBackends = dispatch(connectAccountBackendsThunk());
 
     dispatch(periodicCheckTokenDefinitionsThunk());
-    dispatch(
-        periodicFetchFiatRatesThunk({
-            rateType: 'current',
-            localCurrency: selectBaseCurrency(getState()),
-        }),
-    );
+    dispatch(periodicFetchFiatRatesThunk({ rateType: 'current' }));
 
     dispatch(walletConnectInitThunk());
 

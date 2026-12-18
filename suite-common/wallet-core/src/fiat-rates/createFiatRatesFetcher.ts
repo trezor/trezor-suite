@@ -42,6 +42,9 @@ type ScheduledTicker = {
 };
 
 export const createFiatRatesFetcher = (deps: FiatRatesFetcherDeps): FiatRatesFetcher => {
+    // Reserves keys this fetcher has queued but not sent yet, which have no `isLoading` in state.
+    // Callers filter out keys that are already `isLoading` in state, which covers requests sent
+    // directly via updateFiatRatesThunk, outside this fetcher. Neither check replaces the other.
     const inFlightKeys: Record<RateTypeWithoutHistoric, Set<CryptoBaseCurrencyPair>> = {
         current: new Set(),
         lastWeek: new Set(),

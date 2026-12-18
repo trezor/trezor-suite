@@ -318,7 +318,6 @@ const ratesTimeouts: Record<RateTypeWithoutHistoric, TimerId | null> = {
 
 type PeriodicFetchFiatRatesThunkPayload = {
     rateType: RateTypeWithoutHistoric;
-    localCurrency: BaseCurrencyCode;
 };
 
 export type PeriodicFetchFiatRatesThunkDeps = WithServices<
@@ -329,24 +328,22 @@ export const periodicFetchFiatRatesThunk = createThunk<
     void,
     PeriodicFetchFiatRatesThunkPayload,
     { extra: PeriodicFetchFiatRatesThunkDeps }
->(
-    `${FIAT_RATES_MODULE_PREFIX}/periodicFetchFiatRates`,
-    ({ rateType, localCurrency }, { dispatch, extra }) => {
-        const {
-            services: { getIsWindowVisible, fiatRatesCoordinator },
-        } = extra;
-        const isWindowVisible = getIsWindowVisible();
+>(`${FIAT_RATES_MODULE_PREFIX}/periodicFetchFiatRates`, ({ rateType }, { dispatch, extra }) => {
+    const {
+        services: { getIsWindowVisible, fiatRatesCoordinator },
+    } = extra;
+    const isWindowVisible = getIsWindowVisible();
 
-        if (ratesTimeouts[rateType]) {
-            clearTimeout(ratesTimeouts[rateType]);
-        }
+    if (ratesTimeouts[rateType]) {
+        clearTimeout(ratesTimeouts[rateType]);
+    }
 
-        if (isWindowVisible) {
-            // Do not await: startup calls periodicFetchFiatRatesThunk and must not block on token rates.
-            fiatRatesCoordinator.requestWalletRates({ rateType, localCurrency });
-        }
-        ratesTimeouts[rateType] = setTimeout(() => {
-            dispatch(periodicFetchFiatRatesThunk({ rateType, localCurrency }));
-        }, REFETCH_INTERVAL[rateType]);
-    },
-);
+    if (isWindowVisible) {
+        // Do not await: startup calls periodicFetchFiatRatesThunk and must not block on token rates.
+        // Reads the base currency on each tick, so a currency switch applies to the next refresh.
+        fiatRatesCoordinator.requestWalletRates({ rateType });
+    }
+    ratesTimeouts[rateType] = setTimeout(() => {
+        dispatch(periodicFetchFiatRatesThunk({ rateType }));
+    }, REFETCH_INTERVAL[rateType]);
+});

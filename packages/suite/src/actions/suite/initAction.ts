@@ -192,18 +192,8 @@ export const initThunk =
             await dispatch(periodicCheckTokenDefinitionsThunk());
 
             // 9. init periodic fetching of fiat rates
-            await dispatch(
-                periodicFetchFiatRatesThunk({
-                    rateType: 'current',
-                    localCurrency,
-                }),
-            );
-            await dispatch(
-                periodicFetchFiatRatesThunk({
-                    rateType: 'lastWeek',
-                    localCurrency,
-                }),
-            );
+            await dispatch(periodicFetchFiatRatesThunk({ rateType: 'current' }));
+            await dispatch(periodicFetchFiatRatesThunk({ rateType: 'lastWeek' }));
 
             // 10. fetch rates for transactions with missing rates
             await dispatch(updateMissingTxFiatRatesThunk({ localCurrency }));
