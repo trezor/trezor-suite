@@ -265,6 +265,16 @@ test.describe('Suite Sync - Quota Manager top-up', { tag: ['@T3W1', '@T3T1'] }, 
                 await evoluClient.expectInTable('account', [expectedAccount]);
                 await evoluClient.expectInTable('wallet', []);
             });
+
+            await test.step('Device is not prompted again for the rejected edit', async () => {
+                // An unwanted prompt stays open until confirmed, so checking after another
+                // navigation gives the relay time to reject the edit and Suite time to react.
+                await dashboardPage.navigateTo();
+                await expect(metadataPage.outOfQuotaBanner).toContainTranslation(
+                    'TR_SUITE_SYNC_OUT_OF_QUOTA_BANNER_DESCRIPTION',
+                );
+                await devicePrompt.confirmOnDevicePromptIsHidden();
+            });
         },
     );
 });
