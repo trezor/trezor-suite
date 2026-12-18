@@ -13,8 +13,11 @@ import { type UpdateFiatRatesParams } from './fiatRatesTypes';
 
 const FIAT_RATES_FETCH_CHUNK_SIZE = 4;
 
-/** Dispatches and unwraps `updateFiatRatesThunk` for a batch of tickers. */
-export type UpdateFiatRates = (params: UpdateFiatRatesParams) => Promise<unknown>;
+/**
+ * Fetches rates for one batch of tickers and stores the results, including per-ticker failures.
+ * Settles once the batch is stored; may reject when the whole batch fails.
+ */
+export type UpdateFiatRates = (params: UpdateFiatRatesParams) => Promise<void>;
 
 export type FiatRatesFetcherDeps = {
     updateFiatRates: UpdateFiatRates;

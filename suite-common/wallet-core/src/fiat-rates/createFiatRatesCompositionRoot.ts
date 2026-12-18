@@ -41,7 +41,9 @@ export const createFiatRatesCompositionRoot = (
 ): FiatRatesCoordinator => {
     // One fetcher shared by both requesters, so account and wallet triggers dedupe in-flight keys.
     const fiatRatesFetcher = createFiatRatesFetcher({
-        updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
+        updateFiatRates: async params => {
+            await deps.dispatch(updateFiatRatesThunk(params)).unwrap();
+        },
     });
 
     return {
