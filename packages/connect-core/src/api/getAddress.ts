@@ -64,6 +64,7 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
                 multisig: batch.multisig,
                 script_type: batch.scriptType,
                 chunkify: typeof batch.chunkify === 'boolean' ? batch.chunkify : false,
+                contact_attestation: batch.contactAttestation,
             };
 
             return {
@@ -108,6 +109,7 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
             serializedPath: getSerializedPath(proto.address_n),
             address: response.address,
             mac: response.mac,
+            contact: response.contact,
         };
     }
 
@@ -121,9 +123,10 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
             // silently get address and compare with requested address
             // or display as default inside popup
             if (batch.proto.show_display) {
+                // The address is attested once, by the call that shows it.
                 const silent = await this._call({
                     ...batch,
-                    proto: { ...batch.proto, show_display: false },
+                    proto: { ...batch.proto, show_display: false, contact_attestation: undefined },
                 });
                 if (typeof batch.address === 'string') {
                     if (batch.address !== silent.address) {

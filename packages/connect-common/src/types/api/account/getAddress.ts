@@ -15,6 +15,14 @@ export const GetAddress = Type.Composite([
         multisig: Type.Optional(PROTO.MultisigRedeemScriptType),
         scriptType: Type.Optional(PROTO.InternalInputScriptType),
         unlockPath: Type.Optional(PROTO.UnlockPath),
+        /**
+         * Ask the device to attest the address: it signs the address with the wallet's contact
+         * identity key, without a screen of its own. Needs experimental features on the device, and
+         * only a single-sig receive address of a Bitcoin testnet (Testnet, Regtest, Signet) is
+         * attested. The response's `contact` carries the identity's x-only `pubkey` and the
+         * BIP-340 `signature`, both hex.
+         */
+        contactAttestation: Type.Optional(Type.Boolean()),
     }),
 ]);
 
