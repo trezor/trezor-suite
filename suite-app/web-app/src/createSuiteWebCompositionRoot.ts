@@ -12,11 +12,11 @@ import {
 } from '@suite-app/app';
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
-import { resolveConnectPath } from '@trezor/env-utils';
 import type { CreateLogger } from '@trezor/logger';
 import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
 import { BridgeTransport } from '@trezor/transport-common';
 import { WebUsbTransport } from '@trezor/transport-web';
+import { DATA_URL } from '@trezor/urls';
 
 import { type WebApp, createWebApp } from './createWebApp';
 import { createWebDesktopApi } from './support/createWebDesktopApi';
@@ -67,7 +67,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         platformEncryption,
         readDevicePresenceSignals: createWebReadDevicePresenceSignals(),
         createLogger: createConnectLoggerFactory({ getState: store.getState }),
-        getBinFilesBaseUrl: asGetter(() => resolveConnectPath('data')),
+        getBinFilesBaseUrl: asGetter(() => DATA_URL),
         reloadApp,
         thpHostName: getWebThpHostName(),
         getTransportsFactories,

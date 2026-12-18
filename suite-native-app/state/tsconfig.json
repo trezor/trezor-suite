@@ -133,7 +133,6 @@
         {
             "path": "../../packages/dependency-injection"
         },
-        { "path": "../../packages/env-utils" },
         {
             "path": "../../networks/network-module/suite-native/suite-native-types"
         },
@@ -150,6 +149,7 @@
         {
             "path": "../../packages/transport-native-usb"
         },
-        { "path": "../../packages/type-utils" }
+        { "path": "../../packages/type-utils" },
+        { "path": "../../packages/urls" }
     ]
 }

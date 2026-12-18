@@ -35,10 +35,10 @@ import { createSuiteSyncNativeCompositionRoot } from '@suite-native-app/suite-sy
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type ConnectSettings, type GetTrezorConnectPrivilegedDep, initLog } from '@trezor/connect';
 import { asGetter, toGetter } from '@trezor/dependency-injection';
-import { resolveConnectPath } from '@trezor/env-utils';
 import { BridgeTransport } from '@trezor/transport-common';
 import { NativeBluetoothTransport } from '@trezor/transport-native-bluetooth';
 import { NativeUsbTransport } from '@trezor/transport-native-usb';
+import { DATA_URL } from '@trezor/urls';
 
 import { type NativeServices } from './NativeServices';
 import { createNativeStakingDeviceAccess } from './createNativeStakingDeviceAccess';
@@ -206,7 +206,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
             // The popup screen can be left with nothing said to the call it shows.
             shouldReplacePendingCalls: true,
         }),
-        getBinFilesBaseUrl: asGetter(() => resolveConnectPath('data')),
+        getBinFilesBaseUrl: asGetter(() => DATA_URL),
 
         // Not implemented. We assume those are NEVER called on Native.
         getIsWindowVisible: notImplementedGetter('getIsWindowVisible', true),

@@ -49,6 +49,7 @@
         "@trezor/suite": "workspace:*",
         "@trezor/transport-common": "workspace:*",
         "@trezor/transport-web": "workspace:*",
+        "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
         "core-js": "^3.51.0",
         "history": "^5.3.0",
