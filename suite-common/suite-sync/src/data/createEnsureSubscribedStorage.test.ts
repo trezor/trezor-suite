@@ -4,6 +4,7 @@ import {
     type SuiteSyncAddress,
     type SuiteSyncContact,
     type SuiteSyncContactAddress,
+    type SuiteSyncIssuedContactAddress,
     type SuiteSyncOutput,
     type SuiteSyncWallet,
     createSuiteSyncAccountId,
@@ -39,6 +40,7 @@ const createListenerMock = (): SuiteSyncListener => ({
         wallets: jest.fn(),
         contacts: jest.fn(),
         contactAddresses: jest.fn(),
+        issuedContactAddresses: jest.fn(),
     },
 });
 
@@ -49,6 +51,7 @@ type StorageSubscriptions = {
     wallets: EntityListener<SuiteSyncWallet>[];
     contacts: EntityListener<SuiteSyncContact>[];
     contactAddresses: EntityListener<SuiteSyncContactAddress>[];
+    issuedContactAddresses: EntityListener<SuiteSyncIssuedContactAddress>[];
 };
 
 const createStorageWithEmitters = (storageEmitter: StorageSubscriptions) =>
@@ -95,6 +98,13 @@ const createStorageWithEmitters = (storageEmitter: StorageSubscriptions) =>
                 return () => {};
             },
         },
+        issuedContactAddresses: {
+            subscribe: onChange => {
+                storageEmitter.issuedContactAddresses.push(onChange);
+
+                return () => {};
+            },
+        },
     });
 
 describe(createEnsureSubscribedStorage.name, () => {
@@ -127,6 +137,7 @@ describe(createEnsureSubscribedStorage.name, () => {
             outputs: { subscribe: () => () => {} },
             contacts: { subscribe: () => () => {} },
             contactAddresses: { subscribe: () => () => {} },
+            issuedContactAddresses: { subscribe: () => () => {} },
         });
 
         const subscriptionStorage = createSubscriptionStorage();
@@ -162,6 +173,7 @@ describe(createEnsureSubscribedStorage.name, () => {
             outputs: { subscribe: () => () => {} },
             contacts: { subscribe: () => () => {} },
             contactAddresses: { subscribe: () => () => {} },
+            issuedContactAddresses: { subscribe: () => () => {} },
         });
 
         const deps = createMockDeps<EnsureSubscribedStorageDeps>({
@@ -195,6 +207,7 @@ describe(createEnsureSubscribedStorage.name, () => {
             outputs: [],
             contacts: [],
             contactAddresses: [],
+            issuedContactAddresses: [],
         };
 
         const storage = createStorageWithEmitters(storageEmitters);

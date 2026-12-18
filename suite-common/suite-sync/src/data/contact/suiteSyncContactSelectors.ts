@@ -1,7 +1,9 @@
 import {
     type SuiteSyncContact,
     type SuiteSyncContactAddress,
+    type SuiteSyncIssuedContactAddress,
 } from '@suite-common/suite-sync-storage';
+import { type WalletDescriptor } from '@trezor/device-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { typedObjectValues } from '@trezor/utils';
 
@@ -36,3 +38,27 @@ export const selectSuiteSyncContactAddresses = createMemoizedSelector(
         return returnStableArrayIfEmpty(typedObjectValues(wallet.contactAddresses));
     },
 );
+
+/** Every address the wallet gave to a contact, for every contact ID and network. */
+export const selectSuiteSyncIssuedContactAddresses = createMemoizedSelector(
+    [
+        (state: SuiteSyncDataRootState, walletDescriptor: WalletDescriptor | null) =>
+            selectWalletById(state, walletDescriptor),
+    ],
+    wallet => {
+        if (wallet?.issuedContactAddresses === undefined) {
+            return returnStableArrayIfEmpty<SuiteSyncIssuedContactAddress>();
+        }
+
+        return returnStableArrayIfEmpty(typedObjectValues(wallet.issuedContactAddresses));
+    },
+);
+
+/**
+ * The wallet's issued addresses finished their first load from this Suite's database. Rows another
+ * Suite wrote may still be on the relay.
+ */
+export const selectIsSuiteSyncIssuedContactAddressesLoaded = (
+    state: SuiteSyncDataRootState,
+    walletDescriptor: WalletDescriptor | null,
+): boolean => selectWalletById(state, walletDescriptor)?.issuedContactAddresses !== undefined;

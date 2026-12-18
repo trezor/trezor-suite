@@ -68,6 +68,10 @@ export const createEnsureSubscribedStorage =
                 onChange: entities =>
                     listener.onEntityChange.contactAddresses(deviceStaticSessionId, entities),
             }),
+            issuedContactAddresses: data.issuedContactAddresses.subscribe({
+                onChange: entities =>
+                    listener.onEntityChange.issuedContactAddresses(deviceStaticSessionId, entities),
+            }),
         };
 
         deps.subscriptionStorage.add({
