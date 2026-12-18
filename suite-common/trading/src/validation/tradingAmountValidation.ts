@@ -1,47 +1,56 @@
-import { asAmountSubunit, isDecimalsValid, subunitsToUnits } from '@suite-common/wallet-utils';
-import { BigNumber, localizeNumber } from '@trezor/utils';
+import { isDecimalsValid, isInteger } from '@suite-common/wallet-utils';
+import { BigNumber } from '@trezor/utils';
 
 import { type TradingAmountLimitProps } from '../types';
-import { getTradingCryptoLimitAmount } from '../utils/amountLimitUtils';
+import {
+    type TradingAmountLimitType,
+    getTradingCryptoLimitAmount,
+    getTradingFiatLimitAmount,
+} from '../utils/amountLimitUtils';
 
-export type TradingAmountErrorType =
-    'min' | 'decimals' | 'minFiat' | 'maxFiat' | 'minCrypto' | 'maxCrypto';
+type TradingAmountLimitErrorType = 'minFiat' | 'maxFiat' | 'minCrypto' | 'maxCrypto';
 
-export type TradingAmountErrorKey =
-    | 'AMOUNT_IS_TOO_LOW'
-    | 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS'
-    | 'TR_BUY_VALIDATION_ERROR_MINIMUM_FIAT'
-    | 'TR_BUY_VALIDATION_ERROR_MAXIMUM_FIAT'
-    | 'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO'
-    | 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO';
+export type TradingAmountError =
+    | { type: 'notPositive' }
+    | { type: 'integer' }
+    | { type: 'decimals'; decimals: number }
+    | { type: TradingAmountLimitErrorType; amount: string };
 
 export type TradingAmountErrorLimit = {
-    placeholder: 'minimum' | 'maximum';
+    limit: TradingAmountLimitType;
+    amountType: 'fiat' | 'crypto';
     amount: string;
-    unitLabel: string;
 };
 
-export type TradingAmountError = {
-    type: TradingAmountErrorType;
-    key: TradingAmountErrorKey;
-    values?: Record<string, string | number>;
-    limit?: TradingAmountErrorLimit;
+const TRADING_AMOUNT_LIMIT_ERRORS: Record<
+    TradingAmountLimitErrorType,
+    Pick<TradingAmountErrorLimit, 'limit' | 'amountType'>
+> = {
+    minFiat: { limit: 'min', amountType: 'fiat' },
+    maxFiat: { limit: 'max', amountType: 'fiat' },
+    minCrypto: { limit: 'min', amountType: 'crypto' },
+    maxCrypto: { limit: 'max', amountType: 'crypto' },
 };
-
-export const getTradingAmountErrorValues = (
-    { values, limit }: TradingAmountError,
-    locale: string,
-): TradingAmountError['values'] =>
-    limit
-        ? { [limit.placeholder]: `${localizeNumber(limit.amount, locale)} ${limit.unitLabel}` }
-        : values;
 
 export const isTradingAmountError = (value: unknown): value is TradingAmountError =>
-    typeof value === 'object' && value !== null && 'type' in value && 'key' in value;
+    typeof value === 'object' && value !== null && 'type' in value;
+
+export const getTradingAmountErrorLimit = (
+    error: TradingAmountError,
+): TradingAmountErrorLimit | undefined =>
+    'amount' in error
+        ? { ...TRADING_AMOUNT_LIMIT_ERRORS[error.type], amount: error.amount }
+        : undefined;
 
 export const validateTradingAmountIsPositive = (value: string): TradingAmountError | undefined => {
     if (value && Number(value) <= 0) {
-        return { type: 'min', key: 'AMOUNT_IS_TOO_LOW' };
+        return { type: 'notPositive' };
+    }
+};
+
+export const validateTradingAmountIsInteger = (value: string): TradingAmountError | undefined => {
+    if (value && !isInteger(value)) {
+        return { type: 'integer' };
     }
 };
 
@@ -54,100 +63,58 @@ export const validateTradingAmountDecimals = (
     { decimals }: TradingAmountDecimalsContext,
 ): TradingAmountError | undefined => {
     if (value && !isDecimalsValid(value, decimals)) {
-        return { type: 'decimals', key: 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS', values: { decimals } };
+        return { type: 'decimals', decimals };
     }
 };
 
 type TradingFiatAmountLimitsContext = {
     amountLimits: TradingAmountLimitProps | undefined;
-    decimals: number;
-    currency: string;
 };
 
 export const validateTradingFiatAmountLimits = (
     value: string,
-    { amountLimits, decimals, currency }: TradingFiatAmountLimitsContext,
+    { amountLimits }: TradingFiatAmountLimitsContext,
 ): TradingAmountError | undefined => {
     if (!value || !amountLimits) {
         return undefined;
     }
 
     const amount = new BigNumber(value);
+    const minimum = getTradingFiatLimitAmount({ limit: 'min', amountLimits });
+    const maximum = getTradingFiatLimitAmount({ limit: 'max', amountLimits });
 
-    if (amountLimits.minFiat && amount.isLessThan(amountLimits.minFiat)) {
-        const minimum = new BigNumber(amountLimits.minFiat).toFixed(decimals, BigNumber.ROUND_UP);
-
-        return {
-            type: 'minFiat',
-            key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_FIAT',
-            values: { minimum, currency },
-        };
+    if (minimum && amount.isLessThan(minimum)) {
+        return { type: 'minFiat', amount: minimum };
     }
 
-    if (amountLimits.maxFiat && amount.isGreaterThan(amountLimits.maxFiat)) {
-        const maximum = new BigNumber(amountLimits.maxFiat).toFixed(decimals, BigNumber.ROUND_DOWN);
-
-        return {
-            type: 'maxFiat',
-            key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_FIAT',
-            values: { maximum, currency },
-        };
+    if (maximum && amount.isGreaterThan(maximum)) {
+        return { type: 'maxFiat', amount: maximum };
     }
 };
-
-const SATS_LABEL = 'sat';
 
 type TradingCryptoAmountLimitsContext = {
     amountLimits: TradingAmountLimitProps | undefined;
     decimals: number;
-    isInSats: boolean;
 };
 
 export const validateTradingCryptoAmountLimits = (
-    value: string,
-    { amountLimits, decimals, isInSats }: TradingCryptoAmountLimitsContext,
+    amountInUnits: string,
+    { amountLimits, decimals }: TradingCryptoAmountLimitsContext,
 ): TradingAmountError | undefined => {
-    if (!value || !amountLimits) {
+    if (!amountInUnits || !amountLimits) {
         return undefined;
     }
 
-    const typedAmount = new BigNumber(value);
-    const amount = isInSats
-        ? subunitsToUnits({ value: asAmountSubunit(typedAmount), decimals })
-        : typedAmount;
-    const unitLabel = isInSats ? SATS_LABEL : amountLimits.currency.toUpperCase();
+    const amount = new BigNumber(amountInUnits);
+    const limitParams = { amountLimits, cryptoDecimals: decimals };
+    const minimum = getTradingCryptoLimitAmount({ limit: 'min', ...limitParams });
+    const maximum = getTradingCryptoLimitAmount({ limit: 'max', ...limitParams });
 
-    if (amountLimits.minCrypto && amount.isLessThan(amountLimits.minCrypto)) {
-        const limitAmount =
-            getTradingCryptoLimitAmount({
-                limit: 'min',
-                amountLimits,
-                isInSats,
-                cryptoDecimals: decimals,
-            }) ?? amountLimits.minCrypto;
-
-        return {
-            type: 'minCrypto',
-            key: 'TR_BUY_VALIDATION_ERROR_MINIMUM_CRYPTO',
-            values: { minimum: `${limitAmount} ${unitLabel}` },
-            limit: { placeholder: 'minimum', amount: limitAmount, unitLabel },
-        };
+    if (minimum && amount.isLessThan(minimum)) {
+        return { type: 'minCrypto', amount: minimum };
     }
 
-    if (amountLimits.maxCrypto && amount.isGreaterThan(amountLimits.maxCrypto)) {
-        const limitAmount =
-            getTradingCryptoLimitAmount({
-                limit: 'max',
-                amountLimits,
-                isInSats,
-                cryptoDecimals: decimals,
-            }) ?? amountLimits.maxCrypto;
-
-        return {
-            type: 'maxCrypto',
-            key: 'TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO',
-            values: { maximum: `${limitAmount} ${unitLabel}` },
-            limit: { placeholder: 'maximum', amount: limitAmount, unitLabel },
-        };
+    if (maximum && amount.isGreaterThan(maximum)) {
+        return { type: 'maxCrypto', amount: maximum };
     }
 };

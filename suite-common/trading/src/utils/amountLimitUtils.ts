@@ -40,14 +40,14 @@ export const getTradingFiatLimitAmount = ({
 type GetTradingCryptoLimitAmountParams = {
     limit: TradingAmountLimitType;
     amountLimits: TradingAmountLimitProps;
-    isInSats: boolean;
+    isInSats?: boolean;
     cryptoDecimals: number;
 };
 
 export const getTradingCryptoLimitAmount = ({
     limit,
     amountLimits,
-    isInSats,
+    isInSats = false,
     cryptoDecimals,
 }: GetTradingCryptoLimitAmountParams): string | undefined => {
     const amount = limit === 'min' ? amountLimits.minCrypto : amountLimits.maxCrypto;

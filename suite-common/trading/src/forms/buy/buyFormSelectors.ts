@@ -13,12 +13,7 @@ import {
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
 import { type TickerId } from '@suite-common/wallet-types';
-import {
-    asAmountUnit,
-    getDecimalsForBaseCurrency,
-    getFiatRateKey,
-    unitsToSubunits,
-} from '@suite-common/wallet-utils';
+import { getDecimalsForBaseCurrency, getFiatRateKey } from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -50,6 +45,7 @@ import {
     getCryptoAmountFromBaseCurrency,
 } from '../../utils/baseCurrencyAmountUtils';
 import { isCountrySubdivisionEmpty, toTradingCountryCode } from '../../utils/countryUtils';
+import { unitsToCryptoInput } from '../../utils/cryptoInputUtils';
 import {
     buildTradingFiatOption,
     getSupportedFiatCurrencyWithFallback,
@@ -236,11 +232,12 @@ export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) => {
     }
 
     const decimals = selectBuyFormCryptoDecimals(state);
-    const cryptoAmount = truncateCryptoAmount(new BigNumber(quoteCryptoAmount), decimals);
 
-    return selectBuyFormIsAmountInSats(state)
-        ? unitsToSubunits({ value: asAmountUnit(cryptoAmount), decimals }).toFixed()
-        : cryptoAmount.toFixed();
+    return unitsToCryptoInput({
+        value: truncateCryptoAmount(new BigNumber(quoteCryptoAmount), decimals).toFixed(),
+        isAmountInSats: selectBuyFormIsAmountInSats(state),
+        decimals,
+    });
 };
 
 export const selectBuyFormIsAmountLoading = (
@@ -273,7 +270,6 @@ export const selectBuyFormValidationContext = createMemoizedSelector(
     [
         selectBuyFormAmountInCrypto,
         selectTradingBuyAmountLimits,
-        selectBuyFormFiatCurrency,
         selectBuyFormFiatDecimals,
         selectBuyFormCryptoDecimals,
         selectBuyFormIsAmountInSats,
@@ -281,7 +277,6 @@ export const selectBuyFormValidationContext = createMemoizedSelector(
     (
         amountInCrypto,
         amountLimits,
-        fiatCurrency,
         fiatDecimals,
         cryptoDecimals,
         isAmountInSats,
@@ -289,7 +284,6 @@ export const selectBuyFormValidationContext = createMemoizedSelector(
         amountInCrypto,
         amountLimits,
         fiatDecimals,
-        fiatCurrencyLabel: fiatCurrency.toUpperCase(),
         cryptoDecimals,
         isAmountInSats,
     }),
