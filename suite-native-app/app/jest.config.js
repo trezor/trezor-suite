@@ -8,4 +8,5 @@ const baseConfig = require('../../jest.config.native');
 
 module.exports = {
     ...baseConfig,
+    testPathIgnorePatterns: [...baseConfig.testPathIgnorePatterns, '/e2e/tests/'],
 };

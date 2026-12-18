@@ -1,6 +1,8 @@
 export type LaunchArguments = {
     detoxURLBlacklistRegex?: string;
     DTXDisableMainRunLoopSync?: boolean;
+    disableBridge?: boolean;
+    bridgePort?: number;
     isDebugKeysAllowed?: boolean;
     isTradingBuyEnabled?: boolean;
     isTradingExchangeEnabled?: boolean;

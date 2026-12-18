@@ -1,8 +1,16 @@
 import { expect as detoxExpect } from 'detox';
 
-import { waitForVisible } from '../../support/utils';
+import { inputTextToElement, waitForVisible } from '../../support/utils';
 
 class SendOutputsFormActions {
+    private async dismissKeyboard() {
+        if (device.getPlatform() === 'android') {
+            await device.pressBack();
+        } else {
+            await element(by.text('Recipient & amount')).tap();
+        }
+    }
+
     async waitForScreen() {
         await waitForVisible(by.id('@screen/SendOutputs'));
     }
@@ -13,14 +21,12 @@ class SendOutputsFormActions {
         for (const [index, value] of values.entries()) {
             const { address, amount } = value;
             if (address) {
-                await element(by.id(`outputs.${index}.address`)).typeText(address);
-                // Dismiss keyboard so it doesn't cover the amount input below.
-                await device.pressBack();
+                await inputTextToElement(element(by.id(`outputs.${index}.address`)), address);
+                await this.dismissKeyboard();
             }
             if (amount) {
-                await element(by.id(`outputs.${index}.amount`)).typeText(amount);
-                // Dismiss keyboard so it doesn't cover the amount input below.
-                await device.pressBack();
+                await inputTextToElement(element(by.id(`outputs.${index}.amount`)), amount);
+                await this.dismissKeyboard();
             }
         }
     }
@@ -28,6 +34,7 @@ class SendOutputsFormActions {
     async clearForm() {
         await element(by.id(/^outputs\.\d+\.address$/)).clearText();
         await element(by.id(/^outputs\.\d+\.amount$/)).clearText();
+        await this.dismissKeyboard();
     }
 
     async submitForm() {
