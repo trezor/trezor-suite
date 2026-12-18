@@ -23,12 +23,7 @@ import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
-import {
-    createFiatRatesCoordinator,
-    selectAccountTickersToBeUpdated,
-    selectTickersToBeUpdated,
-    updateFiatRatesThunk,
-} from '@suite-common/wallet-core';
+import { createFiatRatesCompositionRoot } from '@suite-common/wallet-core';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -177,11 +172,10 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         platformEncryption,
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
-        fiatRatesCoordinator: createFiatRatesCoordinator({
+        fiatRatesCoordinator: createFiatRatesCompositionRoot({
             defaultRateTypes: ['current'],
-            getTickersToBeUpdated: toGetter(deps.getState, selectTickersToBeUpdated),
-            getAccountTickersToBeUpdated: toGetter(deps.getState, selectAccountTickersToBeUpdated),
-            updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
+            dispatch: deps.dispatch,
+            getState: deps.getState,
         }),
         analytics,
         getMMKVStorage: () => deps.mmkvStorage.getMMKV(),

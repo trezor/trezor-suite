@@ -24,7 +24,6 @@ import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { type DeviceUniquePath } from '@trezor/connect';
-import { toGetter } from '@trezor/dependency-injection';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
@@ -32,12 +31,10 @@ import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import {
     type FiatRatesCoordinatorDep,
-    createFiatRatesCoordinator,
-} from './createFiatRatesCoordinator';
+    createFiatRatesCompositionRoot,
+} from './createFiatRatesCompositionRoot';
 import { type FiatRatesMiddlewareDeps, prepareFiatRatesMiddleware } from './fiatRatesMiddleware';
 import { fiatRatesInitialState, prepareFiatRatesReducer } from './fiatRatesReducer';
-import { selectAccountTickersToBeUpdated, selectTickersToBeUpdated } from './fiatRatesSelectors';
-import { updateFiatRatesThunk } from './fiatRatesThunks';
 import { type FiatRatesRootState, type FiatRatesState } from './fiatRatesTypes';
 import { mockSetAccountAddMetadata } from '../../mocks';
 import { accountsActions } from '../accounts/accountsActions';
@@ -126,11 +123,10 @@ const initStore = ({
         TestState
     >({
         services: ({ dispatch, getState }) => {
-            const fiatRatesCoordinator = createFiatRatesCoordinator({
+            const fiatRatesCoordinator = createFiatRatesCompositionRoot({
                 defaultRateTypes: ['current', 'lastWeek'],
-                getTickersToBeUpdated: toGetter(getState, selectTickersToBeUpdated),
-                getAccountTickersToBeUpdated: toGetter(getState, selectAccountTickersToBeUpdated),
-                updateFiatRates: params => dispatch(updateFiatRatesThunk(params)).unwrap(),
+                dispatch,
+                getState,
             });
             getExtra = () => ({ services: { fiatRatesCoordinator } });
 

@@ -29,7 +29,7 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type TimerId, exhaustive } from '@trezor/type-utils';
 import { BigNumber, isNotUndefined, typedObjectKeys } from '@trezor/utils';
 
-import { type FiatRatesCoordinatorDep } from './createFiatRatesCoordinator';
+import { type FiatRatesCoordinatorDep } from './createFiatRatesCompositionRoot';
 import { FIAT_RATES_MODULE_PREFIX, REFETCH_INTERVAL } from './fiatRatesConstants';
 import { selectIsTokenFiatRateAllowed } from './fiatRatesSelectors';
 import { type FiatRatesRootState, type UpdateFiatRatesParams } from './fiatRatesTypes';

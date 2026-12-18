@@ -4,7 +4,7 @@ import { DefinitionType, getTokenDefinitionThunk } from '@suite-common/token-def
 import { isNative } from '@trezor/env-utils';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
-import { type FiatRatesCoordinatorDep } from './createFiatRatesCoordinator';
+import { type FiatRatesCoordinatorDep } from './createFiatRatesCompositionRoot';
 import { updateMissingTxFiatRatesThunk, updateTxsFiatRatesThunk } from './fiatRatesThunks';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainActions } from '../blockchain/blockchainActions';

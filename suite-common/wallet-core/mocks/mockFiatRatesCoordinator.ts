@@ -1,6 +1,6 @@
 import { mock } from '@trezor/dependency-injection';
 
-import { type FiatRatesCoordinator } from '../src/fiat-rates/createFiatRatesCoordinator';
+import { type FiatRatesCoordinator } from '../src/fiat-rates/createFiatRatesCompositionRoot';
 
 export const mockFiatRatesCoordinator = (
     overrides: Partial<FiatRatesCoordinator> = {},
