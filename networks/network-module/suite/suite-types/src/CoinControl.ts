@@ -3,7 +3,6 @@ import type { FunctionComponent } from 'react';
 import type { Locale } from '@suite-common/locale';
 import type { SearchOutputLabels } from '@suite-common/transaction-search';
 import type { Account, UtxoSorting } from '@suite-common/wallet-types';
-import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type CoinControlUtxo = NonNullable<Account['utxo']>[number];
@@ -42,10 +41,6 @@ export type CoinControlPickerProps<TNetworkSymbol extends string = NetworkSymbol
     outputAmountErrorTypes: readonly (string | undefined)[];
     isLoading: boolean;
     outputLabels: SearchOutputLabels;
-    /** The stored transactions of the account, the source of each coin's details. */
-    transactions: readonly WalletAccountTransaction[];
-    /** Undefined for an account that does not mix its coins. */
-    targetAnonymity: number | undefined;
     locale: Locale;
     onClose: () => void;
 };

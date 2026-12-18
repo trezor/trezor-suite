@@ -1,6 +1,4 @@
-import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { selectLanguage } from '@suite/settings';
-import { selectAccountTransactions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectGetCoinControlPicker } from '@trezor/network-module-suite-types';
 
@@ -29,10 +27,6 @@ export const CoinControl = ({ close }: CoinControlProps) => {
         utxoSelection,
     } = useSendFormContext();
     const { outputLabels } = useSelector(state => selectAccountLabelsForSearch(state, account));
-    const transactions = useSelector(state => selectAccountTransactions(state, account.key));
-    const targetAnonymity = useSelector(state =>
-        selectEffectiveTargetAnonymityByAccountKey(state, account.key),
-    );
     const locale = useSelector(selectLanguage);
 
     const CoinControlPicker = getCoinControlPicker(account.symbol);
@@ -52,8 +46,6 @@ export const CoinControl = ({ close }: CoinControlProps) => {
             )}
             isLoading={isLoading}
             outputLabels={outputLabels}
-            transactions={transactions}
-            targetAnonymity={targetAnonymity}
             locale={locale}
             onClose={close}
         />
