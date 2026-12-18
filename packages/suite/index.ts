@@ -121,6 +121,8 @@ export { DashboardPromoBanner } from './src/views/dashboard/DashboardPromoBanner
 export { OnboardingFeedbackBanner } from './src/views/dashboard/OnboardingFeedbackBanner/OnboardingFeedbackBanner';
 export { PortfolioCard } from './src/views/dashboard/PortfolioCard/PortfolioCard';
 export { useNotificationForDisconnectedDevice } from './src/views/dashboard/useNotificationForDisconnectedDevice';
+export { AccountFolderView } from './src/views/accountFolders/AccountFolderView';
+export { ManageAccountsView } from './src/views/accountFolders/ManageAccountsView';
 export { HomeAssetDashboard } from './src/views/home/HomeAssetDashboard';
 export { AssetFirstHomeExperiment } from './src/views/home/AssetFirstHomeExperiment';
 export { useIsAssetFirstHome } from './src/views/home/useIsAssetFirstHome';

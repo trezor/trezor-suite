@@ -52,8 +52,6 @@ export const selectAreDeviceMetaChecksEnabled = (state: SuiteSettingsRootState) 
     state.suiteSettings.enabledSecurityChecks.deviceMeta;
 export const selectSidebarWidth = (state: SuiteSettingsRootState) =>
     state.suiteSettings.sidebarWidth;
-export const selectIsCoinsFilterVisible = (state: SuiteSettingsRootState) =>
-    state.suiteSettings.isCoinsFilterVisible;
 export const selectIsN4w1BackupEnabled = (state: SuiteSettingsRootState) =>
     state.suiteSettings.debug.isN4w1BackupEnabled;
 export const selectShowTranslationKeys = (state: SuiteSettingsRootState) =>

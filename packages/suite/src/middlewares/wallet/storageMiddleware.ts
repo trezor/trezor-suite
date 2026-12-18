@@ -95,13 +95,19 @@ import {
 } from '#src/actions/suite/suiteActions';
 import { accountGraphFail, accountGraphSuccess } from '#src/actions/wallet/graphActions';
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
+import {
+    type AccountFoldersRootState,
+    selectStoredAccountFolders,
+    updateAccountFolders,
+} from '#src/reducers/wallet/accountFolders';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import { type DbDep } from '#src/storage/Db';
 import { type GraphState } from '#src/types/wallet/graph';
 
 type StorageMiddlewareDeps = WithServices<DbDep>;
 
-export type StorageMiddlewareState = AccountsRootState &
+export type StorageMiddlewareState = AccountFoldersRootState &
+    AccountsRootState &
     DeviceRootState &
     FiatRatesRootState &
     WalletSettingsRootState &
@@ -152,6 +158,31 @@ const defineRememberedDeviceHandler = <Matchers extends ReadonlyArray<TypeGuard<
 // getIsDeviceRemembered by hand — register a handler here and the loop in the middleware below
 // applies the check based on the declared getDevice.
 const rememberedDeviceHandlers: RememberedDeviceHandler[] = [
+    defineRememberedDeviceHandler({
+        match: [updateAccountFolders.match],
+        getDevice: (action, state) =>
+            selectDeviceByStaticSessionId(state, action.payload.deviceState),
+        save: async ({ action }, deps) => {
+            if (selectIsDeviceAutoEjectEnabled(deps.getState())) return;
+
+            // Wait for pending account writes just like a device update. The wallet might
+            // have been forgotten or reorganized while those writes were pending.
+            await storageActions.saveAccounts(deps, []);
+            const { deviceState, layout } = action.payload;
+            const state = deps.getState();
+            const device = selectDeviceByStaticSessionId(state, deviceState);
+            if (
+                !device ||
+                !getIsDeviceRemembered(device) ||
+                selectIsDeviceAutoEjectEnabled(state) ||
+                selectStoredAccountFolders(state, deviceState) !== layout
+            ) {
+                return;
+            }
+
+            await storageActions.saveDevice(deps, device);
+        },
+    }),
     defineRememberedDeviceHandler({
         match: [
             accountsActions.createAccount.match,
@@ -604,7 +635,6 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             suiteSettingsActions.toggleFirmwareRevisionCheck,
             suiteSettingsActions.toggleFirmwareHashCheck,
             suiteSettingsActions.toggleDeviceMetaChecks,
-            suiteSettingsActions.setIsCoinsFilterVisible,
             closeEvmExplanationBanner,
             confirmEvmExplanationModal,
         )(action)

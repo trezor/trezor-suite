@@ -41,7 +41,7 @@ const ItemSkeleton = () => (
     </Row>
 );
 
-type AssetsNoResultsProps = { onViewAccountsClick: () => void };
+type AssetsNoResultsProps = { onViewAccountsClick?: () => void };
 
 const AssetsNoResults = ({ onViewAccountsClick }: AssetsNoResultsProps) => (
     <Column
@@ -61,9 +61,11 @@ const AssetsNoResults = ({ onViewAccountsClick }: AssetsNoResultsProps) => (
         <Paragraph typographyStyle="body-sm" priority="secondary" intent="neutral" align="center">
             <Translation id="TR_GLOBAL_RECEIVE_NO_ASSETS_RESULTS_DESCRIPTION" />
         </Paragraph>
-        <Link onClick={onViewAccountsClick}>
-            <Translation id="TR_GLOBAL_RECEIVE_VIEW_ACCOUNTS" />
-        </Link>
+        {onViewAccountsClick && (
+            <Link onClick={onViewAccountsClick}>
+                <Translation id="TR_GLOBAL_RECEIVE_VIEW_ACCOUNTS" />
+            </Link>
+        )}
     </Column>
 );
 
@@ -73,7 +75,7 @@ type GlobalReceiveAssetsTabProps = Omit<GlobalReceiveAssetSections, 'hasMoreOthe
     listRef: RefObject<HTMLDivElement | null>;
     onAssetClick: (asset: TradingAssetOption) => void;
     onRetry: () => void;
-    onViewAccountsClick: () => void;
+    onViewAccountsClick?: () => void;
 };
 
 export const GlobalReceiveAssetsTab = ({

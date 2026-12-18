@@ -51,6 +51,17 @@ export const routes = [
         params: dashboardParams,
     },
     {
+        name: 'suite-manage-accounts',
+        pattern: '/manage-accounts',
+        app: 'dashboard',
+    },
+    {
+        name: 'suite-account-folder',
+        pattern: '/account-folder',
+        app: 'dashboard',
+        params: ['folderId'],
+    },
+    {
         name: 'suite-hidden-tokens',
         pattern: '/hidden-tokens',
         app: 'dashboard',

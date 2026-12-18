@@ -11,6 +11,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
+import { AccountFolderName } from './AccountFolderName';
 import { AccountName } from './AccountName/AccountName';
 import { AccountSubpageName } from './AccountName/AccountSubpageName';
 import { isAccountAddressInHeader } from './AccountName/isAccountAddressInHeader';
@@ -35,6 +36,18 @@ export const PageName = () => {
     // TODO: does not work properly with foreground apps, e.g. FW update,
     // as the `route` does not indicate the current page
     // (however location.pathname does)
+    if (currentRoute === 'suite-account-folder') {
+        return <AccountFolderName />;
+    }
+
+    if (currentRoute === 'suite-manage-accounts') {
+        return (
+            <BasicName>
+                <Translation id="TR_MANAGE_ACCOUNTS" />
+            </BasicName>
+        );
+    }
+
     if (currentRoute === 'suite-hidden-tokens') {
         return <HiddenTokensName />;
     }

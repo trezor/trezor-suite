@@ -18,6 +18,7 @@ type UseGlobalReceiveNetworkSetupParams = {
     selectedAssetAccounts: Account[];
     wasSelectedAssetNetworkInactive: boolean;
     onAccountSelectionRequired: () => void;
+    onMissingAccount?: () => void;
     onSetupFailure: () => void;
     submitSelection: (account: Account) => void;
 };
@@ -38,6 +39,7 @@ export const useGlobalReceiveNetworkSetup = ({
     selectedAssetAccounts,
     wasSelectedAssetNetworkInactive,
     onAccountSelectionRequired,
+    onMissingAccount,
     onSetupFailure,
     submitSelection,
 }: UseGlobalReceiveNetworkSetupParams) => {
@@ -169,6 +171,13 @@ export const useGlobalReceiveNetworkSetup = ({
             return;
         }
 
+        if (onMissingAccount) {
+            setCompletedSetup(undefined);
+            onMissingAccount();
+
+            return;
+        }
+
         dispatch(
             notificationsActions.addToast({
                 type: 'error',
@@ -180,6 +189,7 @@ export const useGlobalReceiveNetworkSetup = ({
     }, [
         dispatch,
         onAccountSelectionRequired,
+        onMissingAccount,
         onSetupFailure,
         selectedAsset,
         selectedAssetAccounts,

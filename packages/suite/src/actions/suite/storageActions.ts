@@ -126,6 +126,10 @@ import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/util
 
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
 import {
+    type AccountFoldersRootState,
+    selectStoredAccountFolders,
+} from '#src/reducers/wallet/accountFolders';
+import {
     selectEvmSettings,
     selectSeenDisconnectNotificationForDeviceIds,
 } from '#src/selectors/suite/suiteSelectors';
@@ -350,11 +354,21 @@ const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, account
     return deps.db.removeItemByPK('formDrafts', getFormDraftKey(prefix, accountKey));
 };
 
-export const saveDevice = (deps: DbDep, device: TrezorDevice) => {
+type SaveDeviceDeps = DbDep & { getState: () => AccountFoldersRootState };
+
+export const saveDevice = (deps: SaveDeviceDeps, device: TrezorDevice) => {
     if (!deps.db.isAccessible()) return;
     if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
 
-    return deps.db.addItem('devices', serializeDevice(device), device.state.staticSessionId, true);
+    const { staticSessionId } = device.state;
+    const accountFolders = selectStoredAccountFolders(deps.getState(), staticSessionId);
+
+    return deps.db.addItem(
+        'devices',
+        { ...serializeDevice(device), accountFolders },
+        staticSessionId,
+        true,
+    );
 };
 
 const removeAccount = (deps: DbDep, account: Account) => {
@@ -573,7 +587,8 @@ export const savePhishingMetadataThunk =
         return extra.services.db.addItem('phishingMetadata', newState, 'phishingMetadata', true);
     };
 
-export type RememberDeviceThunkState = AccountsRootState &
+export type RememberDeviceThunkState = AccountFoldersRootState &
+    AccountsRootState &
     CoinjoinRootState &
     EarnOnboardingRootState &
     FiatRatesRootState &
@@ -626,7 +641,7 @@ export const rememberDeviceThunk =
 
         try {
             await Promise.all([
-                saveDevice(extra.services, device),
+                saveDevice({ db: extra.services.db, getState }, device),
                 saveAccounts(extra.services, accounts),
                 saveGraph(extra.services, graphData),
                 // eslint-disable-next-line  @typescript-eslint/no-use-before-define

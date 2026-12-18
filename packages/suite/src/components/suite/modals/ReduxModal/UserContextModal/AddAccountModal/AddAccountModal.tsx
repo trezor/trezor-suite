@@ -31,7 +31,8 @@ import { NetworkSettingsSearchInput } from '#src/components/suite/NetworkList/Ne
 import { AddAccountBannerAboutNetworks } from '#src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/AddAccountBannerAboutNetworks';
 import { useAvailableNetworkSymbols } from '#src/components/wallet/WalletLayout/AccountsMenu/useAvailableNetworkSymbols';
 import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
-import { useAccountSearch } from '#src/hooks/suite/useAccountSearch';
+import { useReduxAccountSearchActions } from '#src/hooks/suite/useAccountSearch';
+import { selectAccountSearch } from '#src/reducers/wallet/accountSearchReducer';
 import { NoNetworkSearchResults } from '#src/views/settings/SettingsCoins/NoNetworkSearchResults';
 import { useNetworkSettingsSearch } from '#src/views/settings/SettingsCoins/useNetworkSettingsSearch';
 
@@ -77,7 +78,8 @@ export const AddAccountModal = ({
         useNetworkActivationQueue(device);
 
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { setCoinFilter, setSearchString, coinFilter } = useAccountSearch();
+    const { setCoinFilter, setSearchString } = useReduxAccountSearchActions();
+    const { coinFilter, searchString } = useSelector(selectAccountSearch);
 
     const closeModalAndNotifyCompletion = useCallback(() => {
         onCancel();
@@ -86,8 +88,8 @@ export const AddAccountModal = ({
 
     const resetAccountSearch = (networkSymbol: NetworkSymbol) => {
         // Reset the account search so the new account is visible in the list.
-        setSearchString(undefined);
-        if (coinFilter && !coinFilter.includes(networkSymbol)) {
+        if (searchString) setSearchString(undefined);
+        if (coinFilter.length && !coinFilter.includes(networkSymbol)) {
             // Reset an active filter only when it does not include the added account.
             setCoinFilter([]);
         }

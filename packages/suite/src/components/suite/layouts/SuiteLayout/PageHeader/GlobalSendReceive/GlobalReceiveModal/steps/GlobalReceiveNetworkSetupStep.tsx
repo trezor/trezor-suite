@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { Translation } from '@suite/intl';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
@@ -8,10 +10,12 @@ import { GLOBAL_RECEIVE_MODAL_HEIGHT } from '../constants';
 import { useGlobalReceiveNetworkSetup } from '../hooks/useGlobalReceiveNetworkSetup';
 
 type GlobalReceiveNetworkSetupStepProps = {
+    heading: ReactNode;
     asset: TradingAssetOption | undefined;
     assetAccounts: Account[];
     wasAssetNetworkInactive: boolean;
     onAccountSelectionRequired: () => void;
+    onMissingAccount?: () => void;
     onBack?: () => void;
     onCancel: () => void;
     onSetupFailure: () => void;
@@ -19,10 +23,12 @@ type GlobalReceiveNetworkSetupStepProps = {
 };
 
 export const GlobalReceiveNetworkSetupStep = ({
+    heading,
     asset,
     assetAccounts,
     wasAssetNetworkInactive,
     onAccountSelectionRequired,
+    onMissingAccount,
     onBack,
     onCancel,
     onSetupFailure,
@@ -33,6 +39,7 @@ export const GlobalReceiveNetworkSetupStep = ({
         selectedAssetAccounts: assetAccounts,
         wasSelectedAssetNetworkInactive: wasAssetNetworkInactive,
         onAccountSelectionRequired,
+        onMissingAccount,
         onSetupFailure,
         submitSelection: onSubmit,
     });
@@ -40,7 +47,7 @@ export const GlobalReceiveNetworkSetupStep = ({
     return (
         <Modal
             width={600}
-            heading={<Translation id="TR_RECEIVE" />}
+            heading={heading}
             description={<GlobalSendReceiveAssetDescription asset={asset} />}
             onBackClick={onBack}
             onCancel={onCancel}

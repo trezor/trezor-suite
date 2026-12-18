@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { Translation } from '@suite/intl';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
@@ -9,6 +11,7 @@ import { GLOBAL_RECEIVE_MODAL_HEIGHT } from '../constants';
 
 type GlobalReceiveAccountStepProps = {
     accounts: Account[];
+    heading: ReactNode;
     asset: TradingAssetOption | undefined;
     onAccountClick: (account: Account) => void;
     onBack?: () => void;
@@ -17,6 +20,7 @@ type GlobalReceiveAccountStepProps = {
 
 export const GlobalReceiveAccountStep = ({
     accounts,
+    heading,
     asset,
     onAccountClick,
     onBack,
@@ -24,7 +28,7 @@ export const GlobalReceiveAccountStep = ({
 }: GlobalReceiveAccountStepProps) => (
     <Modal
         width={600}
-        heading={<Translation id="TR_RECEIVE" />}
+        heading={heading}
         description={<GlobalSendReceiveAssetDescription asset={asset} />}
         onBackClick={onBack}
         onCancel={onCancel}

@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { AssetsList } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
+import { type Account } from '@suite-common/wallet-types';
 import { Box, Modal } from '@trezor/components';
 import { useCurrentRef } from '@trezor/react-utils';
 
@@ -28,6 +29,8 @@ import { type SendTargetOptionsState, selectSendTargetOptions } from './selectSe
 
 type GlobalSendModalProps = {
     targets?: readonly GlobalSendTarget[];
+    allowedAccounts?: readonly Account[];
+    heading?: ReactNode;
     description?: ReactNode;
     onCancel: (filledSearch: boolean) => void;
     onSubmit: (target: GlobalSendTarget, filledSearch: boolean) => void;
@@ -37,6 +40,8 @@ const LIST_HEIGHT = 480;
 
 export function GlobalSendModal({
     targets,
+    allowedAccounts,
+    heading,
     description,
     onCancel,
     onSubmit,
@@ -51,8 +56,13 @@ export function GlobalSendModal({
         expandedHiddenTokensGroups: expandedGroupKeys,
         staticSessionId: device?.state?.staticSessionId ?? null,
     });
+    const allowedKeys = allowedAccounts && new Set(allowedAccounts.map(account => account.key));
+    const networks =
+        allowedAccounts && Array.from(new Set(allowedAccounts.map(account => account.symbol)));
     const filteredAccountsWithTokens = useFilterAccountsWithTokens({
-        accountsWithTokens,
+        accountsWithTokens: allowedKeys
+            ? accountsWithTokens.filter(item => allowedKeys.has(item.account.key))
+            : accountsWithTokens,
         search: searchFilter,
         shouldKeepAccountWithMatchedToken: false,
     });
@@ -120,7 +130,7 @@ export function GlobalSendModal({
         <Modal
             width={600}
             padding={{ horizontal: 0, top: 16 }}
-            heading={<Translation id="SEND_TRANSACTION" />}
+            heading={heading ?? <Translation id="SEND_TRANSACTION" />}
             description={description}
             onCancel={() => onCancel(filledSearch)}
         >
@@ -128,8 +138,9 @@ export function GlobalSendModal({
                 <Box padding={{ horizontal: 16, bottom: 8 }}>
                     <GlobalSendReceiveAssetSearch
                         placeholder="TR_SEND_SEARCH"
+                        networks={networks}
                         listRef={listRef}
-                        modal="send"
+                        modal={allowedAccounts ? undefined : 'send'}
                     />
                 </Box>
             )}
