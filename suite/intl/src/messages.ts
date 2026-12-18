@@ -5910,6 +5910,10 @@ export const messages = defineMessages({
         id: 'TR_NEW',
         defaultMessage: 'New',
     },
+    TR_IMPROVED: {
+        id: 'TR_IMPROVED',
+        defaultMessage: 'Improved',
+    },
     TR_PERSONALIZATION: {
         id: 'TR_PERSONALIZATION',
         defaultMessage: 'Customization',

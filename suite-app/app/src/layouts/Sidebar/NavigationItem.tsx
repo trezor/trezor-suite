@@ -74,6 +74,7 @@ export type NavigationItemProps = {
     tooltipMaxWidth?: TooltipProps['tooltipMaxWidth'];
     hasIndicator?: boolean;
     hasNewContentIndicator?: boolean;
+    newContentBadgeLabelId?: TranslationKey;
     isNewContentIndicatorAnimated?: boolean;
     'data-testid'?: string;
     values?: ExtendedMessageDescriptor['values'];
@@ -100,6 +101,7 @@ const NavItem = ({
     tooltipMaxWidth,
     hasIndicator,
     hasNewContentIndicator,
+    newContentBadgeLabelId = 'TR_NEW',
     isNewContentIndicatorAnimated,
     'data-testid': dataTest,
     values,
@@ -206,7 +208,7 @@ const NavItem = ({
                                 isAnimated={isNewContentIndicatorAnimated}
                                 data-testid={`${navigationItemTestId}/new-content-indicator`}
                             >
-                                <Translation id="TR_NEW" />
+                                <Translation id={newContentBadgeLabelId} />
                             </Badge>
                         )}
                     </Row>
