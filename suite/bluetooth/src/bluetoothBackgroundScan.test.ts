@@ -30,12 +30,13 @@ describe('createBackgroundScan', () => {
     let adapterStatus: DesktopBluetoothState['adapterStatus'];
     let scan: BackgroundScan;
 
-    const createScan = () =>
+    const createScan = (startupScanDuration = 0) =>
         createBackgroundScan(
             createMockDeps({
                 getKnownDevices: () => knownDevices,
                 getAdapterStatus: () => adapterStatus,
             }),
+            { startupScanDuration },
         );
 
     beforeEach(() => {
@@ -103,6 +104,44 @@ describe('createBackgroundScan', () => {
             expect(jest.getTimerCount()).toBe(0);
         },
     );
+
+    it('keeps one scan open after app start until the known device is reachable', async () => {
+        scan.stop();
+        await jest.advanceTimersByTimeAsync(0);
+        scan = createScan(60_000);
+        scan.start();
+
+        await jest.advanceTimersByTimeAsync(10_000);
+        expect(bluetoothIpc.startScan).toHaveBeenCalledTimes(1);
+        expect(bluetoothIpc.stopScan).not.toHaveBeenCalled();
+
+        knownDevices = [{ ...disconnectedDevice, connectionStatus: { type: 'connecting' } }];
+        await jest.advanceTimersByTimeAsync(500);
+        expect(bluetoothIpc.stopScan).toHaveBeenCalledTimes(1);
+
+        await jest.advanceTimersByTimeAsync(6000);
+        expect(bluetoothIpc.startScan).toHaveBeenCalledTimes(1);
+    });
+
+    it('scans for 2 seconds every 6 seconds after the startup scan ends', async () => {
+        scan.stop();
+        await jest.advanceTimersByTimeAsync(0);
+        scan = createScan(3000);
+        scan.start();
+
+        await jest.advanceTimersByTimeAsync(2999);
+        expect(bluetoothIpc.stopScan).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+        expect(bluetoothIpc.stopScan).toHaveBeenCalledTimes(1);
+
+        await jest.advanceTimersByTimeAsync(2999);
+        expect(bluetoothIpc.startScan).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(bluetoothIpc.startScan).toHaveBeenCalledTimes(2);
+
+        await jest.advanceTimersByTimeAsync(2000);
+        expect(bluetoothIpc.stopScan).toHaveBeenCalledTimes(2);
+    });
 
     it('uses the latest adapter status before another cycle and can restart when enabled', async () => {
         scan.start();

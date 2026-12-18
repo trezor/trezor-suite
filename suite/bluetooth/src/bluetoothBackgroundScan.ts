@@ -7,6 +7,9 @@ import { isBluetoothDeviceReachable } from './isBluetoothDeviceReachable';
 
 const BACKGROUND_SCAN_INTERVAL = 6_000;
 const BACKGROUND_SCAN_DURATION = 2_000;
+// After app start, scan without gaps. A 2s scan window can miss a known device many times.
+const STARTUP_SCAN_DURATION = 60_000;
+const STARTUP_SCAN_CHECK_INTERVAL = 500;
 
 export type BackgroundScan = {
     start: () => void;
@@ -19,6 +22,10 @@ export type BackgroundScanDeps = {
     getKnownDevices: () => DesktopBluetoothDevice[];
 };
 
+export type BackgroundScanOptions = {
+    startupScanDuration?: number;
+};
+
 // TODO: add logger to deps
 const logger = {
     warn: (message: string) => console.warn(`[Bluetooth BackgroundScan] ${message}`),
@@ -27,9 +34,14 @@ const logger = {
 /**
  * BluetoothService internal dependency.
  */
-export const createBackgroundScan = (deps: BackgroundScanDeps): BackgroundScan => {
+export const createBackgroundScan = (
+    deps: BackgroundScanDeps,
+    { startupScanDuration = STARTUP_SCAN_DURATION }: BackgroundScanOptions = {},
+): BackgroundScan => {
     let abortController: AbortController | undefined;
     let currentRun: Promise<void> | undefined;
+    // Set on the first run. Only the scan right after app start is continuous.
+    let startupScanUntil: number | undefined;
 
     const isWindowVisible = () => document.visibilityState === 'visible';
 
@@ -43,6 +55,10 @@ export const createBackgroundScan = (deps: BackgroundScanDeps): BackgroundScan =
         ['unknown', 'enabled'].includes(deps.getAdapterStatus());
 
     const run = async (signal: AbortSignal) => {
+        startupScanUntil ??= performance.now() + startupScanDuration;
+        const isStartupScan = () =>
+            startupScanUntil !== undefined && performance.now() < startupScanUntil;
+
         while (!signal.aborted && shouldScan()) {
             const startedAt = performance.now();
 
@@ -53,7 +69,14 @@ export const createBackgroundScan = (deps: BackgroundScanDeps): BackgroundScan =
                         logger.warn('start_scan failed');
                     }
 
-                    await resolveAfter(BACKGROUND_SCAN_DURATION, signal);
+                    if (isStartupScan()) {
+                        // Keep the scan open until all known devices are found or the time ends.
+                        while (!signal.aborted && shouldScan() && isStartupScan()) {
+                            await resolveAfter(STARTUP_SCAN_CHECK_INTERVAL, signal);
+                        }
+                    } else {
+                        await resolveAfter(BACKGROUND_SCAN_DURATION, signal);
+                    }
                 } catch (error) {
                     if (signal.aborted && error === signal.reason) {
                         throw error;
