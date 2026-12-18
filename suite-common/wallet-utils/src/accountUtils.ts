@@ -635,7 +635,17 @@ export const getAccountFiatBalance = ({
     const coinFiatRateKey = getFiatRateKey(account.symbol, baseCurrencyCode);
     const coinFiatRate = rates?.[coinFiatRateKey];
 
-    if (!coinFiatRate?.rate) return null;
+    if (!coinFiatRate?.rate) {
+        const hasZeroNativeBalance = new BigNumber(account.formattedBalance).isZero();
+        const hasZeroStakingBalance =
+            stakingBalance === undefined || new BigNumber(stakingBalance).isZero();
+
+        if (!shouldIncludeTokens || !hasZeroNativeBalance || !hasZeroStakingBalance) {
+            return null;
+        }
+
+        return getAccountTokensFiatBalance(account, baseCurrencyCode, rates, account.tokens);
+    }
 
     let totalBalance = new BigNumber(0);
 
