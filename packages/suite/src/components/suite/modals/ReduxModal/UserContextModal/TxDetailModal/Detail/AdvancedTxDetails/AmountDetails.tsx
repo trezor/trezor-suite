@@ -1,5 +1,5 @@
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
-import { Translation } from '@suite/intl';
+import { FormattedDate, Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     selectBaseCurrency,
@@ -24,7 +24,6 @@ import { isStakeTypeTx } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { AmountComponent } from '#src/components/wallet/AmountComponent';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

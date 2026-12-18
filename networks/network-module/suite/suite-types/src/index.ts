@@ -2,7 +2,6 @@ export type { NetworkSuiteModuleApi } from './NetworkSuiteModuleApi';
 export {
     type CoinControlPicker,
     type CoinControlComposedInput,
-    type CoinControlPaginationProps,
     type CoinControlPickerProps,
     type CoinControlSelection,
     type CoinControlUtxo,

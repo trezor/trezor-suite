@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AccountLabel } from '@suite/account';
 import { useDevice } from '@suite/device';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { Pagination } from '@suite/wallet';
 import {
     SELECT_ACCOUNT_PAGE_SIZE,
     type SelectAccountCandidate,
@@ -25,7 +26,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
-import { Pagination } from '#src/components/wallet/Pagination';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { SelectAccountRow } from './SelectAccountRow';

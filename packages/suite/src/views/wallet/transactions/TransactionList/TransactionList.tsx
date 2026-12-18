@@ -2,6 +2,7 @@ import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState
 
 import { Translation, useTranslation } from '@suite/intl';
 import { findAnchorTransactionPage, selectRouterAnchor } from '@suite/router';
+import { Pagination } from '@suite/wallet';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { fetchAllTransactionsForAccountThunk } from '@suite-common/wallet-core';
@@ -13,7 +14,6 @@ import { type WalletAccountTransaction } from '@trezor/network-module-suite-comm
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
-import { Pagination } from '#src/components/wallet/Pagination';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { LoadOlderHistory } from './LoadOlderHistory';

@@ -1,11 +1,10 @@
 import { Address } from '@suite/address';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { FormattedDate } from '@suite/intl';
 import { type Transaction } from '@trezor/blockchain-link-types';
 import { Icon, InfoSegments, Row, Text } from '@trezor/components';
 import { ArrowDownIcon, ArrowUpIcon, ClockIcon } from '@trezor/icons';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
-
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 
 type RowIcon = {
     txType: Transaction['type'];

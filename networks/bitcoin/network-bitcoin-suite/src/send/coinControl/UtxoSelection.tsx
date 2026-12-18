@@ -10,6 +10,7 @@ import {
     selectLabelingDataForSelectedAccount,
 } from '@suite/metadata';
 import { openModal } from '@suite/modal';
+import { TransactionTimestamp, UtxoAnonymity } from '@suite/wallet';
 import { selectIsSuiteSyncEnabled, selectSuiteSyncOutputLabels } from '@suite-common/suite-sync';
 import { type SuiteSyncOutput } from '@suite-common/suite-sync-storage';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
@@ -31,7 +32,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { ChangeIcon, ClockIcon, TagFilledIcon, TagIcon, XCircleIcon } from '@trezor/icons';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
-    type CoinControlPickerProps,
     type CoinControlSelection,
     type CoinControlUtxo,
 } from '@trezor/network-module-suite-types';
@@ -69,24 +69,14 @@ const resolveUtxoSpendable = ({
     return null;
 };
 
-type UtxoSelectionProps = Pick<
-    CoinControlPickerProps,
-    'renderTransactionTimestamp' | 'renderUtxoAnonymity'
-> & {
+type UtxoSelectionProps = {
     account: Account;
     selection: CoinControlSelection;
     transaction?: WalletAccountTransaction;
     utxo: CoinControlUtxo;
 };
 
-export const UtxoSelection = ({
-    account,
-    selection,
-    renderTransactionTimestamp,
-    renderUtxoAnonymity,
-    transaction,
-    utxo,
-}: UtxoSelectionProps) => {
+export const UtxoSelection = ({ account, selection, transaction, utxo }: UtxoSelectionProps) => {
     const {
         selectedUtxoOutpoints,
         coinjoinRegisteredUtxos,
@@ -252,7 +242,7 @@ export const UtxoSelection = ({
                             gap={6}
                         >
                             {transaction ? (
-                                renderTransactionTimestamp(transaction)
+                                <TransactionTimestamp showDate transaction={transaction} />
                             ) : (
                                 <Tooltip
                                     cursor="pointer"
@@ -261,7 +251,7 @@ export const UtxoSelection = ({
                                     <Spinner size={16} isDisabled={true} />
                                 </Tooltip>
                             )}
-                            {anonymity && renderUtxoAnonymity(anonymity)}
+                            {anonymity && <UtxoAnonymity anonymity={anonymity} />}
                             {transaction && (
                                 <TextButton
                                     size="small"

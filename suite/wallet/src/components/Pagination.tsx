@@ -1,4 +1,5 @@
 import { useForm, useWatch } from 'react-hook-form';
+import { useSelector } from 'react-redux';
 
 import styled, { css } from 'styled-components';
 
@@ -9,7 +10,7 @@ import { CaretLeftIcon, CaretRightIcon } from '@trezor/icons';
 import { NumberInputField } from '@trezor/product-components';
 import { typography } from '@trezor/theme';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { getPages } from './getPages';
 
 const Wrapper = styled.div<{ $hasPages?: boolean }>`
     display: flex;
@@ -62,33 +63,6 @@ const Actions = styled.div<{ $isActive: boolean }>`
     ${typography['body-sm-strong']};
 `;
 
-export interface GetPagesProps {
-    currentPage: number;
-    totalPages: number;
-}
-
-export type Page = number | '...';
-
-export const getPages = ({ currentPage: page, totalPages: total }: GetPagesProps): Page[] => {
-    if (total <= 0) {
-        return [];
-    }
-
-    if (total <= 7) {
-        return [...Array(total)].map((_, i) => i + 1);
-    }
-
-    if (page <= 4) {
-        return [1, 2, 3, 4, 5, '...', total];
-    }
-
-    if (page >= total - 3) {
-        return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
-    }
-
-    return [1, '...', page - 1, page, page + 1, '...', total];
-};
-
 interface PaginationProps {
     currentPage: number;
     isLastPage?: boolean;
@@ -113,7 +87,9 @@ export const Pagination = ({
     noUpperBound = false,
     ...rest
 }: PaginationProps) => {
-    const locale = useSelector(selectLanguage);
+    const locale = useSelector((state: Parameters<typeof selectLanguage>[0]) =>
+        selectLanguage(state),
+    );
 
     const totalPages = Math.ceil(totalItems / perPage);
     const showPrev = currentPage > 1;
