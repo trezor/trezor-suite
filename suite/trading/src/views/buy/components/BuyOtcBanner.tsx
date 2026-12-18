@@ -7,7 +7,7 @@ import {
     selectBuyFormCryptoId,
     selectBuyFormOtcFiatAmount,
     selectBuyFormOtcFiatCurrency,
-    useTradingBuyCatalogQuery,
+    useBuyCatalogQuery,
 } from '@suite-common/trading';
 
 import { OtcBanner } from '../../../components/OtcBanner/OtcBanner';
@@ -15,7 +15,7 @@ import { OtcBanner } from '../../../components/OtcBanner/OtcBanner';
 export const BuyOtcBanner = () => {
     const fiatAmount = useSelector(selectBuyFormOtcFiatAmount);
     const fiatCurrency = useSelector(selectBuyFormOtcFiatCurrency);
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const { data: buyCatalog } = useBuyCatalogQuery();
     const country = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormCountry(state, buyCatalog?.buyInfo),
     );

@@ -4,7 +4,7 @@ import { type NetworkMetadata, selectNetworkConfigs } from '@suite-common/networ
 import { type QueryClient } from '@suite-common/react-query';
 
 import { type BuyFormSelectorState, selectBuyFormCryptoId } from './buyFormSelectors';
-import { getCachedTradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import { getCachedBuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import {
     type TradingInfoCatalog,
     getCachedTradingInfoCatalog,
@@ -58,4 +58,4 @@ export const getCachedBuyFormAssetDecimals = (
     );
 
 export const getCachedBuyFormBuyInfo = (queryClient: QueryClient | undefined) =>
-    queryClient ? getCachedTradingBuyCatalog(queryClient)?.buyInfo : undefined;
+    queryClient ? getCachedBuyCatalog(queryClient)?.buyInfo : undefined;

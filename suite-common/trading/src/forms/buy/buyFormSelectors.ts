@@ -25,7 +25,7 @@ import { BigNumber } from '@trezor/utils';
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
 import { type BuyFormRootState } from './buyFormSlice';
 import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../../constants';
-import { type TradingBuyCatalog } from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import { type BuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     type TradingFormAccountRootState,
@@ -70,7 +70,7 @@ export type BuyFormSelectorState = BuyFormAssetSelectorState &
     WalletSettingsRootState &
     FiatRatesRootState;
 
-export type BuyFormBuyInfo = TradingBuyCatalog['buyInfo'];
+export type BuyFormBuyInfo = BuyCatalog['buyInfo'];
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<BuyFormSelectorState>();
 

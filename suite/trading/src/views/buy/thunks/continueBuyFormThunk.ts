@@ -7,7 +7,7 @@ import {
     buyThunks,
     cryptoIdToNetworkSymbolAndContractAddress,
     getCachedBuyFormBuyInfo,
-    getCachedTradingBuyProvider,
+    getCachedBuyProvider,
     getCachedTradingCoinInfo,
     selectBuyFormQuote,
     selectBuyFormReceiveExtraField,
@@ -51,7 +51,7 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
     const account = selectTradingFormAccount(getState(), 'buy');
     const receiveAccount = selectBuyFormReceiveAccount(getState());
 
-    const provider = getCachedTradingBuyProvider(queryClient, quote.exchange);
+    const provider = getCachedBuyProvider(queryClient, quote.exchange);
 
     if (!quotesRequest || !provider || !account) {
         return;

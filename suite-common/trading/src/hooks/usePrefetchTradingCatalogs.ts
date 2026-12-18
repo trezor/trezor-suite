@@ -1,4 +1,4 @@
-import { useTradingBuyCatalogQuery } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { useBuyCatalogQuery } from '../queries/catalogs/useBuyCatalogQuery';
 import { useTradingExchangeCatalogQuery } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { useTradingInfoCatalogQuery } from '../queries/catalogs/useTradingInfoCatalogQuery';
 import { useTradingSellCatalogQuery } from '../queries/catalogs/useTradingSellCatalogQuery';
@@ -8,7 +8,7 @@ const PREFETCH_QUERY_OPTIONS = { notifyOnChangeProps: [] };
 
 export const usePrefetchTradingCatalogs = () => {
     useTradingInfoCatalogQuery(PREFETCH_QUERY_OPTIONS);
-    useTradingBuyCatalogQuery(PREFETCH_QUERY_OPTIONS);
+    useBuyCatalogQuery(PREFETCH_QUERY_OPTIONS);
     useTradingSellCatalogQuery(PREFETCH_QUERY_OPTIONS);
     useTradingExchangeCatalogQuery(PREFETCH_QUERY_OPTIONS);
 };

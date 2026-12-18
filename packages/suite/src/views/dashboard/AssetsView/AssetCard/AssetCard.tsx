@@ -19,7 +19,7 @@ import {
     type TokenDefinitionsRootState,
     selectCoinDefinitions,
 } from '@suite-common/token-definitions';
-import { useIsTradingBuyAvailableForNetworkSymbol } from '@suite-common/trading';
+import { useIsBuyAvailableForNetworkSymbol } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
@@ -124,7 +124,7 @@ export const AssetCard = ({
     const isBuyDisabled = useSelector((state: MessageSystemRootState) =>
         selectIsFeatureDisabled(state, Feature.trading.buy),
     );
-    const isBuyAvailable = useIsTradingBuyAvailableForNetworkSymbol(symbol, {
+    const isBuyAvailable = useIsBuyAvailableForNetworkSymbol(symbol, {
         enabled: !isRegionRestricted,
     });
 

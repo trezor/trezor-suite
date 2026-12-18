@@ -13,13 +13,13 @@ import { toTradingCountryCode } from '../../utils/countryUtils';
 /**
  * The buy catalog in the shape that its readers use, with lookups in place of the lists of the response.
  */
-export type TradingBuyCatalog = ProviderCatalog<BuyProviderInfo> & {
+export type BuyCatalog = ProviderCatalog<BuyProviderInfo> & {
     buyInfo: Omit<BuyListResponse, 'defaultAmountsOfFiatCurrencies'> & {
         defaultAmountsOfFiatCurrencies: TradingFiatCurrenciesProps;
     };
 };
 
-export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
+export const fetchBuyCatalog = async (): Promise<BuyCatalog> => {
     const buyList = await tradeApi.getBuyList();
 
     // The trade API answers some failures with an error body instead of a failed status.
@@ -43,44 +43,53 @@ export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
 };
 
 export const {
-    getQueryOptions: getTradingBuyCatalogQueryOptions,
-    getCachedCatalog: getCachedTradingBuyCatalog,
-    useCatalogQuery: useTradingBuyCatalogQuery,
-} = createCatalogQuery('buy', fetchTradingBuyCatalog);
+    getQueryOptions: getBuyCatalogQueryOptions,
+    getCachedCatalog: getCachedBuyCatalog,
+    useCatalogQuery: useBuyCatalogQuery,
+} = createCatalogQuery('buy', fetchBuyCatalog);
 
-export const getCachedTradingBuyProvider = (queryClient: QueryClient, name: string | undefined) =>
-    name ? getCachedTradingBuyCatalog(queryClient)?.providerInfos[name] : undefined;
+export const getCachedBuyProvider = (queryClient: QueryClient, name: string | undefined) =>
+    name ? getCachedBuyCatalog(queryClient)?.providerInfos[name] : undefined;
+
+const getProviderInfos = (catalog: BuyCatalog) => catalog.providerInfos;
+
+export const useBuyProviders = () => useBuyCatalogQuery({ select: getProviderInfos }).data;
+
+const getSupportedFiatCurrencies = (catalog: BuyCatalog) => catalog.supportedFiatCurrencies;
+
+export const useBuySupportedFiatCurrencies = () =>
+    useBuyCatalogQuery({ select: getSupportedFiatCurrencies }).data;
 
 /**
  * Whether the buy catalog lists any provider.
  */
-export const hasTradingBuyProviders = (buyCatalog: TradingBuyCatalog | undefined) =>
+export const hasBuyProviders = (buyCatalog: BuyCatalog | undefined) =>
     !!buyCatalog?.buyInfo.providers.length;
 
-export const useHasTradingBuyProviders = () =>
-    useTradingBuyCatalogQuery({ select: hasTradingBuyProviders }).data ?? false;
+export const useHasBuyProviders = () =>
+    useBuyCatalogQuery({ select: hasBuyProviders }).data ?? false;
 
-type UseIsTradingBuyAvailableForNetworkSymbolOptions = {
+type UseIsBuyAvailableForNetworkSymbolOptions = {
     enabled: boolean;
 };
 
-export const useIsTradingBuyAvailableForNetworkSymbol = (
+export const useIsBuyAvailableForNetworkSymbol = (
     networkSymbol: NetworkSymbol,
-    { enabled }: UseIsTradingBuyAvailableForNetworkSymbolOptions,
+    { enabled }: UseIsBuyAvailableForNetworkSymbolOptions,
 ) =>
-    useTradingBuyCatalogQuery({
+    useBuyCatalogQuery({
         enabled,
         // A boolean per network, so that a refetched catalog re-renders only the rows it changes.
         select: buyCatalog =>
-            !hasTradingBuyProviders(buyCatalog) ||
+            !hasBuyProviders(buyCatalog) ||
             buyCatalog.supportedCryptoCurrencies.has(getCryptoId(networkSymbol)),
     }).data ?? true;
 
-const getSupportedCryptoCurrencies = (buyCatalog: TradingBuyCatalog) =>
+const getSupportedCryptoCurrencies = (buyCatalog: BuyCatalog) =>
     buyCatalog.supportedCryptoCurrencies;
 
 /**
  * The crypto ids that the buy catalog lists, before the coin info filters them.
  */
-export const useTradingBuyCatalogCryptoIds = () =>
-    useTradingBuyCatalogQuery({ select: getSupportedCryptoCurrencies }).data;
+export const useBuyCatalogCryptoIds = () =>
+    useBuyCatalogQuery({ select: getSupportedCryptoCurrencies }).data;

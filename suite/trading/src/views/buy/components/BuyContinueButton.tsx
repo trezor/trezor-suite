@@ -6,7 +6,7 @@ import {
     selectBuyFormHasQuote,
     selectBuyFormIsFetchingQuotes,
     selectBuyFormIsQuoteReady,
-    useTradingBuyCatalogQuery,
+    useBuyCatalogQuery,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
@@ -22,7 +22,7 @@ import {
 } from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const { data: buyCatalog } = useBuyCatalogQuery();
     const hasQuote = useSelector(selectBuyFormHasQuote);
     const isQuoteReady = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormIsQuoteReady(state, buyCatalog?.buyInfo),

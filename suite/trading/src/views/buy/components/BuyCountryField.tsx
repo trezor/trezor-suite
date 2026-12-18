@@ -3,14 +3,14 @@ import { useSelector } from 'react-redux';
 import {
     type BuyFormSelectorState,
     selectBuyFormCountry,
-    useTradingBuyCatalogQuery,
+    useBuyCatalogQuery,
 } from '@suite-common/trading';
 
 import { CountrySelect } from '../../../components/CountrySelect/CountrySelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 
 export const BuyCountryField = () => {
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const { data: buyCatalog } = useBuyCatalogQuery();
     const country = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormCountry(state, buyCatalog?.buyInfo),
     );

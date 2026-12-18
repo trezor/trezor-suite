@@ -19,7 +19,7 @@ import {
 import { type WithServices } from '@trezor/redux-utils';
 
 import { mockTradingQueryClient } from '../../mocks';
-import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { type BuyCatalog } from '../queries/catalogs/useBuyCatalogQuery';
 import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingInfoCatalog } from '../queries/catalogs/useTradingInfoCatalogQuery';
 import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
@@ -63,7 +63,7 @@ type RenderHookWithTradingStoreOptions<Props> = RenderHookOptions<Props> & {
     preloadedState?: (Partial<TradingTestStateWithWalletSettings> | Partial<TradingTestState>) &
         Partial<NetworksRootState>;
     infoCatalog?: TradingInfoCatalog;
-    buyCatalog?: TradingBuyCatalog;
+    buyCatalog?: BuyCatalog;
     sellCatalog?: TradingSellCatalog;
     exchangeCatalog?: TradingExchangeCatalog;
 };

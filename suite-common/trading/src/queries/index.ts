@@ -1,14 +1,16 @@
 export { getOtcProvidersByCountry, useFetchOtc } from './useFetchOtc';
 export {
-    type TradingBuyCatalog,
-    getCachedTradingBuyProvider,
-    getTradingBuyCatalogQueryOptions,
-    hasTradingBuyProviders,
-    useHasTradingBuyProviders,
-    useIsTradingBuyAvailableForNetworkSymbol,
-    useTradingBuyCatalogCryptoIds,
-    useTradingBuyCatalogQuery,
-} from './catalogs/useTradingBuyCatalogQuery';
+    type BuyCatalog,
+    getCachedBuyProvider,
+    getBuyCatalogQueryOptions,
+    hasBuyProviders,
+    useHasBuyProviders,
+    useIsBuyAvailableForNetworkSymbol,
+    useBuyCatalogCryptoIds,
+    useBuyCatalogQuery,
+    useBuyProviders,
+    useBuySupportedFiatCurrencies,
+} from './catalogs/useBuyCatalogQuery';
 export {
     type TradingSellCatalog,
     getCachedTradingSellCatalog,
@@ -18,6 +20,7 @@ export {
     useTradingSellCatalogCryptoIds,
     useTradingSellCatalogQuery,
     useTradingSellProviders,
+    useTradingSellSupportedFiatCurrencies,
 } from './catalogs/useTradingSellCatalogQuery';
 export {
     type TradingExchangeCatalog,

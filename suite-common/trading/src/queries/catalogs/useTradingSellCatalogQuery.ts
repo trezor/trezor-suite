@@ -53,6 +53,12 @@ const getProviderInfos = (sellCatalog: TradingSellCatalog) => sellCatalog.provid
 export const useTradingSellProviders = () =>
     useTradingSellCatalogQuery({ select: getProviderInfos }).data;
 
+const getSupportedFiatCurrencies = (sellCatalog: TradingSellCatalog) =>
+    sellCatalog.supportedFiatCurrencies;
+
+export const useTradingSellSupportedFiatCurrencies = () =>
+    useTradingSellCatalogQuery({ select: getSupportedFiatCurrencies }).data;
+
 const getSupportedCryptoCurrencies = (sellCatalog: TradingSellCatalog) =>
     sellCatalog.supportedCryptoCurrencies;
 

@@ -5,10 +5,7 @@ import { CSV_NEWLINE, CSV_SEPARATOR, sanitizeCsvValue } from '@trezor/utils';
 
 import { getTradingCoinSymbolByCryptoId } from './infoUtils';
 import { getTradeOperationData } from './tradeOperationUtils';
-import {
-    type TradingBuyCatalog,
-    getTradingBuyCatalogQueryOptions,
-} from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { type BuyCatalog, getBuyCatalogQueryOptions } from '../queries/catalogs/useBuyCatalogQuery';
 import {
     type TradingExchangeCatalog,
     getTradingExchangeCatalogQueryOptions,
@@ -131,7 +128,7 @@ export const buildTradingHistoryCsv =
 
 export type TradingHistoryCsvQueryCatalogs = {
     info: TradingInfoCatalog | undefined;
-    buy: TradingBuyCatalog | undefined;
+    buy: BuyCatalog | undefined;
     sell: TradingSellCatalog | undefined;
     exchange: TradingExchangeCatalog | undefined;
 };
@@ -146,7 +143,7 @@ export const fetchTradingHistoryCsvCatalogs = async (
 
     const [info, buy, sell, exchange] = await Promise.all([
         fetchIf(trades.length > 0, () => queryClient.query(getTradingInfoCatalogQueryOptions())),
-        fetchIf(tradeTypes.has('buy'), () => queryClient.query(getTradingBuyCatalogQueryOptions())),
+        fetchIf(tradeTypes.has('buy'), () => queryClient.query(getBuyCatalogQueryOptions())),
         fetchIf(tradeTypes.has('sell'), () =>
             queryClient.query(getTradingSellCatalogQueryOptions()),
         ),

@@ -1,9 +1,9 @@
 import { type QueryClient, createQueryClient } from '@suite-common/react-query';
 
 import {
-    type TradingBuyCatalog,
-    getTradingBuyCatalogQueryOptions,
-} from '../src/queries/catalogs/useTradingBuyCatalogQuery';
+    type BuyCatalog,
+    getBuyCatalogQueryOptions,
+} from '../src/queries/catalogs/useBuyCatalogQuery';
 import {
     type TradingExchangeCatalog,
     getTradingExchangeCatalogQueryOptions,
@@ -19,7 +19,7 @@ import {
 
 type MockTradingQueryClientParams = {
     infoCatalog?: TradingInfoCatalog;
-    buyCatalog?: TradingBuyCatalog;
+    buyCatalog?: BuyCatalog;
     sellCatalog?: TradingSellCatalog;
     exchangeCatalog?: TradingExchangeCatalog;
 };
@@ -38,7 +38,7 @@ export const mockTradingQueryClient = ({
     }
 
     if (buyCatalog) {
-        queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, buyCatalog);
+        queryClient.setQueryData(getBuyCatalogQueryOptions().queryKey, buyCatalog);
     }
 
     if (sellCatalog) {

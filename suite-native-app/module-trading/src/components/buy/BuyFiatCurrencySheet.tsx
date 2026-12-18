@@ -1,4 +1,4 @@
-import { useTradingBuyCatalogQuery } from '@suite-common/trading';
+import { useBuyCatalogQuery } from '@suite-common/trading';
 import { getBuySupportedFiatCurrencyItems } from '@suite-native/trading-state';
 
 import {
@@ -9,7 +9,7 @@ import {
 export type BuyFiatCurrencySheetProps = Omit<FiatCurrencySheetProps, 'supportedFiatCurrencies'>;
 
 export const BuyFiatCurrencySheet = (props: BuyFiatCurrencySheetProps) => {
-    const { data: supportedCurrencies = [] } = useTradingBuyCatalogQuery({
+    const { data: supportedCurrencies = [] } = useBuyCatalogQuery({
         select: getBuySupportedFiatCurrencyItems,
     });
 

@@ -1,7 +1,7 @@
 import type { Coins, CryptoId, Platforms } from 'invity-api';
 
 import {
-    type TradingBuyCatalog,
+    type BuyCatalog,
     type TradingBuyState,
     type TradingExchangeCatalog,
     type TradingExchangeState,
@@ -34,7 +34,7 @@ export const getInfoCatalog = (): TradingInfoCatalog => ({
     config: {},
 });
 
-export const getBuyCatalog = (): TradingBuyCatalog => ({
+export const getBuyCatalog = (): BuyCatalog => ({
     buyInfo: {
         country: 'CZ',
         providers: [buyInvity, buyMercuryo, buyCexdirect],

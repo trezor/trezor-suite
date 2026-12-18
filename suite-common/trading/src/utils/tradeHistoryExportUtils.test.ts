@@ -12,7 +12,7 @@ import {
 import { mockTradingInfoCatalog } from '../../mocks';
 import { mockTradingQueryClient } from '../../mocks/mockTradingQueryClient';
 import coins from '../__fixtures__/coins.json';
-import { type TradingBuyCatalog } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { type BuyCatalog } from '../queries/catalogs/useBuyCatalogQuery';
 import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { exchange as exchangeProvider } from '../reducers/__fixtures__/exchangeTradingReducer';
@@ -322,7 +322,7 @@ describe('tradeHistoryExportUtils', () => {
 
     describe('fetchTradingHistoryCsvCatalogs', () => {
         const infoCatalog = mockTradingInfoCatalog();
-        const buyCatalog: TradingBuyCatalog = {
+        const buyCatalog: BuyCatalog = {
             buyInfo: { country: 'CZ', providers: [], defaultAmountsOfFiatCurrencies: new Map() },
             providerInfos: {},
             supportedCryptoCurrencies: new Set(),

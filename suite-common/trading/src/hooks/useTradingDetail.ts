@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { useTradingBuyCatalogQuery } from '../queries/catalogs/useTradingBuyCatalogQuery';
+import { useBuyCatalogQuery } from '../queries/catalogs/useBuyCatalogQuery';
 import { useTradingExchangeCatalogQuery } from '../queries/catalogs/useTradingExchangeCatalogQuery';
 import { useTradingSellCatalogQuery } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
@@ -22,7 +22,7 @@ export const useTradingDetailData = <T extends TradingType>(
         transactionId: string | undefined;
         trade: TradingTradeTransactionMapProps[T] | undefined;
     };
-    const { data: buyCatalog } = useTradingBuyCatalogQuery({ enabled: tradeType === 'buy' });
+    const { data: buyCatalog } = useBuyCatalogQuery({ enabled: tradeType === 'buy' });
     const { data: sellCatalog } = useTradingSellCatalogQuery({ enabled: tradeType === 'sell' });
     const { data: exchangeCatalog } = useTradingExchangeCatalogQuery({
         enabled: tradeType === 'exchange',
