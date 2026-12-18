@@ -1,6 +1,8 @@
 import '@suite-common/test-utils/globalOverrides';
 import '@testing-library/jest-dom';
 
+import { type ReactNode } from 'react';
+
 import { type UnknownAction } from '@reduxjs/toolkit';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 
@@ -27,6 +29,7 @@ import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-sy
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TransactionNotification } from '@suite-common/toast-notifications';
+import { PiggyBankIcon } from '@trezor/icons';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { SIDEBAR_MIN_WIDTH } from '@trezor/suite';
@@ -39,6 +42,7 @@ import {
 
 import { BottomNavigation } from './BottomNavigation';
 import { Navigation } from './Navigation';
+import { NavigationItem } from './NavigationItem';
 
 type TranslationMockProps = { id: string };
 
@@ -63,6 +67,7 @@ const services: DesktopAnalyticsDep & SuiteRouterHistoryDep = {
 };
 
 type RenderNavigationParams = {
+    children?: ReactNode;
     pathname?: PathString;
     isCollapsed?: boolean;
     seenNewContentIndicators?: FlagsState['seenNewContentIndicators'];
@@ -72,6 +77,7 @@ type RenderNavigationParams = {
 };
 
 const renderNavigation = ({
+    children,
     pathname = '/',
     isCollapsed = false,
     // Note: an empty object is NOT the default state (for fresh Suite, it's populated by all indicators).
@@ -127,7 +133,7 @@ const renderNavigation = ({
     renderWithProviders(
         root.services,
         <>
-            <Navigation />
+            <Navigation>{children}</Navigation>
             <BottomNavigation />
         </>,
     );
@@ -156,6 +162,24 @@ const transactionNotification: TransactionNotification = {
 describe('Navigation new-content indicators', () => {
     beforeEach(() => {
         analytics.report.mockClear();
+    });
+
+    it('shows the configured badge label instead of New', () => {
+        renderNavigation({
+            children: (
+                <NavigationItem
+                    nameId="TR_EARN"
+                    icon={PiggyBankIcon}
+                    data-testid="custom-item"
+                    hasNewContentIndicator
+                    newContentBadgeLabelId="TR_IMPROVED"
+                />
+            ),
+        });
+
+        expect(screen.getByTestId('custom-item/new-content-indicator')).toHaveTextContent(
+            /^TR_IMPROVED$/,
+        );
     });
 
     it('shows no historical badges or click events on a fresh start', () => {
