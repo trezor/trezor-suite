@@ -30,6 +30,7 @@ export type { NetworkSuiteCommonModuleApi } from './NetworkSuiteCommonModuleApi'
 export { asProtocol } from './Protocol';
 export type { Protocol } from './Protocol';
 export {
+    type ContactOutputAttestation,
     connectErrorToSignError,
     toConnectDevice,
     type GetAccountTransactions,

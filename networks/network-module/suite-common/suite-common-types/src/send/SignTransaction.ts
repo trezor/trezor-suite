@@ -55,12 +55,29 @@ export type SignTransactionAccount = {
     };
 };
 
+/**
+ * A payment to an address a contact's Trezor attested. With it, the payer's Trezor checks the
+ * attestation and the code of the contact's name, and shows the name for the output instead of
+ * the bare address.
+ */
+export type ContactOutputAttestation = {
+    address: string;
+    /**
+     * As the output carries it to the Trezor: the contact's x-only identity `pubkey` and its
+     * BIP-340 attestation `signature` of `address`, the `name` the payer's Trezor authorized for the
+     * contact and the `mac` that binds them, all hex but the name.
+     */
+    contact: Required<PROTO.ContactInfo>;
+};
+
 export type SignTransactionParams = {
     formState: SignTransactionFormState;
     precomposedTransaction: GeneralPrecomposedTransactionFinal;
     selectedAccount: SignTransactionAccount;
     device: SignTransactionDevice;
     paymentRequests?: PROTO.PaymentRequest[];
+    /** Bitcoin only. */
+    contactOutputs?: ContactOutputAttestation[];
 };
 
 export type GetIsAddressChunkified = () => boolean;

@@ -10,10 +10,12 @@ import {
 } from '@trezor/connect-common';
 import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import {
+    type ContactOutputAttestation,
     type GetAccountTransactionsDep,
     type GetBitcoinAmountUnitDep,
     type GetConsensusBranchIdDep,
     type GetIsAddressChunkifiedDep,
+    type PrecomposedTransactionFinal,
     type SignTransaction,
     connectErrorToSignError,
     toConnectDevice,
@@ -34,11 +36,40 @@ export type BitcoinSignTransactionDeps = GetTrezorBlockchainDep<'getRawTransacti
 
 export type BitcoinSignTransaction = SignTransaction<BitcoinNetworkSymbol>;
 
+type AddContactAttestationsParams = {
+    outputs: PrecomposedTransactionFinal['outputs'];
+    contactOutputs: ContactOutputAttestation[];
+};
+
+// The Trezor takes a contact on payment outputs only; it refuses them on change and OP_RETURN.
+// It shows the contact's name when the attestation and the name's code both verify.
+const addContactAttestations = ({ outputs, contactOutputs }: AddContactAttestationsParams) =>
+    outputs.map(output => {
+        if (output.address === undefined) {
+            return output;
+        }
+
+        const contactOutput = contactOutputs.find(({ address }) => address === output.address);
+
+        if (!contactOutput) {
+            return output;
+        }
+
+        return { ...output, contact: contactOutput.contact };
+    });
+
 export const createBitcoinSignTransaction =
     (deps: BitcoinSignTransactionDeps): BitcoinSignTransaction =>
     async (
         symbol,
-        { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
+        {
+            formState,
+            precomposedTransaction,
+            selectedAccount,
+            device,
+            paymentRequests,
+            contactOutputs,
+        },
     ) => {
         if ('unsignedTx' in precomposedTransaction) {
             return err({
@@ -145,10 +176,20 @@ export const createBitcoinSignTransaction =
             signEnhancement.version = 2;
         }
 
+        // Connect puts every output of a transaction with a payment request under that request,
+        // and a replacement keeps the original outputs, so neither takes contact fields.
+        const outputs =
+            contactOutputs?.length && !paymentRequests?.length && !formState.rbfParams
+                ? addContactAttestations({
+                      outputs: precomposedTransaction.outputs,
+                      contactOutputs,
+                  })
+                : precomposedTransaction.outputs;
+
         const signPayload: Params<ConnectSignTransaction> = {
             device: toConnectDevice(device),
             inputs: precomposedTransaction.inputs,
-            outputs: precomposedTransaction.outputs,
+            outputs,
             account: {
                 addresses: selectedAccount.addresses,
                 transactions: refTxs,
