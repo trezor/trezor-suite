@@ -45,12 +45,14 @@
         },
         { "path": "../account" },
         { "path": "../address" },
+        { "path": "../amount" },
         { "path": "../analytics" },
         { "path": "../assets" },
         { "path": "../debug" },
         { "path": "../desktop-app-api" },
         { "path": "../device" },
         { "path": "../discovery" },
+        { "path": "../discreet-mode" },
         { "path": "../form" },
         { "path": "../forms" },
         { "path": "../intl" },
@@ -59,6 +61,7 @@
         { "path": "../router" },
         { "path": "../settings" },
         { "path": "../tor" },
+        { "path": "../ui-animations" },
         {
             "path": "../../packages/blockchain-link-types"
         },
@@ -80,6 +83,7 @@
         {
             "path": "../../packages/product-components"
         },
+        { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/theme" },
         { "path": "../../packages/urls" },

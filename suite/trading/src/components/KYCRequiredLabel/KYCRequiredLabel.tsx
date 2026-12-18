@@ -2,7 +2,7 @@ import { Translation } from '@suite/intl';
 import { Icon, Row, Text, Tooltip } from '@trezor/components';
 import { IdentificationCardIcon } from '@trezor/icons';
 
-export const KycRequiredLabel = () => (
+export const KYCRequiredLabel = () => (
     <Tooltip content={<Translation id="TR_TRADING_KYC_REQUIRED" />} placement="bottom" isUnderlined>
         <Text color="contentWarning" typographyStyle="body-sm">
             <Row gap={4}>

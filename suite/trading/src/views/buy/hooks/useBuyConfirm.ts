@@ -6,7 +6,6 @@ import type { BuyTrade, BuyTradeResponse } from 'invity-api';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
-import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     buyThunks,
     selectSelectedBuyReceiveAccount,
@@ -20,10 +19,11 @@ import { useServices } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { submitRequestFormThunk } from '#src/actions/wallet/trading/tradingCommonActions';
-import { createTxLink } from '#src/utils/wallet/trading/buyUtils';
+import { leaveTradingFlowThunk } from '../../../tradingFlow/tradingFlowThunks';
+import { submitRequestForm } from '../../../utils/submitRequestForm';
+import { createBuyTradeLink } from '../utils/createBuyTradeLink';
 
-export const useTradingBuyConfirm = () => {
+export const useBuyConfirm = () => {
     const { desktopApi, analytics, dispatch } = useServices(
         injectDesktopApi,
         injectDesktopAnalytics,
@@ -56,16 +56,32 @@ export const useTradingBuyConfirm = () => {
         }
 
         const tradeAccount = receiveAccount ?? account;
-        const returnUrl = await createTxLink({ desktopApi }, selection.quote, tradeAccount);
+        const returnUrl = await createBuyTradeLink(
+            { desktopApi },
+            {
+                paymentId: selection.quote.paymentId,
+                account: tradeAccount,
+            },
+        );
 
         const processResponseData = (response: BuyTradeResponse) => {
-            if (response.tradeForm) {
-                dispatch(submitRequestFormThunk(response.tradeForm.form));
+            const form = response.tradeForm?.form;
+
+            if (form) {
+                submitRequestForm(
+                    { desktopApi },
+                    form.formMethod,
+                    form.formAction,
+                    form.formTarget || '_self',
+                    form.fields,
+                );
             }
+
             if (isDesktop()) {
                 if (response.trade.paymentId) {
                     dispatch(tradingBuyActions.saveTransactionId(response.trade.paymentId));
                 }
+
                 dispatch(gotoThunk({ routeName: 'wallet-trading-buy-detail' }));
             }
         };
@@ -88,5 +104,9 @@ export const useTradingBuyConfirm = () => {
         ).unwrap();
     };
 
-    return { confirmTrade, isConfirmDisabled: isLoading || !isReady };
+    return {
+        hasQuote: !!selection,
+        confirmTrade,
+        isConfirmDisabled: isLoading || !isReady,
+    };
 };

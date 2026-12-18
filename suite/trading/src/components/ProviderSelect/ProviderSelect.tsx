@@ -4,7 +4,7 @@ import { Translation } from '@suite/intl';
 import { Box, CardList, Column, Grid, Modal, Skeleton } from '@trezor/components';
 
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
-import { KycRequiredLabel } from '../KycRequiredLabel/KycRequiredLabel';
+import { KYCRequiredLabel } from '../KYCRequiredLabel/KYCRequiredLabel';
 import { ProviderLabel } from '../ProviderLabel/ProviderLabel';
 import { type ProviderLabelValues } from '../ProviderLabel/providerLabelMapper';
 
@@ -81,7 +81,7 @@ export const ProviderSelect = ({
                                                 logoUrl={option.logoUrl}
                                                 iconSize={32}
                                             />
-                                            <KycRequiredLabel />
+                                            <KYCRequiredLabel />
                                             <Column justifyContent="flex-end">
                                                 {isLoading ? (
                                                     <Skeleton animate width={100} />

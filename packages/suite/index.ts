@@ -257,11 +257,9 @@ export { ThpAutoconnect } from './src/views/settings/SettingsDevice/ThpAutoconne
 export { WipeCode } from './src/views/settings/SettingsDevice/WipeCode';
 export { WipeDevice } from './src/views/settings/SettingsDevice/WipeDevice/WipeDevice';
 export { SettingsGeneral } from './src/views/settings/SettingsGeneral/SettingsGeneral';
-export { useTradingBuyConfirm } from './src/hooks/wallet/trading/useTradingBuyConfirm';
 export { DiscoveryWarning } from '@suite/discovery';
 export { TradingFooter } from './src/views/wallet/trading/common/TradingFooter/TradingFooter';
 export { useTradingPageHeader } from './src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
-export { TradingOfferBuy } from './src/views/wallet/trading/common/TradingSelectedOffer/TradingOfferBuy/TradingOfferBuy';
 export { TradingDetail } from './src/views/wallet/trading/common/TradingDetail/TradingDetail';
 export { TradingBuyDetailContent } from './src/views/wallet/trading/buy/TradingBuyDetail/TradingBuyDetailContent';
 export { TradingBuyFormWrapper } from './src/views/wallet/trading/buy/TradingBuyFormWrapper';

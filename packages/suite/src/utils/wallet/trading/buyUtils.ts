@@ -1,26 +1,4 @@
-import { type BuyTrade, type BuyTradeStatus } from 'invity-api';
-
-import { type DesktopApiDep } from '@suite/desktop-app-api';
-import { type Account } from '@suite-common/wallet-types';
-import { getLocationOrigin, isDesktop } from '@trezor/env-utils';
-
-export const createTxLink = async (
-    { desktopApi }: DesktopApiDep<'getHttpReceiverAddress'>,
-    trade: BuyTrade,
-    account: Account,
-): Promise<string> => {
-    const locationOrigin = getLocationOrigin();
-    const assetPrefix = process.env.ASSET_PREFIX || '';
-    const params = `detail/${account.symbol}/${account.accountType}/${account.index}/${trade.paymentId}`;
-
-    if (isDesktop()) {
-        const url = await desktopApi.getHttpReceiverAddress('/buy-redirect');
-
-        return `${url}?p=${encodeURIComponent(`/coinmarket-redirect/${params}`)}`;
-    }
-
-    return `${locationOrigin}${assetPrefix}/coinmarket-redirect#${params}`;
-};
+import { type BuyTradeStatus } from 'invity-api';
 
 export const getStatusMessage = (status: BuyTradeStatus) => {
     switch (status) {

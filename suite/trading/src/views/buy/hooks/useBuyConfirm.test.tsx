@@ -7,7 +7,6 @@ import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
-import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
     type TradingFormsState,
@@ -21,7 +20,11 @@ import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { useTradingBuyConfirm } from './useTradingBuyConfirm';
+import { useBuyConfirm } from './useBuyConfirm';
+import {
+    type TradingFlowRootState,
+    tradingFlowReducer,
+} from '../../../tradingFlow/tradingFlowReducer';
 
 const mockConfirmTradeThunk = jest.fn((args: unknown) => {
     const thunk = () => ({ unwrap: () => Promise.resolve({ paymentId: 'payment-1' }) });
@@ -133,17 +136,14 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet' | 'tra
     };
 };
 
-type UseTradingBuyConfirmServices = DesktopAnalyticsDep &
+type UseBuyConfirmServices = DesktopAnalyticsDep &
     DesktopApiDep<'getHttpReceiverAddress'> &
     SuiteRouterHistoryDep;
 
 const renderConfirm = (overrides?: StateOverrides) => {
     const state = buildState(overrides);
     const suiteRouterHistory = { ...mockSuiteRouterHistory(), navigate: jest.fn() };
-    const { services } = createTestCompositionRoot<
-        { services: UseTradingBuyConfirmServices },
-        State
-    >({
+    const { services } = createTestCompositionRoot<{ services: UseBuyConfirmServices }, State>({
         preloadedState: state,
         reducer: {
             router: routerReducer,
@@ -158,14 +158,14 @@ const renderConfirm = (overrides?: StateOverrides) => {
             desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
         }),
     });
-    const { result } = renderHookWithStoreProvider(() => useTradingBuyConfirm(), {
+    const { result } = renderHookWithStoreProvider(() => useBuyConfirm(), {
         services,
     });
 
     return { services, result, suiteRouterHistory };
 };
 
-describe('useTradingBuyConfirm', () => {
+describe('useBuyConfirm', () => {
     beforeEach(() => {
         mockConfirmTradeThunk.mockClear();
     });
