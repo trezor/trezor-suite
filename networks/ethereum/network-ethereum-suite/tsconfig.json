@@ -7,12 +7,14 @@
         },
         { "path": "../../../suite/sign-verify" },
         {
+            "path": "../../../packages/form-validation"
+        },
+        {
             "path": "../network-ethereum-suite-common"
         },
         { "path": "../network-ethereum-types" },
         {
             "path": "../../network-module/suite/suite-types"
-        },
-        { "path": "../../../packages/zod" }
+        }
     ]
 }

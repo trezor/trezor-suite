@@ -33,6 +33,7 @@
         "build:lib": "yarn g:rimraf ./lib && yarn g:tsc --build tsconfig.lib.json && ../../../scripts/publish/replace-imports.sh ./lib"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*"
     }

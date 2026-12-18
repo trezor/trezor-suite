@@ -1,13 +1,20 @@
+import { type ReactNode } from 'react';
+
 import { type SignVerifyFieldProps } from '@suite-common/sign-verify';
 import { Input, InputWrapper } from '@suite-native/atoms';
-import { type TxKeyPath, useTranslate } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 
 import { SignVerifyCopyButton } from './SignVerifyCopyButton';
 
 type SignVerifyAddressInputProps = SignVerifyFieldProps<string> & {
-    error?: TxKeyPath;
+    error?: ReactNode;
     isCompleted: boolean;
     hasFailedVerification: boolean;
+};
+
+export const defaultAddressErrorRenderers = {
+    MinLength1: () => <Translation id="forms.errors.mixed.required" />,
+    Address: () => <Translation id="signAndVerify.address.invalid" />,
 };
 
 export const SignVerifyAddressInput = ({

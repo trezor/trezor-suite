@@ -2,6 +2,6 @@ export { isSupportedBitcoinNetwork, supportedBitcoinNetworks } from './networkSy
 export type { BitcoinNetworkSymbol } from './networkSymbol';
 export type { BitcoinLikeAddress } from './bitcoinLikeAddress';
 export {
-    type BitcoinLikeDerivationPath,
-    isBitcoinLikeDerivationPath,
+    BitcoinLikeDerivationPath,
+    type BitcoinLikeDerivationPathError,
 } from './bitcoinLikeDerivationPath';

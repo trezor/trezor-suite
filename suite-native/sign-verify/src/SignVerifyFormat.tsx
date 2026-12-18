@@ -10,6 +10,11 @@ type SignVerifyFormatProps<TFormat extends string> = Pick<
     isCompleted: boolean;
 };
 
+// The picker offers only the valid formats, so the form has no format error to show.
+export const defaultFormatErrorRenderers = {
+    OneOf: () => null,
+};
+
 export const SignVerifyFormat = <TFormat extends string>({
     value,
     onChange,
