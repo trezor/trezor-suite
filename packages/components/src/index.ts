@@ -22,6 +22,7 @@ export * from './components/BlurUrls/BlurWrapper';
 export * from './components/buttons/ButtonGroup/ButtonGroup';
 export { Button, type ButtonProps, type ButtonIntent } from './components/buttons/Button/Button';
 export { IconButton, type IconButtonProps } from './components/buttons/IconButton/IconButton';
+export * from './components/buttons/buttonVariant';
 export * from './components/Icon/Icon';
 export {
     Illustration,

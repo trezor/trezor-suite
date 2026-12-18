@@ -15,6 +15,7 @@ import { Icon, type IconComponent } from '../../Icon/Icon';
 import { ShortcutBadge } from '../../ShortcutBadge/ShortcutBadge';
 import { Spinner } from '../../loaders/Spinner/Spinner';
 import { Text } from '../../typography/Text/Text';
+import { NEW_BUTTON_MIN_WIDTH, resolveButtonIntent, useButtonVariant } from '../buttonVariant';
 import {
     type ButtonIntent,
     type ButtonPriority,
@@ -48,6 +49,7 @@ type ButtonContainerProps = TransientProps<AllowedButtonFrameProps> & {
     $intent: ButtonIntent;
     $isInverse: boolean;
     $isFloating: boolean;
+    $hasMinWidth: boolean;
     disabled: boolean;
 };
 
@@ -58,6 +60,9 @@ const Container = styled.button<ButtonContainerProps>`
 
     ${({ $intent, $priority, disabled, $isInverse, $isFloating, theme }) =>
         mapPropsToCSS($intent, $priority, disabled, $isInverse, theme, $isFloating)}
+
+    /* Before withFrameProps, so an explicit minWidth prop still wins. */
+    ${({ $hasMinWidth }) => $hasMinWidth && `min-width: ${NEW_BUTTON_MIN_WIDTH}px;`}
 
     ${withFrameProps}
 `;
@@ -85,7 +90,9 @@ export const Button = ({
     ...props
 }: ButtonProps) => {
     const frameProps = pickAndPrepareFrameProps(props, allowedButtonFrameProps);
-    const { intent, priority, isInverse, ...buttonProps } = pickButtonProps(props);
+    const variant = useButtonVariant();
+    const { intent: requestedIntent, priority, isInverse, ...buttonProps } = pickButtonProps(props);
+    const intent = resolveButtonIntent(requestedIntent, variant);
     const colorToken = mapPropsToColorToken(intent, priority, buttonProps.disabled, isInverse);
 
     const iconProps = {
@@ -102,6 +109,7 @@ export const Button = ({
             $isInverse={isInverse}
             $intent={intent}
             $isFloating={isFloating}
+            $hasMinWidth={variant === 'new'}
             {...frameProps}
             {...buttonProps}
         >

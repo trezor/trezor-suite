@@ -12,6 +12,7 @@ import { Icon, type IconComponent, getIconComponentName } from '../../Icon/Icon'
 import { Tooltip, type UnmanagedTooltipProps } from '../../Tooltip/Tooltip';
 import { TOOLTIP_DELAY_NORMAL } from '../../Tooltip/TooltipDelay';
 import { Spinner } from '../../loaders/Spinner/Spinner';
+import { resolveButtonIntent, useButtonVariant } from '../buttonVariant';
 import {
     type ButtonIntent,
     type ButtonPriority,
@@ -79,7 +80,9 @@ export const IconButton = ({
     ...props
 }: IconButtonProps) => {
     const frameProps = pickAndPrepareFrameProps(props, allowedIconButtonFrameProps);
-    const { intent, priority, isInverse, ...buttonProps } = pickButtonProps(props);
+    const variant = useButtonVariant();
+    const { intent: requestedIntent, priority, isInverse, ...buttonProps } = pickButtonProps(props);
+    const intent = resolveButtonIntent(requestedIntent, variant);
     const colorToken = mapPropsToColorToken(intent, priority, buttonProps.disabled, isInverse);
 
     const iconProps = {

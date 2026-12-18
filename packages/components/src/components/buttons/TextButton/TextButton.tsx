@@ -16,6 +16,7 @@ import { Row } from '../../Flex/Flex';
 import { Icon, type IconComponent } from '../../Icon/Icon';
 import { Spinner } from '../../loaders/Spinner/Spinner';
 import { Text } from '../../typography/Text/Text';
+import { resolveButtonIntent, useButtonVariant } from '../buttonVariant';
 import { type ButtonIntent, type ButtonPriority, type CommonButtonProps } from '../types';
 import { type TextButtonSize } from './types';
 import { mapIntentToCSS, mapSizeToGap, mapSizeToIconSize, mapSizeToTypographyStyle } from './utils';
@@ -85,7 +86,9 @@ export const TextButton = ({
     ...props
 }: TextButtonProps) => {
     const frameProps = pickAndPrepareFrameProps(props, allowedTextButtonFrameProps);
-    const { intent, priority, isInverse, ...buttonProps } = pickButtonProps(props);
+    const variant = useButtonVariant();
+    const { intent: requestedIntent, priority, isInverse, ...buttonProps } = pickButtonProps(props);
+    const intent = resolveButtonIntent(requestedIntent, variant);
     const iconSize = mapSizeToIconSize(size);
 
     return (
