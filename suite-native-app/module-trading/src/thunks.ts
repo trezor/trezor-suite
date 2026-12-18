@@ -8,6 +8,7 @@ import {
 import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type TradingExchangeType,
+    type TradingPushedTransaction,
     type TradingSellType,
     type TradingSignAndPushError,
     type TradingSignAndPushSendFormTransactionProps,
@@ -23,8 +24,9 @@ import {
     tradingExchangeActions,
     tradingSellActions,
 } from '@suite-common/trading';
-import { type Network } from '@suite-common/wallet-config';
+import { type Network, getNetwork } from '@suite-common/wallet-config';
 import {
+    type BlockchainRootState,
     type ComposeSendFormTransactionFeeLevelsThunkState,
     type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
@@ -41,6 +43,7 @@ import {
     pushSendFormTransactionThunk,
     selectDeepCopyOfFormDraft,
     selectIsMevProtectionEnabled,
+    selectIsMevRelayAvailable,
     sendFormActions,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
@@ -489,6 +492,7 @@ type SignAndPushSendFormTransactionThunkParams = TradingSignAndPushSendFormTrans
 };
 
 export type SignAndPushSendFormTransactionThunkState = MevProtectionRootState &
+    BlockchainRootState &
     EnhancePrecomposedTransactionThunkState &
     SignTradingTransactionThunkState &
     PushSendFormTransactionThunkState &
@@ -500,7 +504,7 @@ export type SignAndPushSendFormTransactionThunkDeps = PushSendFormTransactionThu
     EnhancePrecomposedTransactionThunkDeps;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
-    Ok<{ txid: string }>,
+    Ok<TradingPushedTransaction>,
     SignAndPushSendFormTransactionThunkParams,
     {
         rejectValue: TradingSignAndPushError;
@@ -561,6 +565,11 @@ export const signAndPushSendFormTransactionThunk = createThunk<
         const isMevProtectionEnabled =
             selectIsMevProtectionEnabled(getState()) &&
             selectIsMevProtectionFeatureEnabled(getState());
+        // The backend broadcasts without the relay when the network or its custom backend lacks it.
+        const isMevProtected =
+            isMevProtectionEnabled &&
+            getNetwork(selectedAccount.symbol).features.includes('mev-protection') &&
+            selectIsMevRelayAvailable(getState(), selectedAccount.symbol);
         const pushResult = await dispatch(
             pushSendFormTransactionThunk({ selectedAccount, isMevProtectionEnabled }),
         );
@@ -581,7 +590,10 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             }),
         );
 
-        return fulfillWithValue(pushResult.payload);
+        return fulfillWithValue({
+            ...pushResult.payload,
+            payload: { ...pushResult.payload.payload, isMevProtected },
+        });
     },
 );
 
