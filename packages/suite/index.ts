@@ -305,6 +305,7 @@ export { Bip329Labels } from './src/views/wallet/labels/Bip329Labels';
 export { Route } from './src/components/suite/Route';
 export { NftsTablesSection } from './src/views/wallet/nfts/NftsTablesSection';
 export { TokensNavigation } from './src/views/wallet/tokens/TokensNavigation';
+export { AccountUTXOs } from './src/views/wallet/utxos/AccountUTXOs';
 export { ConfirmEvmExplanationModal } from './src/components/suite/modals/ConfirmEvmExplanationModal';
 export { ConnectDeviceGenericPromo } from './src/views/wallet/receive/components/ConnectDevicePromo';
 export { AccountExceptionLayout } from './src/components/wallet/AccountExceptionLayout';

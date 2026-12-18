@@ -7694,6 +7694,45 @@ export const messages = defineMessages({
         defaultMessage: "You don't have enough funds selected to cover the fee.",
         description: 'Info in Coin control section',
     },
+    TR_ACCOUNT_UTXOS: {
+        id: 'TR_ACCOUNT_UTXOS',
+        defaultMessage: 'UTXOs',
+        description: 'Unspent transaction outputs in the Bitcoin account overview',
+    },
+    TR_UTXO_DESCRIPTION: {
+        id: 'TR_UTXO_DESCRIPTION',
+        defaultMessage:
+            'Each row is an unspent transaction output. Two payments to the same address can create separate outputs. Change is bitcoin returned to this account after a payment.',
+    },
+    TR_UTXO_EMPTY: {
+        id: 'TR_UTXO_EMPTY',
+        defaultMessage: 'Unspent outputs will appear here when you receive bitcoin.',
+    },
+    TR_UTXO_UNAVAILABLE: {
+        id: 'TR_UTXO_UNAVAILABLE',
+        defaultMessage: 'Unspent outputs are currently unavailable.',
+    },
+    TR_UTXO_SOURCE: {
+        id: 'TR_UTXO_SOURCE',
+        defaultMessage: 'Source',
+    },
+    TR_UTXO_CHANGE: {
+        id: 'TR_UTXO_CHANGE',
+        defaultMessage: 'Change',
+        description: 'Bitcoin returned to the sender after a transaction',
+    },
+    TR_UTXO_DATE: {
+        id: 'TR_UTXO_DATE',
+        defaultMessage: 'Date',
+    },
+    TR_UTXO_BLOCK: {
+        id: 'TR_UTXO_BLOCK',
+        defaultMessage: 'Block {height}',
+    },
+    TR_UTXO_OUTPUT_INDEX: {
+        id: 'TR_UTXO_OUTPUT_INDEX',
+        defaultMessage: 'Output index',
+    },
     TR_NO_SPENDABLE_UTXOS: {
         id: 'TR_NO_SPENDABLE_UTXOS',
         defaultMessage: 'There are no spendable UTXOs in your account.',
