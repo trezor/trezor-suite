@@ -30,8 +30,9 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type TimerId, exhaustive } from '@trezor/type-utils';
 import { BigNumber, isNotUndefined, typedObjectKeys } from '@trezor/utils';
 
+import { type FiatRatesCoordinatorDep } from './createFiatRatesCoordinator';
 import { FIAT_RATES_MODULE_PREFIX, REFETCH_INTERVAL } from './fiatRatesConstants';
-import { selectIsTokenFiatRateAllowed, selectTickersToBeUpdated } from './fiatRatesSelectors';
+import { selectIsTokenFiatRateAllowed } from './fiatRatesSelectors';
 import { type FiatRatesRootState } from './fiatRatesTypes';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import { selectAccountByKey } from '../accounts/accountsSelectors';
@@ -330,56 +331,15 @@ type FetchFiatRatesThunkState = AccountsRootState &
     FiatRatesRootState &
     TokenDefinitionsRootState;
 
+export type FetchFiatRatesThunkDeps = WithServices<FiatRatesCoordinatorDep>;
+
 export const fetchFiatRatesThunk = createThunk<
     void,
     FetchFiatRatesThunkPayload,
-    { state: FetchFiatRatesThunkState }
->(
-    `${FIAT_RATES_MODULE_PREFIX}/fetchFiatRates`,
-    ({ rateType, localCurrency }, { dispatch, getState }) => {
-        const currentTimestamp = asTimestamp(Date.now());
-        const tickers = selectTickersToBeUpdated(
-            getState(),
-            currentTimestamp,
-            localCurrency,
-            rateType,
-        );
-
-        if (tickers.length === 0) return;
-
-        // NOTE: do not await it here, leave it just to return
-        // updateFiatRatesThunk is handled in the reducer and we don't need to wait for
-        // all the token fiat rates to be loaded as it slows down start of the app massively
-        // Because of that, let's chunk the number of fiat rates to be loaded
-        // and have then loaded by chunks to not overload the API
-        const FIAT_RATES_FETCH_CHUNK_SIZE = 4;
-        const tickerChunks = Array.from(
-            { length: Math.ceil(tickers.length / FIAT_RATES_FETCH_CHUNK_SIZE) },
-            (_, i) =>
-                tickers.slice(
-                    i * FIAT_RATES_FETCH_CHUNK_SIZE,
-                    (i + 1) * FIAT_RATES_FETCH_CHUNK_SIZE,
-                ),
-        );
-
-        tickerChunks.reduce<Promise<any>>(
-            (chain, chunk) =>
-                chain.then(() =>
-                    dispatch(
-                        updateFiatRatesThunk({
-                            tickers: chunk,
-                            baseCurrencyCode: localCurrency,
-                            rateType,
-                            fetchAttemptTimestamp: asTimestamp(Date.now()),
-                        }),
-                    ),
-                ),
-            Promise.resolve(),
-        );
-
-        return;
-    },
-);
+    { state: FetchFiatRatesThunkState; extra: FetchFiatRatesThunkDeps }
+>(`${FIAT_RATES_MODULE_PREFIX}/fetchFiatRates`, ({ rateType, localCurrency }, { extra }) => {
+    extra.services.fiatRatesCoordinator.requestWalletRates({ localCurrency, rateType });
+});
 
 const ratesTimeouts: Record<RateTypeWithoutHistoric, TimerId | null> = {
     current: null,
@@ -393,7 +353,8 @@ type PeriodicFetchFiatRatesThunkPayload = {
 
 export type PeriodicFetchFiatRatesThunkState = FetchFiatRatesThunkState;
 
-export type PeriodicFetchFiatRatesThunkDeps = WithServices<GetIsWindowVisibleDep>;
+export type PeriodicFetchFiatRatesThunkDeps = WithServices<GetIsWindowVisibleDep> &
+    FetchFiatRatesThunkDeps;
 
 export const periodicFetchFiatRatesThunk = createThunk<
     void,

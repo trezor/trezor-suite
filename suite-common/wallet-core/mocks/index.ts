@@ -1,3 +1,4 @@
+export { mockFiatRatesCoordinator } from './mockFiatRatesCoordinator';
 export { mockSetAccountAddMetadata } from './mockSetAccountAddMetadata';
 export {
     mockEarnTransactionsState,

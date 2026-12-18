@@ -75,6 +75,7 @@ import {
     preloadFeeInfoThunk,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
+import { mockFiatRatesCoordinator } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     type WalletConnectInitThunkDeps,
@@ -335,6 +336,7 @@ const initStore = (state: InitThunkState) => {
         services: () => ({
             ...createDesktopApiDep(),
             analytics: mockDesktopAnalytics(),
+            fiatRatesCoordinator: mockFiatRatesCoordinator(),
             getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),

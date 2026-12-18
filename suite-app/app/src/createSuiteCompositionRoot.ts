@@ -51,6 +51,7 @@ import { type GetBinFilesBaseUrlDep, type ReloadAppDep } from '@suite-common/sui
 import { type ThpHostNameDep, selectThpCredentials } from '@suite-common/thp';
 import { selectTradedAccountKeys, tradeApi } from '@suite-common/trading';
 import {
+    createFiatRatesCoordinator,
     createTransactionRetriever,
     fetchAllTransactionsForAccountThunk,
     fetchTransactionsPageThunk,
@@ -58,7 +59,9 @@ import {
     selectAccountTransactionsFetchStatus,
     selectAccountsByDeviceState,
     selectAccountsTransactions,
+    selectTickersToBeUpdated,
     selectWalletSettings,
+    updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
@@ -248,6 +251,10 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         connectInitDeviceEventHooks: createConnectInitDeviceEventHooks({
             dispatch: deps.dispatch,
             bluetooth,
+        }),
+        fiatRatesCoordinator: createFiatRatesCoordinator({
+            getTickersToBeUpdated: toGetter(deps.getState, selectTickersToBeUpdated),
+            updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
         }),
         transactionRetriever: createTransactionRetriever({
             fetchTransactionsPage: params =>

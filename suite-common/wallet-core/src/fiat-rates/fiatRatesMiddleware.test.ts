@@ -15,12 +15,20 @@ import {
     networkSpecificDefaultEthereum,
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { toGetter } from '@trezor/dependency-injection';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
+import {
+    type FiatRatesCoordinatorDep,
+    createFiatRatesCoordinator,
+} from './createFiatRatesCoordinator';
 import { prepareFiatRatesMiddleware } from './fiatRatesMiddleware';
 import { fiatRatesInitialState, prepareFiatRatesReducer } from './fiatRatesReducer';
+import { selectTickersToBeUpdated } from './fiatRatesSelectors';
+import { updateFiatRatesThunk } from './fiatRatesThunks';
 import { type FiatRatesRootState, type FiatRatesState } from './fiatRatesTypes';
 import { mockSetAccountAddMetadata } from '../../mocks';
 import { accountsActions } from '../accounts/accountsActions';
@@ -80,7 +88,13 @@ const initStore = ({ accounts = [], fiat = fiatRatesInitialState }: InitStorePar
         },
     };
 
-    return createTestCompositionRoot<void, TestState>({
+    return createTestCompositionRoot<WithServices<FiatRatesCoordinatorDep>, TestState>({
+        services: ({ dispatch, getState }) => ({
+            fiatRatesCoordinator: createFiatRatesCoordinator({
+                getTickersToBeUpdated: toGetter(getState, selectTickersToBeUpdated),
+                updateFiatRates: params => dispatch(updateFiatRatesThunk(params)).unwrap(),
+            }),
+        }),
         middleware: [prepareFiatRatesMiddleware(() => ({}))],
         reducer: {
             wallet: combineReducers({
