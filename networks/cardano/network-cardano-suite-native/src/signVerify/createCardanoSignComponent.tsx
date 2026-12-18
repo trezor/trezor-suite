@@ -2,15 +2,13 @@ import { type FunctionComponent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { String, object } from '@evolu/common';
 
 import {
+    Message,
     type SignAddressGroup,
     type SignAddressesRootState,
-    type SignVerifyMessageValue,
-    flattenMessage,
-    messageSchema,
-    requiredStringSchema,
+    createPath,
     selectAccountSignAddresses,
 } from '@suite-common/sign-verify';
 import {
@@ -19,46 +17,46 @@ import {
     SignVerifyMessage,
     SignVerifySignature,
     type WaitForDevice,
-    getSignVerifyErrorKey,
+    defaultAddressSelectErrorRenderers,
+    defaultFormatErrorRenderers,
+    defaultMessageErrorRenderers,
 } from '@suite-native/sign-verify';
+import { createFormValidation, createOneOf } from '@trezor/form-validation';
 import {
     CARDANO_DEFAULT_SIGNATURE_FORMAT,
     CARDANO_SIGNATURE_FORMATS,
     type CardanoSignDep,
-    type CardanoSignatureFormat,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
 import { type CardanoNetworkSymbol } from '@trezor/network-cardano-types';
 import type { SignVerifyReporterDep } from '@trezor/network-module-suite-common-types';
 import type { SignVerifyProps } from '@trezor/network-module-suite-native-types';
-import { z } from '@trezor/zod';
 
 import { CardanoSignVerifyFormat } from './CardanoSignVerifyFormat';
 
-type CardanoSignValues = {
-    path: string;
-    message: SignVerifyMessageValue;
-    signature: string;
-    format: CardanoSignatureFormat;
-};
+const cardanoSignSchema = object({
+    path: createPath((value): value is string => value !== ''),
+    message: Message,
+    signature: String,
+    format: createOneOf(CARDANO_SIGNATURE_FORMATS),
+});
 
-const DEFAULT_VALUES: CardanoSignValues = {
+type CardanoSignInput = typeof cardanoSignSchema.Input;
+type CardanoSignOutput = typeof cardanoSignSchema.Output;
+
+const DEFAULT_VALUES: CardanoSignInput = {
     path: '',
     message: { text: '', hex: false },
     signature: '',
     format: CARDANO_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const cardanoSignSchema = z
-    .object({
-        path: requiredStringSchema,
-        message: messageSchema,
-        signature: z.string(),
-        format: z.enum(CARDANO_SIGNATURE_FORMATS),
-    })
-    .transform(flattenMessage);
-
-type CardanoSignOutput = z.output<typeof cardanoSignSchema>;
+const { resolver, renderError } = createFormValidation(cardanoSignSchema, {
+    path: defaultAddressSelectErrorRenderers,
+    message: defaultMessageErrorRenderers,
+    signature: {},
+    format: defaultFormatErrorRenderers,
+});
 
 export type CardanoSignComponentDeps = CardanoSignDep & SignVerifyReporterDep;
 
@@ -80,10 +78,10 @@ export const createCardanoSignComponent =
             ],
         };
 
-        const form = useForm<CardanoSignValues, unknown, CardanoSignOutput>({
+        const form = useForm<CardanoSignInput, unknown, CardanoSignOutput>({
             mode: 'onSubmit',
             reValidateMode: 'onChange',
-            resolver: zodResolver(cardanoSignSchema),
+            resolver,
             defaultValues: DEFAULT_VALUES,
         });
 
@@ -100,7 +98,10 @@ export const createCardanoSignComponent =
             }
 
             if (!readyDevice.success) {
-                deps.signVerifyReporter.reportSign({ networkSymbol, hex: values.hex }, readyDevice);
+                deps.signVerifyReporter.reportSign(
+                    { networkSymbol, hex: values.message.hex },
+                    readyDevice,
+                );
                 form.setError('root', { type: readyDevice.error.type });
 
                 return;
@@ -113,7 +114,12 @@ export const createCardanoSignComponent =
                     accountType: account.accountType,
                     device: readyDevice.payload,
                 },
-                values,
+                {
+                    path: values.path,
+                    message: values.message.text,
+                    hex: values.message.hex,
+                    format: values.format,
+                },
             );
 
             if (!result.success) {
@@ -149,7 +155,7 @@ export const createCardanoSignComponent =
                     render={({ field, fieldState }) => (
                         <SignVerifyAddressSelect
                             {...field}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             addressGroups={[stakeGroup, ...addressGroups]}
                             isCompleted={isSubmitSuccessful}
                         />
@@ -168,7 +174,7 @@ export const createCardanoSignComponent =
                                     form.trigger('message');
                                 }
                             }}
-                            error={getSignVerifyErrorKey(fieldState.error)}
+                            error={renderError(field.name, fieldState.error)}
                             page="sign"
                             isCompleted={isSubmitSuccessful}
                         />

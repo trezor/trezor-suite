@@ -12,6 +12,11 @@ type SignVerifyAddressInputProps = SignVerifyFieldProps<string> & {
     hasFailedVerification: boolean;
 };
 
+export const defaultAddressErrorRenderers = {
+    MinLength1: () => <Translation id="TR_REQUIRED_FIELD" />,
+    Address: () => <Translation id="TR_ADD_TOKEN_ADDRESS_NOT_VALID" />,
+};
+
 export const SignVerifyAddressInput = ({
     value,
     onChange,

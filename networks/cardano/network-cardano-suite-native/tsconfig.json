@@ -10,6 +10,9 @@
             "path": "../../../suite-native/sign-verify"
         },
         {
+            "path": "../../../packages/form-validation"
+        },
+        {
             "path": "../network-cardano-suite-common"
         },
         { "path": "../network-cardano-types" },
@@ -18,7 +21,6 @@
         },
         {
             "path": "../../network-module/suite-native/suite-native-types"
-        },
-        { "path": "../../../packages/zod" }
+        }
     ]
 }

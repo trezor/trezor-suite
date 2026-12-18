@@ -12,6 +12,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@evolu/common": "8.30.0",
         "@suite-common/analytics": "workspace:*",
         "@suite-common/receive": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
@@ -22,7 +23,6 @@
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "@trezor/zod": "workspace:*",
         "redux": "^5.0.1"
     }
 }

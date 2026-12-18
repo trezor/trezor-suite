@@ -13,13 +13,14 @@ export type InputWrapperProps = {
     children: ReactNode;
     label?: ReactNode;
     hint?: string;
-    error?: string;
+    error?: ReactNode;
 };
 
 export const InputWrapper = ({ children, label, hint, error }: InputWrapperProps) => {
     const { translate } = useTranslate();
 
-    const errorMessage = isTranslationKey(error) ? translate(error) : error;
+    const errorMessage =
+        typeof error === 'string' && isTranslationKey(error) ? translate(error) : error;
 
     return (
         <VStack flex={1} spacing="sp6">

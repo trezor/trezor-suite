@@ -1,7 +1,6 @@
-import { isHex } from '@trezor/utils';
-import { z } from '@trezor/zod';
+import { Boolean, String, createType, err, object, ok } from '@evolu/common';
 
-import { validationError } from './signVerifyValidation';
+import { isHex } from '@trezor/utils';
 
 export const MAX_LENGTH_MESSAGE = 1024;
 
@@ -11,19 +10,30 @@ export type SignVerifyMessageValue = {
     hex: boolean;
 };
 
-/** Submits the message text and its Hex switch as the separate `message` and `hex` the device takes. */
-export const flattenMessage = <TValues extends { message: SignVerifyMessageValue }>({
-    message: { text, hex },
-    ...values
-}: TValues) => ({ ...values, message: text, hex });
+const RequiredMessage = createType(
+    'MessageRequired',
+    object({ text: String, hex: Boolean }),
+    value => (value.text !== '' ? ok(value) : err({ type: 'MessageRequired' as const, value })),
+    () => 'The message is empty.',
+);
+
+const ShortMessage = createType(
+    'MessageTooLong',
+    RequiredMessage,
+    value =>
+        value.text.length <= MAX_LENGTH_MESSAGE
+            ? ok(value)
+            : err({ type: 'MessageTooLong' as const, value }),
+    () => 'The message is too long.',
+);
 
 /** The message text and its Hex switch; its errors belong to the message field. */
-export const messageSchema = z
-    .object({ text: z.string(), hex: z.boolean() })
-    .refine(({ text }) => text !== '', validationError('required'))
-    .refine(({ text }) => text.length <= MAX_LENGTH_MESSAGE, validationError('tooLong'))
-    .refine(
-        ({ text, hex }) =>
-            !hex || text === '' || isHex(text, { prefix: 'optional', allowEmpty: false }),
-        validationError('invalidHex'),
-    );
+export const Message = createType(
+    'MessageNotHex',
+    ShortMessage,
+    value =>
+        !value.hex || isHex(value.text, { prefix: 'optional', allowEmpty: false })
+            ? ok(value)
+            : err({ type: 'MessageNotHex' as const, value }),
+    () => 'The message is not valid hex.',
+);
