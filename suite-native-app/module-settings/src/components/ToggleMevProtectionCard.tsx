@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { getNetworksWithMevProtection } from '@suite-common/wallet-config';
 import { selectIsMevProtectionEnabled, setMevProtection } from '@suite-common/wallet-core';
-import { TouchableSwitchRow } from '@suite-native/atoms';
+import { BannerInline, TouchableSwitchRow } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -21,14 +21,18 @@ export const ToggleMevProtectionCard = () => {
             text={<Translation id="moduleSettings.security.mevProtection.title" />}
             accessibilityLabel="MEV protection"
             description={<Translation id="moduleSettings.security.mevProtection.subtitle" />}
-            additionalInfo={
-                <Translation
-                    id="moduleSettings.availableOn"
-                    values={{ supportedNetworks: getNetworksWithMevProtection() }}
-                />
-            }
             isChecked={isMevProtectionEnabled}
             onChange={handleToggle}
-        />
+        >
+            <BannerInline
+                intent="neutral"
+                title={
+                    <Translation
+                        id="moduleSettings.availableOn"
+                        values={{ supportedNetworks: getNetworksWithMevProtection() }}
+                    />
+                }
+            />
+        </TouchableSwitchRow>
     );
 };
