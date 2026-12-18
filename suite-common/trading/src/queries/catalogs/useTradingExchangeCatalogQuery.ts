@@ -1,11 +1,8 @@
 import { type CryptoId, type ExchangeProviderInfo } from 'invity-api';
 
-import { type QueryClient, type UseQueryOptions, useQuery } from '@suite-common/react-query';
+import { type QueryClient } from '@suite-common/react-query';
 
-import {
-    type TradingCatalogQueryKey,
-    getTradingCatalogQueryOptions,
-} from './tradingCatalogQueryOptions';
+import { createCatalogQuery } from './createCatalogQuery';
 import { tradeApi } from '../../tradeApi';
 
 export type TradingExchangeCatalog = {
@@ -34,11 +31,11 @@ export const fetchTradingExchangeCatalog = async (): Promise<TradingExchangeCata
     return { providerInfos, buyCryptoIds, sellCryptoIds };
 };
 
-export const getTradingExchangeCatalogQueryOptions = () =>
-    getTradingCatalogQueryOptions('exchange', fetchTradingExchangeCatalog);
-
-export const getCachedTradingExchangeCatalog = (queryClient: QueryClient) =>
-    queryClient.getQueryData(getTradingExchangeCatalogQueryOptions().queryKey);
+export const {
+    getQueryOptions: getTradingExchangeCatalogQueryOptions,
+    getCachedCatalog: getCachedTradingExchangeCatalog,
+    useCatalogQuery: useTradingExchangeCatalogQuery,
+} = createCatalogQuery('exchange', fetchTradingExchangeCatalog);
 
 export const getCachedTradingExchangeProviders = (queryClient: QueryClient) =>
     getCachedTradingExchangeCatalog(queryClient)?.providerInfos;
@@ -47,18 +44,6 @@ export const getCachedTradingExchangeProvider = (
     queryClient: QueryClient,
     name: string | undefined,
 ) => (name ? getCachedTradingExchangeProviders(queryClient)?.[name] : undefined);
-
-export const useTradingExchangeCatalogQuery = <TData = TradingExchangeCatalog>(
-    options?: Omit<
-        UseQueryOptions<TradingExchangeCatalog, Error, TData, TradingCatalogQueryKey>,
-        'queryKey' | 'queryFn'
-    >,
-) =>
-    useQuery({
-        ...getTradingExchangeCatalogQueryOptions(),
-        ...options,
-        select: options?.select,
-    });
 
 export const hasTradingExchangeProviders = (exchangeCatalog: TradingExchangeCatalog | undefined) =>
     !!exchangeCatalog && Object.keys(exchangeCatalog.providerInfos).length > 0;
