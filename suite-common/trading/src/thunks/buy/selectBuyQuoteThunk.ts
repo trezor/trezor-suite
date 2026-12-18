@@ -1,3 +1,4 @@
+import { type UnknownAction } from '@reduxjs/toolkit';
 import { type BuyTrade, type FormResponse } from 'invity-api';
 
 import { type QueryClientDep } from '@suite-common/react-query';
@@ -16,6 +17,7 @@ export type SelectBuyQuoteThunkProps = {
     returnUrl: string;
 
     loginRequest: (form: FormResponse['form']) => void;
+    saveSelectedQuote?: (quote: BuyTrade) => UnknownAction;
     nextStep: () => void;
 };
 
@@ -29,7 +31,16 @@ export const selectBuyQuoteThunk = createThunk<
     { state: SelectBuyQuoteThunkState; extra: SelectBuyQuoteThunkDeps }
 >(
     `${TRADING_BUY_THUNK_PREFIX}/selectQuote`,
-    async ({ quote, returnUrl, loginRequest, nextStep }, { dispatch, getState, extra }) => {
+    async (
+        {
+            quote,
+            returnUrl,
+            loginRequest,
+            saveSelectedQuote = tradingBuyActions.saveSelectedQuote,
+            nextStep,
+        },
+        { dispatch, getState, extra },
+    ) => {
         const quotesRequest = selectTradingBuyQuotesRequest(getState());
         const provider = getCachedBuyProvider(extra.services.queryClient, quote.exchange);
 
@@ -57,7 +68,7 @@ export const selectBuyQuoteThunk = createThunk<
             return;
         }
 
-        dispatch(tradingBuyActions.saveSelectedQuote(quote));
+        dispatch(saveSelectedQuote(quote));
         dispatch(tradingActions.stopRefetchQuotes());
         nextStep();
     },

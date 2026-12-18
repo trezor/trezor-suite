@@ -8,14 +8,11 @@ import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
 import { leaveTradingFlowThunk } from '@suite/trading';
 import {
-    type TradingRootState,
     buyThunks,
-    selectTradingAccountKeyByTradeType,
-    selectTradingBuyExtraField,
+    selectSelectedBuyReceiveAccount,
+    selectSubmittedBuySelection,
+    selectTradingBuyAccountKey,
     selectTradingBuyIsLoading,
-    selectTradingBuyReceiveAccount,
-    selectTradingBuyReceiveAddress,
-    selectTradingBuySelectedQuote,
     tradingBuyActions,
 } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
@@ -33,20 +30,15 @@ export const useTradingBuyConfirm = () => {
         injectDispatch,
     );
 
-    const selectedQuote = useSelector(selectTradingBuySelectedQuote);
-    const receiveAddress = useSelector(selectTradingBuyReceiveAddress);
-    const extraField = useSelector(selectTradingBuyExtraField);
+    const selection = useSelector(selectSubmittedBuySelection);
     const isLoading = useSelector(selectTradingBuyIsLoading);
-    const accountKey = useSelector((state: TradingRootState) =>
-        selectTradingAccountKeyByTradeType(state, 'buy'),
-    );
+    const accountKey = useSelector(selectTradingBuyAccountKey);
     const account = useSelector(
         (state: AccountsRootState) => selectAccountByKey(state, accountKey) ?? undefined,
     );
-    const receiveAccount = useSelector(selectTradingBuyReceiveAccount);
+    const receiveAccount = useSelector(selectSelectedBuyReceiveAccount);
 
-    const isReady = !!selectedQuote && !!receiveAddress && !!account;
-    const isConfirmDisabled = isLoading || !selectedQuote || !receiveAddress || !account;
+    const isReady = !!selection?.receive.address && !!account;
 
     useEffect(() => {
         if (!isReady) {
@@ -59,10 +51,12 @@ export const useTradingBuyConfirm = () => {
     }, [isReady, dispatch]);
 
     const confirmTrade = async (): Promise<BuyTrade | undefined> => {
-        if (!account || !receiveAddress || !selectedQuote) return;
+        if (!isReady) {
+            return;
+        }
 
         const tradeAccount = receiveAccount ?? account;
-        const returnUrl = await createTxLink({ desktopApi }, selectedQuote, tradeAccount);
+        const returnUrl = await createTxLink({ desktopApi }, selection.quote, tradeAccount);
 
         const processResponseData = (response: BuyTradeResponse) => {
             if (response.tradeForm) {
@@ -83,11 +77,9 @@ export const useTradingBuyConfirm = () => {
             });
         };
 
-        return await dispatch(
+        return dispatch(
             buyThunks.confirmTradeThunk({
-                quote: selectedQuote,
-                address: receiveAddress,
-                extraField,
+                selection,
                 returnUrl,
                 account: tradeAccount,
                 processResponseData,
@@ -96,5 +88,5 @@ export const useTradingBuyConfirm = () => {
         ).unwrap();
     };
 
-    return { confirmTrade, isConfirmDisabled };
+    return { confirmTrade, isConfirmDisabled: isLoading || !isReady };
 };

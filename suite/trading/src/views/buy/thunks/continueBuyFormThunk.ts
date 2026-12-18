@@ -4,17 +4,22 @@ import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/route
 import {
     type SelectBuyQuoteThunkDeps,
     type TradingFormAccountRootState,
+    buyFormActions,
     buyThunks,
     cryptoIdToNetworkSymbolAndContractAddress,
     getCachedBuyFormBuyInfo,
     getCachedBuyProvider,
     getCachedTradingCoinInfo,
+    selectBuyFormInstanceId,
+    selectBuyFormIsOpen,
     selectBuyFormReceiveExtraField,
     selectSelectedBuyQuote,
-    selectTradingAccountKeyByTradeType,
+    selectTradingActiveSection,
+    selectTradingBuyAccountKey,
     selectTradingBuyQuotesRequest,
     selectTradingFormAccount,
     tradingBuyActions,
+    tradingThunks,
 } from '@suite-common/trading';
 import { type WithServices, createSingleInstanceThunk } from '@trezor/redux-utils';
 
@@ -50,29 +55,39 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
     const quotesRequest = selectTradingBuyQuotesRequest(getState());
     const account = selectTradingFormAccount(getState(), 'buy');
     const receiveAccount = selectBuyFormReceiveAccount(getState());
-
+    const address = selectBuyFormReceiveAddress(getState());
     const provider = getCachedBuyProvider(queryClient, quote.exchange);
 
-    if (!quotesRequest || !provider || !account) {
+    if (!quotesRequest || !provider || !account || !address) {
         return;
     }
 
-    if (!selectTradingAccountKeyByTradeType(getState(), 'buy')) {
+    const receive = receiveAccount
+        ? { type: 'account' as const, accountKey: receiveAccount.key, address }
+        : {
+              type: 'external' as const,
+              address,
+              extraField: selectBuyFormReceiveExtraField(getState()),
+          };
+
+    if (!selectTradingBuyAccountKey(getState())) {
         dispatch(tradingBuyActions.setTradingAccountKey(account.key));
     }
-    dispatch(
-        tradingBuyActions.setReceiveInfo({
-            receiveAccountKey: receiveAccount?.key,
-            receiveAddress: selectBuyFormReceiveAddress(getState()),
-            extraField: selectBuyFormReceiveExtraField(getState()),
-        }),
-    );
 
+    const formInstanceId = selectBuyFormInstanceId(getState());
     const returnUrl = await createBuyQuoteLink(
         extra.services,
         { ...quotesRequest, paymentMethod: quote.paymentMethod },
         receiveAccount ?? account,
     );
+
+    if (
+        !selectBuyFormIsOpen(getState()) ||
+        selectBuyFormInstanceId(getState()) !== formInstanceId ||
+        selectTradingActiveSection(getState()) !== 'buy'
+    ) {
+        return;
+    }
 
     const { networkSymbol: cryptoNetworkSymbol, contractAddress: cryptoContractAddress } =
         cryptoIdToNetworkSymbolAndContractAddress(quotesRequest.receiveCurrency);
@@ -92,9 +107,16 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
         },
     });
 
+    // Provider login submits a trade before a quote can be selected.
+    if (!quote.quoteId) {
+        dispatch(tradingThunks.setTradeApiKeyThunk({ account: receiveAccount ?? undefined }));
+    }
+
     await dispatch(
         buyThunks.selectQuoteThunk({
             quote,
+            saveSelectedQuote: selected =>
+                buyFormActions.quoteSelected({ quote: selected, receive }),
             returnUrl,
             loginRequest: form => {
                 if (!form) {

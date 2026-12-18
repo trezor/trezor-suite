@@ -61,5 +61,8 @@ export const getReceiveAddress = ({
     return getUnusedAddressFromAccount(receiveAccount).address;
 };
 
+export const getSelectedReceiveAccountKey = (receive: ReceiveSelection | undefined) =>
+    receive?.type === 'account' ? receive.accountKey : undefined;
+
 export const getReceiveExtraField = (receive: ReceiveSelection | undefined) =>
     receive?.type === 'external' ? receive.extraField : undefined;

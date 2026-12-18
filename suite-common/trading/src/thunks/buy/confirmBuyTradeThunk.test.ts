@@ -260,6 +260,54 @@ describe('confirmBuyTradeThunk', () => {
         });
     });
 
+    it.each([
+        {
+            receive: { type: 'account' as const, accountKey: account.key, address: 'internal' },
+            expectedKey: account.key,
+            expectedTag: undefined,
+        },
+        {
+            receive: { type: 'external' as const, address: 'external', extraField: '12345' },
+            expectedKey: undefined,
+            expectedTag: '12345',
+        },
+    ])(
+        'uses the submitted $receive.type destination and quote instead of legacy state',
+        async ({ receive, expectedKey, expectedTag }) => {
+            const { store, mockProcessResponseData, mocktriggerAnalyticsTradeConfirmation } =
+                getMocks();
+            const doBuyTrade = mock<typeof tradeApi.doBuyTrade>(({ trade }) =>
+                Promise.resolve({ trade }),
+            );
+            tradeApi.doBuyTrade = doBuyTrade;
+
+            await store
+                .dispatch(
+                    buyThunks.confirmTradeThunk({
+                        returnUrl: 'returnUrl',
+                        selection: { quote: { paymentId: 'submitted' }, receive },
+                        account,
+                        triggerAnalyticsTradeConfirmation: mocktriggerAnalyticsTradeConfirmation,
+                        processResponseData: mockProcessResponseData,
+                    }),
+                )
+                .unwrap();
+
+            expect(doBuyTrade).toHaveBeenCalledWith({
+                trade: {
+                    paymentId: 'submitted',
+                    receiveAddress: receive.address,
+                    receiveAddressExtraId: expectedTag,
+                },
+                returnUrl: 'returnUrl',
+            });
+            expect(store.getState().wallet.trading.trades[0]).toMatchObject({
+                receiveAccountKey: expectedKey,
+                selectedAccountKey: account.key,
+            });
+        },
+    );
+
     it('should call processResponseData with successful response and save trade', async () => {
         const { store, mockProcessResponseData, mocktriggerAnalyticsTradeConfirmation } =
             getMocks();
