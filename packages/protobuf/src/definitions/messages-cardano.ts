@@ -3,7 +3,7 @@
 // DO NOT EDIT
 import { type Static, Type } from '@trezor/schema-utils';
 
-import { HDNodeType, PaymentRequest } from './messages-common';
+import { ContactInfo, HDNodeType, PaymentRequest } from './messages-common';
 
 export enum CardanoAddressType {
     BASE = 0,
@@ -141,6 +141,7 @@ export const CardanoAddress = Type.Object(
     {
         address: Type.String(),
         mac: Type.Optional(Type.String()),
+        contact: Type.Optional(ContactInfo),
     },
     { $id: 'CardanoAddress' },
 );
@@ -223,6 +224,7 @@ export const CardanoGetAddress = Type.Object(
         address_parameters: CardanoAddressParametersType,
         derivation_type: EnumCardanoDerivationType,
         chunkify: Type.Optional(Type.Boolean()),
+        contact_attestation: Type.Optional(Type.Boolean()),
     },
     { $id: 'CardanoGetAddress' },
 );
@@ -510,6 +512,7 @@ export const CardanoTxOutput = Type.Object(
         format: Type.Optional(EnumCardanoTxOutputSerializationFormat),
         inline_datum_size: Type.Optional(Type.Number()),
         reference_script_size: Type.Optional(Type.Number()),
+        contact: Type.Optional(ContactInfo),
     },
     { $id: 'CardanoTxOutput' },
 );
