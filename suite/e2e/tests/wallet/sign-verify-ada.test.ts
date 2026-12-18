@@ -61,15 +61,12 @@ test.describe('Sign and verify ADA', { tag: ['@T3W1', '@T3T1', '@optional'] }, (
                 await expect(device).toShowOnDisplay({
                     T3W1: {
                         header: { title: 'Confirm message' },
-                        body: [
-                            ['Address stake credential is a path:'],
-                            device.wrapText(STAKE_PATH),
-                        ],
+                        body: [['Address stake credential is a path'], device.wrapText(STAKE_PATH)],
                         actions: { right_button: 'Confirm' },
                     },
                     T3T1: {
                         body: [
-                            ['Address stake credential is', '\n', 'a path:'],
+                            ['Address stake credential is', '\n', 'a path'],
                             device.wrapText(STAKE_PATH),
                         ],
                     },
