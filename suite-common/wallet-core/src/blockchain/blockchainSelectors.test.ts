@@ -4,7 +4,11 @@ import { type BackendType } from '@suite-common/wallet-config';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type BlockchainRootState, blockchainInitialState } from './blockchainReducer';
-import { selectIsMevRelayAvailable, selectNetworksWithoutMevRelay } from './blockchainSelectors';
+import {
+    selectIsMevRelayAvailable,
+    selectIsPushMevProtected,
+    selectNetworksWithoutMevRelay,
+} from './blockchainSelectors';
 import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
@@ -19,6 +23,7 @@ const sol = asNetworkSymbol('sol');
 const createState = (
     customBackends: [NetworkSymbol, BackendType][],
     enabledNetworks: NetworkSymbol[] = [btc, eth, sol],
+    mevProtection = true,
 ): State => {
     const blockchain = { ...blockchainInitialState };
     customBackends.forEach(([symbol, type]) => {
@@ -32,7 +37,7 @@ const createState = (
         networks: mockNetworksState([btc, eth, sol]),
         wallet: {
             blockchain,
-            settings: { ...initialWalletSettingsState, enabledNetworks },
+            settings: { ...initialWalletSettingsState, enabledNetworks, mevProtection },
         },
     };
 };
@@ -69,5 +74,27 @@ describe('selectNetworksWithoutMevRelay', () => {
         const state = createState([[eth, 'evm-rpc']], [btc]);
 
         expect(selectNetworksWithoutMevRelay(state)).toEqual([]);
+    });
+});
+
+describe('selectIsPushMevProtected', () => {
+    it('returns true when MEV protection is on and the backend reaches the relay', () => {
+        expect(selectIsPushMevProtected(createState([]), eth, true)).toBe(true);
+    });
+
+    it('returns false when the feature flag is off', () => {
+        expect(selectIsPushMevProtected(createState([]), eth, false)).toBe(false);
+    });
+
+    it('returns false when the setting is off', () => {
+        expect(selectIsPushMevProtected(createState([], undefined, false), eth, true)).toBe(false);
+    });
+
+    it('returns false for a network without MEV protection', () => {
+        expect(selectIsPushMevProtected(createState([]), btc, true)).toBe(false);
+    });
+
+    it('returns false when a custom backend bypasses the relay', () => {
+        expect(selectIsPushMevProtected(createState([[eth, 'evm-rpc']]), eth, true)).toBe(false);
     });
 });
