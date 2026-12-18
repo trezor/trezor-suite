@@ -1,4 +1,4 @@
-import { type CryptoId } from 'invity-api';
+import { type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
@@ -14,9 +14,11 @@ import {
 } from '@suite-common/wallet-core';
 import { type TickerId } from '@suite-common/wallet-types';
 import {
+    asAmountSubunit,
     asAmountUnit,
     getDecimalsForBaseCurrency,
     getFiatRateKey,
+    subunitsToUnits,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -35,7 +37,6 @@ import {
     selectTradingSelectedPaymentMethodByType,
     selectTradingSelectedQuoteByFormValues,
 } from '../../selectors/tradingSelectors';
-import { type TradingBuyFormProps } from '../../types';
 import {
     cryptoIdToNetworkSymbol,
     cryptoIdToNetworkSymbolAndContractAddress,
@@ -51,7 +52,6 @@ import {
 } from '../../utils/baseCurrencyAmountUtils';
 import { isCountrySubdivisionEmpty, toTradingCountryCode } from '../../utils/countryUtils';
 import {
-    buildTradingFiatOption,
     getSupportedFiatCurrencyWithFallback,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
@@ -121,7 +121,10 @@ export const selectBuyFormCountrySubdivision = (
 ) => {
     const { country, countrySubdivision } = selectBuyForm(state);
 
-    return country ? countrySubdivision : buyInfo?.subdivision;
+    return getDefaultCountrySubdivision(
+        country ? countrySubdivision : buyInfo?.subdivision,
+        selectBuyFormCountry(state, buyInfo),
+    )?.value;
 };
 
 export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) =>
@@ -342,29 +345,40 @@ export const selectBuyFormQuotesRequestKey = (
     ].join('|');
 };
 
-export type BuyFormQuotesDraft = Omit<TradingBuyFormProps, 'cryptoSelect'>;
+export type SelectBuyFormQuotesRequestParams = {
+    buyInfo: BuyFormBuyInfo | undefined;
+    receiveAddress: string | undefined;
+    receiveCurrency: CryptoId;
+};
 
-export const selectBuyFormQuotesDraft = (
+export const selectBuyFormQuotesRequest = (
     state: BuyFormSelectorState,
-    buyInfo: BuyFormBuyInfo | undefined,
-    receiveAddress: string | undefined,
-): BuyFormQuotesDraft | undefined => {
+    { buyInfo, receiveAddress, receiveCurrency }: SelectBuyFormQuotesRequestParams,
+): BuyTradeQuoteRequest | undefined => {
     if (!selectBuyFormIsQuotesRequestAllowed(state, buyInfo)) {
         return undefined;
     }
 
     const country = selectBuyFormCountry(state, buyInfo);
+    const wantCrypto = selectBuyFormAmountInCrypto(state);
+    const amount = selectBuyFormAmount(state);
+    const requestAmount =
+        wantCrypto && selectBuyFormIsAmountInSats(state)
+            ? subunitsToUnits({
+                  value: asAmountSubunit(new BigNumber(amount)),
+                  decimals: selectBuyFormCryptoDecimals(state),
+              }).toFixed()
+            : amount;
 
     return {
-        fiatInput: selectBuyFormFiatAmount(state) || undefined,
-        cryptoInput: selectBuyFormCryptoAmount(state) || undefined,
-        amountInCrypto: selectBuyFormAmountInCrypto(state),
-        currencySelect: buildTradingFiatOption(selectBuyFormFiatCurrency(state)),
-        countrySelect: getDefaultCountry(country),
-        countrySubdivisionSelect: getDefaultCountrySubdivision(
-            selectBuyFormCountrySubdivision(state, buyInfo),
-            country,
-        ),
+        wantCrypto,
+        ...(wantCrypto
+            ? { cryptoStringAmount: requestAmount }
+            : { fiatStringAmount: requestAmount }),
+        fiatCurrency: selectBuyFormFiatCurrency(state).toUpperCase(),
+        country: getDefaultCountry(country).value,
+        subdivision: selectBuyFormCountrySubdivision(state, buyInfo),
+        receiveCurrency,
         receiveAddress,
     };
 };

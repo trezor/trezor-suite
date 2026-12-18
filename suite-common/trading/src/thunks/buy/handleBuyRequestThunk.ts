@@ -92,7 +92,7 @@ export type HandleBuyRequestThunkDeps = WithServices<QueryClientDep>;
 
 export const handleBuyRequestThunk = createThunk<
     BuyTrade[],
-    HandleBuyRequestThunkProps,
+    HandleBuyRequestThunkProps | BuyTradeQuoteRequest,
     {
         rejectValue: string;
         state: HandleBuyRequestThunkState;
@@ -100,18 +100,14 @@ export const handleBuyRequestThunk = createThunk<
     }
 >(
     `${TRADING_BUY_THUNK_PREFIX}/handleRequest`,
-    async (
-        { formValues, network, shouldSendInSats },
-        { dispatch, getState, fulfillWithValue, rejectWithValue, signal, extra },
-    ) => {
-        const quotesRequest = selectTradingBuyQuotesRequest(getState());
-
-        const requestData = getQuoteRequestData({
-            formValues,
-            quotesRequest,
-            network,
-            shouldSendInSats,
-        });
+    async (input, { dispatch, getState, fulfillWithValue, rejectWithValue, signal, extra }) => {
+        const requestData =
+            'formValues' in input
+                ? getQuoteRequestData({
+                      ...input,
+                      quotesRequest: selectTradingBuyQuotesRequest(getState()),
+                  })
+                : input;
 
         if (!requestData) {
             dispatch(tradingActions.stopRefetchQuotes());

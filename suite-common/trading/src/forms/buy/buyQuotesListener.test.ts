@@ -1,13 +1,16 @@
 import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/toolkit';
 
-import { getNetwork } from '@suite-common/wallet-config';
 import { setBitcoinAmountUnits, updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getCachedBuyFormAsset } from './buyFormCatalogs';
-import { type BuyFormBuyInfo, type BuyFormSelectorState } from './buyFormSelectors';
+import {
+    type BuyFormBuyInfo,
+    type BuyFormSelectorState,
+    type SelectBuyFormQuotesRequestParams,
+} from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
@@ -31,27 +34,43 @@ type ListenerTestState = BuyFormSelectorState & { rate: number; areSatsSelected:
 
 jest.mock('./buyFormSelectors', () => {
     const selectBuyFormIsOpen = (state: ListenerTestState) => state.tradingForms.buy.isOpen;
-    const selectBuyFormQuotesDraft = (
+    const getRequestInputs = (
         state: ListenerTestState,
         buyInfo: BuyFormBuyInfo | undefined,
         receiveAddress: string | undefined,
-    ) =>
-        selectBuyFormIsOpen(state) && state.tradingForms.buy.amount
-            ? { amount: state.tradingForms.buy.amount, country: buyInfo?.country, receiveAddress }
-            : undefined;
+    ) => {
+        const { amount, amountInput } = state.tradingForms.buy;
+        if (!selectBuyFormIsOpen(state) || !amount) {
+            return undefined;
+        }
+
+        return {
+            ...(amountInput === 'fiat'
+                ? { fiatStringAmount: amount }
+                : { cryptoStringAmount: amount }),
+            country: buyInfo?.country,
+            receiveAddress,
+        };
+    };
 
     return {
         selectBuyFormAmountInput: (state: ListenerTestState) => state.tradingForms.buy.amountInput,
         selectBuyFormIsAmountInSats: (state: ListenerTestState) => state.areSatsSelected,
         selectBuyFormIsOpen,
         selectBuyFormNetworkSymbol: () => 'btc',
-        selectBuyFormQuotesDraft,
+        selectBuyFormQuotesRequest: (
+            state: ListenerTestState,
+            params: SelectBuyFormQuotesRequestParams,
+        ) => {
+            const inputs = getRequestInputs(state, params.buyInfo, params.receiveAddress);
+
+            return inputs && { ...inputs, receiveCurrency: params.receiveCurrency };
+        },
         selectBuyFormQuotesRequestKey: (
             state: ListenerTestState,
             buyInfo: BuyFormBuyInfo | undefined,
             receiveAddress: string | undefined,
-        ) =>
-            `${JSON.stringify(selectBuyFormQuotesDraft(state, buyInfo, receiveAddress))}|${state.rate}`,
+        ) => `${JSON.stringify(getRequestInputs(state, buyInfo, receiveAddress))}|${state.rate}`,
     };
 });
 
@@ -157,7 +176,7 @@ afterEach(() => {
     jest.clearAllMocks();
 });
 
-it('fetches quotes with the draft of the open form and its asset', async () => {
+it('fetches quotes for the open form using the catalog asset ID', async () => {
     const store = createStore();
 
     store.dispatch(buyFormActions.opened());
@@ -166,14 +185,10 @@ it('fetches quotes with the draft of the open form and its asset', async () => {
 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith({
-        formValues: {
-            amount: '100',
-            country: undefined,
-            receiveAddress: undefined,
-            cryptoSelect: asset,
-        },
-        network: getNetwork('btc'),
-        shouldSendInSats: false,
+        fiatStringAmount: '100',
+        country: undefined,
+        receiveAddress: undefined,
+        receiveCurrency: asset.id,
     });
     expect(store.getState().tradingForms.buy.isFetchingQuotes).toBe(false);
 });
@@ -221,21 +236,19 @@ it('does not dispatch received quotes for a failed request', async () => {
     expect(store.getState().quotesReceived).toBeNull();
 });
 
-it('requests quotes for an amount in sats after the bitcoin unit changes', async () => {
+it('converts the form amount to sats and requests fresh quotes when the bitcoin unit changes', async () => {
     const store = createStore();
 
     store.dispatch(buyFormActions.opened());
     store.dispatch(buyFormActions.amountChanged({ amount: '0.0015', amountInput: 'crypto' }));
+    await jest.advanceTimersByTimeAsync(300);
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(1);
+
     store.dispatch(setBitcoinAmountUnits(PROTO.AmountUnit.SATOSHI));
     await jest.advanceTimersByTimeAsync(300);
 
     expect(store.getState().tradingForms.buy.amount).toBe('150000');
-    expect(buyThunks.handleRequestThunk).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-            formValues: expect.objectContaining({ amount: '150000' }),
-            shouldSendInSats: true,
-        }),
-    );
+    expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(2);
 });
 
 it('keeps the amount when the bitcoin unit is set to the one already selected', () => {
@@ -265,7 +278,7 @@ it('fetches quotes with the buy catalog in the query cache', async () => {
 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith(
         expect.objectContaining({
-            formValues: expect.objectContaining({ country: buyCatalog.buyInfo.country }),
+            country: buyCatalog.buyInfo.country,
         }),
     );
 });
@@ -320,7 +333,7 @@ it('fetches quotes for a new receive address without waiting for the debounce', 
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledTimes(2);
     expect(buyThunks.handleRequestThunk).toHaveBeenLastCalledWith(
         expect.objectContaining({
-            formValues: expect.objectContaining({ receiveAddress: 'rReceiveAddress' }),
+            receiveAddress: 'rReceiveAddress',
         }),
     );
 });
@@ -339,7 +352,7 @@ it('sets the trade API key of the receive account before fetching quotes', async
     ).toBeLessThan(Math.min(...jest.mocked(buyThunks.handleRequestThunk).mock.invocationCallOrder));
     expect(buyThunks.handleRequestThunk).toHaveBeenCalledWith(
         expect.objectContaining({
-            formValues: expect.objectContaining({ receiveAddress: receiveAccountAddress }),
+            receiveAddress: receiveAccountAddress,
         }),
     );
 });
@@ -382,7 +395,7 @@ it('refetches quotes with the buy catalog in the query cache at the time of the 
 
     expect(buyThunks.handleRequestThunk).toHaveBeenLastCalledWith(
         expect.objectContaining({
-            formValues: expect.objectContaining({ country: 'unknown' }),
+            country: 'unknown',
         }),
     );
 });
