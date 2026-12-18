@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { getNetworksWithNativeTokenReserve } from '@suite-common/wallet-config';
 import { selectIsNetworkReserveEnabled, setNetworkReserve } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { TouchableSwitchRow } from '@suite-native/atoms';
+import { BannerInline, TouchableSwitchRow } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
 import { useServices } from '@trezor/dependency-injection';
@@ -45,12 +45,16 @@ export const ToggleNetworkReserveCheckCard = () => {
                     }}
                 />
             }
-            additionalInfo={
-                <Translation id="moduleSettings.availableOn" values={{ supportedNetworks }} />
-            }
             onLearnMorePress={handleLearnMorePress}
             isChecked={isNetworkReserveEnabled}
             onChange={toggleNetworkReserve}
-        />
+        >
+            <BannerInline
+                intent="neutral"
+                title={
+                    <Translation id="moduleSettings.availableOn" values={{ supportedNetworks }} />
+                }
+            />
+        </TouchableSwitchRow>
     );
 };
